@@ -1,17 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Typography, Button, Tooltip, Drawer, Tag, Space } from 'antd';
-import { ArrowLeft, Eye, MessageSquare, ShieldCheck, CheckCircle2, ShieldAlert, FileText, ArrowRight } from 'lucide-react';
+import { Typography, Button, Drawer, Tag, Space, Tooltip } from 'antd';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
+import { ArrowLeft, CheckCircle2, Eye, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
 import { GradeAppeal } from '../../../interfaces/velica.interfaces';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { APPEAL_STATUS } from '../../../constants/assessmentConstants';
 import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/GradeAppealModal';
+import { isLowScore } from '../../../utils/scoreUtils';
 
 const { Text } = Typography;
 
 export const GradeReviews: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [appeals, setAppeals] = useState<GradeAppeal[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,7 +40,7 @@ export const GradeReviews: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
+      title: t('common.stt'),
       key: 'stt',
       width: 60,
       align: 'center' as const,
@@ -45,7 +49,7 @@ export const GradeReviews: React.FC = () => {
       ),
     },
     {
-      title: 'Bài thi đề nghị phúc khảo',
+      title: t('pages.gradeReviews.colAssessment'),
       dataIndex: 'assessmentTitle',
       key: 'assessmentTitle',
       width: 260,
@@ -55,40 +59,37 @@ export const GradeReviews: React.FC = () => {
             {title}
           </Text>
           <span className="velica-cell-desc d-block text-truncate">
-            Thời gian nộp đơn: {record.createdAt.replace('T', ' ').slice(0, 16)}
+            {t('pages.gradeReviews.submittedAtPrefix')} {record.createdAt.replace('T', ' ').slice(0, 16)}
           </span>
         </div>
       ),
     },
     {
-      title: 'Điểm bài thi',
+      title: t('pages.gradeReviews.colScore'),
       key: 'score',
       width: 160,
-      render: (_: unknown, record: GradeAppeal) => (
-        <div>
-          <div className="font-semibold text-primary-color text-xs">
-            {record.currentScore} / {record.maxPoints} đ
-          </div>
-          {record.updatedScore !== undefined && record.updatedScore !== record.currentScore && (
-            <div className="d-flex items-center gap-1 mt-0.5">
-              <span className="text-2xs text-muted-color">Sau phúc khảo:</span>
-              <Tag color="green" className="m-0 text-2xs font-bold">
-                {record.updatedScore} đ
-              </Tag>
-            </div>
-          )}
-          {record.status === APPEAL_STATUS.APPROVED && (
-            <div className="mt-1">
-              <Tag color="cyan" className="m-0 text-2xs font-semibold">
-                ✓ Đã cập nhật bảng điểm
-              </Tag>
-            </div>
-          )}
-        </div>
-      ),
+      align: 'center' as const,
+      render: (_: unknown, record: GradeAppeal) => {
+        const hasUpdated =
+          record.updatedScore !== undefined && record.updatedScore !== record.currentScore;
+        const displayScore = hasUpdated ? record.updatedScore : record.currentScore;
+        return (
+          <span
+            className={`text-xs ${
+              isLowScore(displayScore, record.maxPoints)
+                ? 'velica-score-low'
+                : hasUpdated
+                ? 'font-bold text-success-color'
+                : 'font-semibold text-primary-color'
+            }`}
+          >
+            {displayScore} / {record.maxPoints} {t('common.pointsUnit')}
+          </span>
+        );
+      },
     },
     {
-      title: 'Lý do phúc khảo của sinh viên',
+      title: t('pages.gradeReviews.colReason'),
       dataIndex: 'reason',
       key: 'reason',
       ellipsis: true,
@@ -104,44 +105,43 @@ export const GradeReviews: React.FC = () => {
       ),
     },
     {
-      title: 'Trạng thái',
+      title: t('common.status'),
       dataIndex: 'status',
       key: 'status',
       width: 140,
       render: (status: string) => <StatusBadge status={status} size="sm" />,
     },
     {
-      title: 'Nhận xét từ Giảng viên',
+      title: t('pages.gradeReviews.colFeedback'),
       dataIndex: 'teacherResponse',
       key: 'teacherResponse',
       width: 240,
       ellipsis: true,
       render: (resp?: string, record?: GradeAppeal) => (
-        <Tooltip title={resp || 'Đang chờ giảng viên xem lại bài thi và chấm điểm...'} placement="topLeft">
+        <Tooltip title={resp || t('pages.gradeReviews.waitingTooltip')} placement="topLeft">
           <span
             className={`cursor-pointer text-truncate d-block ${
               resp ? 'velica-score-high font-semibold' : 'velica-cell-desc'
             }`}
             onClick={() => record && handleOpenDetail(record)}
           >
-            {resp || 'Chờ giảng viên chấm lại...'}
+            {resp || t('pages.gradeReviews.waitingShort')}
           </span>
         </Tooltip>
       ),
     },
     {
-      title: 'Thao tác',
+      title: t('common.actions'),
       key: 'action',
       width: 110,
       align: 'right' as const,
       render: (_: unknown, record: GradeAppeal) => (
         <Button
           size="small"
-          icon={<Eye size={13} />}
           onClick={() => handleOpenDetail(record)}
           className="velica-btn-action"
         >
-          Chi tiết
+          {t('common.details')}
         </Button>
       ),
     },
@@ -156,28 +156,23 @@ export const GradeReviews: React.FC = () => {
           onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}
           className="velica-back-btn"
         >
-          Quay lại Bài thi & Kiểm tra
+          {t('pages.gradeReviews.backBtn')}
+        </Button>
+        <Button
+          type="primary"
+          icon={<ShieldAlert size={15} />}
+          onClick={() => setAppealModalOpen(true)}
+          className="velica-btn-primary"
+        >
+          {t('pages.gradeReviews.createBtn')}
         </Button>
       </div>
 
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <h2 className="velica-page-title">
-            Lịch sử Đơn đề nghị Phúc khảo
+            {t('pages.gradeReviews.title')}
           </h2>
-          <p className="velica-page-desc">
-            Theo dõi tiến độ tiếp nhận đơn, quá trình giảng viên xem lại toàn bộ bài thi và kết quả chấm lại điểm số.
-          </p>
-        </div>
-        <div className="velica-page-header-end">
-          <Button
-            type="primary"
-            icon={<ShieldAlert size={15} />}
-            onClick={() => setAppealModalOpen(true)}
-            className="velica-btn-primary"
-          >
-            Tạo đơn phúc khảo mới
-          </Button>
         </div>
       </div>
 
@@ -187,27 +182,61 @@ export const GradeReviews: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
+          onRowView={(record) => handleOpenDetail(record)}
+          rowContextMenu={(record) => [
+            {
+              key: 'view',
+              label: t('common.viewDetails'),
+              onClick: () => handleOpenDetail(record),
+            },
+            {
+              key: 'submission',
+              label: t('pages.gradeReviews.viewSubmissionBtn'),
+              onClick: () =>
+                navigate(
+                  `${ROUTE_PATHS.STUDENT.ASSESSMENT_REVIEW.replace(':id', record.assessmentId)}?subId=${record.submissionId}`
+                ),
+            },
+          ]}
           pagination={{
             pageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} đơn phúc khảo`,
+            showTotal: (total, range) => t('pages.gradeReviews.showingFooter', { start: range[0], end: range[1], total }),
           }}
           tableLayout="fixed"
         />
       </div>
 
-      {/* Detail Slide-over Drawer */}
+      {/* Detail Slide-Over Drawer */}
       <Drawer
-        title={
-          <div className="d-flex items-center gap-2">
-            <ShieldCheck size={18} className="text-brand-color" />
-            <span className="font-bold">Chi tiết Đơn đề nghị Phúc khảo</span>
-          </div>
-        }
+        title={<span className="font-bold">{t('pages.gradeReviews.detailModalTitle')}</span>}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        width={500}
+        width={520}
+        footer={
+          <div className="d-flex justify-between items-center gap-2">
+            <div>
+              {selectedAppeal && (
+                <Button
+                  icon={<Eye size={14} />}
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    navigate(
+                      `${ROUTE_PATHS.STUDENT.ASSESSMENT_REVIEW.replace(':id', selectedAppeal.assessmentId)}?subId=${selectedAppeal.submissionId}`
+                    );
+                  }}
+                  className="velica-btn-action"
+                >
+                  {t('pages.gradeReviews.viewSubmissionBtn')}
+                </Button>
+              )}
+            </div>
+            <Button onClick={() => setDrawerOpen(false)} className="velica-btn-action">
+              {t('common.close')}
+            </Button>
+          </div>
+        }
       >
         {selectedAppeal && (
           <div className="d-flex flex-col gap-3">
@@ -219,43 +248,41 @@ export const GradeReviews: React.FC = () => {
                     {selectedAppeal.assessmentTitle}
                   </span>
                   <div className="text-xs text-muted-color">
-                    Thời gian gửi đơn: {selectedAppeal.createdAt.replace('T', ' ').slice(0, 16)}
+                    {t('pages.gradeReviews.submittedDatePrefix')} {selectedAppeal.createdAt.replace('T', ' ').slice(0, 16)}
                   </div>
                 </div>
                 <StatusBadge status={selectedAppeal.status} size="sm" />
               </div>
 
               <div className="d-flex items-center justify-between pt-2 border-top text-xs">
-                <span>Điểm bài thi ban đầu:</span>
+                <span>{t('pages.gradeReviews.initialScoreLabel')}</span>
                 <strong className="text-primary-color fs-14">
-                  {selectedAppeal.currentScore} / {selectedAppeal.maxPoints} đ
+                  {selectedAppeal.currentScore} / {selectedAppeal.maxPoints} {t('common.pointsUnit')}
                 </strong>
               </div>
 
               {selectedAppeal.updatedScore !== undefined && (
                 <div className="d-flex items-center justify-between pt-1.5 text-xs text-success-color font-bold">
-                  <span>Điểm số sau chấm lại:</span>
+                  <span>{t('pages.gradeReviews.regradedScoreLabel')}</span>
                   <span className="fs-15 text-success">
-                    {selectedAppeal.updatedScore} / {selectedAppeal.maxPoints} đ
+                    {selectedAppeal.updatedScore} / {selectedAppeal.maxPoints} {t('common.pointsUnit')}
                   </span>
                 </div>
               )}
             </div>
 
             {selectedAppeal.status === APPEAL_STATUS.APPROVED && (
-              <div className="p-2.5 bg-brand-light border border-brand-subtle rounded-2 text-2xs text-brand-color d-flex items-center gap-2">
-                <ShieldCheck size={16} className="flex-shrink-0" />
+              <div className="p-2.5 bg-brand-light border border-brand-subtle rounded-2 text-2xs text-brand-color">
                 <span>
-                  Điểm số sau phúc khảo đã được tự động đồng bộ vào <strong>Bảng điểm học phần</strong> và lưu vết lịch sử kiểm toán dạng <strong>[Phúc khảo]</strong> minh bạch.
+                  {t('pages.gradeReviews.syncedBanner')}
                 </span>
               </div>
             )}
 
             {/* Student's Reason */}
             <div className="p-3 bg-white border rounded-3">
-              <div className="d-flex items-center gap-2 text-xs font-bold text-secondary-color text-uppercase mb-1.5">
-                <MessageSquare size={14} className="text-warning-color" />
-                <span>Lý do đề nghị phúc khảo của Bạn:</span>
+              <div className="text-xs font-bold text-secondary-color text-uppercase mb-1.5">
+                {t('pages.gradeReviews.yourReasonTitle')}
               </div>
               <div className="text-xs text-primary-color p-2.5 bg-light rounded-2 border lh-base">
                 {selectedAppeal.reason}
@@ -288,14 +315,14 @@ export const GradeReviews: React.FC = () => {
                       : 'text-primary-color'
                   }
                 >
-                  Kết quả chấm lại & Nhận xét từ Giảng viên:
+                  {t('pages.gradeReviews.teacherFeedbackTitle')}
                 </span>
               </div>
 
               <div className="text-xs text-primary-color p-2 bg-white rounded-2 border lh-base mt-2">
                 {selectedAppeal.teacherResponse || (
                   <span className="text-muted-color italic">
-                    Giảng viên đang tiếp nhận đơn và sẽ xem lại bài thi của bạn để chấm lại điểm số nếu cần thiết.
+                    {t('pages.gradeReviews.pendingResponseNote')}
                   </span>
                 )}
               </div>

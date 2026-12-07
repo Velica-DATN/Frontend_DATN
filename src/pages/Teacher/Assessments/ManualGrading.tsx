@@ -14,7 +14,7 @@ import {
   Tooltip,
   Segmented,
   Badge,
-  Drawer,
+  Modal,
   Form,
 } from 'antd';
 import {
@@ -23,31 +23,30 @@ import {
 import {
   ArrowLeft,
   Check,
-  Layers,
   Award,
   CheckCircle2,
   XCircle,
   HelpCircle,
-  FileText,
   AlertCircle,
-  MessageSquare,
   Copy,
-  ShieldAlert,
   Edit3,
 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { mockService } from '../../../api/mocks/mockService';
+import { notifySuccess, notifyError } from '../../../utils/notify';
 import { Rubric, Submission, Question, GradeAppeal } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { QUESTION_TYPE, APPEAL_STATUS } from '../../../constants/assessmentConstants';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
+import { useTranslation } from 'react-i18next';
 
 const { Title, Text, Paragraph } = Typography;
 
 type ViewFilterMode = 'ALL' | 'ESSAY_ONLY' | 'MCQ_ONLY';
 
 export const ManualGrading: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { submissionId } = useParams<{ submissionId: string }>();
   const [searchParams] = useSearchParams();
@@ -68,7 +67,7 @@ export const ManualGrading: React.FC = () => {
     Record<string, { rubricScores: Record<string, number>; feedback: string }>
   >({});
   const [overallFeedback, setOverallFeedback] = useState<string>(
-    'Sinh viên nắm vững các kiến thức cốt lõi về Microservices và Clean Architecture. Cần chú ý thêm việc xử lý idempotent khi kích hoạt bù trừ giao dịch.'
+    t('pages.manualGrading.defaultOverallFeedback')
   );
 
   useEffect(() => {
@@ -112,7 +111,7 @@ export const ManualGrading: React.FC = () => {
 
             initialEssayGrades[ans.questionId] = {
               rubricScores: ans.rubricScores || defaultScores,
-              feedback: ans.feedback || (ans.questionId === 'q-5' ? 'Phân tích ví dụ vi phạm SRP thực tế, giải pháp tách lớp rõ ràng.' : 'Trình bày đúng luồng bù trừ dữ liệu trong Saga Choreography.'),
+              feedback: ans.feedback || (ans.questionId === 'q-5' ? t('pages.manualGrading.defaultQ5Feedback') : t('pages.manualGrading.defaultSagaFeedback')),
             };
           }
         });
@@ -140,14 +139,14 @@ export const ManualGrading: React.FC = () => {
 
       const trimmedResp = values.response?.trim();
       if (values.newScore !== appeal.currentScore && !trimmedResp) {
-        message.error('Vui lòng nhập nhận xét/căn cứ điều chỉnh điểm khi phúc khảo bài thi!');
+        notifyError(t('pages.manualGrading.appealReasonReqErr'));
         return;
       }
 
       await mockService.respondAppeal(
         appeal.id,
         APPEAL_STATUS.APPROVED,
-        trimmedResp || 'Giảng viên đã xem lại bài thi và chấm lại điểm số mới.',
+        trimmedResp || t('pages.manualGrading.defaultAppealResp'),
         values.newScore
       );
 
@@ -164,10 +163,11 @@ export const ManualGrading: React.FC = () => {
           : prev
       );
 
-      message.success(`Đã hoàn tất chấm phúc khảo! Điểm mới của bài thi đã được cập nhật thành ${values.newScore}đ.`);
+      notifySuccess(t('pages.manualGrading.appealSuccess', { score: values.newScore }));
       setAppealModalVisible(false);
-    } catch {
-      // form error
+    } catch (err) {
+      if (err && typeof err === 'object' && 'errorFields' in err) return;
+      notifyError(err, t('pages.manualGrading.appealErr'));
     }
   };
 
@@ -233,7 +233,7 @@ export const ManualGrading: React.FC = () => {
     for (const q of essayQuestions) {
       const points = calculateQuestionScore(q.questionId, q.maxPoints);
       if (points < 0 || points > q.maxPoints) {
-        message.error(`Điểm số của câu hỏi tự luận (${points}đ) vượt quá thang điểm quy định (0 - ${q.maxPoints}đ)!`);
+        message.error(t('pages.manualGrading.essayRangeErr', { points, max: q.maxPoints }));
         return;
       }
     }
@@ -249,11 +249,15 @@ export const ManualGrading: React.FC = () => {
       };
     });
 
-    await mockService.gradeSubmission(submission.id, gradesPayload);
-    message.success(
-      `Đã hoàn tất chấm điểm cho ${submission.studentName}! Tổng điểm: ${currentTotalScore}/${totalPossibleScore}`
-    );
-    navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', submission.assessmentId));
+    try {
+      await mockService.gradeSubmission(submission.id, gradesPayload);
+      notifySuccess(
+        t('pages.manualGrading.gradeSuccess', { name: submission.studentName, total: currentTotalScore, max: totalPossibleScore })
+      );
+      navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', submission.assessmentId));
+    } catch (err) {
+      notifyError(err, t('pages.manualGrading.gradeErr'));
+    }
   };
 
   const getRubricForQuestion = (qId: string): Rubric | null => {
@@ -281,38 +285,35 @@ export const ManualGrading: React.FC = () => {
           onClick={() => navigate(-1)}
           className="velica-back-btn"
         >
-          Quay lại hàng đợi chấm điểm
+          {t('pages.manualGrading.backBtn')}
         </Button>
       </div>
 
       {/* Appeal Banner: when student has submitted an appeal */}
       {appeal && (
-        <div className="p-3 mb-4 rounded-3 border d-flex items-center justify-between flex-wrap gap-3 bg-amber-50 border-amber-200 shadow-2xs">
-          <div className="d-flex items-start gap-3">
-            <ShieldAlert size={22} className="text-amber-600 mt-0.5 flex-shrink-0" />
-            <div>
-              <div className="d-flex items-center gap-2">
-                <span className="font-bold text-sm text-amber-950">
-                  Bài thi có Đơn Đề Nghị Phúc Khảo từ sinh viên: {submission?.studentName}
+        <div className="p-3 mb-4 rounded-3 border d-flex items-center justify-between flex-wrap gap-3 bg-amber-50 border-amber-200">
+          <div>
+            <div className="d-flex items-center gap-2">
+              <span className="font-bold text-sm text-amber-950">
+                {t('pages.manualGrading.appealBannerTitle', { name: submission?.studentName })}
+              </span>
+              <StatusBadge status={appeal.status} size="sm" />
+            </div>
+            <div className="text-xs text-amber-900 mt-1">
+              <strong>{t('pages.manualGrading.appealBannerReason')}</strong> "{appeal.reason}"
+            </div>
+            <div className="text-xs text-amber-800 mt-0.5">
+              {t('pages.manualGrading.appealBannerCurrentScore')} <strong className="text-primary-color">{appeal.currentScore} / {appeal.maxPoints} {t('common.pointsUnit')}</strong>
+              {appeal.updatedScore !== undefined && (
+                <span className="ms-2 text-success font-bold">
+                  {t('pages.manualGrading.appealBannerNewScore', { score: appeal.updatedScore })}
                 </span>
-                <StatusBadge status={appeal.status} size="sm" />
-              </div>
-              <div className="text-xs text-amber-900 mt-1">
-                <strong>Nội dung đơn phúc khảo:</strong> "{appeal.reason}"
-              </div>
-              <div className="text-xs text-amber-800 mt-0.5">
-                Điểm bài thi hiện tại: <strong className="text-primary-color">{appeal.currentScore} / {appeal.maxPoints} đ</strong>
-                {appeal.updatedScore !== undefined && (
-                  <span className="ms-2 text-success font-bold">
-                    • Điểm mới sau phúc khảo: {appeal.updatedScore} đ
-                  </span>
-                )}
-                {appeal.teacherResponse && (
-                  <span className="ms-2 text-muted-color">
-                    • Lời phê: "{appeal.teacherResponse}"
-                  </span>
-                )}
-              </div>
+              )}
+              {appeal.teacherResponse && (
+                <span className="ms-2 text-muted-color">
+                  {t('pages.manualGrading.appealBannerResp', { resp: appeal.teacherResponse })}
+                </span>
+              )}
             </div>
           </div>
 
@@ -322,7 +323,7 @@ export const ManualGrading: React.FC = () => {
             style={{ backgroundColor: '#ea580c', borderColor: '#ea580c', borderRadius: '8px' }}
             onClick={handleOpenAppealModal}
           >
-            Chấm phúc khảo
+            {t('pages.manualGrading.gradeAppealBtn')}
           </Button>
         </div>
       )}
@@ -333,38 +334,35 @@ export const ManualGrading: React.FC = () => {
           <div>
             <div className="d-flex items-center gap-2 flex-wrap mb-2">
               <span className="badge bg-primary text-white font-medium px-2 py-1">
-                {submission?.className || 'SE301.P01 - Kiến Trúc Phần Mềm'}
+                {submission?.className || t('pages.manualGrading.defaultClassName')}
               </span>
               <span className="velica-badge-gray">
                 {submission?.assessmentTitle}
               </span>
               <span className="velica-badge-gray">
-                Nộp lúc: {submission?.submittedAt}
+                {t('pages.manualGrading.submittedAt', { time: submission?.submittedAt })}
               </span>
               {submission?.violationCount && submission.violationCount > 0 ? (
-                <Tag color="error">{submission.violationCount} vi phạm chuyển tab</Tag>
+                <Tag color="error">{t('pages.manualGrading.tabViolations', { count: submission.violationCount })}</Tag>
               ) : (
-                <Tag color="success">0 vi phạm</Tag>
+                <Tag color="success">{t('pages.manualGrading.noViolations')}</Tag>
               )}
             </div>
 
-            <h1 className="velica-hero-title">
-              Chấm Điểm Tự Luận: {submission?.studentName}
+            <h1 className="velica-hero-title mb-0">
+              {t('pages.manualGrading.heroTitle', { name: submission?.studentName || '' })}
             </h1>
-            <p className="velica-hero-meta">
-              Tiêu chí Rubric hiển thị trực tiếp theo từng câu hỏi tự luận. Trắc nghiệm được hệ thống tự động kiểm tra và tổng hợp.
-            </p>
           </div>
 
           {/* Quick Total Score Summary Box */}
           <div className="velica-score-preview-box">
-            <div className="velica-score-preview-label">Tổng điểm đánh giá</div>
+            <div className="velica-score-preview-label">{t('pages.manualGrading.totalScoreLabel')}</div>
             <div className="velica-score-preview-val text-brand-color font-bold fs-22">
-              {currentTotalScore} / {totalPossibleScore} đ
+              {currentTotalScore} / {totalPossibleScore} {t('common.pointsUnit')}
             </div>
             <div className="d-flex justify-between text-xs text-muted-color mb-1">
-              <span>Trắc nghiệm: <strong>{autoMcqScore} đ</strong></span>
-              <span>Tự luận: <strong>{totalEssayScore.toFixed(1)} đ</strong></span>
+              <span>{t('pages.manualGrading.mcqLabel')} <strong>{autoMcqScore} {t('common.pointsUnit')}</strong></span>
+              <span>{t('pages.manualGrading.essayLabel')} <strong>{totalEssayScore.toFixed(1)} {t('common.pointsUnit')}</strong></span>
             </div>
             <BsProgressBar
               variant="primary"
@@ -378,21 +376,21 @@ export const ManualGrading: React.FC = () => {
       {/* Control Toolbar: Filter Mode & Progress */}
       <div className="d-flex justify-between items-center flex-wrap gap-3 mb-4 bg-light p-3 rounded-3 border">
         <div className="d-flex items-center gap-2">
-          <span className="text-xs font-semibold text-secondary-color">Chế độ hiển thị:</span>
+          <span className="text-xs font-semibold text-secondary-color">{t('pages.manualGrading.viewModeLabel')}</span>
           <Segmented
             value={viewFilter}
             onChange={(val) => setViewFilter(val as ViewFilterMode)}
             options={[
-              { label: `Tất cả câu hỏi (${submission?.answers.length || 0})`, value: 'ALL' },
+              { label: t('pages.manualGrading.filterAll'), value: 'ALL' },
               {
                 label: (
-                  <span className="d-inline-flex items-center gap-1 font-bold text-amber-600">
-                    ⚡ Chỉ câu tự luận cần chấm ({essayQuestions.length})
+                  <span className="font-bold text-amber-600">
+                    {t('pages.manualGrading.filterEssay')}
                   </span>
                 ),
                 value: 'ESSAY_ONLY',
               },
-              { label: `Trắc nghiệm tự động (${mcqQuestions.length})`, value: 'MCQ_ONLY' },
+              { label: t('pages.manualGrading.filterMcq'), value: 'MCQ_ONLY' },
             ]}
           />
         </div>
@@ -405,7 +403,7 @@ export const ManualGrading: React.FC = () => {
               className="velica-btn-action font-semibold text-xs"
               style={{ borderColor: '#fed7aa', backgroundColor: '#fff7ed' }}
             >
-              Chấm phúc khảo ({appeal.updatedScore ?? appeal.currentScore} đ)
+              {t('pages.manualGrading.appealBtnScore', { score: appeal.updatedScore ?? appeal.currentScore })}
             </Button>
           )}
           <Button
@@ -414,20 +412,19 @@ export const ManualGrading: React.FC = () => {
             onClick={handleSaveAllGrades}
             className="velica-btn-primary"
           >
-            Lưu & Hoàn tất Chấm bài ({currentTotalScore} đ)
+            {t('pages.manualGrading.saveGradesBtn', { score: currentTotalScore })}
           </Button>
         </div>
       </div>
 
       {/* Main List of Questions */}
       <div className="d-flex flex-col gap-4">
-        {displayedAnswers.map((ans, idx) => {
+        {displayedAnswers.map((ans) => {
           const isEssay = ans.questionType === QUESTION_TYPE.ESSAY;
           const originalIndex = (submission?.answers || []).findIndex((a) => a.questionId === ans.questionId);
           const qMatch = questions.find((q) => q.id === ans.questionId);
 
           if (!isEssay) {
-            // Clean, highly-readable Auto-Graded MCQ Card
             const isCorrect = (ans.pointsAwarded || 0) > 0;
             return (
               <Card
@@ -437,16 +434,16 @@ export const ManualGrading: React.FC = () => {
                   <div className="d-flex justify-between items-center">
                     <div className="d-flex items-center gap-2">
                       <Tag color="cyan" className="font-semibold text-xs m-0">
-                        Câu {originalIndex + 1} • Trắc nghiệm khách quan
+                        {t('pages.manualGrading.mcqCardTag', { num: originalIndex + 1 })}
                       </Tag>
                       <Tag color="green" className="text-xs m-0 font-medium">
-                        ✓ Tự động chấm bởi máy tính
+                        {t('pages.manualGrading.autoGradedTag')}
                       </Tag>
                     </div>
                     <div className="d-flex items-center gap-2">
-                      <span className="text-xs text-muted-color">Điểm đạt:</span>
+                      <span className="text-xs text-muted-color">{t('pages.manualGrading.earnedPointsLabel')}</span>
                       <strong className={isCorrect ? 'text-success-color fs-15' : 'text-danger-color fs-15'}>
-                        {ans.pointsAwarded || 0} / {ans.maxPoints} đ
+                        {ans.pointsAwarded || 0} / {ans.maxPoints} {t('common.pointsUnit')}
                       </strong>
                     </div>
                   </div>
@@ -456,7 +453,7 @@ export const ManualGrading: React.FC = () => {
                   <MathRenderer content={ans.questionContent} />
                 </div>
 
-                {/* Options List with clear visual identification */}
+                {/* Options List */}
                 <div className="d-flex flex-col gap-2 mb-2">
                   {qMatch?.options?.map((opt) => {
                     const isSelected = ans.studentAnswer === opt.id;
@@ -469,21 +466,21 @@ export const ManualGrading: React.FC = () => {
                       optionBg = 'bg-emerald-50 border-emerald-300 text-emerald-800';
                       badge = (
                         <Tag color="success" className="font-semibold text-xs m-0">
-                          ✓ Sinh viên chọn (Đúng)
+                          {t('pages.manualGrading.studentPickedCorrect')}
                         </Tag>
                       );
                     } else if (isSelected && !isCorrectOpt) {
                       optionBg = 'bg-rose-50 border-rose-300 text-rose-800';
                       badge = (
                         <Tag color="error" className="font-semibold text-xs m-0">
-                          ✗ Sinh viên chọn (Sai)
+                          {t('pages.manualGrading.studentPickedWrong')}
                         </Tag>
                       );
                     } else if (!isSelected && isCorrectOpt) {
                       optionBg = 'bg-emerald-50 border-emerald-200 text-emerald-800';
                       badge = (
                         <Tag color="blue" className="text-xs m-0">
-                          Đáp án đúng của đề
+                          {t('pages.manualGrading.correctOptionTag')}
                         </Tag>
                       );
                     }
@@ -500,22 +497,23 @@ export const ManualGrading: React.FC = () => {
                       </div>
                     );
                   }) || (
-                    <div className="p-2 bg-light rounded-2 text-xs">
-                      Sinh viên đã chọn: <strong className="text-primary-color">{ans.studentAnswer}</strong> • Đáp án chuẩn: <strong className="text-success-color">{ans.correctAnswer || ans.studentAnswer}</strong>
+                    <div className="p-2 bg-light rounded-2 text-xs d-flex items-center gap-3 flex-wrap">
+                      <span>{t('pages.manualGrading.fallbackPickedLabel')} <strong className="text-primary-color">{ans.studentAnswer}</strong></span>
+                      <span>{t('pages.manualGrading.fallbackCorrectLabel')} <strong className="text-success-color">{ans.correctAnswer || ans.studentAnswer}</strong></span>
                     </div>
                   )}
                 </div>
 
                 {qMatch?.explanation && (
                   <div className="p-2 bg-subtle rounded-2 text-xs text-muted-color mt-2">
-                    💡 <strong>Giải thích đáp án:</strong> <MathRenderer content={qMatch.explanation} />
+                    <strong>{t('pages.manualGrading.explanationHeading')}</strong> <MathRenderer content={qMatch.explanation} />
                   </div>
                 )}
               </Card>
             );
           }
 
-          // Rich Essay Question Card with rubric embedded directly in its section
+          // Rich Essay Question Card
           const targetRubric = getRubricForQuestion(ans.questionId);
           const currentQGrade = essayGrades[ans.questionId] || { rubricScores: {}, feedback: '' };
           const awardedForQuestion = calculateQuestionScore(ans.questionId, ans.maxPoints);
@@ -528,16 +526,16 @@ export const ManualGrading: React.FC = () => {
                 <div className="d-flex justify-between items-center flex-wrap gap-2">
                   <div className="d-flex items-center gap-2">
                     <Tag color="orange" className="font-bold text-xs m-0 py-0.5 px-2">
-                      Câu {originalIndex + 1} (Tự luận)
+                      {t('pages.manualGrading.essayCardTag', { num: originalIndex + 1 })}
                     </Tag>
                     <span className="font-bold text-primary-color text-sm">
-                      {targetRubric?.title || 'Rubric Chấm Điểm Chuyên Môn'}
+                      {targetRubric?.title || t('pages.manualGrading.defaultRubricTitle')}
                     </span>
                   </div>
                   <div className="d-flex items-center gap-2">
-                    <span className="text-xs text-muted-color">Điểm câu này:</span>
+                    <span className="text-xs text-muted-color">{t('pages.manualGrading.questionPointsLabel')}</span>
                     <span className="badge bg-primary text-white font-bold fs-14">
-                      {awardedForQuestion.toFixed(2)} / {ans.maxPoints} đ
+                      {awardedForQuestion.toFixed(2)} / {ans.maxPoints} {t('common.pointsUnit')}
                     </span>
                   </div>
                 </div>
@@ -546,7 +544,7 @@ export const ManualGrading: React.FC = () => {
               {/* Question prompt */}
               <div className="bg-light p-3 rounded-3 border mb-3">
                 <Text strong className="d-block text-primary-color mb-1">
-                  Đề bài câu hỏi:
+                  {t('pages.manualGrading.questionPromptHeading')}
                 </Text>
                 <div className="text-sm text-secondary-color leading-relaxed font-medium">
                   <MathRenderer content={ans.questionContent} />
@@ -556,21 +554,21 @@ export const ManualGrading: React.FC = () => {
               {/* Student Answer Box */}
               <div className="velica-essay-answer-box mb-4">
                 <div className="d-flex justify-between items-center mb-2">
-                  <Text strong className="text-brand-color d-inline-flex items-center gap-1">
-                    <FileText size={15} /> Bài làm của sinh viên:
+                  <Text strong className="text-brand-color text-xs">
+                    {t('pages.manualGrading.studentAnswerHeading')}
                   </Text>
-                  <Tooltip title="Sao chép nội dung bài làm">
+                  <Tooltip title={t('pages.manualGrading.copyAnswerTooltip')}>
                     <Button
                       size="small"
                       type="text"
                       icon={<Copy size={13} />}
                       onClick={() => {
                         navigator.clipboard.writeText(ans.studentAnswer);
-                        message.success('Đã sao chép bài làm vào clipboard!');
+                        message.success(t('pages.manualGrading.copiedAnswerMsg'));
                       }}
                       className="text-muted-color"
                     >
-                      Copy
+                      {t('pages.manualGrading.copyBtn')}
                     </Button>
                   </Tooltip>
                 </div>
@@ -587,17 +585,14 @@ export const ManualGrading: React.FC = () => {
                 </div>
               </div>
 
-              {/* RUBRIC SCORING CRITERIA BLOCK DIRECTLY UNDER THIS ESSAY QUESTION */}
+              {/* RUBRIC SCORING CRITERIA BLOCK */}
               <div className="bg-subtle p-3 rounded-3 border">
                 <div className="d-flex items-center justify-between mb-3 flex-wrap gap-2">
-                  <div className="d-flex items-center gap-2">
-                    <Layers size={16} className="text-brand-color" />
-                    <strong className="text-sm text-primary-color">
-                      Tiêu chí Rubric áp dụng cho Câu {originalIndex + 1}:
-                    </strong>
-                  </div>
+                  <strong className="text-sm text-primary-color">
+                    {t('pages.manualGrading.rubricCriteriaHeading', { num: originalIndex + 1 })}
+                  </strong>
                   <span className="text-xs text-muted-color">
-                    Bấm các nút mức độ chuẩn bên dưới để chấm nhanh, hoặc tự điều chỉnh điểm số
+                    {t('pages.manualGrading.rubricQuickHint')}
                   </span>
                 </div>
 
@@ -617,12 +612,12 @@ export const ManualGrading: React.FC = () => {
                               {crit.title}
                             </Text>
                             <span className="text-xs text-muted-color">
-                              Thang điểm tiêu chí: tối đa {crit.maxPoints} đ
+                              {t('pages.manualGrading.criterionScaleMax', { max: crit.maxPoints })}
                             </span>
                           </div>
 
                           <div className="d-flex items-center gap-2">
-                            <span className="text-xs font-semibold text-secondary-color">Điểm chấm:</span>
+                            <span className="text-xs font-semibold text-secondary-color">{t('pages.manualGrading.gradeInputLabel')}</span>
                             <InputNumber
                               min={0}
                               max={crit.maxPoints}
@@ -631,7 +626,7 @@ export const ManualGrading: React.FC = () => {
                               onChange={(val) =>
                                 handleRubricScoreChange(ans.questionId, crit.id, val || 0)
                               }
-                              addonAfter="đ"
+                              addonAfter={t('common.pointsUnit')}
                               className="w-110"
                             />
                           </div>
@@ -661,7 +656,7 @@ export const ManualGrading: React.FC = () => {
                                         isSelected ? 'bg-primary text-white' : 'bg-secondary text-white'
                                       }`}
                                     >
-                                      {lvl.score}đ
+                                      {lvl.score}{t('common.pointsUnit')}
                                     </span>
                                   </div>
                                   <div className="text-xs text-muted-color line-clamp-2">
@@ -679,10 +674,9 @@ export const ManualGrading: React.FC = () => {
 
                 {/* Question-specific feedback input */}
                 <div className="mt-3">
-                  <div className="d-flex items-center gap-1 mb-1">
-                    <MessageSquare size={14} className="text-secondary-color" />
+                  <div className="mb-1">
                     <span className="text-xs font-semibold text-primary-color">
-                      Nhận xét riêng cho Câu {originalIndex + 1}:
+                      {t('pages.manualGrading.questionFeedbackLabel', { num: originalIndex + 1 })}
                     </span>
                   </div>
                   <Input.TextArea
@@ -691,7 +685,7 @@ export const ManualGrading: React.FC = () => {
                     onChange={(e) =>
                       handleQuestionFeedbackChange(ans.questionId, e.target.value)
                     }
-                    placeholder={`Nhập nhận xét hoặc chỉ dẫn sửa bài cho Câu ${originalIndex + 1}...`}
+                    placeholder={t('pages.manualGrading.questionFeedbackPlaceholder', { num: originalIndex + 1 })}
                     className="text-xs"
                   />
                 </div>
@@ -704,85 +698,81 @@ export const ManualGrading: React.FC = () => {
       {/* Overall Final Feedback & Submission Section */}
       <Card className="velica-card mt-4 border shadow-xs">
         <Title level={5} className="font-bold mb-2">
-          Nhận xét Sư phạm Tổng thể & Kết luận Đánh giá
+          {t('pages.manualGrading.overallFeedbackTitle')}
         </Title>
         <Input.TextArea
           rows={3}
           value={overallFeedback}
           onChange={(e) => setOverallFeedback(e.target.value)}
-          placeholder="Lời phê chung gửi tới sinh viên kèm bảng điểm học phần..."
+          placeholder={t('pages.manualGrading.overallFeedbackPlaceholder')}
           className="mb-3 text-xs"
         />
 
         <div className="d-flex justify-between items-center flex-wrap gap-2">
           <div className="text-xs text-muted-color">
-            Điểm trắc nghiệm: <strong>{autoMcqScore} đ</strong> + Điểm tự luận:{' '}
-            <strong>{totalEssayScore.toFixed(2)} đ</strong> = Điểm tổng kết:{' '}
-            <strong className="text-brand-color fs-15">{currentTotalScore} / {totalPossibleScore} đ</strong>
+            {t('pages.manualGrading.summaryMcq')} <strong>{autoMcqScore} {t('common.pointsUnit')}</strong> + {t('pages.manualGrading.summaryEssay')}{' '}
+            <strong>{totalEssayScore.toFixed(2)} {t('common.pointsUnit')}</strong> = {t('pages.manualGrading.summaryFinal')}{' '}
+            <strong className="text-brand-color fs-15">{currentTotalScore} / {totalPossibleScore} {t('common.pointsUnit')}</strong>
           </div>
 
           <div className="d-flex gap-2">
-            <Button onClick={() => navigate(-1)}>Hủy bỏ</Button>
+            <Button onClick={() => navigate(-1)}>{t('pages.manualGrading.cancelDiscardBtn')}</Button>
             <Button
               type="primary"
               icon={<Check size={16} />}
               onClick={handleSaveAllGrades}
               className="velica-btn-primary"
             >
-              Hoàn tất Chấm điểm & Cập nhật kết quả
+              {t('pages.manualGrading.finishGradingBtn')}
             </Button>
           </div>
         </div>
       </Card>
 
-      {/* Drawer Chấm phúc khảo: mở từ bên phải đồng bộ với hệ thống */}
-      <Drawer
+      {/* Appeal Modal */}
+      <Modal
         title={
-          <div className="d-flex items-center gap-2">
-            <Award size={18} className="text-brand-color" />
-            <span className="font-bold">
-              Chấm Phúc khảo Bài thi — {submission?.studentName}
-            </span>
-          </div>
+          <span className="font-bold">
+            {t('pages.manualGrading.appealModalTitle', { name: submission?.studentName })}
+          </span>
         }
         open={appealModalVisible}
-        onClose={() => setAppealModalVisible(false)}
-        width={500}
+        onCancel={() => setAppealModalVisible(false)}
+        centered
+        width={540}
         destroyOnClose
-        extra={
-          <Space>
-            <Button onClick={() => setAppealModalVisible(false)}>
-              Hủy
-            </Button>
-            <Button
-              type="primary"
-              onClick={handleSaveAppealGrade}
-              className="velica-btn-primary"
-            >
-              Cập nhật điểm mới
-            </Button>
-          </Space>
-        }
+        footer={[
+          <Button key="cancel" onClick={() => setAppealModalVisible(false)} className="velica-btn-action">
+            {t('common.cancel')}
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            onClick={handleSaveAppealGrade}
+            className="velica-btn-primary"
+          >
+            {t('pages.manualGrading.appealModalUpdateBtn')}
+          </Button>,
+        ]}
       >
         {appeal && (
           <div className="py-2 d-flex flex-col gap-3">
-            {/* Đơn chỉ có điểm bài thi, với nội dung thôi */}
             <div className="p-3 bg-light border rounded-3">
               <div className="d-flex justify-between items-center mb-1 text-xs">
-                <span className="text-muted-color">Bài thi:</span>
+                <span className="text-muted-color">{t('pages.manualGrading.appealModalExamLabel')}</span>
                 <strong className="text-primary-color">{appeal.assessmentTitle}</strong>
               </div>
               <div className="d-flex justify-between items-center text-xs">
-                <span className="text-muted-color">Điểm bài thi hiện tại:</span>
+                <span className="text-muted-color">{t('pages.manualGrading.appealModalCurrentLabel')}</span>
                 <strong className="text-brand-color fs-15">
-                  {appeal.currentScore} / {appeal.maxPoints} đ
+                  {appeal.currentScore} / {appeal.maxPoints} {t('common.pointsUnit')}
                 </strong>
               </div>
               {appeal.updatedScore !== undefined && (
                 <div className="d-flex justify-between items-center text-xs mt-1 pt-1 border-top">
-                  <span className="text-success-color font-bold">Điểm sau phúc khảo:</span>
+                  <span className="text-success-color font-bold">{t('pages.manualGrading.appealModalNewLabel')}</span>
                   <strong className="text-success fs-15">
-                    {appeal.updatedScore} / {appeal.maxPoints} đ
+                    {appeal.updatedScore} / {appeal.maxPoints} {t('common.pointsUnit')}
                   </strong>
                 </div>
               )}
@@ -790,7 +780,7 @@ export const ManualGrading: React.FC = () => {
 
             <div className="p-3 bg-white border rounded-3">
               <span className="text-2xs uppercase tracking-wider text-muted-color font-bold d-block mb-1">
-                Nội dung đơn phúc khảo:
+                {t('pages.manualGrading.appealModalReasonHeading')}
               </span>
               <div className="text-xs text-primary-color p-2 bg-light rounded-2 border lh-base">
                 {appeal.reason}
@@ -800,10 +790,10 @@ export const ManualGrading: React.FC = () => {
             <Form form={appealForm} layout="vertical" className="mt-1">
               <Form.Item
                 name="newScore"
-                label={<span className="font-semibold text-xs">Điểm mới của bài thi (thang 10):</span>}
+                label={<span className="font-semibold text-xs">{t('pages.manualGrading.appealModalScoreLabel', { max: appeal.maxPoints || 10 })}</span>}
                 rules={[
-                  { required: true, message: 'Vui lòng nhập điểm mới của bài thi' },
-                  { type: 'number', min: 0, max: appeal.maxPoints || 10, message: `Điểm phải nằm trong khoảng từ 0 đến ${appeal.maxPoints || 10}đ` },
+                  { required: true, message: t('pages.manualGrading.appealModalScoreReq') },
+                  { type: 'number', min: 0, max: appeal.maxPoints || 10, message: t('pages.manualGrading.appealModalScoreRange', { max: appeal.maxPoints || 10 }) },
                 ]}
               >
                 <InputNumber
@@ -811,24 +801,24 @@ export const ManualGrading: React.FC = () => {
                   max={appeal.maxPoints || 10}
                   step={0.25}
                   className="w-100"
-                  addonAfter="đ"
+                  addonAfter={t('common.pointsUnit')}
                   autoFocus
                 />
               </Form.Item>
 
               <Form.Item
                 name="response"
-                label={<span className="font-semibold text-xs">Nhận xét của Giảng viên (nếu có):</span>}
+                label={<span className="font-semibold text-xs">{t('pages.manualGrading.appealModalRespLabel')}</span>}
               >
                 <Input.TextArea
                   rows={3}
-                  placeholder="Nhập nhận xét hoặc giải thích lý do điều chỉnh điểm gửi cho sinh viên..."
+                  placeholder={t('pages.manualGrading.appealResponsePlaceholder')}
                 />
               </Form.Item>
             </Form>
           </div>
         )}
-      </Drawer>
+      </Modal>
     </div>
   );
 };

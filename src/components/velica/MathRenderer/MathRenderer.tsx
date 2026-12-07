@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import katex, { renderToString } from 'katex';
+import i18n from '../../../i18n';
 
 export interface MathRendererProps {
   /** Text that can contain mixed text with $inline$ or $$block$$ LaTeX formulas */
@@ -49,7 +50,7 @@ export function safeRenderToString(
     }
     throw new Error('KaTeX renderToString function is unavailable');
   } catch {
-    return `<span class="katex-error font-mono text-danger">[Lỗi công thức: ${latex}]</span>`;
+    return `<span class="katex-error font-mono text-danger">${i18n.t('components.math.formulaError', { latex })}</span>`;
   }
 }
 

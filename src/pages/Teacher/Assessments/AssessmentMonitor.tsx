@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
   Card,
   Progress,
   Tag,
-  Drawer,
   Timeline,
   Badge,
   Row,
@@ -16,159 +14,96 @@ import {
   Alert,
   message,
   Popconfirm,
+  Input,
+  Select,
+  Modal,
+  Drawer,
+  Form,
+  List,
+  Empty,
 } from 'antd';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import {
   ArrowLeft,
-  Tv,
   Wifi,
   WifiOff,
   AlertTriangle,
-  Clock,
   Eye,
   RefreshCw,
   ShieldAlert,
-  Laptop,
   CheckCircle2,
   Ban,
   Radio,
   MonitorX,
+  Download,
+  FileText,
+  Plus,
+  Edit,
+  Trash2,
+  Search,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
+import { notifySuccess, notifyError } from '../../../utils/notify';
 import { proctoringSocket } from '../../../api/services/proctoringSocketService';
-import { Assessment, SessionViolation } from '../../../interfaces/velica.interfaces';
+import { Assessment, SessionViolation, ExamSessionNote, Submission, StudentMonitorRecord } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { StatCard } from '../../../components/velica/StatCard/StatCard';
 
 const { Title, Text } = Typography;
 
-interface StudentMonitorRecord {
-  id: string;
-  studentName: string;
-  studentEmail: string;
-  status: 'IN_PROGRESS' | 'SUBMITTED' | 'TIMED_OUT' | 'NOT_STARTED';
-  answeredCount: number;
-  totalQuestions: number;
-  connection: 'ONLINE' | 'OFFLINE' | 'RECONNECTING';
-  lastActivity: string;
-  timeRemainingMinutes: number;
-  violations: SessionViolation[];
-}
-
 export const AssessmentMonitor: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const assessmentId = id || 'asm-1';
   const [assessment, setAssessment] = useState<Assessment | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<StudentMonitorRecord | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [selectedViolation, setSelectedViolation] = useState<SessionViolation | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
+  const [searchText, setSearchText] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
-  // Simulated live student monitoring state
-  const [students, setStudents] = useState<StudentMonitorRecord[]>([
-    {
-      id: 'stud-1',
-      studentName: 'Lê Hoàng Nam',
-      studentEmail: 'nam.lh@velica.edu.vn',
-      status: 'SUBMITTED',
-      answeredCount: 6,
-      totalQuestions: 6,
-      connection: 'ONLINE',
-      lastActivity: '09:35:10',
-      timeRemainingMinutes: 0,
-      violations: [],
-    },
-    {
-      id: 'stud-2',
-      studentName: 'Phạm Thu Thảo',
-      studentEmail: 'thao.pt@velica.edu.vn',
-      status: 'IN_PROGRESS',
-      answeredCount: 5,
-      totalQuestions: 6,
-      connection: 'ONLINE',
-      lastActivity: '09:38:42',
-      timeRemainingMinutes: 12,
-      violations: [
-        {
-          id: 'v-concurrent',
-          type: 'CONCURRENT_LOGIN_ATTEMPT',
-          timestamp: '09:34:15',
-          description: 'Phát hiện đăng nhập song song từ Máy B (IP: 118.69.182.10 - Đà Nẵng, Chrome trên Windows). Hệ thống đã lập tức chặn máy B.',
-          deviceInfo: 'Thiết bị A (Hợp lệ): macOS / Chrome (TP.HCM) ➔ Thiết bị B (Chặn): Windows / Chrome (Đà Nẵng)',
-          ipAddress: '118.69.182.10',
-        },
-        {
-          id: 'v-1',
-          type: 'TAB_SWITCH',
-          timestamp: '09:15:22',
-          description: 'Rời khỏi tab thi trong 4 giây',
-        },
-      ],
-    },
-    {
-      id: 'stud-3',
-      studentName: 'Đặng Quốc Duy',
-      studentEmail: 'duy.dq@velica.edu.vn',
-      status: 'IN_PROGRESS',
-      answeredCount: 3,
-      totalQuestions: 6,
-      connection: 'RECONNECTING',
-      lastActivity: '09:37:10',
-      timeRemainingMinutes: 14,
-      violations: [
-        {
-          id: 'v-switch',
-          type: 'DEVICE_TAKEOVER_REQUEST',
-          timestamp: '09:36:00',
-          description: 'Thí sinh gửi yêu cầu chuyển thiết bị thi do máy tính cũ sập nguồn (Đang chờ Giám thị phê duyệt đổi máy).',
-          deviceInfo: 'Máy cũ: Laptop Dell Win 10 (Sập nguồn lúc 09:33) ➔ Máy mới: iPad Pro (Yêu cầu đăng nhập tiếp tục)',
-          ipAddress: '14.161.22.99',
-        },
-      ],
-    },
-    {
-      id: 'stud-4',
-      studentName: 'Vũ Minh Trí',
-      studentEmail: 'tri.vm@velica.edu.vn',
-      status: 'SUBMITTED',
-      answeredCount: 6,
-      totalQuestions: 6,
-      connection: 'ONLINE',
-      lastActivity: '09:32:00',
-      timeRemainingMinutes: 0,
-      violations: [],
-    },
-    {
-      id: 'stud-5',
-      studentName: 'Trần Quang Huy',
-      studentEmail: 'huy.tq@velica.edu.vn',
-      status: 'IN_PROGRESS',
-      answeredCount: 2,
-      totalQuestions: 6,
-      connection: 'ONLINE',
-      lastActivity: '09:38:05',
-      timeRemainingMinutes: 18,
-      violations: [
-        {
-          id: 'v-remote',
-          type: 'REMOTE_CONTROL_SUSPECTED',
-          timestamp: '09:28:40',
-          description: 'Phát hiện tín hiệu phần mềm điều khiển từ xa (AnyDesk/TeamViewer hook chuột). Nghi vấn có người làm bài hộ.',
-          deviceInfo: 'Windows 11 / AnyDesk Service Detected',
-          ipAddress: '42.118.89.201',
-        },
-      ],
-    },
-  ]);
+  // UC59: Finalize Attempt with Reason
+  const [finalizeTarget, setFinalizeTarget] = useState<StudentMonitorRecord | null>(null);
+  const [finalizeReason, setFinalizeReason] = useState('');
+
+  // UC65: View Finalized Student Submission
+  const [submissionDrawerOpen, setSubmissionDrawerOpen] = useState(false);
+  const [inspectedSubmission, setInspectedSubmission] = useState<Submission | null>(null);
+  const [inspectedStudentName, setInspectedStudentName] = useState('');
+
+  // UC66-UC69: Exam Session Operational Notes
+  const [notesDrawerOpen, setNotesDrawerOpen] = useState(false);
+  const [sessionNotes, setSessionNotes] = useState<ExamSessionNote[]>([]);
+  const [editingNote, setEditingNote] = useState<ExamSessionNote | null>(null);
+  const [noteForm] = Form.useForm();
+
+  // Live student monitoring list hydrated from mockService
+  const [students, setStudents] = useState<StudentMonitorRecord[]>([]);
+
+  const loadNotes = async () => {
+    const notes = await mockService.getExamSessionNotes(assessmentId);
+    setSessionNotes(notes);
+  };
 
   useEffect(() => {
-    const fetchAsm = async () => {
-      const data = await mockService.getAssessmentById(id || 'asm-1');
-      setAssessment(data);
+    const fetchMonitorData = async () => {
+      const [asmData, monitorList] = await Promise.all([
+        mockService.getAssessmentById(assessmentId),
+        mockService.getMonitorCandidates(assessmentId),
+      ]);
+      setAssessment(asmData);
+      setStudents(monitorList);
     };
-    fetchAsm();
-  }, [id]);
+    fetchMonitorData();
+    loadNotes();
+  }, [assessmentId]);
 
   // Listen for real-time WebSocket events from student exams
   useEffect(() => {
@@ -185,19 +120,19 @@ export const AssessmentMonitor: React.FC = () => {
           }
           const newStudent: StudentMonitorRecord = {
             id: event.studentId,
-            studentName: event.studentName || 'Thí sinh mới',
+            studentName: event.studentName || t('pages.assessmentMonitor.newCandidateFallback'),
             studentEmail: event.studentEmail || 'student@velica.edu.vn',
             status: 'IN_PROGRESS',
             answeredCount: 0,
             totalQuestions: 6,
             connection: 'ONLINE',
-            lastActivity: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
+            lastActivity: event.timestamp || new Date().toLocaleTimeString(locale),
             timeRemainingMinutes: 45,
             violations: [],
           };
           return [newStudent, ...prev];
         });
-        message.info(`WebSocket Live: Thí sinh ${event.studentName || ''} vừa tham gia phòng thi!`);
+        message.info(t('pages.assessmentMonitor.wsJoinMsg', { name: event.studentName || '' }));
       } else if (event.type === 'HEARTBEAT') {
         setStudents((prev) =>
           prev.map((s) => {
@@ -205,7 +140,7 @@ export const AssessmentMonitor: React.FC = () => {
               return {
                 ...s,
                 connection: 'ONLINE',
-                lastActivity: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
+                lastActivity: event.timestamp || new Date().toLocaleTimeString(locale),
                 answeredCount:
                   typeof event.payload?.answersCount === 'number'
                     ? (event.payload.answersCount as number)
@@ -225,19 +160,22 @@ export const AssessmentMonitor: React.FC = () => {
         const violationDesc =
           (event.payload?.reason as string) ||
           (event.type === 'TAB_SWITCH'
-            ? 'Chuyển sang tab hoặc ứng dụng khác ngoài bài thi (Tab Switch)'
+            ? t('pages.assessmentMonitor.tabSwitchReason')
             : event.type === 'DEVTOOLS_DETECTED'
-            ? 'Phát hiện can thiệp Developer Tools'
+            ? t('pages.assessmentMonitor.devtoolsReason')
             : event.type === 'DOM_TAMPER_DETECTED'
-            ? 'Phát hiện sửa đổi cấu trúc DOM bài thi'
-            : 'Thoát khỏi chế độ toàn màn hình (Full Screen Exit)');
+            ? t('pages.assessmentMonitor.domTamperReason')
+            : t('pages.assessmentMonitor.fullscreenExitReason'));
 
         const newViolation: SessionViolation = {
           id: `v-live-${Date.now()}`,
           type: violationType,
-          timestamp: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
-          description: `${violationDesc} (Lần #${event.payload?.violationCount || 1})`,
-          deviceInfo: 'Được ghi nhận trực tiếp qua Telemetry WebSocket',
+          timestamp: event.timestamp || new Date().toLocaleTimeString(locale),
+          description: t('pages.assessmentMonitor.violationCountSuffix', {
+            desc: violationDesc,
+            count: event.payload?.violationCount || 1,
+          }),
+          deviceInfo: t('pages.assessmentMonitor.telemetryDeviceInfo'),
         };
 
         setStudents((prev) =>
@@ -246,7 +184,7 @@ export const AssessmentMonitor: React.FC = () => {
               const updatedViolations = [newViolation, ...(s.violations || [])];
               return {
                 ...s,
-                lastActivity: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
+                lastActivity: event.timestamp || new Date().toLocaleTimeString(locale),
                 violations: updatedViolations,
               };
             }
@@ -261,7 +199,7 @@ export const AssessmentMonitor: React.FC = () => {
           ) {
             return {
               ...prevSelected,
-              lastActivity: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
+              lastActivity: event.timestamp || new Date().toLocaleTimeString(locale),
               violations: [newViolation, ...(prevSelected.violations || [])],
             };
           }
@@ -270,12 +208,18 @@ export const AssessmentMonitor: React.FC = () => {
 
         if (event.type === 'DEVTOOLS_DETECTED' || event.type === 'DOM_TAMPER_DETECTED') {
           message.error({
-            content: `BÁO ĐỘNG ĐỎ [${event.studentName || 'Thí sinh'}]: ${violationDesc}!`,
+            content: t('pages.assessmentMonitor.redAlertMsg', {
+              name: event.studentName || t('pages.assessmentMonitor.candidateFallback'),
+              desc: violationDesc,
+            }),
             duration: 6,
           });
         } else {
           message.warning({
-            content: `Cảnh báo vi phạm Live [${event.studentName || 'Thí sinh'}]: ${violationDesc}!`,
+            content: t('pages.assessmentMonitor.liveWarningMsg', {
+              name: event.studentName || t('pages.assessmentMonitor.candidateFallback'),
+              desc: violationDesc,
+            }),
             duration: 5,
           });
         }
@@ -286,13 +230,13 @@ export const AssessmentMonitor: React.FC = () => {
               ? {
                   ...s,
                   status: 'SUBMITTED',
-                  lastActivity: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
+                  lastActivity: event.timestamp || new Date().toLocaleTimeString(locale),
                   answeredCount: s.totalQuestions,
                 }
               : s
           )
         );
-        message.success(`Thí sinh ${event.studentName || ''} đã hoàn thành và nộp bài.`);
+        message.success(t('pages.assessmentMonitor.wsSubmitMsg', { name: event.studentName || '' }));
       }
     };
 
@@ -300,26 +244,25 @@ export const AssessmentMonitor: React.FC = () => {
     return () => proctoringSocket.off('*', handleRemoteEvent);
   }, []);
 
-  // Action: Cưỡng chế thu bài thi qua WebSocket (Force Submit)
   const handleForceSubmit = (studentId: string, studentName: string) => {
     proctoringSocket.emit({
       type: 'FORCE_SUBMIT',
       assessmentId: id || 'asm-1',
-      timestamp: new Date().toLocaleTimeString('vi-VN'),
+      timestamp: new Date().toLocaleTimeString(locale),
       payload: {
         targetStudentId: studentId,
-        reason: 'Giám thị thực hiện lệnh thu bài cưỡng chế do vi phạm quy chế thi',
+        reason: t('pages.assessmentMonitor.forceSubmitAuditReason'),
       },
     });
 
     setStudents((prev) =>
       prev.map((s) =>
         s.id === studentId
-          ? { ...s, status: 'SUBMITTED', lastActivity: new Date().toLocaleTimeString('vi-VN') }
+          ? { ...s, status: 'SUBMITTED', lastActivity: new Date().toLocaleTimeString(locale) }
           : s
       )
     );
-    message.warning(`Đã gửi lệnh WebSocket THU BÀI CƯỠNG CHẾ xuống bài thi của ${studentName}!`);
+    message.warning(t('pages.assessmentMonitor.forceSubmitToast', { name: studentName }));
     setDrawerOpen(false);
   };
 
@@ -328,7 +271,6 @@ export const AssessmentMonitor: React.FC = () => {
     setDrawerOpen(true);
   };
 
-  // Action: Phê duyệt chuyển đổi thiết bị thi (Device Takeover Approval)
   const handleApproveDeviceSwitch = (studentId: string) => {
     setStudents((prev) =>
       prev.map((s) => {
@@ -340,7 +282,7 @@ export const AssessmentMonitor: React.FC = () => {
               v.type === 'DEVICE_TAKEOVER_REQUEST'
                 ? {
                     ...v,
-                    description: `[ĐÃ DUYỆT ĐỔI MÁY] Giám thị đã phê duyệt cho phép thí sinh chuyển sang thiết bị mới. Phiên máy cũ đã bị vô hiệu hóa cưỡng chế lúc ${new Date().toLocaleTimeString('vi-VN')}.`,
+                    description: t('pages.assessmentMonitor.deviceApprovedDesc', { time: new Date().toLocaleTimeString(locale) }),
                   }
                 : v
             ),
@@ -349,69 +291,198 @@ export const AssessmentMonitor: React.FC = () => {
         return s;
       })
     );
-    message.success('Đã phê duyệt đổi máy thi thành công! Phiên trên thiết bị cũ đã bị vô hiệu hóa.');
+    message.success(t('pages.assessmentMonitor.deviceApprovedToast'));
     setDrawerOpen(false);
   };
 
-  // Action: Đình chỉ bài thi vì vi phạm thi hộ / đăng nhập song song
   const handleSuspendExam = (studentId: string) => {
     setStudents((prev) =>
       prev.map((s) =>
         s.id === studentId ? { ...s, status: 'TIMED_OUT' as const, connection: 'OFFLINE' as const } : s
       )
     );
-    message.error('Đã đình chỉ bài thi của thí sinh! Đã lập biên bản vi phạm quy chế khảo thí.');
+    message.error(t('pages.assessmentMonitor.examSuspendedToast'));
     setDrawerOpen(false);
   };
 
-  // Action: Gửi cảnh báo đỏ tới màn hình thí sinh
   const handleSendWarning = (studentName: string) => {
-    message.info(`Đã phát tín hiệu cảnh báo vi phạm trực tiếp xuống màn hình của ${studentName}!`);
+    message.info(t('pages.assessmentMonitor.warningSentToast', { name: studentName }));
   };
+
+  // UC59: Confirm Finalize Student Exam Attempt with reason & receipt
+  const handleConfirmFinalizeAttempt = async () => {
+    if (!finalizeTarget) return;
+    if (!finalizeReason.trim()) {
+      notifyError(t('monitor.finalizeReasonLabel'));
+      return;
+    }
+    try {
+      proctoringSocket.emit({
+        type: 'FORCE_SUBMIT',
+        assessmentId,
+        timestamp: new Date().toLocaleTimeString(locale),
+        payload: {
+          targetStudentId: finalizeTarget.id,
+          reason: finalizeReason.trim(),
+        },
+      });
+      setStudents((prev) =>
+        prev.map((s) =>
+          s.id === finalizeTarget.id
+            ? { ...s, status: 'SUBMITTED', lastActivity: new Date().toLocaleTimeString(locale) }
+            : s
+        )
+      );
+      mockService.addAuditLog({
+        action: 'FINALIZE_ATTEMPT',
+        entityType: 'SUBMISSION',
+        entityId: finalizeTarget.id,
+        details: t('pages.assessmentMonitor.finalizeAuditDetails', {
+          name: finalizeTarget.studentName,
+          answered: finalizeTarget.answeredCount,
+          total: finalizeTarget.totalQuestions,
+          reason: finalizeReason.trim(),
+        }),
+      });
+      notifySuccess(t('monitor.finalizeSuccess', { name: finalizeTarget.studentName }));
+      setFinalizeTarget(null);
+      setFinalizeReason('');
+      setDrawerOpen(false);
+    } catch (err) {
+      notifyError(err, t('pages.assessmentMonitor.finalizeErr'));
+    }
+  };
+
+  // UC65: View Finalized Student Exam Submission (read-only)
+  const handleInspectSubmission = async (student: StudentMonitorRecord) => {
+    const allSubs = await mockService.getSubmissions(assessmentId);
+    const matched = allSubs.find(
+      (s) => s.studentName === student.studentName || s.studentId === student.id
+    );
+    setInspectedStudentName(student.studentName);
+    setInspectedSubmission(matched || null);
+    setSubmissionDrawerOpen(true);
+  };
+
+  // UC64: Export Exam Operations Report (Strictly excludes answers & grades)
+  const handleExportOperationsReport = () => {
+    let csv = '\uFEFF';
+    csv += `${t('pages.assessmentMonitor.csvTitle')} - ${assessment?.title || assessmentId}\n`;
+    csv += `${t('pages.assessmentMonitor.csvExportedAt')}: ${new Date().toLocaleString(locale)}\n\n`;
+    csv += `${t('pages.assessmentMonitor.csvStudentCols')}\n`;
+    students.forEach((s) => {
+      csv += `"${s.studentName}","${s.studentEmail}","${s.status}","${s.answeredCount}/${s.totalQuestions}","${s.connection}","${s.lastActivity}",${s.violations.length}\n`;
+    });
+    csv += `\n${t('pages.assessmentMonitor.csvNotesHeader')}\n`;
+    csv += `${t('pages.assessmentMonitor.csvNotesCols')}\n`;
+    sessionNotes.forEach((n) => {
+      csv += `"${n.incidentTime}","${n.affectedScope.replace(/"/g, '""')}","${n.content.replace(/"/g, '""')}","${n.createdBy}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Ops_Report_${assessmentId}_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    message.success(t('monitor.exportOpsSuccess'));
+  };
+
+  // UC66-UC69: Save / Delete Session Notes
+  const handleSaveSessionNote = async () => {
+    try {
+      const values = await noteForm.validateFields();
+      const currentUser = mockService.getCurrentUser();
+      if (editingNote) {
+        await mockService.updateExamSessionNote(editingNote.id, {
+          content: values.content.trim(),
+          affectedScope: values.affectedScope.trim(),
+          incidentTime: values.incidentTime.trim(),
+        });
+      } else {
+        await mockService.createExamSessionNote({
+          assessmentId,
+          content: values.content.trim(),
+          affectedScope: values.affectedScope.trim(),
+          incidentTime: values.incidentTime.trim() || new Date().toISOString(),
+          createdBy: currentUser.fullName,
+        });
+      }
+      setEditingNote(null);
+      noteForm.resetFields();
+      await loadNotes();
+      notifySuccess(t('common.success'));
+    } catch (err) {
+      if (err && typeof err === 'object' && 'errorFields' in err) return;
+      notifyError(err, t('pages.assessmentMonitor.saveNoteErr'));
+    }
+  };
+
+  const handleDeleteSessionNote = async (noteId: string) => {
+    try {
+      await mockService.deleteExamSessionNote(noteId);
+      await loadNotes();
+      notifySuccess(t('common.success'));
+    } catch (err) {
+      notifyError(err, t('pages.assessmentMonitor.deleteNoteErr'));
+    }
+  };
+
+  const filteredStudents = students.filter((s) => {
+    const q = searchText.trim().toLowerCase();
+    const matchesSearch =
+      !q || s.studentName.toLowerCase().includes(q) || s.studentEmail.toLowerCase().includes(q);
+    const matchesStatus = statusFilter === 'ALL' || s.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   const columns = [
     {
-      title: 'STT',
+      title: t('common.stt'),
       key: 'stt',
-      width: 60,
+      width: 56,
       align: 'center' as const,
       render: (_: unknown, __: unknown, idx: number) => (
         <span className="font-semibold text-xs text-muted-color">
-          #{(page - 1) * pageSize + idx + 1}
+          {(page - 1) * pageSize + idx + 1}
         </span>
       ),
     },
     {
-      title: 'Sinh viên',
+      title: t('pages.assessmentMonitor.colStudent'),
       dataIndex: 'studentName',
       key: 'studentName',
-      ellipsis: true,
+      width: 210,
       render: (name: string, record: StudentMonitorRecord) => (
-        <div style={{ maxWidth: 260 }}>
-          <Tooltip title={name}>
-            <Text strong className="velica-cell-title text-truncate d-block" style={{ maxWidth: 240 }}>{name}</Text>
+        <div className="min-w-0">
+          <Tooltip title={name} placement="topLeft">
+            <Text strong className="velica-cell-title d-block truncate">{name}</Text>
           </Tooltip>
-          <Tooltip title={record.studentEmail}>
-            <Text type="secondary" className="velica-cell-desc text-truncate d-block" style={{ maxWidth: 240 }}>{record.studentEmail}</Text>
+          <Tooltip title={record.studentEmail} placement="topLeft">
+            <Text type="secondary" className="velica-cell-desc d-block truncate">{record.studentEmail}</Text>
           </Tooltip>
         </div>
       ),
     },
     {
-      title: 'Tiến độ làm bài',
+      title: t('pages.assessmentMonitor.colProgress'),
       key: 'progress',
+      width: 175,
+      align: 'center' as const,
       render: (_: unknown, record: StudentMonitorRecord) => {
         const percent = Math.round((record.answeredCount / record.totalQuestions) * 100);
         return (
-          <div className="w-160">
-            <div className="d-flex justify-between text-xs mb-1">
-              <span>{record.answeredCount}/{record.totalQuestions} câu</span>
-              <span className="font-semibold">{percent}%</span>
+          <div style={{ width: '100%', maxWidth: 140, margin: '0 auto' }}>
+            <div className="d-flex justify-between items-center gap-2 text-xs mb-1">
+              <span className="text-secondary-color">{t('pages.assessmentMonitor.progressUnit', { answered: record.answeredCount, total: record.totalQuestions })}</span>
+              <span className="font-semibold text-primary-color">{percent}%</span>
             </div>
             <Progress
               percent={percent}
               size="small"
-              strokeColor="#2383E2"
+              strokeColor="#0B63CE"
               showInfo={false}
             />
           </div>
@@ -419,98 +490,114 @@ export const AssessmentMonitor: React.FC = () => {
       },
     },
     {
-      title: 'Trạng thái nộp bài',
+      title: t('pages.assessmentMonitor.colStatus'),
       dataIndex: 'status',
       key: 'status',
+      width: 135,
+      align: 'center' as const,
       render: (status: string) => <StatusBadge status={status} size="sm" />,
     },
     {
-      title: 'Kết nối mạng',
+      title: t('pages.assessmentMonitor.colConnection'),
       dataIndex: 'connection',
       key: 'connection',
+      width: 145,
+      align: 'center' as const,
       render: (conn: string) => {
         if (conn === 'ONLINE') {
           return (
-            <Tag color="success" className="d-inline-flex items-center gap-1 rounded-2">
-              <Wifi size={12} /> Trực tuyến
+            <Tag color="success" className="rounded-2 m-0">
+              {t('pages.assessmentMonitor.connOnline')}
             </Tag>
           );
         }
         if (conn === 'RECONNECTING') {
           return (
-            <Tag color="warning" className="d-inline-flex items-center gap-1 rounded-2">
-              <Wifi size={12} /> Kết nối lại...
+            <Tag color="warning" className="rounded-2 m-0">
+              {t('pages.assessmentMonitor.connReconnecting')}
             </Tag>
           );
         }
         return (
-          <Tag color="error" className="d-inline-flex items-center gap-1 rounded-2">
-            <WifiOff size={12} /> Mất mạng
+          <Tag color="error" className="rounded-2 m-0">
+            {t('pages.assessmentMonitor.connOffline')}
           </Tag>
         );
       },
     },
     {
-      title: 'Thời gian còn lại',
+      title: t('pages.assessmentMonitor.colTimeRemaining'),
       dataIndex: 'timeRemainingMinutes',
       key: 'timeRemainingMinutes',
+      width: 130,
+      align: 'center' as const,
       render: (mins: number, record: StudentMonitorRecord) =>
         record.status === 'SUBMITTED' ? (
-          <span className="text-muted-color">Đã hoàn thành</span>
+          <span className="text-muted-color">{t('pages.assessmentMonitor.completedText')}</span>
         ) : (
           <span className={mins < 10 ? 'font-semibold text-danger-color' : 'font-semibold text-primary-color'}>
-            {mins} phút
+            {t('pages.assessmentMonitor.minutesLeft', { mins })}
           </span>
         ),
     },
     {
-      title: 'Cảnh báo vi phạm',
+      title: t('pages.assessmentMonitor.colViolations'),
       key: 'violations',
+      width: 140,
+      align: 'center' as const,
       render: (_: unknown, record: StudentMonitorRecord) => {
         const count = record.violations.length;
         if (count === 0) {
-          return <Tag color="green" className="rounded-2">An toàn</Tag>;
+          return <Tag color="green" className="rounded-2 m-0">{t('pages.assessmentMonitor.safeTag')}</Tag>;
         }
         return (
           <Button
             size="small"
             danger
-            icon={<AlertTriangle size={13} />}
             onClick={() => handleOpenViolationDrawer(record)}
             className="rounded-2 text-xs"
           >
-            {count} vi phạm (Xem)
+            {t('pages.assessmentMonitor.violationsViewBtn', { count })}
           </Button>
         );
       },
     },
     {
-      title: 'Hành động',
+      title: t('common.actions'),
       key: 'actions',
-      width: 140,
+      width: 125,
+      align: 'center' as const,
       render: (_: unknown, record: StudentMonitorRecord) => (
         <Space size="small">
           <Button
             size="small"
-            icon={<Eye size={13} />}
             onClick={() => handleOpenViolationDrawer(record)}
             className="rounded-2 text-xs"
           >
-            Chi tiết
+            {t('common.details')}
           </Button>
+          {(record.status === 'SUBMITTED' || record.status === 'TIMED_OUT') && (
+            <Tooltip title={t('monitor.viewSubmissionBtn')}>
+              <Button
+                size="small"
+                icon={<FileText size={13} />}
+                onClick={() => handleInspectSubmission(record)}
+                className="rounded-2 text-xs"
+              />
+            </Tooltip>
+          )}
           {record.status === 'IN_PROGRESS' && (
-            <Popconfirm
-              title={`Thu bài cưỡng chế thí sinh ${record.studentName}?`}
-              description="Lệnh WebSocket sẽ được gửi trực tiếp để cưỡng chế nộp bài ngay lập tức."
-              onConfirm={() => handleForceSubmit(record.id, record.studentName)}
-              okText="Thu bài"
-              cancelText="Hủy"
-              okButtonProps={{ danger: true }}
-            >
-              <Tooltip title="Cưỡng chế nộp bài qua WebSocket">
-                <Button size="small" danger icon={<MonitorX size={13} />} />
-              </Tooltip>
-            </Popconfirm>
+            <Tooltip title={t('monitor.finalizeAttemptBtn')}>
+              <Button
+                size="small"
+                danger
+                icon={<MonitorX size={13} />}
+                onClick={() => {
+                  setFinalizeTarget(record);
+                  setFinalizeReason('');
+                }}
+              />
+            </Tooltip>
           )}
         </Space>
       ),
@@ -526,36 +613,24 @@ export const AssessmentMonitor: React.FC = () => {
           onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}
           className="velica-back-btn"
         >
-          Quay lại danh sách đề thi
+          {t('pages.assessmentMonitor.backBtn')}
         </Button>
-      </div>
 
-      {/* Live Proctoring SaaS Header */}
-      <div className="velica-hero-banner">
-        <div className="velica-hero-header">
-          <div>
-            <div className="d-flex items-center gap-2 flex-wrap mb-2">
-              <span className="velica-badge-live">
-                <span className="velica-live-dot" />
-                GIÁM SÁT TRỰC TIẾP
-              </span>
-              <div className="velica-ws-live-badge">
-                <span className="velica-ws-pulsing-dot" />
-                <span>Live WebSocket Proctoring</span>
-              </div>
-              <span className="velica-badge-gray">
-                Kênh: velica_exam_websocket_channel
-              </span>
-            </div>
-
-            <h1 className="velica-hero-title">
-              {assessment?.title || 'Kiểm Tra Giữa Kỳ'}
-            </h1>
-            <p className="velica-hero-meta">
-              Theo dõi nhịp tim thiết bị kết nối của {students.length} thí sinh • Cảnh báo gian lận & mất tiêu điểm trình duyệt
-            </p>
-          </div>
-
+        <Space wrap size="small">
+          <Button
+            icon={<FileText size={15} />}
+            onClick={() => setNotesDrawerOpen(true)}
+            className="velica-btn-action"
+          >
+            {t('monitor.sessionNotesBtn', { count: sessionNotes.length })}
+          </Button>
+          <Button
+            icon={<Download size={15} />}
+            onClick={handleExportOperationsReport}
+            className="velica-btn-action"
+          >
+            {t('monitor.exportOpsReportBtn')}
+          </Button>
           <Button
             icon={<RefreshCw size={15} />}
             onClick={() => {
@@ -563,8 +638,22 @@ export const AssessmentMonitor: React.FC = () => {
             }}
             className="velica-btn-action"
           >
-            Làm mới nhịp tim
+            {t('common.refresh')}
           </Button>
+        </Space>
+      </div>
+
+      {/* Clean Exam Monitor Header */}
+      <div className="velica-page-header">
+        <div className="velica-page-header-start">
+          <div className="d-flex items-center gap-2.5 flex-wrap">
+            <h1 className="velica-page-title">
+              {assessment?.title || t('pages.assessmentMonitor.defaultTitle')}
+            </h1>
+            <Tag color="green" className="velica-tag-pill m-0">
+              {t('pages.assessmentMonitor.liveBadge')}
+            </Tag>
+          </div>
         </div>
       </div>
 
@@ -572,60 +661,120 @@ export const AssessmentMonitor: React.FC = () => {
       <Row gutter={[16, 16]} className="mb-4">
         <Col xs={24} sm={8}>
           <StatCard
-            title="Đang làm bài (In Progress)"
+            title={t('pages.assessmentMonitor.statInProgressTitle')}
             value={students.filter((s) => s.status === 'IN_PROGRESS').length}
-            trend={{ value: '2 thí sinh', isPositive: true }}
+            accent="blue"
+            trend={{ value: t('pages.assessmentMonitor.statCandidatesTrend', { count: students.filter((s) => s.status === 'IN_PROGRESS').length }), isPositive: true }}
           />
         </Col>
         <Col xs={24} sm={8}>
           <StatCard
-            title="Đã nộp bài (Submitted)"
+            title={t('pages.assessmentMonitor.statSubmittedTitle')}
             value={students.filter((s) => s.status === 'SUBMITTED').length}
-            trend={{ value: '2 thí sinh', isPositive: true }}
+            accent="green"
+            trend={{ value: t('pages.assessmentMonitor.statCandidatesTrend', { count: students.filter((s) => s.status === 'SUBMITTED').length }), isPositive: true }}
           />
         </Col>
         <Col xs={24} sm={8}>
           <StatCard
-            title="Số thí sinh có vi phạm"
+            title={t('pages.assessmentMonitor.statViolatedTitle')}
             value={students.filter((s) => s.violations.length > 0).length}
-            trend={{ value: 'Cần lưu ý', isPositive: false }}
+            accent="red"
+            trend={{ value: t('pages.assessmentMonitor.statNeedsAttention'), isPositive: false }}
           />
         </Col>
       </Row>
 
+      {/* Filter Toolbar (UC61) */}
+      <div className="velica-filter-toolbar mb-3">
+        <div className="velica-filter-search">
+          <Input
+            prefix={<Search size={15} className="text-muted-color" />}
+            placeholder={t('monitor.searchPlaceholder')}
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            allowClear
+          />
+        </div>
+        <Select
+          value={statusFilter}
+          onChange={setStatusFilter}
+          className="w-180"
+          options={[
+            { label: t('common.all'), value: 'ALL' },
+            { label: t('statuses.IN_PROGRESS'), value: 'IN_PROGRESS' },
+            { label: t('statuses.SUBMITTED'), value: 'SUBMITTED' },
+            { label: t('statuses.TIMED_OUT'), value: 'TIMED_OUT' },
+          ]}
+        />
+      </div>
+
       {/* Real-time Student Table */}
       <div className="velica-table-container">
         <Table
-          dataSource={students}
+          dataSource={filteredStudents}
           columns={columns}
           rowKey="id"
+          onRowView={(record) => handleOpenViolationDrawer(record)}
+          rowContextMenu={(record) => [
+            {
+              key: 'details',
+              label: t('common.details'),
+              onClick: () => handleOpenViolationDrawer(record),
+            },
+            ...(record.status === 'SUBMITTED' || record.status === 'TIMED_OUT'
+              ? [
+                  {
+                    key: 'submission',
+                    label: t('monitor.viewSubmissionBtn'),
+                    onClick: () => handleInspectSubmission(record),
+                  },
+                ]
+              : []),
+            ...(record.status === 'IN_PROGRESS'
+              ? [
+                  {
+                    key: 'finalize',
+                    label: t('monitor.finalizeAttemptBtn'),
+                    danger: true,
+                    dividerBefore: true,
+                    onClick: () => {
+                      setFinalizeTarget(record);
+                      setFinalizeReason('');
+                    },
+                  },
+                ]
+              : []),
+          ]}
           pagination={{
             current: page,
             pageSize,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} thí sinh`,
+            showTotal: (total, range) => t('pages.assessmentMonitor.showingFooter', { start: range[0], end: range[1], total }),
             onChange: (p, ps) => {
               setPage(p);
               setPageSize(ps);
             },
           }}
-          scroll={{ x: 1000 }}
+          tableLayout="auto"
+          scroll={{ x: 960 }}
         />
       </div>
 
-      {/* Violation Detail Drawer */}
+      {/* Violation Detail Slide-Over Drawer */}
       <Drawer
-        title={
-          <div className="d-flex items-center gap-2">
-            <ShieldAlert size={18} className="text-danger" />
-            <span>Chi tiết Giám sát & Vi phạm: {selectedStudent?.studentName}</span>
-          </div>
-        }
-        placement="right"
-        width={480}
+        title={t('pages.assessmentMonitor.drawerTitle', { name: selectedStudent?.studentName })}
+        width={540}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
+        footer={
+          <div className="d-flex justify-end">
+            <Button onClick={() => setDrawerOpen(false)} className="velica-btn-action">
+              {t('common.close')}
+            </Button>
+          </div>
+        }
       >
         <div className="mb-3 p-3 bg-light rounded-3 border">
           <div className="d-flex justify-between items-center mb-1">
@@ -635,19 +784,20 @@ export const AssessmentMonitor: React.FC = () => {
           <div className="text-xs text-muted-color">
             Email: <span className="font-mono">{selectedStudent?.studentEmail}</span>
           </div>
-          <div className="text-xs text-muted-color mt-1">
-            Tiến độ: <strong>{selectedStudent?.answeredCount}/{selectedStudent?.totalQuestions} câu</strong> • Thời gian còn lại: <strong>{selectedStudent?.timeRemainingMinutes} phút</strong>
+          <div className="text-xs text-muted-color mt-1 d-flex items-center gap-3 flex-wrap">
+            <span>{t('pages.assessmentMonitor.drawerMeta')} <strong>{t('pages.assessmentMonitor.progressUnit', { answered: selectedStudent?.answeredCount, total: selectedStudent?.totalQuestions })}</strong></span>
+            <span>{t('pages.assessmentMonitor.drawerTimeRemaining')} <strong>{t('pages.assessmentMonitor.minutesLeft', { mins: selectedStudent?.timeRemainingMinutes })}</strong></span>
           </div>
         </div>
 
         {/* Special Actions if Device Takeover or Concurrent Login is detected */}
         {selectedStudent?.violations.some((v) => v.type === 'DEVICE_TAKEOVER_REQUEST') && (
           <Alert
-            message="Yêu cầu Đổi Thiết Bị Thi (Sập nguồn / Hỏng máy)"
+            message={t('pages.assessmentMonitor.takeoverAlertTitle')}
             description={
               <div className="mt-1">
                 <div className="text-xs mb-2">
-                  Thí sinh báo cáo máy tính cũ gặp sự cố kỹ thuật và đang đăng nhập trên thiết bị mới để xin tiếp tục làm bài.
+                  {t('pages.assessmentMonitor.takeoverAlertDesc')}
                 </div>
                 <Space size="small">
                   <Button
@@ -657,7 +807,7 @@ export const AssessmentMonitor: React.FC = () => {
                     icon={<CheckCircle2 size={13} />}
                     onClick={() => handleApproveDeviceSwitch(selectedStudent.id)}
                   >
-                    Chấp thuận đổi máy & Thu hồi máy cũ
+                    {t('pages.assessmentMonitor.approveTakeoverBtn')}
                   </Button>
                 </Space>
               </div>
@@ -670,23 +820,23 @@ export const AssessmentMonitor: React.FC = () => {
 
         {selectedStudent?.violations.some((v) => v.type === 'CONCURRENT_LOGIN_ATTEMPT' || v.type === 'REMOTE_CONTROL_SUSPECTED') && (
           <Alert
-            message="Cảnh báo Gian lận / Nghi vấn Thi hộ"
+            message={t('pages.assessmentMonitor.fraudAlertTitle')}
             description={
               <div className="mt-1">
                 <div className="text-xs mb-2">
-                  Phát hiện hành vi đăng nhập từ 2 máy khác nhau hoặc phần mềm điều khiển từ xa (AnyDesk/TeamViewer).
+                  {t('pages.assessmentMonitor.fraudAlertDesc')}
                 </div>
                 <Space size="small">
                   <Popconfirm
-                    title="Đình chỉ bài thi thí sinh này?"
-                    description="Thao tác này sẽ khóa bài thi ngay lập tức và lập biên bản vi phạm quy chế thi."
+                    title={t('pages.assessmentMonitor.suspendConfirmTitle')}
+                    description={t('pages.assessmentMonitor.suspendConfirmDesc')}
                     onConfirm={() => handleSuspendExam(selectedStudent.id)}
-                    okText="Đình chỉ ngay"
-                    cancelText="Hủy"
+                    okText={t('pages.assessmentMonitor.suspendOkBtn')}
+                    cancelText={t('common.cancel')}
                     okButtonProps={{ danger: true }}
                   >
                     <Button danger size="small" icon={<Ban size={13} />}>
-                      Đình chỉ bài thi
+                      {t('pages.assessmentMonitor.suspendBtn')}
                     </Button>
                   </Popconfirm>
                   <Button
@@ -694,7 +844,7 @@ export const AssessmentMonitor: React.FC = () => {
                     icon={<Radio size={13} />}
                     onClick={() => handleSendWarning(selectedStudent.studentName)}
                   >
-                    Gửi cảnh báo đỏ
+                    {t('pages.assessmentMonitor.sendRedWarningBtn')}
                   </Button>
                 </Space>
               </div>
@@ -707,25 +857,25 @@ export const AssessmentMonitor: React.FC = () => {
 
         {selectedStudent?.status === 'IN_PROGRESS' && (
           <div className="mb-3 p-2 bg-light rounded-2 border d-flex items-center justify-between">
-            <span className="text-xs text-secondary">Thao tác phòng thi:</span>
+            <span className="text-xs text-secondary">{t('pages.assessmentMonitor.roomActionsLabel')}</span>
             <Space size="small">
               <Button
                 size="small"
                 icon={<Radio size={13} />}
                 onClick={() => selectedStudent && handleSendWarning(selectedStudent.studentName)}
               >
-                Gửi cảnh báo
+                {t('pages.assessmentMonitor.sendWarningBtn')}
               </Button>
               <Popconfirm
-                title={`Thu bài cưỡng chế thí sinh ${selectedStudent?.studentName}?`}
-                description="Lệnh WebSocket sẽ được gửi trực tiếp để cưỡng chế nộp bài ngay lập tức."
+                title={t('pages.assessmentMonitor.forceSubmitConfirmTitle', { name: selectedStudent?.studentName })}
+                description={t('pages.assessmentMonitor.forceSubmitConfirmDesc')}
                 onConfirm={() => selectedStudent && handleForceSubmit(selectedStudent.id, selectedStudent.studentName)}
-                okText="Thu bài"
-                cancelText="Hủy"
+                okText={t('pages.assessmentMonitor.forceSubmitOkBtn')}
+                cancelText={t('common.cancel')}
                 okButtonProps={{ danger: true }}
               >
                 <Button danger size="small" icon={<MonitorX size={13} />}>
-                  Thu bài cưỡng chế
+                  {t('pages.assessmentMonitor.forceSubmitBtn')}
                 </Button>
               </Popconfirm>
             </Space>
@@ -733,7 +883,7 @@ export const AssessmentMonitor: React.FC = () => {
         )}
 
         <div className="fw-semibold text-xs text-secondary-color mb-2 text-uppercase tracking-wider">
-          Nhật ký lưu vết vi phạm ({selectedStudent?.violations.length || 0} sự kiện):
+          {t('pages.assessmentMonitor.violationLogHeading', { count: selectedStudent?.violations.length || 0 })}
         </div>
 
         <Timeline
@@ -761,22 +911,38 @@ export const AssessmentMonitor: React.FC = () => {
             return {
               color: isCritical ? 'red' : 'orange',
               children: (
-                <div className="mb-2">
+                <div
+                  className="mb-2 p-2 rounded-2 border border-transparent hover:border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors"
+                  onClick={() => setSelectedViolation(v)}
+                >
                   <div className="d-flex items-center justify-between gap-1 mb-1">
                     <Tag color={tagColor} className="m-0 font-semibold text-2xs">
                       {v.type === 'CONCURRENT_LOGIN_ATTEMPT'
-                        ? 'ĐĂNG NHẬP ĐỒNG THỜI'
+                        ? t('pages.assessmentMonitor.typeConcurrent')
                         : v.type === 'DEVICE_TAKEOVER_REQUEST'
-                        ? 'YÊU CẦU ĐỔI THIẾT BỊ'
+                        ? t('pages.assessmentMonitor.typeTakeover')
                         : v.type === 'REMOTE_CONTROL_SUSPECTED'
-                        ? 'NGHI VẤN REMOTE CONTROL'
+                        ? t('pages.assessmentMonitor.typeRemote')
                         : v.type === 'DEVTOOLS_DETECTED'
-                        ? 'CAN THIỆP DEVTOOLS'
+                        ? t('pages.assessmentMonitor.typeDevtools')
                         : v.type === 'DOM_TAMPER_DETECTED'
-                        ? 'CAN THIỆP DOM'
+                        ? t('pages.assessmentMonitor.typeDomTamper')
                         : v.type}
                     </Tag>
-                    <span className="text-2xs text-muted-color">{v.timestamp}</span>
+                    <Space size={6}>
+                      <span className="text-2xs text-muted-color">{v.timestamp}</span>
+                      <Button
+                        type="link"
+                        size="small"
+                        className="p-0 h-auto text-2xs"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedViolation(v);
+                        }}
+                      >
+                        {t('common.viewDetails')}
+                      </Button>
+                    </Space>
                   </div>
                   <div className="text-xs text-dark leading-snug">{v.description}</div>
                   {v.deviceInfo && (
@@ -786,7 +952,7 @@ export const AssessmentMonitor: React.FC = () => {
                   )}
                   {v.ipAddress && (
                     <div className="text-2xs text-secondary-color mt-0.5">
-                      IP nguồn: <span className="font-mono fw-semibold">{v.ipAddress}</span>
+                      {t('pages.assessmentMonitor.sourceIpPrefix')} <span className="font-mono fw-semibold">{v.ipAddress}</span>
                     </div>
                   )}
                 </div>
@@ -795,6 +961,226 @@ export const AssessmentMonitor: React.FC = () => {
           })}
         />
       </Drawer>
+
+      {/* UC63: Student Violation Event Detail Modal */}
+      <Modal
+        title={
+          <div className="d-flex items-center gap-2">
+            <ShieldAlert size={17} className="text-danger" />
+            <span>{t('pages.assessmentMonitor.violationDetailTitle')}</span>
+          </div>
+        }
+        open={Boolean(selectedViolation)}
+        onCancel={() => setSelectedViolation(null)}
+        centered
+        width={520}
+        footer={[
+          <Button key="close" type="primary" onClick={() => setSelectedViolation(null)} className="velica-btn-primary">
+            {t('common.close')}
+          </Button>,
+        ]}
+      >
+        {selectedViolation && (
+          <div className="d-flex flex-col gap-3">
+            <div className="p-3 bg-light rounded-2 border">
+              <div className="d-flex items-center justify-between gap-2 mb-1">
+                <Text strong>{selectedStudent?.studentName || '—'}</Text>
+                <Tag color="red" className="m-0 font-semibold">{selectedViolation.type}</Tag>
+              </div>
+              <div className="text-xs text-muted-color">
+                {selectedStudent?.studentEmail || '—'} • {t('pages.assessmentMonitor.violationTimeLabel')}:{' '}
+                <strong className="font-mono">{selectedViolation.timestamp}</strong>
+              </div>
+            </div>
+
+            <div>
+              <Text type="secondary" className="text-xs d-block mb-1 font-semibold">
+                {t('pages.assessmentMonitor.violationSignalDescLabel')}
+              </Text>
+              <div className="p-3 bg-white border rounded-2 text-sm text-primary-color">
+                {selectedViolation.description}
+              </div>
+            </div>
+
+            <Row gutter={[12, 12]}>
+              <Col span={12}>
+                <div className="p-2.5 bg-light rounded-2 border">
+                  <div className="text-2xs text-muted-color">{t('pages.assessmentMonitor.violationDeviceLabel')}</div>
+                  <div className="text-xs font-mono fw-semibold mt-0.5">{selectedViolation.deviceInfo || '—'}</div>
+                </div>
+              </Col>
+              <Col span={12}>
+                <div className="p-2.5 bg-light rounded-2 border">
+                  <div className="text-2xs text-muted-color">{t('pages.assessmentMonitor.sourceIpPrefix')}</div>
+                  <div className="text-xs font-mono fw-semibold mt-0.5">{selectedViolation.ipAddress || '—'}</div>
+                </div>
+              </Col>
+            </Row>
+          </div>
+        )}
+      </Modal>
+
+      {/* UC59: Finalize Student Exam Attempt Modal */}
+      <Modal
+        title={t('monitor.finalizeModalTitle')}
+        open={Boolean(finalizeTarget)}
+        onCancel={() => setFinalizeTarget(null)}
+        onOk={handleConfirmFinalizeAttempt}
+        centered
+        okText={t('common.confirm')}
+        cancelText={t('common.cancel')}
+        okButtonProps={{ danger: true }}
+      >
+        {finalizeTarget && (
+          <div className="space-y-3">
+            <p className="text-xs text-secondary-color">
+              {t('monitor.finalizeModalDesc', {
+                name: finalizeTarget.studentName,
+                answered: finalizeTarget.answeredCount,
+                total: finalizeTarget.totalQuestions,
+              })}
+            </p>
+            <Input.TextArea
+              rows={3}
+              value={finalizeReason}
+              onChange={(e) => setFinalizeReason(e.target.value)}
+              placeholder={t('monitor.finalizeReasonLabel')}
+            />
+          </div>
+        )}
+      </Modal>
+
+      {/* UC65: View Finalized Student Exam Submission Modal */}
+      <Modal
+        title={t('monitor.submissionDrawerTitle', { name: inspectedStudentName })}
+        open={submissionDrawerOpen}
+        onCancel={() => setSubmissionDrawerOpen(false)}
+        centered
+        width={680}
+        footer={[
+          <Button key="close" onClick={() => setSubmissionDrawerOpen(false)} className="velica-btn-action">
+            {t('common.close')}
+          </Button>,
+        ]}
+      >
+        {!inspectedSubmission ? (
+          <Empty description={t('common.noData')} />
+        ) : (
+          <List
+            dataSource={inspectedSubmission.answers}
+            renderItem={(ans, idx) => (
+              <List.Item className="d-block p-3 mb-2 rounded-3 border bg-light">
+                <div className="font-semibold text-xs text-brand-color mb-1">
+                  #{idx + 1} [{ans.questionType}] — {ans.questionContent}
+                </div>
+                <div className="text-xs text-primary-color">
+                  <strong>{t('pages.assessmentMonitor.answerPrefix')}</strong>{' '}
+                  {ans.studentAnswer && ans.studentAnswer.trim() ? (
+                    ans.studentAnswer
+                  ) : (
+                    <Tag color="warning">{t('pages.assessmentMonitor.unansweredTag')}</Tag>
+                  )}
+                </div>
+              </List.Item>
+            )}
+          />
+        )}
+      </Modal>
+
+      {/* UC66-UC69: Exam Session Operational Notes Modal */}
+      <Modal
+        title={t('monitor.sessionNotesTitle')}
+        open={notesDrawerOpen}
+        onCancel={() => {
+          setNotesDrawerOpen(false);
+          setEditingNote(null);
+          noteForm.resetFields();
+        }}
+        centered
+        width={640}
+        footer={[
+          <Button
+            key="close"
+            onClick={() => {
+              setNotesDrawerOpen(false);
+              setEditingNote(null);
+              noteForm.resetFields();
+            }}
+            className="velica-btn-action"
+          >
+            {t('common.close')}
+          </Button>,
+        ]}
+      >
+        <Form form={noteForm} layout="vertical" className="p-3 bg-light rounded-3 border mb-4">
+          <Form.Item name="affectedScope" label={t('monitor.noteScope')} rules={[{ required: true }]}>
+            <Input placeholder={t('pages.assessmentMonitor.noteScopePlaceholder')} />
+          </Form.Item>
+          <Form.Item name="incidentTime" label={t('pages.assessmentMonitor.incidentTimeLabel')} initialValue={new Date().toISOString().slice(0, 16)}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="content" label={t('monitor.noteContent')} rules={[{ required: true }]}>
+            <Input.TextArea rows={3} />
+          </Form.Item>
+          <Space>
+            <Button type="primary" icon={<Plus size={14} />} onClick={handleSaveSessionNote} className="velica-btn-primary">
+              {editingNote ? t('common.save') : t('monitor.addSessionNote')}
+            </Button>
+            {editingNote && (
+              <Button
+                onClick={() => {
+                  setEditingNote(null);
+                  noteForm.resetFields();
+                }}
+              >
+                {t('common.cancel')}
+              </Button>
+            )}
+          </Space>
+        </Form>
+
+        {sessionNotes.length === 0 ? (
+          <Empty description={t('common.noData')} />
+        ) : (
+          <List
+            dataSource={sessionNotes}
+            renderItem={(note) => (
+              <List.Item className="d-block p-3 mb-2 rounded-3 border bg-white">
+                <div className="d-flex items-start justify-between gap-2 mb-1">
+                  <Tag color="blue" className="m-0 text-xs">{note.affectedScope}</Tag>
+                  <Space size={4}>
+                    <Button
+                      type="text"
+                      size="small"
+                      icon={<Edit size={13} />}
+                      onClick={() => {
+                        setEditingNote(note);
+                        noteForm.setFieldsValue({
+                          affectedScope: note.affectedScope,
+                          incidentTime: note.incidentTime,
+                          content: note.content,
+                        });
+                      }}
+                    />
+                    <Popconfirm
+                      title={t('common.delete')}
+                      onConfirm={() => handleDeleteSessionNote(note.id)}
+                      okText={t('common.confirm')}
+                      cancelText={t('common.cancel')}
+                    >
+                      <Button type="text" size="small" danger icon={<Trash2 size={13} />} />
+                    </Popconfirm>
+                  </Space>
+                </div>
+                <div className="text-xs text-primary-color mb-1">{note.content}</div>
+                <div className="text-2xs text-muted-color">
+                  {note.incidentTime} — {note.createdBy}
+                </div>
+              </List.Item>
+            )}
+          />
+        )}
+      </Modal>
     </div>
   );
 };

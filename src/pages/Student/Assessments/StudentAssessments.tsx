@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   Card,
-  Table,
-  Button,
   Space,
   Typography,
   Tag,
@@ -12,27 +10,37 @@ import {
   Select,
   Input,
   message,
-  Tooltip,
+  Row,
+  Col,
 } from 'antd';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import {
   FileCheck2,
   Clock,
   Eye,
   MessageSquarePlus,
   Send,
+  CheckCircle2,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/GradeAppealModal';
+import { StatCard } from '../../../components/velica/StatCard/StatCard';
 import { mockService } from '../../../api/mocks/mockService';
 import { Assessment, Submission } from '../../../interfaces/velica.interfaces';
+import { getScoreColorClass } from '../../../utils/scoreUtils';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
+import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
+import { getAssessmentAvailability } from '../../../utils/assessmentAvailability';
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
 
 export const StudentAssessments: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -107,91 +115,129 @@ export const StudentAssessments: React.FC = () => {
   ).length;
 
   const pendingCount = publishedAssessments.filter(
-    (a) => a.status === 'PUBLISHED' && !submissions.some((s) => s.assessmentId === a.id)
+    (a) => getAssessmentAvailability(a) === 'OPEN' && !submissions.some((s) => s.assessmentId === a.id)
   ).length;
+
+  const notifyUnavailableAssessment = (record: Assessment, availability: 'NOT_OPEN' | 'CLOSED') => {
+    if (availability === 'CLOSED') {
+      message.warning(t('pages.studentAssessments.closedNotify'));
+      return;
+    }
+    if (record.startTime) {
+      const timeStr = new Date(record.startTime).toLocaleString(locale, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      message.warning(t('pages.studentAssessments.notOpenNotifyWithTime', { time: timeStr }));
+      return;
+    }
+    message.warning(t('pages.studentAssessments.notOpenNotify'));
+  };
 
   const columns = [
     {
       title: 'STT',
       key: 'stt',
-      width: 60,
+      width: 58,
       align: 'center' as const,
       render: (_: unknown, __: unknown, idx: number) => (
         <span className="font-semibold text-xs text-secondary-color">
-          #{(page - 1) * pageSize + idx + 1}
+          {(page - 1) * pageSize + idx + 1}
         </span>
       ),
     },
     {
-      title: 'Tên bài kiểm tra / Đề thi',
+      title: t('pages.studentAssessments.colTitle'),
       dataIndex: 'title',
       key: 'title',
-      width: 280,
-      ellipsis: true,
       render: (title: string, record: Assessment) => (
-        <div className="overflow-hidden min-w-0" style={{ maxWidth: 260 }}>
-          <Tooltip title={title} placement="topLeft">
-            <span className="velica-cell-title velica-table-cell-ellipsis d-block truncate font-semibold">{title}</span>
-          </Tooltip>
-          <span className="velica-cell-desc-single text-xs text-muted-color d-block truncate">
-            {record.className || 'Kiến Trúc Phần Mềm'} • Trọng số: <strong>{record.weight}%</strong> • {record.totalQuestions} câu hỏi
+        <div style={{ minWidth: 220 }}>
+          <span
+            className="font-semibold text-primary-color d-block"
+            style={{ fontSize: 13.5, lineHeight: 1.4, whiteSpace: 'normal', wordBreak: 'break-word' }}
+          >
+            {title}
+          </span>
+          <span className="text-xs text-muted-color d-block" style={{ marginTop: 2, whiteSpace: 'normal' }}>
+            {record.className || '—'} — {t('pages.studentAssessments.weightPrefix')} <strong>{record.weight}%</strong> ({record.totalQuestions} {t('common.questionsUnit')})
           </span>
         </div>
       ),
     },
     {
-      title: 'Hình thức',
+      title: t('pages.studentAssessments.colFormat'),
       dataIndex: 'type',
       key: 'type',
-      width: 130,
+      width: 158,
       render: (type: string) => {
-        if (type === 'HOMEWORK') return <Tag color="purple">Bài tập về nhà</Tag>;
-        if (type === 'QUIZ') return <Tag color="cyan">Trắc nghiệm</Tag>;
-        if (type === 'MIDTERM') return <Tag color="blue">Giữa kỳ</Tag>;
-        if (type === 'FINAL') return <Tag color="red">Cuối kỳ</Tag>;
-        if (type === 'ASSIGNMENT') return <Tag color="orange">Bài tập lớn</Tag>;
-        return <Tag color="geekblue">{type}</Tag>;
+        const colors: Record<string, string> = {
+          HOMEWORK: 'purple',
+          QUIZ: 'cyan',
+          MIDTERM: 'blue',
+          FINAL: 'red',
+          ASSIGNMENT: 'orange',
+        };
+        return (
+          <Tag color={colors[type] || 'geekblue'} style={{ whiteSpace: 'nowrap', margin: 0 }}>
+            {t(`categories.assessmentTypes.${type}`, type)}
+          </Tag>
+        );
       },
     },
     {
-      title: 'Thời gian thi',
+      title: t('pages.studentAssessments.colDuration'),
       dataIndex: 'timeLimitMinutes',
       key: 'timeLimitMinutes',
-      width: 110,
-      render: (mins: number) => <span>{mins > 0 ? `${mins} phút` : 'Tự do'}</span>,
+      width: 96,
+      align: 'center' as const,
+      render: (mins: number) => (
+        <span style={{ whiteSpace: 'nowrap' }}>
+          {mins > 0 ? `${mins} ${t('common.minutesUnit')}` : t('pages.studentAssessments.durationFree')}
+        </span>
+      ),
     },
     {
-      title: 'Thời gian mở đề',
+      title: t('pages.studentAssessments.colOpenTime'),
       dataIndex: 'startTime',
       key: 'startTime',
-      width: 155,
+      width: 140,
       render: (startTime: string | null) => (
-        <span className="text-xs text-secondary-color">
+        <span className="text-xs text-secondary-color" style={{ whiteSpace: 'nowrap' }}>
           {startTime
-            ? new Date(startTime).toLocaleString('vi-VN', {
+            ? new Date(startTime).toLocaleString(locale, {
                 day: '2-digit',
                 month: '2-digit',
                 year: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit',
               })
-            : 'Mở tự do'}
+            : t('pages.studentAssessments.openFree')}
         </span>
       ),
     },
     {
-      title: 'Hạn nộp (Deadline)',
+      title: t('pages.studentAssessments.colDeadline'),
       dataIndex: 'endTime',
       key: 'endTime',
-      width: 165,
+      width: 140,
       render: (endTime: string | null) => {
         if (!endTime) {
-          return <span className="text-xs text-secondary-color">Không giới hạn</span>;
+          return (
+            <span className="text-xs text-secondary-color" style={{ whiteSpace: 'nowrap' }}>
+              {t('pages.studentAssessments.unlimited')}
+            </span>
+          );
         }
         const isPast = new Date(endTime).getTime() < Date.now();
         return (
-          <span className={`text-xs font-semibold ${isPast ? 'text-muted-color' : 'text-primary-color'}`}>
-            {new Date(endTime).toLocaleString('vi-VN', {
+          <span
+            className={`text-xs font-semibold ${isPast ? 'text-muted-color' : 'text-primary-color'}`}
+            style={{ whiteSpace: 'nowrap' }}
+          >
+            {new Date(endTime).toLocaleString(locale, {
               day: '2-digit',
               month: '2-digit',
               year: 'numeric',
@@ -203,85 +249,92 @@ export const StudentAssessments: React.FC = () => {
       },
     },
     {
-      title: 'Điểm số & Tình trạng',
+      title: t('pages.studentAssessments.colScoreStatus'),
       key: 'scoreStatus',
-      width: 180,
+      width: 160,
+      align: 'center' as const,
       render: (_: unknown, record: Assessment) => {
         const sub = submissions.find((s) => s.assessmentId === record.id);
         if (sub) {
+          if (sub.score !== null && sub.score !== undefined) {
+            return (
+              <span className={getScoreColorClass(sub.score, sub.maxScore)} style={{ whiteSpace: 'nowrap' }}>
+                {sub.score} / {sub.maxScore} {t('common.pointsUnit')}
+              </span>
+            );
+          }
+          return <StatusBadge status={sub.gradingStatus} size="sm" />;
+        }
+        const availability = getAssessmentAvailability(record);
+        if (availability === 'NOT_OPEN') {
           return (
-            <div>
-              <div className={sub.score !== null ? 'velica-score-high' : 'text-warning-color font-semibold'}>
-                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : 'Chờ chấm tự luận'}
-              </div>
-              <StatusBadge status={sub.gradingStatus} size="sm" />
-            </div>
+            <StatusBadge
+              status="SCHEDULED"
+              label={t('pages.studentAssessments.notOpenTag')}
+              size="sm"
+            />
           );
         }
-        return <StatusBadge status={record.status} size="sm" />;
-      },
-    },
-    {
-      title: 'Thao tác',
-      key: 'action',
-      width: 150,
-      fixed: 'right' as const,
-      align: 'right' as const,
-      render: (_: unknown, record: Assessment) => {
-        const sub = submissions.find((s) => s.assessmentId === record.id);
-
-        if (sub) {
-          return (
-            <Button
-              size="small"
-              icon={<Eye size={14} />}
-              onClick={() => handleOpenReview(sub)}
-              className="velica-btn-action"
-            >
-              Xem bài làm
-            </Button>
-          );
+        if (availability === 'CLOSED') {
+          return <StatusBadge status="CLOSED" size="sm" />;
         }
-
-        if (record.status === 'PUBLISHED') {
-          return (
-            <Button
-              type="primary"
-              size="small"
-              onClick={() =>
-                navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_INSTRUCTIONS.replace(':id', record.id))
-              }
-              className="velica-btn-primary"
-            >
-              Vào làm bài thi
-            </Button>
-          );
-        }
-
-        return <Tag color="default">Chưa mở đề</Tag>;
+        return (
+          <StatusBadge
+            status="PUBLISHED"
+            label={t('pages.studentAssessments.statusOpen')}
+            size="sm"
+          />
+        );
       },
     },
   ];
 
   return (
     <div className="animate-fade-in">
+      <PageBackBar fallbackTo={ROUTE_PATHS.STUDENT.CLASSES} />
+
       {/* 1. Page Header */}
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <h2 className="velica-page-title">
-            Bài thi & Kỳ kiểm tra học phần
+            {t('pages.studentAssessments.title')}
           </h2>
-          <p className="velica-page-desc">
-            Xem lịch thi, làm bài trực tuyến (quy chế làm bài 1 lần duy nhất), tra cứu điểm số chi tiết từng câu và gửi yêu cầu phúc khảo đến Giảng viên.
-          </p>
         </div>
       </div>
+
+      {/* K12Online Student Assessment Summary */}
+      <Row gutter={[16, 16]} className="mb-4">
+        <Col xs={24} sm={8}>
+          <StatCard
+            title={t('pages.studentAssessments.statTotalTitle')}
+            value={publishedAssessments.length}
+            accent="blue"
+            subtext={t('pages.studentAssessments.statTotalSub')}
+          />
+        </Col>
+        <Col xs={24} sm={8}>
+          <StatCard
+            title={t('pages.studentAssessments.statPendingTitle')}
+            value={pendingCount}
+            accent="orange"
+            subtext={t('pages.studentAssessments.statPendingSub')}
+          />
+        </Col>
+        <Col xs={24} sm={8}>
+          <StatCard
+            title={t('pages.studentAssessments.statCompletedTitle')}
+            value={completedCount}
+            accent="green"
+            subtext={t('pages.studentAssessments.statCompletedSub')}
+          />
+        </Col>
+      </Row>
 
       {/* 2. Filter Toolbar */}
       <div className="velica-filter-toolbar">
         <div className="velica-filter-search">
           <FilterBar
-            placeholder="Tìm kiếm bài thi theo tên hoặc lớp học phần..."
+            placeholder={t('pages.studentAssessments.searchPlaceholder')}
             onSearchChange={(val) => {
               setSearch(val);
               setPage(1);
@@ -296,9 +349,9 @@ export const StudentAssessments: React.FC = () => {
             setPage(1);
           }}
           options={[
-            { label: `Tất cả (${publishedAssessments.length})`, value: 'ALL' },
-            { label: `Chưa làm / Đang mở (${pendingCount})`, value: 'PENDING' },
-            { label: `Đã làm & Có điểm (${completedCount})`, value: 'COMPLETED' },
+            { label: t('pages.studentAssessments.tabAll'), value: 'ALL' },
+            { label: t('pages.studentAssessments.tabPending'), value: 'PENDING' },
+            { label: t('pages.studentAssessments.tabCompleted'), value: 'COMPLETED' },
           ]}
         />
       </div>
@@ -310,19 +363,66 @@ export const StudentAssessments: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
+          onRowView={(record) => {
+            const sub = submissions.find((s) => s.assessmentId === record.id);
+            if (sub) {
+              handleOpenReview(sub);
+              return;
+            }
+            const availability = getAssessmentAvailability(record);
+            if (availability === 'OPEN') {
+              navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_INSTRUCTIONS.replace(':id', record.id));
+            } else {
+              notifyUnavailableAssessment(record, availability);
+            }
+          }}
+          rowContextMenu={(record) => {
+            const sub = submissions.find((s) => s.assessmentId === record.id);
+            if (sub) {
+              return [
+                {
+                  key: 'review',
+                  label: t('pages.studentAssessments.reviewWorkBtn'),
+                  onClick: () => handleOpenReview(sub),
+                },
+              ];
+            }
+            const availability = getAssessmentAvailability(record);
+            if (availability === 'OPEN') {
+              return [
+                {
+                  key: 'start',
+                  label: t('pages.studentAssessments.startExamBtn'),
+                  onClick: () =>
+                    navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_INSTRUCTIONS.replace(':id', record.id)),
+                },
+              ];
+            }
+            return [
+              {
+                key: 'statusInfo',
+                label:
+                  availability === 'NOT_OPEN'
+                    ? t('pages.studentAssessments.notOpenTag')
+                    : t('statuses.CLOSED'),
+                onClick: () => notifyUnavailableAssessment(record, availability),
+              },
+            ];
+          }}
           pagination={{
             current: page,
             pageSize: pageSize,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài thi`,
+            showTotal: (total, range) => t('pages.studentAssessments.showingFooter', { start: range[0], end: range[1], total }),
             onChange: (p, ps) => {
               setPage(p);
               setPageSize(ps);
             },
           }}
           size="middle"
-          scroll={{ x: 1080 }}
+          tableLayout="auto"
+          scroll={{ x: 'max-content' }}
         />
       </div>
 

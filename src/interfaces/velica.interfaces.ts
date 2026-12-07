@@ -24,10 +24,14 @@ export interface User {
   createdAt: string;
   password?: string;
 
-  // Account Approval & Verification Status
+  // Account Approval, Verification & Lifecycle Status
   approvalStatus?: AccountStatus;
   rejectionReason?: string;
   isEmailVerified?: boolean;
+  isArchived?: boolean;
+  archivedAt?: string;
+  hasActivated?: boolean;
+  hasBusinessData?: boolean;
 
   // Extended Profile & Academic Identity
   academicTitle?: string; // TS., ThS., PGS.TS (Giảng viên)
@@ -119,6 +123,14 @@ export interface Syllabus {
   updatedAt: string;
 }
 
+export interface LessonAttachment {
+  id: string;
+  name: string;
+  size?: string;
+  url?: string;
+  type?: string;
+}
+
 export interface Lesson {
   id: string;
   syllabusId: string;
@@ -127,6 +139,7 @@ export interface Lesson {
   title: string;
   description: string;
   content: string; // HTML/Markdown from editor
+  attachments?: LessonAttachment[];
   orderIndex: number;
   questionCount: number;
   createdAt: string;
@@ -213,6 +226,7 @@ export interface Question {
   submissionFormat?: SubmissionFormat;
   fileConstraint?: FileConstraintConfig;
   gradingConfig?: QuestionGradingConfig;
+  isHidden?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -289,6 +303,8 @@ export interface Assessment {
   reviewTiming?: 'IMMEDIATE' | 'AFTER_DEADLINE' | 'NEVER';
   showCorrectAnswers?: boolean;
   hybridScoreMode?: 'PARTIAL_MCQ_FIRST' | 'WAIT_ALL_ESSAY';
+  isOfficialGradesPublished?: boolean;
+  officialPublishedAt?: string;
   createdAt: string;
   createdBy: string;
 }
@@ -433,7 +449,7 @@ export interface ClassMember {
   userId: string;
   fullName: string;
   email: string;
-  role: 'STUDENT';
+  role: 'STUDENT' | 'SUB_TEACHER';
   joinedAt: string;
   isBanned: boolean; // Banned from this class
   isGlobalBanned?: boolean; // Global ban across system (#12)
@@ -463,6 +479,14 @@ export interface ClassRoom {
 }
 
 // Analytics & Audit
+export interface QuestionOptionStat {
+  label: string;
+  optionText: string;
+  count: number;
+  percentage: number;
+  isCorrect: boolean;
+}
+
 export interface QuestionDifficultyStat {
   questionId: string;
   content: string;
@@ -472,6 +496,7 @@ export interface QuestionDifficultyStat {
   avgTimeSeconds: number;
   discriminationIndex: number; // -1 to 1
   recommendation: 'OK' | 'TOO_EASY' | 'TOO_HARD' | 'REVISE_OPTIONS';
+  optionDistribution?: QuestionOptionStat[];
 }
 
 export interface AuditLogItem {
@@ -493,6 +518,77 @@ export interface SystemNotification {
   message: string;
   recipientScope: 'ALL' | 'TEACHERS' | 'STUDENTS';
   sentBy: string;
+  createdAt: string;
+  readByUserIds?: string[];
+  targetUrl?: string;
+}
+
+export type GradeAggregationRule = 'SINGLE' | 'MAX' | 'AVERAGE';
+
+export interface GradeItemMapping {
+  assessmentIds: string[];
+  rule: GradeAggregationRule;
+}
+
+export interface ClassroomGradebookConfig {
+  classId: string;
+  isLocked: boolean;
+  lockedAt?: string;
+  lockedBy?: string;
+  unlockReason?: string;
+  columnVisibility: Record<string, 'PUBLIC' | 'PRIVATE'>; // keys: itemKey (e.g., asm_1) & 'FINAL'
+  mappings: Record<string, GradeItemMapping>; // keyed by itemKey (e.g., asm_1)
+}
+
+export interface ExamSessionNote {
+  id: string;
+  assessmentId: string;
+  content: string;
+  affectedScope: string;
+  incidentTime: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ClassroomComment {
+  id: string;
+  postId: string;
+  authorId: string;
+  authorName: string;
+  authorRole: UserRole;
+  content: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ClassroomPost {
+  id: string;
+  classId: string;
+  authorId: string;
+  authorName: string;
+  authorRole: UserRole;
+  title: string;
+  content: string;
+  createdAt: string;
+  updatedAt?: string;
+  comments: ClassroomComment[];
+}
+
+export interface ClassroomPollOption {
+  id: string;
+  text: string;
+  voterIds: string[];
+}
+
+export interface ClassroomPoll {
+  id: string;
+  classId: string;
+  question: string;
+  options: ClassroomPollOption[];
+  allowMultiple?: boolean;
+  isClosed?: boolean;
+  createdBy: string;
   createdAt: string;
 }
 
@@ -516,4 +612,35 @@ export interface GradeAuditLog {
   changedByRole: UserRole;
   reason: string;
   timestamp: string;
+}
+
+export interface SystemRoleItem {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+  userCount: number;
+  status: 'ACTIVE' | 'INACTIVE';
+  isSystem: boolean;
+  createdAt: string;
+}
+
+export interface StudentMonitorRecord {
+  id: string;
+  studentName: string;
+  studentEmail: string;
+  status: 'IN_PROGRESS' | 'SUBMITTED' | 'TIMED_OUT' | 'NOT_STARTED';
+  answeredCount: number;
+  totalQuestions: number;
+  connection: 'ONLINE' | 'OFFLINE' | 'RECONNECTING';
+  lastActivity: string;
+  timeRemainingMinutes: number;
+  violations: SessionViolation[];
+}
+
+export interface DemoAccountPreset {
+  role: UserRole;
+  name: string;
+  email: string;
+  subtitleKey: string;
 }

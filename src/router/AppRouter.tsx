@@ -6,6 +6,7 @@ import { MainLayout } from '../components/layouts/MainLayout/MainLayout';
 import { AssessmentLayout } from '../components/layouts/AssessmentLayout/AssessmentLayout';
 import { mockService } from '../api/mocks/mockService';
 import { ROLE } from '../constants/roleConstants';
+import i18n from '../i18n';
 
 // Academic Loading Fallback for Suspense Code-Splitting
 const PageFallback: React.FC = () => (
@@ -14,12 +15,12 @@ const PageFallback: React.FC = () => (
     style={{ minHeight: '50vh' }}
     role="status"
     aria-live="polite"
-    aria-label="Đang tải dữ liệu trang..."
+    aria-label={i18n.t('components.router.loadingPage')}
   >
     <div className="text-center">
       <Spin size="large" />
       <div className="mt-3 text-secondary-color text-xs font-medium">
-        Đang tải giao diện học thuật Velica...
+        {i18n.t('components.router.loadingLabel')}
       </div>
     </div>
   </div>
@@ -53,6 +54,7 @@ const SyllabusEditorPage = lazyNamed(() => import('../pages/Teacher/Syllabus/Syl
 const LessonList = lazyNamed(() => import('../pages/Teacher/Lessons/LessonList'), 'LessonList');
 const LessonDetail = lazyNamed(() => import('../pages/Teacher/Lessons/LessonDetail'), 'LessonDetail');
 const QuestionList = lazyNamed(() => import('../pages/Teacher/QuestionBank/QuestionList'), 'QuestionList');
+const QuestionLevels = lazyNamed(() => import('../pages/Teacher/QuestionBank/QuestionLevels'), 'QuestionLevels');
 const AssessmentList = lazyNamed(() => import('../pages/Teacher/Assessments/AssessmentList'), 'AssessmentList');
 const AssessmentBuilder = lazyNamed(
   () => import('../pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder'),
@@ -167,7 +169,7 @@ export const AppRouter: React.FC = () => {
             <Route path={ROUTE_PATHS.TEACHER.LESSONS} element={<LessonList />} />
             <Route path="/teacher/lessons/:id" element={<LessonDetail />} />
             <Route path={ROUTE_PATHS.TEACHER.QUESTION_BANK} element={<QuestionList />} />
-            <Route path={ROUTE_PATHS.TEACHER.QUESTION_LEVELS} element={<Navigate to={ROUTE_PATHS.TEACHER.QUESTION_BANK} replace />} />
+            <Route path={ROUTE_PATHS.TEACHER.QUESTION_LEVELS} element={<QuestionLevels />} />
             <Route path={ROUTE_PATHS.TEACHER.ASSESSMENTS} element={<AssessmentList />} />
             <Route path={ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER} element={<AssessmentBuilder />} />
             <Route path="/teacher/assessments/:id/builder" element={<AssessmentBuilder />} />
@@ -193,6 +195,8 @@ export const AppRouter: React.FC = () => {
             <Route path={ROUTE_PATHS.STUDENT.DASHBOARD} element={<Navigate to={ROUTE_PATHS.STUDENT.CLASSES} replace />} />
             <Route path={ROUTE_PATHS.STUDENT.CLASSES} element={<StudentClasses />} />
             <Route path="/student/classes/:id" element={<StudentClassDetail />} />
+            <Route path={ROUTE_PATHS.STUDENT.SYLLABUS} element={<SyllabusList />} />
+            <Route path="/student/syllabus/:id" element={<SyllabusDetail />} />
             <Route path={ROUTE_PATHS.STUDENT.ASSESSMENTS} element={<StudentAssessments />} />
             <Route path="/student/assessments/:id/instructions" element={<AssessmentInstructions />} />
             <Route path="/student/assessments/:id/submission" element={<AssessmentSubmission />} />

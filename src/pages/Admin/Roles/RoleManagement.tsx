@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
+  Modal,
   Drawer,
   Form,
   Input,
@@ -14,9 +14,12 @@ import {
   Radio,
   Row,
   Col,
-  Tooltip,
   Select,
+  Tooltip,
 } from 'antd';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
+import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
+import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import {
   Plus,
   Edit,
@@ -28,77 +31,23 @@ import {
   Lock,
   Layers,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import {
+  ROLE_STATUS_FILTER_CATALOG,
+  ROLE_TYPE_FILTER_CATALOG,
+} from '../../../constants/catalogConstants';
+import { StatCard } from '../../../components/velica/StatCard/StatCard';
+import { notifySuccess, notifyError } from '../../../utils/notify';
+import { mockService } from '../../../api/mocks/mockService';
 import { ROLE } from '../../../constants/roleConstants';
+import { SystemRoleItem } from '../../../interfaces/velica.interfaces';
 
 const { Title, Text } = Typography;
 
-export interface SystemRoleItem {
-  id: string;
-  name: string;
-  code: string;
-  description: string;
-  userCount: number;
-  status: 'ACTIVE' | 'INACTIVE';
-  isSystem: boolean;
-  createdAt: string;
-}
-
-const STORAGE_KEY = 'velica_system_roles_data';
-
-const DEFAULT_ROLES: SystemRoleItem[] = [
-  {
-    id: 'r-admin',
-    name: 'Quản trị viên (Admin)',
-    code: ROLE.ADMIN,
-    description: 'Toàn quyền cấu hình tham số hệ thống, quản lý tài khoản người dùng, vận hành và kiểm toán dữ liệu.',
-    userCount: 4,
-    status: 'ACTIVE',
-    isSystem: true,
-    createdAt: '2026-01-01',
-  },
-  {
-    id: 'r-teacher',
-    name: 'Giảng viên (Teacher)',
-    code: ROLE.TEACHER,
-    description: 'Quản lý học phần, ngân hàng câu hỏi, biên soạn đề thi, tổ chức đánh giá, chấm điểm và xử lý phúc khảo.',
-    userCount: 86,
-    status: 'ACTIVE',
-    isSystem: true,
-    createdAt: '2026-01-01',
-  },
-  {
-    id: 'r-student',
-    name: 'Sinh viên (Student)',
-    code: ROLE.STUDENT,
-    description: 'Tham gia lớp học phần, làm bài kiểm tra trực tuyến, theo dõi bảng điểm minh bạch và nộp đơn phúc khảo.',
-    userCount: 1150,
-    status: 'ACTIVE',
-    isSystem: true,
-    createdAt: '2026-01-01',
-  },
-];
-
 export const RoleManagement: React.FC = () => {
-  const [roles, setRoles] = useState<SystemRoleItem[]>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed: SystemRoleItem[] = JSON.parse(stored);
-        // Exclude removed legacy roles (TA / Trợ giảng, Examiner / staff)
-        return parsed.filter(
-          (r) =>
-            r.id !== 'r-ta' &&
-            r.id !== 'r-examiner' &&
-            r.code !== 'TA' &&
-            r.code !== 'EXAMINER' &&
-            r.code !== 'STAFF'
-        );
-      }
-    } catch {
-      // fallback
-    }
-    return DEFAULT_ROLES;
-  });
+  const { t } = useTranslation();
+  const [roles, setRoles] = useState<SystemRoleItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
@@ -109,13 +58,16 @@ export const RoleManagement: React.FC = () => {
 
   const [form] = Form.useForm();
 
+  const loadRoles = async () => {
+    setLoading(true);
+    const data = await mockService.getRoles();
+    setRoles(data);
+    setLoading(false);
+  };
+
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(roles));
-    } catch {
-      // ignore storage error
-    }
-  }, [roles]);
+    loadRoles();
+  }, []);
 
   const handleOpenCreate = () => {
     setEditingRole(null);
@@ -137,25 +89,26 @@ export const RoleManagement: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleDeleteRole = (role: SystemRoleItem) => {
+  const handleDeleteRole = async (role: SystemRoleItem) => {
     if (role.isSystem) {
-      message.error('Vai trò cốt lõi của hệ thống không thể xóa!');
+      notifyError(t('pages.roles.errCannotDeleteSystem'));
       return;
     }
-    setRoles((prev) => prev.filter((r) => r.id !== role.id));
-    message.success(`Đã xóa vai trò "${role.name}" thành công!`);
+    await mockService.deleteRole(role.id);
+    notifySuccess(t('pages.roles.deleteSuccess', { name: role.name }));
+    loadRoles();
   };
 
-  const handleToggleStatus = (role: SystemRoleItem) => {
+  const handleToggleStatus = async (role: SystemRoleItem) => {
     const newStatus = role.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    setRoles((prev) =>
-      prev.map((r) => (r.id === role.id ? { ...r, status: newStatus } : r))
+    await mockService.updateRole(role.id, { status: newStatus });
+    notifySuccess(
+      t('pages.roles.toggleSuccess', {
+        name: role.name,
+        status: newStatus === 'ACTIVE' ? t('pages.roles.statusActive') : t('pages.roles.statusInactive'),
+      })
     );
-    message.success(
-      `Đã chuyển trạng thái vai trò "${role.name}" sang ${
-        newStatus === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm ngừng'
-      }`
-    );
+    loadRoles();
   };
 
   const handleFormSubmit = async () => {
@@ -165,11 +118,11 @@ export const RoleManagement: React.FC = () => {
       const trimmedCode = values.code.trim().toUpperCase();
 
       if (!trimmedName) {
-        message.error('Vui lòng nhập tên vai trò!');
+        notifyError(t('pages.roles.errNameRequired'));
         return;
       }
       if (!trimmedCode) {
-        message.error('Vui lòng nhập mã vai trò!');
+        notifyError(t('pages.roles.errCodeRequired'));
         return;
       }
 
@@ -178,7 +131,7 @@ export const RoleManagement: React.FC = () => {
         (r) => r.name.toLowerCase() === trimmedName.toLowerCase() && r.id !== editingRole?.id
       );
       if (duplicateName) {
-        message.error(`Tên vai trò "${trimmedName}" đã tồn tại trên hệ thống!`);
+        notifyError(t('pages.roles.errDuplicateName', { name: trimmedName }));
         return;
       }
 
@@ -187,43 +140,43 @@ export const RoleManagement: React.FC = () => {
         (r) => r.code.toUpperCase() === trimmedCode && r.id !== editingRole?.id
       );
       if (duplicateCode) {
-        message.error(`Mã vai trò "${trimmedCode}" đã được sử dụng!`);
+        notifyError(t('pages.roles.errDuplicateCode', { code: trimmedCode }));
         return;
       }
 
       if (editingRole) {
-        setRoles((prev) =>
-          prev.map((r) =>
-            r.id === editingRole.id
-              ? {
-                  ...r,
-                  name: trimmedName,
-                  code: r.isSystem ? r.code : trimmedCode,
-                  description: values.description?.trim() || '',
-                  status: values.status || 'ACTIVE',
-                }
-              : r
-          )
-        );
-        message.success('Cập nhật thông tin vai trò thành công!');
+        await mockService.updateRole(editingRole.id, {
+          name: trimmedName,
+          code: editingRole.isSystem ? editingRole.code : trimmedCode,
+          description: values.description?.trim() || '',
+          status: values.status || 'ACTIVE',
+        });
+        notifySuccess(t('pages.roles.updateSuccess'));
       } else {
-        const newRole: SystemRoleItem = {
-          id: `role-${Date.now()}`,
+        await mockService.createRole({
           name: trimmedName,
           code: trimmedCode,
           description: values.description?.trim() || '',
-          userCount: 0,
           status: values.status || 'ACTIVE',
           isSystem: false,
-          createdAt: new Date().toISOString().split('T')[0],
-        };
-        setRoles((prev) => [...prev, newRole]);
-        message.success(`Tạo mới vai trò "${trimmedName}" thành công!`);
+        });
+        notifySuccess(t('pages.roles.createSuccess', { name: trimmedName }));
       }
 
       setIsDrawerOpen(false);
-    } catch {
-      // validation error
+      loadRoles();
+    } catch (err: any) {
+      if (err && typeof err === 'object' && 'errorFields' in err && Array.isArray(err.errorFields) && err.errorFields.length > 0) {
+        const firstErr = err.errorFields[0];
+        message.error(firstErr?.errors?.[0] || t('pages.roles.saveError'));
+        try {
+          form.scrollToField(firstErr.name, { behavior: 'smooth', block: 'center', focus: true });
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      notifyError(err, t('pages.roles.saveError'));
     }
   };
 
@@ -252,7 +205,7 @@ export const RoleManagement: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
+      title: t('common.stt'),
       key: 'stt',
       width: 60,
       align: 'center' as const,
@@ -261,31 +214,51 @@ export const RoleManagement: React.FC = () => {
       ),
     },
     {
-      title: 'Tên vai trò',
+      title: t('pages.roles.colName'),
       dataIndex: 'name',
       key: 'name',
-      render: (name: string, record: SystemRoleItem) => (
-        <div className="overflow-hidden min-w-0">
-          <div className="d-flex items-center gap-2">
-            <span className="font-semibold text-base text-brand-color">{name}</span>
-            {record.isSystem ? (
-              <Tag color="cyan" className="velica-tag-pill font-medium" icon={<Lock size={11} className="inline me-0.5" />}>
-                Mặc định hệ thống
-              </Tag>
-            ) : (
-              <Tag color="purple" className="velica-tag-pill font-medium">
-                Tùy chỉnh
-              </Tag>
-            )}
+      render: (name: string, record: SystemRoleItem) => {
+        const displayName = record.isSystem
+          ? record.code === ROLE.ADMIN
+            ? t('pages.roles.sysAdminName')
+            : record.code === ROLE.TEACHER
+            ? t('pages.roles.sysTeacherName')
+            : record.code === ROLE.STUDENT
+            ? t('pages.roles.sysStudentName')
+            : name
+          : name;
+        const displayDesc = record.isSystem
+          ? record.code === ROLE.ADMIN
+            ? t('pages.roles.sysAdminDesc')
+            : record.code === ROLE.TEACHER
+            ? t('pages.roles.sysTeacherDesc')
+            : record.code === ROLE.STUDENT
+            ? t('pages.roles.sysStudentDesc')
+            : record.description
+          : record.description;
+        return (
+          <div className="overflow-hidden min-w-0">
+            <div className="d-flex items-center gap-2">
+              <span className="font-semibold text-base text-brand-color">{displayName}</span>
+              {record.isSystem ? (
+                <Tag color="cyan" className="velica-tag-pill font-medium">
+                  {t('pages.roles.systemDefaultTag')}
+                </Tag>
+              ) : (
+                <Tag color="purple" className="velica-tag-pill font-medium">
+                  {t('pages.roles.customTag')}
+                </Tag>
+              )}
+            </div>
+            <div className="text-secondary-color text-xs mt-1 leading-normal text-truncate" title={displayDesc}>
+              {displayDesc}
+            </div>
           </div>
-          <div className="text-secondary-color text-xs mt-1 leading-normal text-truncate" title={record.description}>
-            {record.description}
-          </div>
-        </div>
-      ),
+        );
+      },
     },
     {
-      title: 'Mã định danh',
+      title: t('pages.roles.colCode'),
       dataIndex: 'code',
       key: 'code',
       width: 140,
@@ -296,23 +269,24 @@ export const RoleManagement: React.FC = () => {
       ),
     },
     {
-      title: 'Số người dùng',
+      title: t('pages.roles.colUserCount'),
       dataIndex: 'userCount',
       key: 'userCount',
       width: 140,
+      align: 'center' as const,
       render: (count: number) => (
-        <Tag color="geekblue" className="velica-tag-pill font-medium m-0" icon={<Users size={12} className="inline me-1" />}>
-          {count.toLocaleString()} tài khoản
-        </Tag>
+        <span className="text-xs font-semibold text-primary-color">
+          {t('pages.roles.accountsCount', { count: count.toLocaleString() })}
+        </span>
       ),
     },
     {
-      title: 'Trạng thái',
+      title: t('common.status'),
       dataIndex: 'status',
       key: 'status',
       width: 130,
       render: (status: 'ACTIVE' | 'INACTIVE', record: SystemRoleItem) => (
-        <Tooltip title={record.isSystem ? 'Vai trò hệ thống luôn duy trì trạng thái hoạt động' : 'Bấm để đổi trạng thái'}>
+        <Tooltip title={record.isSystem ? t('pages.roles.systemAlwaysActiveTip') : t('pages.roles.toggleStatusTip')}>
           <Tag
             color={status === 'ACTIVE' ? 'success' : 'default'}
             className={`velica-tag-pill font-medium m-0 ${!record.isSystem ? 'cursor-pointer select-none' : ''}`}
@@ -322,134 +296,103 @@ export const RoleManagement: React.FC = () => {
               }
             }}
           >
-            {status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm ngừng'}
+            {status === 'ACTIVE' ? t('pages.roles.statusActive') : t('pages.roles.statusInactive')}
           </Tag>
         </Tooltip>
       ),
     },
     {
-      title: 'Ngày tạo',
+      title: t('common.createdAt'),
       dataIndex: 'createdAt',
       key: 'createdAt',
       width: 110,
       render: (date: string) => <span className="font-mono text-xs text-muted-color">{date}</span>,
     },
     {
-      title: 'Thao tác',
+      title: t('common.actions'),
       key: 'action',
       width: 100,
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: SystemRoleItem) => (
-        <Space size={4}>
-          <Tooltip title="Chỉnh sửa vai trò">
-            <Button
-              type="text"
-              size="small"
-              icon={<Edit size={16} className="text-brand-color" />}
-              onClick={() => handleOpenEdit(record)}
-            />
-          </Tooltip>
-
-          {record.isSystem ? (
-            <Tooltip title="Vai trò hệ thống mặc định không thể xóa">
-              <Button
-                type="text"
-                size="small"
-                disabled
-                icon={<Trash2 size={16} className="text-muted-color opacity-30" />}
-              />
-            </Tooltip>
-          ) : (
-            <Popconfirm
-              title="Xác nhận xóa vai trò"
-              description={
-                record.userCount > 0
-                  ? `Vai trò "${record.name}" đang có ${record.userCount} tài khoản áp dụng. Bạn có chắc chắn muốn xóa không?`
-                  : `Bạn có chắc chắn muốn xóa vai trò "${record.name}" khỏi hệ thống không?`
-              }
-              onConfirm={() => handleDeleteRole(record)}
-              okText="Xóa vai trò"
-              cancelText="Hủy"
-              okButtonProps={{ danger: true }}
-            >
-              <Tooltip title="Xóa vai trò tùy chỉnh">
-                <Button
-                  type="text"
-                  size="small"
-                  danger
-                  icon={<Trash2 size={16} />}
-                />
-              </Tooltip>
-            </Popconfirm>
-          )}
-        </Space>
+        <Button
+          size="small"
+          onClick={() => handleOpenEdit(record)}
+        >
+          {t('common.edit')}
+        </Button>
       ),
     },
   ];
 
   return (
     <div className="animate-fade-in pb-5">
+      <PageBackBar
+        fallbackTo={ROUTE_PATHS.ADMIN.DASHBOARD}
+        extra={
+          <Button
+            type="primary"
+            icon={<Plus size={16} />}
+            onClick={handleOpenCreate}
+            className="velica-btn-primary"
+          >
+            {t('pages.roles.createBtn')}
+          </Button>
+        }
+      />
+
       {/* Page Header */}
       <div className="velica-page-header">
         <div className="velica-page-header-start">
-          <Title level={4} className="velica-page-title d-flex items-center gap-2">
-            <ShieldCheck size={22} className="text-brand-color" />
-            Quản Lý Danh Mục Vai Trò (Role Management)
+          <Title level={4} className="velica-page-title">
+            {t('pages.roles.title')}
           </Title>
-          <Text type="secondary" className="velica-page-desc">
-            Quản lý tập trung các vai trò người dùng trong hệ sinh thái Velica. Hỗ trợ thêm, sửa, xóa và theo dõi phân bổ tài khoản.
-          </Text>
         </div>
-        <Button
-          type="primary"
-          icon={<Plus size={16} />}
-          onClick={handleOpenCreate}
-          className="velica-btn-primary"
-        >
-          Tạo vai trò mới
-        </Button>
       </div>
 
-      {/* Metrics Row */}
+      {/* Metrics Row (K12Online StatCards) */}
       <Row gutter={[16, 16]} className="mb-4">
         <Col xs={12} sm={6}>
-          <Card size="small" className="velica-stat-card">
-            <div className="text-secondary-color text-xs font-medium">Tổng số vai trò</div>
-            <div className="text-2xl font-bold text-brand-color mt-1">{totalRoles}</div>
-            <div className="text-xs text-muted-color mt-1">Đang cấu hình trong hệ thống</div>
-          </Card>
+          <StatCard
+            title={t('pages.roles.statTotalTitle')}
+            value={totalRoles}
+            accent="blue"
+            subtext={t('pages.roles.statTotalSub')}
+          />
         </Col>
         <Col xs={12} sm={6}>
-          <Card size="small" className="velica-stat-card">
-            <div className="text-secondary-color text-xs font-medium">Vai trò hệ thống</div>
-            <div className="text-2xl font-bold text-cyan mt-1">{systemRolesCount}</div>
-            <div className="text-xs text-muted-color mt-1">Cốt lõi không thể xóa</div>
-          </Card>
+          <StatCard
+            title={t('pages.roles.statSystemTitle')}
+            value={systemRolesCount}
+            accent="purple"
+            subtext={t('pages.roles.statSystemSub')}
+          />
         </Col>
         <Col xs={12} sm={6}>
-          <Card size="small" className="velica-stat-card">
-            <div className="text-secondary-color text-xs font-medium">Vai trò tùy chỉnh</div>
-            <div className="text-2xl font-bold text-purple mt-1">{customRolesCount}</div>
-            <div className="text-xs text-muted-color mt-1">Mở rộng theo nhu cầu đào tạo</div>
-          </Card>
+          <StatCard
+            title={t('pages.roles.statCustomTitle')}
+            value={customRolesCount}
+            accent="orange"
+            subtext={t('pages.roles.statCustomSub')}
+          />
         </Col>
         <Col xs={12} sm={6}>
-          <Card size="small" className="velica-stat-card">
-            <div className="text-secondary-color text-xs font-medium">Tổng tài khoản phân bổ</div>
-            <div className="text-2xl font-bold text-success mt-1">{totalUsersAssigned.toLocaleString()}</div>
-            <div className="text-xs text-muted-color mt-1">Người dùng đang hoạt động</div>
-          </Card>
+          <StatCard
+            title={t('pages.roles.statUsersTitle')}
+            value={totalUsersAssigned.toLocaleString()}
+            accent="green"
+            subtext={t('pages.roles.statUsersSub')}
+          />
         </Col>
       </Row>
 
       {/* Filter Bar */}
-      <Card size="small" className="mb-3 velica-admin-card">
-        <Row gutter={[12, 12]} align="middle">
+      <div className="velica-filter-toolbar mb-3">
+        <Row gutter={[12, 12]} align="middle" className="w-100">
           <Col xs={24} md={12} lg={10}>
             <Input
               prefix={<Search size={16} className="text-muted-color me-1" />}
-              placeholder="Tìm kiếm theo tên vai trò, mã định danh hoặc mô tả..."
+              placeholder={t('pages.roles.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               allowClear
@@ -461,11 +404,10 @@ export const RoleManagement: React.FC = () => {
               className="w-100"
               value={statusFilter}
               onChange={(val) => setStatusFilter(val)}
-              options={[
-                { label: 'Tất cả trạng thái', value: 'ALL' },
-                { label: 'Đang hoạt động', value: 'ACTIVE' },
-                { label: 'Tạm ngừng', value: 'INACTIVE' },
-              ]}
+              options={ROLE_STATUS_FILTER_CATALOG.map((item) => ({
+                value: item.value,
+                label: t(item.labelKey),
+              }))}
             />
           </Col>
           <Col xs={12} sm={6} md={6} lg={4}>
@@ -473,20 +415,19 @@ export const RoleManagement: React.FC = () => {
               className="w-100"
               value={typeFilter}
               onChange={(val) => setTypeFilter(val)}
-              options={[
-                { label: 'Tất cả loại vai trò', value: 'ALL' },
-                { label: 'Vai trò hệ thống', value: 'SYSTEM' },
-                { label: 'Vai trò tùy chỉnh', value: 'CUSTOM' },
-              ]}
+              options={ROLE_TYPE_FILTER_CATALOG.map((item) => ({
+                value: item.value,
+                label: t(item.labelKey),
+              }))}
             />
           </Col>
           <Col xs={24} sm={12} md={6} lg={6} className="text-end">
             <Text type="secondary" className="text-xs">
-              Hiển thị <strong>{filteredRoles.length}</strong> / {roles.length} vai trò
+              {t('pages.roles.showingCount', { count: filteredRoles.length, total: roles.length })}
             </Text>
           </Col>
         </Row>
-      </Card>
+      </div>
 
       {/* Roles Table */}
       <div className="velica-table-container">
@@ -494,74 +435,135 @@ export const RoleManagement: React.FC = () => {
           dataSource={filteredRoles}
           columns={columns}
           rowKey="id"
+          onRowView={(record) => handleOpenEdit(record)}
+          rowContextMenu={(record) => [
+            {
+              key: 'view',
+              label: t('common.viewDetails'),
+              onClick: () => handleOpenEdit(record),
+            },
+            {
+              key: 'edit',
+              label: t('common.edit'),
+              onClick: () => handleOpenEdit(record),
+            },
+            ...(!record.isSystem
+              ? [
+                  {
+                    key: 'toggle',
+                    label: record.status === 'ACTIVE' ? t('pages.roles.ctxPause') : t('pages.roles.ctxActivate'),
+                    onClick: () => handleToggleStatus(record),
+                  },
+                  {
+                    key: 'delete',
+                    label: t('common.delete'),
+                    danger: true,
+                    dividerBefore: true,
+                    onClick: () => {
+                      Modal.confirm({
+                        centered: true,
+                        title: t('pages.roles.deleteConfirmTitle'),
+                        content:
+                          record.userCount > 0
+                            ? t('pages.roles.deleteConfirmWithUsers', { name: record.name, count: record.userCount })
+                            : t('pages.roles.deleteConfirmEmpty', { name: record.name }),
+                        okText: t('common.delete'),
+                        cancelText: t('common.cancel'),
+                        okButtonProps: { danger: true },
+                        onOk: () => handleDeleteRole(record),
+                      });
+                    },
+                  },
+                ]
+              : []),
+          ]}
           pagination={{
             pageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} vai trò`,
+            showTotal: (total, range) => t('pages.roles.showingFooter', { start: range[0], end: range[1], total }),
           }}
           scroll={{ x: 900 }}
         />
       </div>
 
-      {/* Create / Edit Drawer (Opening from the side for UX consistency) */}
+      {/* Create / Edit Slide-Over Drawer */}
       <Drawer
-        title={
-          <div className="d-flex items-center gap-2">
-            <Shield size={18} className="text-brand-color" />
-            <span>{editingRole ? 'Chỉnh sửa thông tin vai trò' : 'Tạo mới vai trò người dùng'}</span>
-          </div>
-        }
+        title={editingRole ? t('pages.roles.modalEditTitle') : t('pages.roles.modalCreateTitle')}
         open={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
+        maskClosable={false}
         width={480}
-        extra={
-          <Space>
-            <Button onClick={() => setIsDrawerOpen(false)} className="velica-btn-action">
-              Hủy
-            </Button>
-            <Button type="primary" onClick={handleFormSubmit} className="velica-btn-primary">
-              {editingRole ? 'Lưu thay đổi' : 'Tạo vai trò'}
-            </Button>
-          </Space>
+        footer={
+          <div className="d-flex items-center justify-between w-full">
+            <div>
+              {editingRole && !editingRole.isSystem && (
+                <Popconfirm
+                  title={t('pages.roles.deleteConfirmTitle')}
+                  description={
+                    editingRole.userCount > 0
+                      ? t('pages.roles.deleteConfirmWithUsers', { name: editingRole.name, count: editingRole.userCount })
+                      : t('pages.roles.deleteConfirmEmpty', { name: editingRole.name })
+                  }
+                  onConfirm={() => {
+                    handleDeleteRole(editingRole);
+                    setIsDrawerOpen(false);
+                  }}
+                  okText={t('pages.roles.deleteRoleOk')}
+                  cancelText={t('common.cancel')}
+                  okButtonProps={{ danger: true }}
+                >
+                  <Button danger>{t('common.delete')}</Button>
+                </Popconfirm>
+              )}
+            </div>
+            <Space>
+              <Button onClick={() => setIsDrawerOpen(false)} className="velica-btn-action">
+                {t('common.cancel')}
+              </Button>
+              <Button type="primary" onClick={handleFormSubmit} className="velica-btn-primary">
+                {editingRole ? t('common.save') : t('pages.roles.createRoleSubmitBtn')}
+              </Button>
+            </Space>
+          </div>
         }
       >
         <Form form={form} layout="vertical" className="mt-2">
           <Form.Item
             name="name"
-            label="Tên vai trò"
-            rules={[{ required: true, message: 'Vui lòng nhập tên vai trò!' }]}
+            label={t('pages.roles.nameLabel')}
+            rules={[{ required: true, message: t('pages.roles.errNameRequired') }]}
           >
             <Input
-              placeholder="Vd: Cố vấn học tập (Academic Advisor)"
+              placeholder={t('pages.roles.namePlaceholder')}
               className="velica-form-input"
             />
           </Form.Item>
 
           <Form.Item
             name="code"
-            label="Mã vai trò (Role Code)"
+            label={t('pages.roles.codeLabel')}
             rules={[
-              { required: true, message: 'Vui lòng nhập mã vai trò!' },
+              { required: true, message: t('pages.roles.errCodeRequired') },
               {
                 pattern: /^[A-Z0-9_]+$/,
-                message: 'Mã vai trò chỉ gồm chữ in hoa, số và dấu gạch dưới (Vd: ADVISOR, AUDITOR)',
+                message: t('pages.roles.codePatternMsg'),
               },
             ]}
             extra={
               editingRole?.isSystem ? (
                 <span className="text-xs text-muted-color">
-                  Mã vai trò hệ thống mặc định được cố định để bảo toàn logic phần mềm.
+                  {t('pages.roles.codeSystemExtra')}
                 </span>
               ) : (
                 <span className="text-xs text-muted-color">
-                  Mã vai trò nên viết HOA, không dấu (Vd: ADVISOR, AUDITOR).
+                  {t('pages.roles.codeCustomExtra')}
                 </span>
               )
             }
           >
             <Input
-              placeholder="Vd: ADVISOR"
+              placeholder={t('pages.roles.codePlaceholder')}
               disabled={editingRole?.isSystem}
               onChange={(e) => {
                 form.setFieldsValue({ code: e.target.value.toUpperCase() });
@@ -572,26 +574,26 @@ export const RoleManagement: React.FC = () => {
 
           <Form.Item
             name="description"
-            label="Mô tả chức năng & phạm vi nhiệm vụ"
+            label={t('pages.roles.descLabel')}
           >
             <Input.TextArea
               rows={4}
-              placeholder="Mô tả tóm tắt mục đích và nhiệm vụ của vai trò này trong nhà trường..."
+              placeholder={t('pages.roles.descPlaceholder')}
               className="velica-form-input"
             />
           </Form.Item>
 
           <Form.Item
             name="status"
-            label="Trạng thái hoạt động"
+            label={t('pages.roles.statusLabel')}
             initialValue="ACTIVE"
           >
             <Radio.Group>
               <Radio value="ACTIVE">
-                <span className="text-success font-medium">Đang hoạt động (Active)</span>
+                <span className="text-success font-medium">{t('pages.roles.radioActive')}</span>
               </Radio>
               <Radio value="INACTIVE" disabled={editingRole?.isSystem}>
-                <span className="text-secondary-color">Tạm ngừng (Inactive)</span>
+                <span className="text-secondary-color">{t('pages.roles.radioInactive')}</span>
               </Radio>
             </Radio.Group>
           </Form.Item>

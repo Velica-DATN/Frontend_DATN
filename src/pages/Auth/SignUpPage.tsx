@@ -11,7 +11,8 @@ import {
   RefreshCw,
   ArrowLeft,
 } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
 import { AuthHeroPane } from './components/AuthHeroPane';
 import { mockService } from '../../api/mocks/mockService';
@@ -19,10 +20,23 @@ import { mockService } from '../../api/mocks/mockService';
 const { Title, Paragraph, Text } = Typography;
 
 export const SignUpPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [currentStep, setCurrentStep] = useState<0 | 1 | 2>(0);
   const [loading, setLoading] = useState(false);
   const [form] = Form.useForm();
+
+  useEffect(() => {
+    const prefillEmail = searchParams.get('email');
+    const prefillName = searchParams.get('name');
+    if (prefillEmail || prefillName) {
+      form.setFieldsValue({
+        email: prefillEmail || '',
+        fullName: prefillName || '',
+      });
+    }
+  }, [searchParams, form]);
 
   // Registration data state
   const [studentData, setStudentData] = useState<{
@@ -66,21 +80,21 @@ export const SignUpPage: React.FC = () => {
       setCurrentStep(1);
       setOtpCooldown(60);
       setIsCooldownActive(true);
-      message.success(`Mã xác thực email đã được gửi đến: ${email}`);
+      message.success(t('pages.auth.signupOtpSent', { email }));
       message.info({
-        content: `[Hộp thư Sinh viên] Mã xác thực Velica của bạn: ${res.otpCode} (Hiệu lực: 10 phút)`,
+        content: t('pages.auth.signupOtpMock', { code: res.otpCode }),
         duration: 8,
       });
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || 'Không thể gửi mã xác minh.');
+      message.error(err.message || t('pages.auth.signupOtpSendErr'));
     }
   };
 
   // Step 2: Resend OTP
   const handleResendOtp = async () => {
     if (isCooldownActive) {
-      message.warning(`Vui lòng chờ thêm ${otpCooldown}s trước khi yêu cầu mã mới.`);
+      message.warning(t('pages.auth.signupResendWait', { sec: otpCooldown }));
       return;
     }
     try {
@@ -89,21 +103,21 @@ export const SignUpPage: React.FC = () => {
       setLoading(false);
       setOtpCooldown(60);
       setIsCooldownActive(true);
-      message.success('Đã gửi lại mã xác minh mới vào email của bạn.');
+      message.success(t('pages.auth.signupResendSuccess'));
       message.info({
-        content: `[Hộp thư Sinh viên] Mã xác minh Velica mới: ${res.otpCode}`,
+        content: t('pages.auth.signupResendMock', { code: res.otpCode }),
         duration: 8,
       });
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || 'Không thể gửi lại mã xác minh.');
+      message.error(err.message || t('pages.auth.signupResendErr'));
     }
   };
 
   // Step 2: Verify OTP and save to system as PENDING
   const handleVerifyOtp = async () => {
     if (!otpValue || otpValue.trim().length < 6) {
-      message.error('Vui lòng nhập đủ 6 chữ số mã xác minh!');
+      message.error(t('pages.auth.signupOtpMin6'));
       return;
     }
 
@@ -119,10 +133,10 @@ export const SignUpPage: React.FC = () => {
 
       setLoading(false);
       setCurrentStep(2);
-      message.success('Xác minh email thành công! Tài khoản đã được chuyển sang trạng thái Chờ duyệt.');
+      message.success(t('pages.auth.signupSuccessPending'));
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || 'Mã xác minh không chính xác. Vui lòng kiểm tra lại hộp thư.');
+      message.error(err.message || t('pages.auth.signupOtpWrong'));
     }
   };
 
@@ -130,8 +144,8 @@ export const SignUpPage: React.FC = () => {
     <div className="velica-auth-page-container">
       {/* Left Pane: Clean Hero Presentation with Large Logo */}
       <AuthHeroPane
-        headline="Khởi tạo Tài khoản Khảo thí"
-        description="Đăng ký tài khoản sinh viên chính thức để truy cập phòng thi trực tuyến an toàn, theo dõi tiến độ chuẩn đầu ra CLO và nhận phản hồi Rubric minh bạch."
+        headline={t('pages.auth.signupHeroHeadline')}
+        description={t('pages.auth.signupHeroDesc')}
       />
 
       {/* Right Pane: Clean White Form Pane */}
@@ -139,14 +153,14 @@ export const SignUpPage: React.FC = () => {
         {/* Top Role / Tab Switcher */}
         <div className="velica-auth-tabs-row">
           <button type="button" className="velica-auth-tab-btn active">
-            Đăng ký sinh viên
+            {t('pages.auth.signupTabRegister')}
           </button>
           <button
             type="button"
             className="velica-auth-tab-btn"
             onClick={() => navigate(ROUTE_PATHS.AUTH.LOGIN)}
           >
-            Đã có tài khoản
+            {t('pages.auth.signupTabHasAccount')}
           </button>
         </div>
 
@@ -157,9 +171,9 @@ export const SignUpPage: React.FC = () => {
             size="small"
             className="velica-auth-steps"
             items={[
-              { title: 'Điền thông tin' },
-              { title: 'Xác minh Email' },
-              { title: 'Chờ duyệt' },
+              { title: t('pages.auth.stepInfo') },
+              { title: t('pages.auth.stepVerify') },
+              { title: t('pages.auth.stepPending') },
             ]}
           />
         </div>
@@ -170,8 +184,8 @@ export const SignUpPage: React.FC = () => {
             type="info"
             showIcon
             className="mb-4 text-xs"
-            message="Chính sách cấp tài khoản Velica"
-            description="Cổng này chỉ dành cho Sinh viên đăng ký và xác minh email. Tài khoản Giảng viên và Quản trị viên do Nhà trường / Quản trị viên trực tiếp khởi tạo."
+            message={t('pages.auth.policyTitle')}
+            description={t('pages.auth.policyDesc')}
           />
         )}
 
@@ -182,10 +196,10 @@ export const SignUpPage: React.FC = () => {
             <>
               <div className="velica-auth-title-section">
                 <Title level={2} className="velica-auth-main-heading">
-                  Đăng ký tài khoản sinh viên
+                  {t('pages.auth.signupHeading')}
                 </Title>
                 <Paragraph className="velica-auth-main-subheading">
-                  Vui lòng điền thông tin học thuật chính xác để kích hoạt tài khoản:
+                  {t('pages.auth.signupSub')}
                 </Paragraph>
               </div>
 
@@ -198,29 +212,29 @@ export const SignUpPage: React.FC = () => {
               >
                 <Form.Item
                   name="fullName"
-                  label={<span className="velica-form-label">Họ và tên sinh viên</span>}
-                  rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
+                  label={<span className="velica-form-label">{t('pages.auth.fullNameLabel')}</span>}
+                  rules={[{ required: true, message: t('pages.auth.fullNameReq') }]}
                 >
                   <Input
                     size="large"
                     prefix={<User size={17} className="text-slate-400 me-2" />}
-                    placeholder="Vd: Lê Hoàng Nam"
+                    placeholder={t('pages.auth.fullNamePlaceholder')}
                     className="velica-auth-input"
                   />
                 </Form.Item>
 
                 <Form.Item
                   name="email"
-                  label={<span className="velica-form-label">Email trường (@velica.edu.vn)</span>}
+                  label={<span className="velica-form-label">{t('pages.auth.schoolEmailLabel')}</span>}
                   rules={[
-                    { required: true, message: 'Vui lòng nhập email trường' },
-                    { type: 'email', message: 'Email không đúng định dạng' },
+                    { required: true, message: t('pages.auth.schoolEmailReq') },
+                    { type: 'email', message: t('pages.auth.schoolEmailFmt') },
                   ]}
                 >
                   <Input
                     size="large"
                     prefix={<Mail size={17} className="text-slate-400 me-2" />}
-                    placeholder="Vd: nam.lh@velica.edu.vn"
+                    placeholder={t('pages.auth.signupEmailPlaceholder')}
                     className="velica-auth-input"
                   />
                 </Form.Item>
@@ -229,16 +243,16 @@ export const SignUpPage: React.FC = () => {
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="password"
-                      label={<span className="velica-form-label">Mật khẩu</span>}
+                      label={<span className="velica-form-label">{t('pages.auth.pwdLabel')}</span>}
                       rules={[
-                        { required: true, message: 'Vui lòng nhập mật khẩu' },
-                        { min: 6, message: 'Tối thiểu 6 ký tự' },
+                        { required: true, message: t('pages.auth.pwdReq') },
+                        { min: 6, message: t('pages.auth.pwdMin6') },
                       ]}
                     >
                       <Input.Password
                         size="large"
                         prefix={<Lock size={17} className="text-slate-400 me-2" />}
-                        placeholder="Tối thiểu 6 ký tự..."
+                        placeholder={t('pages.auth.minPasswordPlaceholder')}
                         className="velica-auth-input"
                       />
                     </Form.Item>
@@ -246,16 +260,16 @@ export const SignUpPage: React.FC = () => {
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="confirmPassword"
-                      label={<span className="velica-form-label">Xác nhận mật khẩu</span>}
+                      label={<span className="velica-form-label">{t('pages.auth.confirmPwdLabel')}</span>}
                       dependencies={['password']}
                       rules={[
-                        { required: true, message: 'Vui lòng xác nhận mật khẩu' },
+                        { required: true, message: t('pages.auth.confirmPwdReq') },
                         ({ getFieldValue }) => ({
                           validator(_, value) {
                             if (!value || getFieldValue('password') === value) {
                               return Promise.resolve();
                             }
-                            return Promise.reject(new Error('Mật khẩu xác nhận không khớp!'));
+                            return Promise.reject(new Error(t('pages.auth.pwdMismatch')));
                           },
                         }),
                       ]}
@@ -263,7 +277,7 @@ export const SignUpPage: React.FC = () => {
                       <Input.Password
                         size="large"
                         prefix={<Lock size={17} className="text-slate-400 me-2" />}
-                        placeholder="Nhập lại mật khẩu..."
+                        placeholder={t('pages.auth.repeatPasswordPlaceholder')}
                         className="velica-auth-input"
                       />
                     </Form.Item>
@@ -278,13 +292,13 @@ export const SignUpPage: React.FC = () => {
                       validator: (_, value) =>
                         value
                           ? Promise.resolve()
-                          : Promise.reject(new Error('Vui lòng đồng ý với quy chế khảo thí')),
+                          : Promise.reject(new Error(t('pages.auth.agreeReq'))),
                     },
                   ]}
                   className="mb-3"
                 >
                   <Checkbox className="text-xs text-slate-600">
-                    Tôi cam kết thông tin cung cấp là chính xác và tuân thủ quy chế khảo thí của nhà trường.
+                    {t('pages.auth.agreeText')}
                   </Checkbox>
                 </Form.Item>
 
@@ -297,10 +311,10 @@ export const SignUpPage: React.FC = () => {
                   icon={<ArrowRight size={17} />}
                   className="velica-auth-cta-btn"
                 >
-                  Tiếp tục: Xác minh Email
+                  {t('pages.auth.continueVerifyBtn')}
                 </Button>
                 <div className="velica-auth-btn-caption">
-                  Hệ thống sẽ gửi mã bảo mật 6 số đến email trường của bạn
+                  {t('pages.auth.otpNote')}
                 </div>
               </Form>
             </>
@@ -317,16 +331,16 @@ export const SignUpPage: React.FC = () => {
                 >
                   <ArrowLeft size={16} />
                 </button>
-                <span className="text-xs text-slate-500">Quay lại sửa thông tin</span>
+                <span className="text-xs text-slate-500">{t('pages.auth.backToEdit')}</span>
               </div>
 
               <div className="velica-auth-title-section">
                 <Title level={2} className="velica-auth-main-heading">
-                  Xác minh Email Sinh viên
+                  {t('pages.auth.verifyHeading')}
                 </Title>
                 <Paragraph className="velica-auth-main-subheading">
-                  Mã xác thực 6 chữ số đã được gửi tới email{' '}
-                  <strong className="text-slate-900 font-mono">{studentData.email}</strong>. Vui lòng nhập mã để hoàn tất đăng ký:
+                  {t('pages.auth.verifySubPrefix')}{' '}
+                  <strong className="text-slate-900 font-mono">{studentData.email}</strong>{t('pages.auth.verifySubSuffix')}
                 </Paragraph>
               </div>
 
@@ -334,7 +348,7 @@ export const SignUpPage: React.FC = () => {
                 <Input
                   size="large"
                   prefix={<KeyRound size={17} className="text-slate-400 me-2" />}
-                  placeholder="Nhập 6 chữ số mã xác minh..."
+                  placeholder={t('pages.auth.verifyCodePlaceholder')}
                   maxLength={6}
                   value={otpValue}
                   onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, ''))}
@@ -343,7 +357,7 @@ export const SignUpPage: React.FC = () => {
               </div>
 
               <div className="d-flex items-center justify-between mb-4 text-xs">
-                <span className="text-slate-500">Chưa nhận được mã?</span>
+                <span className="text-slate-500">{t('pages.auth.notReceivedOtp')}</span>
                 <button
                   type="button"
                   disabled={isCooldownActive}
@@ -354,7 +368,7 @@ export const SignUpPage: React.FC = () => {
                 >
                   <RefreshCw size={12} className={isCooldownActive ? 'animate-spin' : ''} />
                   <span>
-                    {isCooldownActive ? `Gửi lại sau (${otpCooldown}s)` : 'Gửi lại mã xác minh'}
+                    {isCooldownActive ? t('pages.security.resendAfter', { sec: otpCooldown }) : t('pages.auth.resendVerifyCode')}
                   </span>
                 </button>
               </div>
@@ -368,7 +382,7 @@ export const SignUpPage: React.FC = () => {
                 onClick={handleVerifyOtp}
                 className="velica-auth-cta-btn"
               >
-                Xác thực Email & Đăng ký
+                {t('pages.auth.verifyAndRegisterBtn')}
               </Button>
             </div>
           )}
@@ -381,24 +395,23 @@ export const SignUpPage: React.FC = () => {
               </div>
 
               <div className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 mb-2">
-                Trạng thái: CHỜ DUYỆT (PENDING)
+                {t('pages.auth.pendingBadgeStatus')}
               </div>
 
               <Title level={3} className="text-slate-900 mb-2 font-bold">
-                Đăng ký thành công & Đã xác minh Email!
+                {t('pages.auth.pendingSuccessTitle')}
               </Title>
 
               <Paragraph className="text-slate-600 text-sm leading-relaxed mb-4">
-                Email <strong className="text-slate-900 font-mono">{studentData.email}</strong> của bạn đã được xác minh thành công.
-                Tài khoản hiện đang được chuyển đến Ban Quản trị nhà trường để đối soát và xét duyệt.
+                {t('pages.auth.pendingSuccessPrefix')} <strong className="text-slate-900 font-mono">{studentData.email}</strong> {t('pages.auth.pendingSuccessSuffix')}
               </Paragraph>
 
               <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-left text-xs mb-4 space-y-1.5">
                 <div className="text-slate-500">
-                  <strong className="text-slate-700">Sinh viên:</strong> {studentData.fullName}
+                  <strong className="text-slate-700">{t('pages.auth.pendingStudentLabel')}</strong> {studentData.fullName}
                 </div>
                 <div className="text-slate-500">
-                  <strong className="text-slate-700">Quy trình:</strong> Admin sẽ duyệt danh sách định kỳ. Bạn sẽ nhận được thông báo qua email khi tài khoản được kích hoạt.
+                  <strong className="text-slate-700">{t('pages.auth.pendingProcessLabel')}</strong> {t('pages.auth.pendingProcessDesc')}
                 </div>
               </div>
 
@@ -409,7 +422,7 @@ export const SignUpPage: React.FC = () => {
                 onClick={() => navigate(ROUTE_PATHS.AUTH.LOGIN)}
                 className="velica-auth-cta-btn"
               >
-                Quay lại trang Đăng nhập
+                {t('pages.auth.backToLoginBtn')}
               </Button>
             </div>
           )}
@@ -419,9 +432,9 @@ export const SignUpPage: React.FC = () => {
         {currentStep === 0 && (
           <div className="velica-auth-bottom-section">
             <div className="velica-auth-signup-footer">
-              <span className="text-slate-500">Đã có tài khoản sinh viên? </span>
+              <span className="text-slate-500">{t('pages.auth.alreadyHaveAccount')} </span>
               <Link to={ROUTE_PATHS.AUTH.LOGIN} className="velica-auth-switch-link">
-                Đăng nhập ngay
+                {t('pages.auth.loginNowLink')}
               </Link>
             </div>
           </div>

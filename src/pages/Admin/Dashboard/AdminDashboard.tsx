@@ -5,32 +5,16 @@ import {
   Col,
   Typography,
   Button,
-  Table,
   Tag,
   Space,
   Alert,
   Progress,
-  Tooltip,
+  Select,
+  Empty,
 } from 'antd';
-import {
-  Users,
-  ShieldCheck,
-  Activity,
-  ArrowRight,
-  Settings,
-  FileText,
-  BookOpen,
-  HelpCircle,
-  Award,
-  CheckCircle2,
-  Clock,
-  Layers,
-  GraduationCap,
-  PieChart as PieIcon,
-  BarChart3,
-  AlertTriangle,
-  RotateCcw,
-} from 'lucide-react';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
+import { Download } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   ResponsiveContainer,
   BarChart,
@@ -47,6 +31,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { mockService } from '../../../api/mocks/mockService';
 import { StatCard } from '../../../components/velica/StatCard/StatCard';
+import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
 import {
   User,
   ClassRoom,
@@ -59,18 +44,26 @@ import {
   AuditLogItem,
 } from '../../../interfaces/velica.interfaces';
 import { ROLE } from '../../../constants/roleConstants';
+import { GRADING_STATUS, APPEAL_STATUS } from '../../../constants/assessmentConstants';
 import {
-  QUESTION_DIFFICULTY,
-  QUESTION_TYPE,
-  GRADING_STATUS,
-  APPEAL_STATUS,
-} from '../../../constants/assessmentConstants';
+  ASSESSMENT_TYPE_CATALOG,
+  QUESTION_TYPE_CATALOG,
+  QUESTION_DIFFICULTY_CATALOG,
+  ROLE_CATALOG,
+  TIME_RANGE_CATALOG,
+} from '../../../constants/catalogConstants';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { notifySuccess, notifyError } from '../../../utils/notify';
 
-const { Title, Text, Paragraph } = Typography;
+const { Text } = Typography;
 
 export const AdminDashboard: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
   const navigate = useNavigate();
+  const [timeRange, setTimeRange] = useState<'7D' | '30D' | 'ALL'>('ALL');
+  const [selectedClassId, setSelectedClassId] = useState<string>('ALL');
+
   const [users, setUsers] = useState<User[]>([]);
   const [classes, setClasses] = useState<ClassRoom[]>([]);
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
@@ -86,178 +79,162 @@ export const AdminDashboard: React.FC = () => {
 
   const loadData = async () => {
     setLoading(true);
-    const [
-      uList,
-      cList,
-      sList,
-      qList,
-      aList,
-      subList,
-      applList,
-      gAuditList,
-      sysLogs,
-    ] = await Promise.all([
-      mockService.getUsers(),
-      mockService.getClasses(),
-      mockService.getSyllabi(),
-      mockService.getQuestions(),
-      mockService.getAssessments(),
-      mockService.getSubmissions(),
-      mockService.getAppeals(),
-      mockService.getGradeAuditLogs(),
-      mockService.getAuditLogs(),
-    ]);
+    try {
+      const [
+        uList,
+        cList,
+        sList,
+        qList,
+        aList,
+        subList,
+        applList,
+        gAuditList,
+        sysLogs,
+      ] = await Promise.all([
+        mockService.getUsers(),
+        mockService.getClasses(),
+        mockService.getSyllabi(),
+        mockService.getQuestions(),
+        mockService.getAssessments(),
+        mockService.getSubmissions(),
+        mockService.getAppeals(),
+        mockService.getGradeAuditLogs(),
+        mockService.getAuditLogs(),
+      ]);
 
-    setUsers(uList);
-    setClasses(cList);
-    setSyllabi(sList);
-    setQuestions(qList);
-    setAssessments(aList);
-    setSubmissions(subList);
-    setAppeals(applList);
-    setGradeAudits(gAuditList);
-    setAuditLogs(sysLogs);
-    setLoading(false);
+      setUsers(uList);
+      setClasses(cList);
+      setSyllabi(sList);
+      setQuestions(qList);
+      setAssessments(aList);
+      setSubmissions(subList);
+      setAppeals(applList);
+      setGradeAudits(gAuditList);
+      setAuditLogs(sysLogs);
+    } catch (err) {
+      notifyError(err, t('dashboard.loadError'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 1. Bloom Cognitive Difficulty Distribution (Real Question Bank Data)
+  const activeClasses = useMemo(() => classes.filter((c) => !c.isDeleted), [classes]);
+
+  const scopedAssessments = useMemo(() => {
+    if (selectedClassId === 'ALL') return assessments;
+    return assessments.filter((a) => a.classId === selectedClassId);
+  }, [assessments, selectedClassId]);
+
+  const scopedAssessmentIds = useMemo(
+    () => new Set(scopedAssessments.map((a) => a.id)),
+    [scopedAssessments]
+  );
+
+  const scopedSubmissions = useMemo(() => {
+    if (selectedClassId === 'ALL') return submissions;
+    return submissions.filter(
+      (s) => s.classId === selectedClassId || scopedAssessmentIds.has(s.assessmentId)
+    );
+  }, [submissions, selectedClassId, scopedAssessmentIds]);
+
+  const scopedAppeals = useMemo(() => {
+    if (selectedClassId === 'ALL') return appeals;
+    return appeals.filter((a) => scopedAssessmentIds.has(a.assessmentId));
+  }, [appeals, selectedClassId, scopedAssessmentIds]);
+
+  const scopedGradeAudits = useMemo(() => {
+    if (selectedClassId === 'ALL') return gradeAudits;
+    return gradeAudits.filter((g) => g.classId === selectedClassId);
+  }, [gradeAudits, selectedClassId]);
+
+  const scopedQuestions = useMemo(() => {
+    if (selectedClassId === 'ALL') return questions;
+    const usedIds = new Set<string>();
+    scopedAssessments.forEach((a) => (a.questionIds || []).forEach((qId) => usedIds.add(qId)));
+    return usedIds.size > 0 ? questions.filter((q) => usedIds.has(q.id)) : questions;
+  }, [questions, selectedClassId, scopedAssessments]);
+
+  // 1. Bloom Cognitive Difficulty (catalog-driven)
   const bloomDifficultyData = useMemo(() => {
-    const counts = {
-      [QUESTION_DIFFICULTY.EASY]: 0,
-      [QUESTION_DIFFICULTY.MEDIUM]: 0,
-      [QUESTION_DIFFICULTY.HARD]: 0,
-      [QUESTION_DIFFICULTY.VERY_HARD]: 0,
-    };
-    questions.forEach((q) => {
-      if (counts[q.difficulty] !== undefined) {
-        counts[q.difficulty]++;
-      }
+    const counts: Record<string, number> = {};
+    scopedQuestions.forEach((q) => {
+      counts[q.difficulty] = (counts[q.difficulty] || 0) + 1;
     });
-    const total = questions.length || 1;
-    return [
-      {
-        level: 'Nhận biết',
-        code: 'EASY',
-        count: counts[QUESTION_DIFFICULTY.EASY],
-        percentage: Math.round((counts[QUESTION_DIFFICULTY.EASY] / total) * 100),
-        color: '#10B981',
-      },
-      {
-        level: 'Thông hiểu',
-        code: 'MEDIUM',
-        count: counts[QUESTION_DIFFICULTY.MEDIUM],
-        percentage: Math.round((counts[QUESTION_DIFFICULTY.MEDIUM] / total) * 100),
-        color: '#3B82F6',
-      },
-      {
-        level: 'Vận dụng',
-        code: 'HARD',
-        count: counts[QUESTION_DIFFICULTY.HARD],
-        percentage: Math.round((counts[QUESTION_DIFFICULTY.HARD] / total) * 100),
-        color: '#F59E0B',
-      },
-      {
-        level: 'Vận dụng cao',
-        code: 'VERY_HARD',
-        count: counts[QUESTION_DIFFICULTY.VERY_HARD],
-        percentage: Math.round((counts[QUESTION_DIFFICULTY.VERY_HARD] / total) * 100),
-        color: '#EF4444',
-      },
-    ];
-  }, [questions]);
+    const total = scopedQuestions.length || 1;
+    return QUESTION_DIFFICULTY_CATALOG.map((item) => {
+      const count = counts[item.value] || 0;
+      return {
+        level: t(item.labelKey),
+        count,
+        percentage: Math.round((count / total) * 100),
+        color: item.color || '#0B63CE',
+      };
+    });
+  }, [scopedQuestions, t]);
 
-  // 2. Question Types Breakdown (Real Question Bank Data)
+  // 2. Question Types (catalog-driven)
   const questionTypeData = useMemo(() => {
-    const typeCounts: Record<string, number> = {
-      [QUESTION_TYPE.MCQ]: 0,
-      [QUESTION_TYPE.MULTI_CHOICE]: 0,
-      [QUESTION_TYPE.TRUE_FALSE]: 0,
-      [QUESTION_TYPE.ESSAY]: 0,
-      [QUESTION_TYPE.FILL_BLANK]: 0,
-    };
-    questions.forEach((q) => {
-      if (typeCounts[q.type] !== undefined) {
-        typeCounts[q.type]++;
-      } else {
-        typeCounts[q.type] = 1;
-      }
+    const counts: Record<string, number> = {};
+    scopedQuestions.forEach((q) => {
+      counts[q.type] = (counts[q.type] || 0) + 1;
     });
-    const total = questions.length || 1;
-    const colorMap: Record<string, string> = {
-      [QUESTION_TYPE.MCQ]: '#4F46E5',
-      [QUESTION_TYPE.MULTI_CHOICE]: '#06B6D4',
-      [QUESTION_TYPE.TRUE_FALSE]: '#10B981',
-      [QUESTION_TYPE.ESSAY]: '#F59E0B',
-      [QUESTION_TYPE.FILL_BLANK]: '#8B5CF6',
-    };
-    const nameMap: Record<string, string> = {
-      [QUESTION_TYPE.MCQ]: 'Trắc nghiệm đơn',
-      [QUESTION_TYPE.MULTI_CHOICE]: 'Nhiều đáp án',
-      [QUESTION_TYPE.TRUE_FALSE]: 'Đúng / Sai',
-      [QUESTION_TYPE.ESSAY]: 'Tự luận chuyên sâu',
-      [QUESTION_TYPE.FILL_BLANK]: 'Điền khuyết',
-    };
+    const total = scopedQuestions.length || 1;
+    return QUESTION_TYPE_CATALOG.map((item) => {
+      const value = counts[item.value] || 0;
+      return {
+        name: t(item.labelKey),
+        value,
+        percentage: Math.round((value / total) * 100),
+        color: item.color || '#64748B',
+      };
+    }).filter((item) => item.value > 0);
+  }, [scopedQuestions, t]);
 
-    return Object.keys(typeCounts)
-      .map((k) => ({
-        typeKey: k,
-        name: nameMap[k] || k,
-        value: typeCounts[k] || 0,
-        percentage: Math.round(((typeCounts[k] || 0) / total) * 100),
-        color: colorMap[k] || '#64748B',
-      }))
-      .filter((item) => item.value > 0);
-  }, [questions]);
-
-  // 3. Assessment Breakdown by Type & Publication Status
+  // 3. Assessment Breakdown (catalog-driven)
   const assessmentTypeData = useMemo(() => {
-    const types: Record<string, { published: number; draft: number; closed: number; total: number }> = {
-      QUIZ: { published: 0, draft: 0, closed: 0, total: 0 },
-      MIDTERM: { published: 0, draft: 0, closed: 0, total: 0 },
-      FINAL: { published: 0, draft: 0, closed: 0, total: 0 },
-      ASSIGNMENT: { published: 0, draft: 0, closed: 0, total: 0 },
-    };
-
-    assessments.forEach((asm) => {
-      const t = asm.type || 'QUIZ';
-      if (!types[t]) types[t] = { published: 0, draft: 0, closed: 0, total: 0 };
-      types[t].total++;
-      if (asm.status === 'PUBLISHED') types[t].published++;
-      else if (asm.status === 'DRAFT') types[t].draft++;
-      else types[t].closed++;
+    const baseTypes = ASSESSMENT_TYPE_CATALOG.slice(0, 4);
+    const buckets: Record<string, { published: number; draft: number; closed: number; total: number }> = {};
+    baseTypes.forEach((b) => {
+      buckets[b.value] = { published: 0, draft: 0, closed: 0, total: 0 };
     });
 
-    const labelMap: Record<string, string> = {
-      QUIZ: 'Mini Quiz thường kỳ',
-      MIDTERM: 'Kiểm tra Giữa kỳ',
-      FINAL: 'Thi Cuối kỳ',
-      ASSIGNMENT: 'Bài tập lớn / Đồ án',
-    };
+    scopedAssessments.forEach((asm) => {
+      const tKey = buckets[asm.type] ? asm.type : baseTypes[0].value;
+      buckets[tKey].total++;
+      if (asm.status === 'PUBLISHED') buckets[tKey].published++;
+      else if (asm.status === 'DRAFT') buckets[tKey].draft++;
+      else buckets[tKey].closed++;
+    });
 
-    return Object.keys(types).map((key) => ({
-      key,
-      name: labelMap[key] || key,
-      published: types[key].published,
-      draft: types[key].draft,
-      closed: types[key].closed,
-      total: types[key].total,
+    return baseTypes.map((item) => ({
+      name: t(item.labelKey),
+      published: buckets[item.value].published,
+      draft: buckets[item.value].draft,
+      closed: buckets[item.value].closed,
+      total: buckets[item.value].total,
     }));
-  }, [assessments]);
+  }, [scopedAssessments, t]);
 
   // 4. Submissions & Grading Progress
   const submissionStatus = useMemo(() => {
-    const total = submissions.length;
-    const graded = submissions.filter((s) => s.gradingStatus === GRADING_STATUS.GRADED).length;
-    const pendingManual = submissions.filter(
+    const total = scopedSubmissions.length;
+    const graded = scopedSubmissions.filter((s) => s.gradingStatus === GRADING_STATUS.GRADED).length;
+    const pendingManual = scopedSubmissions.filter(
       (s) => s.gradingStatus === GRADING_STATUS.PENDING_MANUAL
     ).length;
-    const onTime = submissions.filter((s) => !s.isLate).length;
-    const late = submissions.filter((s) => s.isLate).length;
-    const violations = submissions.filter((s) => (s.violationCount || 0) > 0).length;
+    const onTime = scopedSubmissions.filter((s) => !s.isLate).length;
+    const late = scopedSubmissions.filter((s) => s.isLate).length;
+    const violations = scopedSubmissions.filter((s) => (s.violationCount || 0) > 0).length;
+
+    const pieItems = [
+      { name: t('dashboard.legendGraded'), value: graded, color: '#10B981' },
+      { name: t('dashboard.legendPendingManual'), value: pendingManual, color: '#F59E0B' },
+    ].filter((i) => i.value > 0);
 
     return {
       total,
@@ -268,66 +245,120 @@ export const AdminDashboard: React.FC = () => {
       violations,
       gradedPercent: total > 0 ? Math.round((graded / total) * 100) : 0,
       onTimePercent: total > 0 ? Math.round((onTime / total) * 100) : 0,
+      pieItems,
     };
-  }, [submissions]);
+  }, [scopedSubmissions, t]);
 
-  // 5. User Role Breakdown
+  // 5. Classroom Scale
+  const classScaleData = useMemo(() => {
+    const list =
+      selectedClassId === 'ALL'
+        ? activeClasses.slice(0, 8)
+        : activeClasses.filter((c) => c.id === selectedClassId);
+
+    return list.map((cls) => {
+      const clsAsms = assessments.filter((a) => a.classId === cls.id);
+      const clsSubs = submissions.filter(
+        (s) => s.classId === cls.id || clsAsms.some((a) => a.id === s.assessmentId)
+      );
+      return {
+        code: cls.code,
+        name: cls.name,
+        members: cls.memberCount || 0,
+        assessments: clsAsms.length || cls.assessmentCount || 0,
+        submissions: clsSubs.length,
+      };
+    });
+  }, [activeClasses, assessments, submissions, selectedClassId]);
+
+  // 6. Grade Governance & Appeals
+  const governanceStats = useMemo(() => {
+    const manualAudits = scopedGradeAudits.filter((a) => (a.type || 'MANUAL') === 'MANUAL').length;
+    const appealAudits = scopedGradeAudits.filter((a) => a.type === 'APPEAL').length;
+    const pendingAppeals = scopedAppeals.filter((a) => a.status === APPEAL_STATUS.PENDING).length;
+    const approvedAppeals = scopedAppeals.filter((a) => a.status === APPEAL_STATUS.APPROVED).length;
+    const rejectedAppeals = scopedAppeals.filter((a) => a.status === APPEAL_STATUS.REJECTED).length;
+
+    const appealPie = [
+      { name: t('dashboard.legendApproved'), value: approvedAppeals, color: '#10B981' },
+      { name: t('dashboard.legendPending'), value: pendingAppeals, color: '#F59E0B' },
+      { name: t('dashboard.legendRejected'), value: rejectedAppeals, color: '#64748B' },
+    ].filter((i) => i.value > 0);
+
+    return {
+      totalAudits: scopedGradeAudits.length,
+      manualAudits,
+      appealAudits,
+      totalAppeals: scopedAppeals.length,
+      pendingAppeals,
+      appealPie,
+    };
+  }, [scopedGradeAudits, scopedAppeals, t]);
+
+  // 7. User Roles (catalog-driven)
   const userRoleData = useMemo(() => {
-    const students = users.filter((u) => u.role === ROLE.STUDENT).length;
-    const teachers = users.filter((u) => u.role === ROLE.TEACHER).length;
-    const admins = users.filter((u) => u.role === ROLE.ADMIN).length;
     const activeCount = users.filter((u) => u.isActive).length;
     const total = users.length || 1;
+
+    const items = ROLE_CATALOG.map((r) => {
+      const val = users.filter((u) => u.role === r.value).length;
+      return {
+        role: r.value,
+        name: t(r.labelKey),
+        value: val,
+        percentage: Math.round((val / total) * 100),
+        color: r.color || '#0B63CE',
+      };
+    });
 
     return {
       total: users.length,
       activeCount,
       activePercent: Math.round((activeCount / total) * 100),
-      items: [
-        { name: 'Sinh viên', value: students, percentage: Math.round((students / total) * 100), color: '#4F46E5' },
-        { name: 'Giảng viên', value: teachers, percentage: Math.round((teachers / total) * 100), color: '#06B6D4' },
-        { name: 'Quản trị viên', value: admins, percentage: Math.round((admins / total) * 100), color: '#F59E0B' },
-      ],
+      studentCount: users.filter((u) => u.role === ROLE.STUDENT).length,
+      teacherCount: users.filter((u) => u.role === ROLE.TEACHER).length,
+      adminCount: users.filter((u) => u.role === ROLE.ADMIN).length,
+      items,
     };
-  }, [users]);
+  }, [users, t]);
 
-  // 6. Grade Governance (Manual Overrides & Appeals)
-  const governanceStats = useMemo(() => {
-    const manualAudits = gradeAudits.filter((a) => (a.type || 'MANUAL') === 'MANUAL').length;
-    const appealAudits = gradeAudits.filter((a) => a.type === 'APPEAL').length;
-    const pendingAppeals = appeals.filter((a) => a.status === APPEAL_STATUS.PENDING).length;
-    const approvedAppeals = appeals.filter((a) => a.status === APPEAL_STATUS.APPROVED).length;
-    const rejectedAppeals = appeals.filter((a) => a.status === APPEAL_STATUS.REJECTED).length;
-
-    return {
-      totalAudits: gradeAudits.length,
-      manualAudits,
-      appealAudits,
-      totalAppeals: appeals.length,
-      pendingAppeals,
-      approvedAppeals,
-      rejectedAppeals,
-    };
-  }, [gradeAudits, appeals]);
+  const handleExportSystemStats = () => {
+    try {
+      let csv = '\uFEFF';
+      csv += `VELICA SYSTEM STATISTICS REPORT (${timeRange} | Class: ${selectedClassId})\n\n`;
+      csv += 'Metric,Value\n';
+      csv += `Total Users,${users.length}\n`;
+      csv += `Active Users,${userRoleData.activeCount}\n`;
+      csv += `Classrooms,${activeClasses.length}\n`;
+      csv += `Syllabi,${syllabi.length}\n`;
+      csv += `Question Bank,${scopedQuestions.length}\n`;
+      csv += `Assessments,${scopedAssessments.length}\n`;
+      csv += `Submissions,${scopedSubmissions.length}\n`;
+      csv += `Grade Appeals,${scopedAppeals.length}\n`;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Velica_System_Stats_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      notifySuccess(t('dashboard.exportSuccess'));
+    } catch (err) {
+      notifyError(err, t('dashboard.exportError'));
+    }
+  };
 
   const auditColumns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 55,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-muted-color">#{idx + 1}</span>
-      ),
-    },
-    {
-      title: 'Thời gian',
+      title: t('dashboard.auditColTime'),
       dataIndex: 'timestamp',
       key: 'timestamp',
-      width: 150,
+      width: 130,
       render: (ts: string) => (
         <span className="font-mono text-xs text-muted-color">
-          {new Date(ts).toLocaleString('vi-VN', {
+          {new Date(ts).toLocaleString(locale, {
             day: '2-digit',
             month: '2-digit',
             hour: '2-digit',
@@ -337,250 +368,319 @@ export const AdminDashboard: React.FC = () => {
       ),
     },
     {
-      title: 'Tài khoản & Vai trò',
+      title: t('dashboard.auditColAccount'),
       dataIndex: 'userName',
       key: 'userName',
-      width: 190,
+      width: 170,
       render: (name: string, record: AuditLogItem) => (
-        <div>
-          <Text strong className="velica-cell-title text-xs">{name}</Text>
-          <div>
-            <Tag color="geekblue" className="velica-tag-pill text-2xs mt-0.5">{record.userRole}</Tag>
-          </div>
-        </div>
+        <Space size={6}>
+          <Text strong className="text-xs">{name}</Text>
+          <Tag color="geekblue" className="m-0 text-2xs">{record.userRole}</Tag>
+        </Space>
       ),
     },
     {
-      title: 'Hành động',
+      title: t('dashboard.auditColAction'),
       dataIndex: 'action',
       key: 'action',
-      width: 160,
-      render: (act: string) => {
-        let color = 'blue';
-        if (act.includes('OVERRIDE') || act.includes('GRADE')) color = 'purple';
-        if (act.includes('POLICY') || act.includes('SECURITY')) color = 'orange';
-        if (act.includes('PUBLISH')) color = 'green';
-        return <Tag color={color} className="font-semibold text-2xs">{act}</Tag>;
-      },
+      width: 150,
+      render: (act: string) => <Tag color="blue" className="m-0 text-2xs font-semibold">{act}</Tag>,
     },
     {
-      title: 'Chi tiết nghiệp vụ',
+      title: t('dashboard.auditColDetails'),
       dataIndex: 'details',
       key: 'details',
+      ellipsis: true,
       render: (d: string) => <span className="text-xs text-secondary-color">{d}</span>,
     },
   ];
 
+  const renderSectionHeading = (title: string, actionText: string, onAction: () => void) => (
+    <div className="velica-dash-section-heading">
+      <span>{title}</span>
+      <Button type="link" size="small" onClick={onAction} className="p-0 text-xs font-semibold text-brand-color">
+        {actionText} →
+      </Button>
+    </div>
+  );
+
   return (
     <div className="animate-fade-in">
-      {/* 1. Page Header */}
+      <PageBackBar fallbackTo={ROUTE_PATHS.ADMIN.DASHBOARD} />
+
+      {/* Page Header */}
       <div className="velica-page-header">
         <div>
-          <h2 className="velica-page-title mb-0">
-            Tổng quan & Thống kê Quản trị Hệ thống
-          </h2>
-          <p className="velica-page-desc mb-0">
-            Thống kê dữ liệu thực tế về tài khoản người dùng, lớp học phần, ngân hàng câu hỏi, đề thi và nhật ký kiểm toán.
-          </p>
+          <h2 className="velica-page-title mb-0">{t('dashboard.pageTitle')}</h2>
         </div>
 
-        <Space>
+        <Space wrap>
+          <Select
+            style={{ minWidth: 220 }}
+            value={selectedClassId}
+            onChange={(val) => setSelectedClassId(val)}
+            options={[
+              { value: 'ALL', label: t('dashboard.allClassesOption') },
+              ...activeClasses.map((c) => ({
+                value: c.id,
+                label: `${c.code} — ${c.name}`,
+              })),
+            ]}
+          />
+          <Select
+            size="middle"
+            value={timeRange}
+            onChange={(val) => {
+              setTimeRange(val);
+              loadData();
+            }}
+            options={TIME_RANGE_CATALOG.map((item) => ({
+              value: item.value,
+              label: t(item.labelKey),
+            }))}
+          />
           <Button
-            icon={<FileText size={15} />}
-            onClick={() => navigate(ROUTE_PATHS.ADMIN.AUDIT_LOGS)}
+            icon={<Download size={15} />}
+            onClick={handleExportSystemStats}
             className="velica-btn-action"
           >
-            Nhật ký Audit
-          </Button>
-          <Button
-            type="primary"
-            icon={<Users size={15} />}
-            onClick={() => navigate(ROUTE_PATHS.ADMIN.USERS)}
-            className="velica-btn-primary"
-          >
-            Quản lý Người dùng
+            {t('admin.exportStatsBtn')}
           </Button>
         </Space>
       </div>
 
       {isMaintenance && (
         <Alert
-          message="Hệ thống đang bật Chế độ Bảo trì (Maintenance Mode)"
-          description="Người dùng không thuộc nhóm Quản trị viên sẽ thấy thông báo tạm dừng dịch vụ."
+          message={t('dashboard.maintenanceAlert')}
           type="error"
           showIcon
           className="mb-4 rounded-3"
         />
       )}
 
-      {/* 2. Core Operational Metrics (Real System Data) */}
+      {/* Top KPI Cards */}
       <Row gutter={[12, 12]} className="mb-4">
         <Col xs={24} sm={12} lg={6}>
           <StatCard
-            title="Tài khoản Người dùng"
+            title={t('dashboard.kpiAssessmentsTitle')}
+            value={scopedAssessments.length}
+            accent="orange"
+            subtext={t('dashboard.kpiAssessmentsSub', {
+              published: scopedAssessments.filter((a) => a.status === 'PUBLISHED').length,
+              pending: submissionStatus.pendingManual,
+            })}
+            onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}
+          />
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <StatCard
+            title={t('dashboard.kpiQuestionsTitle')}
+            value={scopedQuestions.length}
+            accent="purple"
+            subtext={t('dashboard.kpiQuestionsSub', {
+              types: questionTypeData.length,
+              levels: QUESTION_DIFFICULTY_CATALOG.length,
+            })}
+            onClick={() => navigate(ROUTE_PATHS.TEACHER.QUESTION_BANK)}
+          />
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <StatCard
+            title={t('dashboard.kpiClassesTitle')}
+            value={activeClasses.length}
+            accent="green"
+            subtext={t('dashboard.kpiClassesSub', {
+              syllabi: syllabi.length,
+              appeals: governanceStats.pendingAppeals,
+            })}
+            onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASSES)}
+          />
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <StatCard
+            title={t('dashboard.kpiUsersTitle')}
             value={userRoleData.total}
-            subtext={`${userRoleData.items.find((i) => i.name === 'Sinh viên')?.value || 0} SV • ${userRoleData.items.find((i) => i.name === 'Giảng viên')?.value || 0} GV • ${userRoleData.items.find((i) => i.name === 'Quản trị viên')?.value || 0} Admin`}
+            accent="blue"
+            subtext={t('dashboard.kpiUsersSub', {
+              students: userRoleData.studentCount,
+              teachers: userRoleData.teacherCount,
+              admins: userRoleData.adminCount,
+            })}
             onClick={() => navigate(ROUTE_PATHS.ADMIN.USERS)}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <StatCard
-            title="Lớp học phần & Đề cương"
-            value={`${classes.length} Lớp`}
-            subtext={`${syllabi.length} Đề cương môn học đã ban hành`}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <StatCard
-            title="Ngân hàng Câu hỏi"
-            value={`${questions.length} Câu`}
-            subtext={`${bloomDifficultyData.length} Mức độ nhận thức chuẩn Bloom`}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <StatCard
-            title="Đề thi & Kiểm tra"
-            value={`${assessments.length} Đề`}
-            subtext={`${assessments.filter((a) => a.status === 'PUBLISHED').length} Đã công bố • ${assessments.filter((a) => a.status === 'DRAFT').length} Bản nháp`}
           />
         </Col>
       </Row>
 
-      {/* 3. Charts Row 1: Bloom Cognitive Levels & Question Types */}
+      {/* SECTION 1 */}
+      {renderSectionHeading(t('dashboard.section1Title'), t('dashboard.section1Action'), () =>
+        navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)
+      )}
       <Row gutter={[16, 16]} className="mb-4">
-        {/* Chart 1: Bloom Cognitive Levels */}
         <Col xs={24} lg={14}>
           <Card
-            title={
-              <div className="d-flex items-center justify-between flex-wrap gap-2">
-                <div className="d-flex items-center gap-2">
-                  <Layers size={18} className="text-brand-color" />
-                  <div>
-                    <span className="font-bold text-sm text-primary-color">
-                      Cơ Cấu Ngân Hàng Câu Hỏi Theo Thang Đo Bloom
-                    </span>
-                    <div className="text-2xs text-muted-color font-normal">
-                      Thống kê độ khó câu hỏi phục vụ tự động hóa sinh đề thi
-                    </div>
-                  </div>
-                </div>
-                <Tag color="purple" className="m-0 font-semibold text-2xs">
-                  {questions.length} Câu hỏi
-                </Tag>
-              </div>
-            }
+            loading={loading}
+            title={t('dashboard.chartAssessmentStructure')}
             className="velica-card h-100"
           >
-            <div style={{ height: 260 }} className="w-100 pt-2">
+            <div style={{ height: 275 }} className="w-100">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={bloomDifficultyData} margin={{ top: 15, right: 20, left: -10, bottom: 10 }}>
+                <BarChart data={assessmentTypeData} margin={{ top: 12, right: 16, left: -14, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                  <XAxis dataKey="code" tick={{ fontSize: 11, fill: '#475467', fontWeight: 600 }} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#475467', fontWeight: 500 }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
+                  <RechartsTooltip />
+                  <Legend wrapperStyle={{ fontSize: 12, paddingTop: 4 }} />
+                  <Bar dataKey="published" name={t('statuses.PUBLISHED')} fill="#10B981" radius={[4, 4, 0, 0]} maxBarSize={34} />
+                  <Bar dataKey="draft" name={t('statuses.DRAFT')} fill="#64748B" radius={[4, 4, 0, 0]} maxBarSize={34} />
+                  <Bar dataKey="closed" name={t('statuses.CLOSED')} fill="#CBD5E1" radius={[4, 4, 0, 0]} maxBarSize={34} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+        </Col>
+
+        <Col xs={24} lg={10}>
+          <Card
+            loading={loading}
+            title={t('dashboard.chartGradingProgress', { count: submissionStatus.total })}
+            className="velica-card h-100"
+          >
+            {submissionStatus.pieItems.length > 0 ? (
+              <div style={{ height: 170 }} className="w-100">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={submissionStatus.pieItems}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={44}
+                      outerRadius={68}
+                      paddingAngle={3}
+                      dataKey="value"
+                    >
+                      {submissionStatus.pieItems.map((entry, idx) => (
+                        <Cell key={idx} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <RechartsTooltip />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <Empty description={t('dashboard.emptySubmissions')} className="py-4" />
+            )}
+
+            <div className="d-flex flex-col gap-2.5 mt-2">
+              <div>
+                <div className="d-flex justify-between text-xs mb-1">
+                  <span className="text-secondary-color">{t('dashboard.metricGradedComplete')}</span>
+                  <strong className="text-success">{submissionStatus.gradedPercent}% ({submissionStatus.graded}/{submissionStatus.total})</strong>
+                </div>
+                <Progress percent={submissionStatus.gradedPercent} strokeColor="#10B981" size="small" showInfo={false} />
+              </div>
+
+              <div>
+                <div className="d-flex justify-between text-xs mb-1">
+                  <span className="text-secondary-color">{t('dashboard.metricOnTime')}</span>
+                  <strong className="text-brand-color">{submissionStatus.onTimePercent}% ({submissionStatus.onTime}/{submissionStatus.total})</strong>
+                </div>
+                <Progress percent={submissionStatus.onTimePercent} strokeColor="#0B63CE" size="small" showInfo={false} />
+              </div>
+
+              <div className="d-flex justify-between text-xs pt-1 text-muted-color">
+                <span>{t('dashboard.metricPendingManual')}: <strong className="text-warning">{submissionStatus.pendingManual}</strong></span>
+                <span>{t('dashboard.metricLate')}: <strong className="text-danger">{submissionStatus.late}</strong></span>
+                <span>{t('dashboard.metricViolations')}: <strong>{submissionStatus.violations}</strong></span>
+              </div>
+            </div>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* SECTION 2 */}
+      {renderSectionHeading(t('dashboard.section2Title'), t('dashboard.section2Action'), () =>
+        navigate(ROUTE_PATHS.TEACHER.QUESTION_BANK)
+      )}
+      <Row gutter={[16, 16]} className="mb-4">
+        <Col xs={24} lg={14}>
+          <Card
+            loading={loading}
+            title={t('dashboard.chartBloomDist')}
+            className="velica-card h-100"
+          >
+            <div style={{ height: 275 }} className="w-100">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={bloomDifficultyData} margin={{ top: 12, right: 16, left: -14, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <XAxis dataKey="level" tick={{ fontSize: 12, fill: '#475467', fontWeight: 500 }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
                   <RechartsTooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
-                        const data = payload[0].payload;
+                        const d = payload[0].payload;
                         return (
-                          <div className="velica-chart-tooltip bg-white p-2.5 border rounded shadow-sm text-xs">
-                            <div className="font-bold text-dark">{data.level}</div>
-                            <div className="text-muted-color mt-1">
-                              Số lượng: <strong>{data.count} câu</strong>
-                            </div>
-                            <div className="text-brand-color">
-                              Tỷ trọng: <strong>{data.percentage}%</strong> ngân hàng
-                            </div>
+                          <div className="velica-chart-tooltip bg-white p-2 border rounded shadow-sm text-xs">
+                            <div className="font-bold">{d.level}</div>
+                            <div><strong>{d.count} {t('dashboard.tooltipCountUnit')} ({d.percentage}%)</strong></div>
                           </div>
                         );
                       }
                       return null;
                     }}
                   />
-                  <Bar dataKey="count" name="Số lượng câu hỏi" radius={[4, 4, 0, 0]}>
-                    {bloomDifficultyData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
+                  <Bar dataKey="count" name={t('common.questionsUnit')} radius={[5, 5, 0, 0]} maxBarSize={52}>
+                    {bloomDifficultyData.map((entry, idx) => (
+                      <Cell key={idx} fill={entry.color} />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
-
-            <div className="velica-chart-meta-row mt-2 pt-2 border-top d-flex justify-between flex-wrap text-2xs text-secondary-color">
-              <span>Nhận biết (Easy): <strong>{bloomDifficultyData[0]?.count || 0} câu</strong></span>
-              <span>Thông hiểu (Medium): <strong>{bloomDifficultyData[1]?.count || 0} câu</strong></span>
-              <span>Vận dụng (Hard): <strong>{bloomDifficultyData[2]?.count || 0} câu</strong></span>
-              <span>Vận dụng cao (Very Hard): <strong>{bloomDifficultyData[3]?.count || 0} câu</strong></span>
-            </div>
           </Card>
         </Col>
 
-        {/* Chart 2: Question Types (Pie Chart) */}
         <Col xs={24} lg={10}>
           <Card
-            title={
-              <div className="d-flex items-center justify-between">
-                <div className="d-flex items-center gap-2">
-                  <PieIcon size={18} className="text-cyan" />
-                  <div>
-                    <span className="font-bold text-sm text-primary-color">
-                      Phân Bổ Theo Dạng Câu Hỏi
-                    </span>
-                    <div className="text-2xs text-muted-color font-normal">
-                      Tỷ lệ các hình thức trắc nghiệm và tự luận
-                    </div>
-                  </div>
-                </div>
-              </div>
-            }
+            loading={loading}
+            title={t('dashboard.chartQuestionTypeDist')}
             className="velica-card h-100"
           >
-            <div style={{ height: 200 }} className="w-100 d-flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={questionTypeData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={50}
-                    outerRadius={80}
-                    paddingAngle={3}
-                    dataKey="value"
-                  >
-                    {questionTypeData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <RechartsTooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        return (
-                          <div className="velica-chart-tooltip bg-white p-2 border rounded shadow-sm text-xs">
-                            <div className="font-bold" style={{ color: data.color }}>{data.name}</div>
-                            <div>Số lượng: <strong>{data.value} câu</strong></div>
-                            <div>Tỷ trọng: <strong>{data.percentage}%</strong></div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            {questionTypeData.length > 0 ? (
+              <div style={{ height: 185 }} className="w-100">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={questionTypeData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={48}
+                      outerRadius={76}
+                      paddingAngle={3}
+                      dataKey="value"
+                    >
+                      {questionTypeData.map((entry, idx) => (
+                        <Cell key={idx} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <RechartsTooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <Empty description={t('dashboard.emptyQuestions')} className="py-4" />
+            )}
 
-            {/* Custom Legend */}
-            <div className="d-flex flex-col gap-1 mt-1">
+            <div className="d-flex flex-col gap-1.5 mt-2">
               {questionTypeData.map((item, idx) => (
-                <div key={idx} className="d-flex items-center justify-between text-xs py-0.5 border-bottom-subtle">
+                <div key={idx} className="d-flex items-center justify-between text-xs py-0.5">
                   <div className="d-flex items-center gap-2">
                     <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, backgroundColor: item.color }} />
                     <span className="text-secondary-color">{item.name}</span>
                   </div>
-                  <div>
-                    <strong className="text-dark me-2">{item.value}</strong>
-                    <span className="text-muted-color text-2xs">({item.percentage}%)</span>
-                  </div>
+                  <span className="font-semibold text-dark">
+                    {item.value} <span className="text-muted-color font-normal">({item.percentage}%)</span>
+                  </span>
                 </div>
               ))}
             </div>
@@ -588,339 +688,152 @@ export const AdminDashboard: React.FC = () => {
         </Col>
       </Row>
 
-      {/* 4. Charts Row 2: Assessment Types & Submissions / Grading Progress */}
+      {/* SECTION 3 */}
+      {renderSectionHeading(t('dashboard.section3Title'), t('dashboard.section3Action'), () =>
+        navigate(ROUTE_PATHS.TEACHER.CLASSES)
+      )}
       <Row gutter={[16, 16]} className="mb-4">
-        {/* Chart 3: Assessment Breakdown by Type */}
         <Col xs={24} lg={14}>
           <Card
-            title={
-              <div className="d-flex items-center justify-between flex-wrap gap-2">
-                <div className="d-flex items-center gap-2">
-                  <BarChart3 size={18} className="text-brand-color" />
-                  <div>
-                    <span className="font-bold text-sm text-primary-color">
-                      Cơ Cấu Đề Thi Theo Hình Thức & Trạng Thái
-                    </span>
-                    <div className="text-2xs text-muted-color font-normal">
-                      Phân bổ bài thi định kỳ, giữa kỳ, cuối kỳ và bài tập lớn
-                    </div>
-                  </div>
-                </div>
-                <Tag color="blue" className="m-0 font-semibold text-2xs">
-                  {assessments.length} Bài thi
-                </Tag>
-              </div>
-            }
+            loading={loading}
+            title={t('dashboard.chartClassScale')}
             className="velica-card h-100"
           >
-            <div style={{ height: 260 }} className="w-100 pt-2">
+            {classScaleData.length > 0 ? (
+              <div style={{ height: 275 }} className="w-100">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={classScaleData} margin={{ top: 12, right: 16, left: -14, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                    <XAxis dataKey="code" tick={{ fontSize: 11, fill: '#475467', fontWeight: 600 }} />
+                    <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
+                    <RechartsTooltip />
+                    <Legend wrapperStyle={{ fontSize: 12, paddingTop: 4 }} />
+                    <Bar dataKey="members" name={t('dashboard.legendMembers')} fill="#0B63CE" radius={[4, 4, 0, 0]} maxBarSize={26} />
+                    <Bar dataKey="assessments" name={t('dashboard.legendAssessments')} fill="#10B981" radius={[4, 4, 0, 0]} maxBarSize={26} />
+                    <Bar dataKey="submissions" name={t('dashboard.legendSubmissions')} fill="#F59E0B" radius={[4, 4, 0, 0]} maxBarSize={26} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <Empty description={t('dashboard.emptyClasses')} className="py-4" />
+            )}
+          </Card>
+        </Col>
+
+        <Col xs={24} lg={10}>
+          <Card
+            loading={loading}
+            title={t('dashboard.chartAppealsGovernance', { count: governanceStats.totalAppeals })}
+            className="velica-card h-100"
+          >
+            {governanceStats.appealPie.length > 0 ? (
+              <div style={{ height: 180 }} className="w-100">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={governanceStats.appealPie}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={44}
+                      outerRadius={68}
+                      paddingAngle={3}
+                      dataKey="value"
+                    >
+                      {governanceStats.appealPie.map((entry, idx) => (
+                        <Cell key={idx} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <RechartsTooltip />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <Empty description={t('dashboard.emptyAppeals')} className="py-4" />
+            )}
+
+            <div className="d-flex justify-between text-xs pt-3 mt-2 border-top text-secondary-color">
+              <span>{t('dashboard.metricTotalOverrides')}: <strong className="text-dark">{governanceStats.totalAudits}</strong></span>
+              <span>{t('dashboard.metricManualOverrides')}: <strong>{governanceStats.manualAudits}</strong></span>
+              <span>{t('dashboard.metricAppealOverrides')}: <strong>{governanceStats.appealAudits}</strong></span>
+            </div>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* SECTION 4 */}
+      {renderSectionHeading(t('dashboard.section4Title'), t('dashboard.section4Action'), () =>
+        navigate(ROUTE_PATHS.ADMIN.AUDIT_LOGS)
+      )}
+      <Row gutter={[16, 16]}>
+        <Col xs={24} lg={9}>
+          <Card
+            loading={loading}
+            title={t('dashboard.chartUserRoles', { percent: userRoleData.activePercent })}
+            className="velica-card h-100"
+          >
+            <div style={{ height: 175 }} className="w-100">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={assessmentTypeData} margin={{ top: 15, right: 15, left: -20, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475467' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
-                  <RechartsTooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        return (
-                          <div className="velica-chart-tooltip bg-white p-2.5 border rounded shadow-sm text-xs">
-                            <div className="font-bold text-dark">{data.name}</div>
-                            <div className="text-muted-color mb-1">Tổng cộng: {data.total} bài</div>
-                            <div className="text-success">● Đã công bố: <strong>{data.published}</strong></div>
-                            <div className="text-secondary-color">● Bản nháp: <strong>{data.draft}</strong></div>
-                            <div className="text-muted-color">● Đã đóng: <strong>{data.closed}</strong></div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
-                  <Bar dataKey="published" name="Đã công bố" fill="#10B981" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="draft" name="Bản nháp" fill="#64748B" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="closed" name="Đã đóng" fill="#94A3B8" radius={[4, 4, 0, 0]} />
-                </BarChart>
+                <PieChart>
+                  <Pie
+                    data={userRoleData.items.filter((i) => i.value > 0)}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={44}
+                    outerRadius={70}
+                    paddingAngle={3}
+                    dataKey="value"
+                  >
+                    {userRoleData.items.map((entry, idx) => (
+                      <Cell key={idx} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <RechartsTooltip />
+                </PieChart>
               </ResponsiveContainer>
             </div>
 
-            <div className="velica-chart-meta-row mt-2 pt-2 border-top d-flex justify-between flex-wrap text-2xs text-secondary-color">
-              <span>Đang mở thi: <strong className="text-success">{assessments.filter((a) => a.status === 'PUBLISHED').length} bài</strong></span>
-              <span>Đang soạn thảo: <strong>{assessments.filter((a) => a.status === 'DRAFT').length} bài</strong></span>
-              <span>Hình thức phổ biến nhất: <strong className="text-brand-color">Kiểm tra giữa kỳ & Quizzes</strong></span>
-            </div>
-          </Card>
-        </Col>
-
-        {/* Chart 4: Submissions & Grading Progress */}
-        <Col xs={24} lg={10}>
-          <Card
-            title={
-              <div className="d-flex items-center justify-between">
-                <div className="d-flex items-center gap-2">
-                  <CheckCircle2 size={18} className="text-success" />
-                  <div>
-                    <span className="font-bold text-sm text-primary-color">
-                      Tiến Độ Chấm Điểm & Nộp Bài
-                    </span>
-                    <div className="text-2xs text-muted-color font-normal">
-                      Tỷ lệ hoàn tất chấm bài và tuân thủ thời hạn
-                    </div>
+            <div className="d-flex flex-col gap-1.5 mt-2">
+              {userRoleData.items.map((item, idx) => (
+                <div key={idx} className="d-flex items-center justify-between text-xs">
+                  <div className="d-flex items-center gap-2">
+                    <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, backgroundColor: item.color }} />
+                    <span className="text-secondary-color">{item.name}</span>
                   </div>
-                </div>
-                <Tag color="cyan" className="m-0 font-semibold text-2xs">
-                  {submissionStatus.total} Bài nộp
-                </Tag>
-              </div>
-            }
-            className="velica-card h-100"
-          >
-            <div className="d-flex flex-col gap-3 py-2">
-              <div>
-                <div className="d-flex justify-between text-xs mb-1">
-                  <span className="text-secondary-color">Tỷ lệ bài thi đã chấm hoàn tất:</span>
-                  <strong className="text-success">{submissionStatus.gradedPercent}% ({submissionStatus.graded}/{submissionStatus.total})</strong>
-                </div>
-                <Progress percent={submissionStatus.gradedPercent} strokeColor="#10B981" size="small" />
-              </div>
-
-              <div>
-                <div className="d-flex justify-between text-xs mb-1">
-                  <span className="text-secondary-color">Tỷ lệ nộp bài đúng thời hạn:</span>
-                  <strong className="text-brand-color">{submissionStatus.onTimePercent}% ({submissionStatus.onTime}/{submissionStatus.total})</strong>
-                </div>
-                <Progress percent={submissionStatus.onTimePercent} strokeColor="#4F46E5" size="small" />
-              </div>
-
-              <div className="p-2.5 bg-light rounded-2 border d-flex flex-col gap-1.5 text-xs mt-1">
-                <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Bài thi tự luận chờ chấm:</span>
-                  <strong className={submissionStatus.pendingManual > 0 ? 'text-warning' : 'text-dark'}>
-                    {submissionStatus.pendingManual} bài
-                  </strong>
-                </div>
-                <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Số bài nộp muộn (sau hạn nộp):</span>
-                  <strong className={submissionStatus.late > 0 ? 'text-danger' : 'text-dark'}>
-                    {submissionStatus.late} bài
-                  </strong>
-                </div>
-                <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Bài thi có ghi nhận cảnh báo vi phạm:</span>
-                  <strong className={submissionStatus.violations > 0 ? 'text-warning' : 'text-dark'}>
-                    {submissionStatus.violations} bài
-                  </strong>
-                </div>
-              </div>
-            </div>
-          </Card>
-        </Col>
-      </Row>
-
-      {/* 5. Governance Row: Grade Modifications, Appeals & User Accounts */}
-      <Row gutter={[16, 16]} className="mb-4">
-        {/* Card 1: Grade Modifications & Appeals (Unified Domain Logic) */}
-        <Col xs={24} md={12}>
-          <Card
-            title={
-              <div className="d-flex items-center justify-between">
-                <div className="d-flex items-center gap-2">
-                  <ShieldCheck size={18} className="text-purple" />
-                  <span className="font-bold text-sm text-primary-color">
-                    Giám Sát Sửa Điểm & Phúc Khảo Bài Thi
+                  <span className="font-semibold text-dark">
+                    {item.value} <span className="text-muted-color font-normal">({item.percentage}%)</span>
                   </span>
                 </div>
-                <Tag color="purple" className="m-0 text-2xs">Audit Trail</Tag>
-              </div>
-            }
-            className="velica-card h-100"
-          >
-            <div className="d-flex flex-col gap-3">
-              <div className="p-3 bg-light rounded-2 border">
-                <div className="d-flex justify-between items-center text-xs mb-1">
-                  <span className="text-secondary-color">Tổng số lần điều chỉnh điểm số:</span>
-                  <strong className="text-dark fs-15">{governanceStats.totalAudits} lượt</strong>
-                </div>
-                <div className="d-flex justify-between text-2xs text-muted-color">
-                  <span>Sửa trực tiếp (`MANUAL`): <strong>{governanceStats.manualAudits}</strong></span>
-                  <span>Chấm lại phúc khảo (`APPEAL`): <strong>{governanceStats.appealAudits}</strong></span>
-                </div>
-              </div>
-
-              <div className="d-flex flex-col gap-2 text-xs">
-                <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Tổng số đơn đề nghị phúc khảo:</span>
-                  <strong className="text-dark">{governanceStats.totalAppeals} đơn</strong>
-                </div>
-                <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Đơn đã chấp thuận và sửa điểm mới:</span>
-                  <strong className="text-success">{governanceStats.approvedAppeals} đơn</strong>
-                </div>
-                <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Đơn giữ nguyên điểm ban đầu:</span>
-                  <strong className="text-secondary-color">{governanceStats.rejectedAppeals} đơn</strong>
-                </div>
-                <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Đơn đang chờ giảng viên thẩm định:</span>
-                  <strong className="text-warning">{governanceStats.pendingAppeals} đơn</strong>
-                </div>
-              </div>
-
-              <div className="mt-1 pt-2 border-top d-flex items-center justify-between">
-                <span className="text-2xs text-muted-color">
-                  Mọi lần sửa điểm và phúc khảo đều được lưu vết minh bạch.
-                </span>
-                <Button
-                  size="small"
-                  type="link"
-                  className="p-0 text-brand-color text-xs"
-                  onClick={() => navigate(`${ROUTE_PATHS.ADMIN.AUDIT_LOGS}?type=APPEAL`)}
-                >
-                  Xem thanh tra phúc khảo <ArrowRight size={12} className="inline ms-0.5" />
-                </Button>
-              </div>
+              ))}
             </div>
           </Card>
         </Col>
 
-        {/* Card 2: User Accounts & Roles Structure */}
-        <Col xs={24} md={12}>
+        <Col xs={24} lg={15}>
           <Card
-            title={
-              <div className="d-flex items-center justify-between">
-                <div className="d-flex items-center gap-2">
-                  <Users size={18} className="text-brand-color" />
-                  <span className="font-bold text-sm text-primary-color">
-                    Cơ Cấu Tài Khoản & Vai Trò
-                  </span>
-                </div>
-                <Tag color="cyan" className="m-0 text-2xs">
-                  {userRoleData.activePercent}% Hoạt động
-                </Tag>
-              </div>
-            }
+            loading={loading}
+            title={t('dashboard.recentAuditTitle')}
             className="velica-card h-100"
           >
-            <div className="d-flex flex-col gap-3">
-              <div className="p-3 bg-light rounded-2 border">
-                <div className="d-flex justify-between items-center text-xs mb-1">
-                  <span className="text-secondary-color">Tài khoản đang kích hoạt:</span>
-                  <strong className="text-success fs-15">{userRoleData.activeCount} / {userRoleData.total} tài khoản</strong>
-                </div>
-                <Progress percent={userRoleData.activePercent} strokeColor="#06B6D4" size="small" showInfo={false} />
-              </div>
-
-              <div className="d-flex flex-col gap-2 text-xs">
-                {userRoleData.items.map((item, idx) => (
-                  <div key={idx} className="d-flex justify-between items-center">
-                    <div className="d-flex items-center gap-2">
-                      <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, backgroundColor: item.color }} />
-                      <span className="text-secondary-color">{item.name}:</span>
-                    </div>
-                    <div>
-                      <strong className="text-dark me-2">{item.value}</strong>
-                      <span className="text-muted-color text-2xs">({item.percentage}%)</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-1 pt-2 border-top d-flex items-center justify-between">
-                <span className="text-2xs text-muted-color">
-                  Phân quyền vai trò nghiêm ngặt theo chuẩn bảo mật.
-                </span>
-                <Button
-                  size="small"
-                  type="link"
-                  className="p-0 text-brand-color text-xs"
-                  onClick={() => navigate(ROUTE_PATHS.ADMIN.USERS)}
-                >
-                  Quản lý tài khoản <ArrowRight size={12} className="inline ms-0.5" />
-                </Button>
-              </div>
-            </div>
+            <Table
+              dataSource={auditLogs.slice(0, 5)}
+              columns={auditColumns}
+              rowKey="id"
+              pagination={false}
+              scroll={{ x: 'max-content' }}
+              size="small"
+              onRowView={() => navigate(`${ROUTE_PATHS.ADMIN.AUDIT_LOGS}?tab=system`)}
+              rowContextMenu={() => [
+                {
+                  key: 'view',
+                  label: t('common.viewDetails'),
+                  onClick: () => navigate(`${ROUTE_PATHS.ADMIN.AUDIT_LOGS}?tab=system`),
+                },
+              ]}
+            />
           </Card>
         </Col>
       </Row>
-
-      {/* 6. Operational Quick Actions */}
-      <Row gutter={[12, 12]} className="mb-4">
-        <Col xs={24} md={8}>
-          <div
-            onClick={() => navigate(ROUTE_PATHS.ADMIN.USERS)}
-            className="velica-quick-action-card cursor-pointer"
-          >
-            <div className="velica-quick-action-icon text-brand-color">
-              <Users size={18} />
-            </div>
-            <div className="flex-1">
-              <span className="velica-cell-title">Quản lý Người dùng & Phân Quyền</span>
-              <span className="velica-cell-desc">Cấp quyền, khóa tài khoản, phân vai trò</span>
-            </div>
-            <ArrowRight size={14} className="text-muted-color" />
-          </div>
-        </Col>
-
-        <Col xs={24} md={8}>
-          <div
-            onClick={() => navigate(ROUTE_PATHS.ADMIN.AUDIT_LOGS)}
-            className="velica-quick-action-card cursor-pointer"
-          >
-            <div className="velica-quick-action-icon text-info">
-              <FileText size={18} />
-            </div>
-            <div className="flex-1">
-              <span className="velica-cell-title">Nhật ký Hệ thống (Audit Trail)</span>
-              <span className="velica-cell-desc">Theo dõi kiểm toán an toàn dữ liệu khảo thí</span>
-            </div>
-            <ArrowRight size={14} className="text-muted-color" />
-          </div>
-        </Col>
-
-        <Col xs={24} md={8}>
-          <div
-            onClick={() => navigate(ROUTE_PATHS.ADMIN.MAINTENANCE)}
-            className="velica-quick-action-card cursor-pointer"
-          >
-            <div className="velica-quick-action-icon text-danger">
-              <Settings size={18} />
-            </div>
-            <div className="flex-1">
-              <span className="velica-cell-title">Chế độ Bảo trì Hệ thống</span>
-              <span className="velica-cell-desc">Bật/tắt bảo trì toàn hệ thống</span>
-            </div>
-            <ArrowRight size={14} className="text-muted-color" />
-          </div>
-        </Col>
-      </Row>
-
-      {/* 7. Recent System Audit Trail Preview Table */}
-      <Card
-        title={
-          <div className="d-flex items-center justify-between">
-            <span className="font-semibold text-primary-color">
-              Nhật Ký Vận Hành Gần Nhất (System Audit Trail)
-            </span>
-            <Button
-              type="link"
-              onClick={() => navigate(ROUTE_PATHS.ADMIN.AUDIT_LOGS)}
-              className="p-0 font-medium text-brand-color"
-            >
-              Xem tất cả nhật ký <ArrowRight size={13} className="ml-1 inline" />
-            </Button>
-          </div>
-        }
-        className="velica-card"
-      >
-        <Table
-          dataSource={auditLogs.slice(0, 5)}
-          columns={auditColumns}
-          rowKey="id"
-          pagination={false}
-          scroll={{ x: 'max-content' }}
-          size="middle"
-        />
-      </Card>
     </div>
   );
 };

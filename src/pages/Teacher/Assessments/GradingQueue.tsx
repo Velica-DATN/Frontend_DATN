@@ -1,17 +1,24 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Table, Button, Space, Typography, Tag, Select, Tooltip, Dropdown } from 'antd';
+import { Button, Space, Typography, Tag, Select, Tooltip, Dropdown } from 'antd';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import { ArrowLeft, CheckCircle2, Clock, Eye, Edit3, MoreVertical, FileText, ShieldAlert } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
 import { Submission } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { getScoreColorClass } from '../../../utils/scoreUtils';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { GRADING_STATUS } from '../../../constants/assessmentConstants';
+import { GRADING_STATUS_CATALOG } from '../../../constants/catalogConstants';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
+import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
 
 const { Title, Text } = Typography;
 
 export const GradingQueue: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -35,9 +42,10 @@ export const GradingQueue: React.FC = () => {
   }, [loadData]);
 
   // Extract unique classes and assessments for filtering
+  const defaultClsName = t('pages.gradingQueue.defaultClassName');
   const availableClasses = useMemo(
-    () => Array.from(new Set(submissions.map((s) => s.className || 'SE301.P01 - Kiến Trúc Phần Mềm'))),
-    [submissions]
+    () => Array.from(new Set(submissions.map((s) => s.className || defaultClsName))),
+    [submissions, defaultClsName]
   );
   const availableAssessments = useMemo(
     () => Array.from(new Set(submissions.map((s) => s.assessmentTitle))),
@@ -48,11 +56,11 @@ export const GradingQueue: React.FC = () => {
     return submissions.filter((s) => {
       const matchesSearch = s.studentName.toLowerCase().includes(search.toLowerCase());
       const matchesStatus = !statusFilter || s.gradingStatus === statusFilter;
-      const matchesClass = !classFilter || (s.className || 'SE301.P01 - Kiến Trúc Phần Mềm') === classFilter;
+      const matchesClass = !classFilter || (s.className || defaultClsName) === classFilter;
       const matchesAssessment = !assessmentFilter || s.assessmentTitle === assessmentFilter;
       return matchesSearch && matchesStatus && matchesClass && matchesAssessment;
     });
-  }, [submissions, search, statusFilter, classFilter, assessmentFilter]);
+  }, [submissions, search, statusFilter, classFilter, assessmentFilter, defaultClsName]);
 
   const handleClearAllFilters = () => {
     setSearch('');
@@ -64,25 +72,25 @@ export const GradingQueue: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
+      title: t('common.stt'),
       key: 'stt',
-      width: 60,
+      width: 58,
       align: 'center' as const,
       render: (_: unknown, __: unknown, idx: number) => (
         <span className="font-semibold text-xs text-secondary-color">
-          #{(page - 1) * pageSize + idx + 1}
+          {(page - 1) * pageSize + idx + 1}
         </span>
       ),
     },
     {
-      title: 'Sinh viên nộp bài',
+      title: t('pages.gradingQueue.colStudent'),
       dataIndex: 'studentName',
       key: 'studentName',
       width: 180,
       ellipsis: true,
       render: (name: string, record: Submission) => {
         const timeFormatted = record.submittedAt
-          ? new Date(record.submittedAt).toLocaleString('vi-VN', {
+          ? new Date(record.submittedAt).toLocaleString(locale, {
               hour: '2-digit',
               minute: '2-digit',
               day: '2-digit',
@@ -95,20 +103,20 @@ export const GradingQueue: React.FC = () => {
               <span className="velica-cell-title velica-table-cell-ellipsis">{name}</span>
             </Tooltip>
             <span className="velica-cell-desc-single text-xs">
-              Nộp: {timeFormatted}
+              {t('pages.gradingQueue.submittedPrefix')} {timeFormatted}
             </span>
           </div>
         );
       },
     },
     {
-      title: 'Lớp học phần',
+      title: t('pages.gradingQueue.colClass'),
       dataIndex: 'className',
       key: 'className',
       width: 160,
       ellipsis: true,
-      render: (cls: string, record: Submission) => {
-        const cName = record.className || 'SE301.P01 - Kiến Trúc Phần Mềm';
+      render: (_cls: string, record: Submission) => {
+        const cName = record.className || defaultClsName;
         return (
           <Tooltip title={cName} placement="topLeft">
             <Tag color="blue" className="font-semibold text-xs m-0 velica-table-cell-ellipsis" style={{ maxWidth: 140 }}>
@@ -119,7 +127,7 @@ export const GradingQueue: React.FC = () => {
       },
     },
     {
-      title: 'Bài kiểm tra',
+      title: t('pages.gradingQueue.colAssessment'),
       dataIndex: 'assessmentTitle',
       key: 'assessmentTitle',
       width: 220,
@@ -133,34 +141,43 @@ export const GradingQueue: React.FC = () => {
       ),
     },
     {
-      title: 'Trạng thái chấm',
+      title: t('pages.gradingQueue.colStatus'),
       dataIndex: 'gradingStatus',
       key: 'gradingStatus',
       width: 140,
       render: (status: string) => <StatusBadge status={status} size="sm" />,
     },
     {
-      title: 'Điểm hiện tại',
+      title: t('pages.gradingQueue.colScore'),
       dataIndex: 'score',
       key: 'score',
       width: 110,
+      align: 'center' as const,
       render: (score: number | null, record: Submission) => (
-        <span className={score !== null ? 'font-semibold text-success-color' : 'font-semibold text-warning-color'}>
-          {score !== null ? `${score} / ${record.maxScore}` : 'Chờ chấm'}
+        <span
+          className={getScoreColorClass(
+            score,
+            record.maxScore,
+            'font-semibold text-success-color'
+          )}
+        >
+          {score !== null ? `${score} / ${record.maxScore}` : t('pages.gradingQueue.pendingGrade')}
         </span>
       ),
     },
     {
-      title: 'Vi phạm',
+      title: t('pages.gradingQueue.colViolations'),
       dataIndex: 'violationCount',
       key: 'violationCount',
       width: 110,
       align: 'center' as const,
       render: (count: number) =>
-        count > 0 ? <Tag color="error" className="m-0">{count} vi phạm</Tag> : <Tag color="success" className="m-0">0 vi phạm</Tag>,
+        count > 0
+          ? <Tag color="error" className="m-0">{t('pages.gradingQueue.violationCount', { count })}</Tag>
+          : <Tag color="success" className="m-0">{t('pages.gradingQueue.zeroViolations')}</Tag>,
     },
     {
-      title: 'Thao tác chính',
+      title: t('pages.gradingQueue.colMainActions'),
       key: 'action',
       width: 205,
       fixed: 'right' as const,
@@ -171,13 +188,13 @@ export const GradingQueue: React.FC = () => {
             {
               key: 'view',
               icon: <Eye size={14} />,
-              label: 'Xem bài làm & Tiêu chí Rubric',
+              label: t('pages.gradingQueue.ctxViewRubric'),
               onClick: () => navigate(`/teacher/submissions/${record.id}/grading`),
             },
             {
               key: 'appeals',
               icon: <FileText size={14} />,
-              label: 'Đơn phúc khảo bài thi',
+              label: t('pages.gradingQueue.ctxAppeals'),
               onClick: () =>
                 navigate(
                   ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(
@@ -192,7 +209,7 @@ export const GradingQueue: React.FC = () => {
                     key: 'violation',
                     danger: true,
                     icon: <ShieldAlert size={14} />,
-                    label: `Xem ${record.violationCount} biên bản vi phạm`,
+                    label: t('pages.gradingQueue.ctxViolations', { count: record.violationCount }),
                     onClick: () => navigate(`/teacher/submissions/${record.id}/grading`),
                   },
                 ]
@@ -205,7 +222,6 @@ export const GradingQueue: React.FC = () => {
             <Button
               type={record.gradingStatus === GRADING_STATUS.GRADED ? 'default' : 'primary'}
               size="small"
-              icon={<Edit3 size={14} />}
               onClick={() => navigate(`/teacher/submissions/${record.id}/grading`)}
               className={
                 record.gradingStatus === GRADING_STATUS.GRADED
@@ -213,7 +229,7 @@ export const GradingQueue: React.FC = () => {
                   : 'velica-btn-primary font-medium'
               }
             >
-              {record.gradingStatus === GRADING_STATUS.GRADED ? 'Chấm lại' : 'Chấm ngay'}
+              {record.gradingStatus === GRADING_STATUS.GRADED ? t('pages.gradingQueue.gradeAgainBtn') : t('pages.gradingQueue.gradeNowBtn')}
             </Button>
 
             <Dropdown menu={moreItems} trigger={['click']}>
@@ -227,34 +243,23 @@ export const GradingQueue: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
-      {Boolean(id) && (
-        <div className="velica-back-nav-bar">
-          <Button
-            type="text"
-            icon={<ArrowLeft size={14} />}
-            onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}
-            className="velica-back-btn"
-          >
-            Quay lại danh sách đề thi
-          </Button>
-        </div>
-      )}
+      <PageBackBar
+        fallbackTo={ROUTE_PATHS.TEACHER.ASSESSMENTS}
+        label={Boolean(id) ? t('pages.gradingQueue.backExamsBtn') : undefined}
+      />
 
       {/* 1. Header Toolbar */}
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <h1 className="velica-page-title">
-            Trung tâm Chấm điểm & Đánh giá Tự luận
+            {t('pages.gradingQueue.title')}
           </h1>
-          <p className="velica-page-desc">
-            Trắc nghiệm tự động đồng bộ kết quả tức thì. Câu hỏi tự luận được điều phối theo tiêu chí Rubric minh bạch.
-          </p>
         </div>
       </div>
 
       {/* Multi-attribute FilterBar: Search, Class, Subject/Assessment, Status */}
       <FilterBar
-        placeholder="Tìm theo tên sinh viên..."
+        placeholder={t('pages.gradingQueue.searchPlaceholder')}
         onSearchChange={(val) => {
           setSearch(val);
           setPage(1);
@@ -264,7 +269,7 @@ export const GradingQueue: React.FC = () => {
       >
         <Select
           allowClear
-          placeholder="Lọc theo Lớp học"
+          placeholder={t('pages.gradingQueue.classFilterPlaceholder')}
           className="w-220"
           value={classFilter}
           onChange={(val) => {
@@ -281,7 +286,7 @@ export const GradingQueue: React.FC = () => {
 
         <Select
           allowClear
-          placeholder="Lọc theo Đề thi / Môn học"
+          placeholder={t('pages.gradingQueue.assessmentFilterPlaceholder')}
           className="w-240"
           value={assessmentFilter}
           onChange={(val) => {
@@ -298,18 +303,18 @@ export const GradingQueue: React.FC = () => {
 
         <Select
           allowClear
-          placeholder="Lọc theo trạng thái chấm"
+          placeholder={t('gradingQueue.statusPlaceholder')}
           className="w-180"
           value={statusFilter}
           onChange={(val) => {
             setStatusFilter(val);
             setPage(1);
           }}
-        >
-          <Select.Option value={GRADING_STATUS.PENDING_MANUAL}>Chờ chấm tự luận</Select.Option>
-          <Select.Option value={GRADING_STATUS.GRADED}>Đã chấm hoàn tất</Select.Option>
-          <Select.Option value={GRADING_STATUS.AUTO_GRADED}>Chấm tự động</Select.Option>
-        </Select>
+          options={GRADING_STATUS_CATALOG.map((item) => ({
+            value: item.value,
+            label: t(item.labelKey),
+          }))}
+        />
       </FilterBar>
 
       <div className="velica-table-container">
@@ -318,12 +323,32 @@ export const GradingQueue: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
+          onRowView={(record) => navigate(`/teacher/submissions/${record.id}/grading`)}
+          rowContextMenu={(record) => [
+            {
+              key: 'view',
+              label: t('pages.gradingQueue.ctxViewGrade'),
+              onClick: () => navigate(`/teacher/submissions/${record.id}/grading`),
+            },
+            {
+              key: 'appeals',
+              label: t('pages.gradingQueue.ctxAppeals'),
+              onClick: () =>
+                navigate(
+                  ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(
+                    ':id',
+                    record.assessmentId || 'asm-101'
+                  )
+                ),
+            },
+          ]}
           pagination={{
             current: page,
             pageSize: pageSize,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài nộp`,
+            showTotal: (total, range) =>
+              t('gradingQueue.totalRange', { start: range[0], end: range[1], total }),
             onChange: (p, ps) => {
               setPage(p);
               setPageSize(ps);

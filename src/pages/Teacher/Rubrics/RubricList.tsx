@@ -1,30 +1,33 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
   Tag,
   Popconfirm,
-  message,
   Tooltip,
+  Modal,
 } from 'antd';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import {
   Plus,
   Edit,
   Trash2,
-  Award,
   Eye,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
 import { Rubric } from '../../../interfaces/velica.interfaces';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
+import { notifySuccess, notifyError } from '../../../utils/notify';
 
 const { Title, Text } = Typography;
 
 export const RubricList: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [rubrics, setRubrics] = useState<Rubric[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,9 +45,13 @@ export const RubricList: React.FC = () => {
   }, []);
 
   const handleDelete = async (id: string) => {
-    await mockService.deleteRubric(id);
-    message.success('Đã xóa Rubric thành công.');
-    loadData();
+    try {
+      await mockService.deleteRubric(id);
+      notifySuccess(t('pages.rubrics.deleteSuccess'));
+      loadData();
+    } catch (err) {
+      notifyError(err, t('pages.rubrics.deleteErr'));
+    }
   };
 
   const filteredRubrics = rubrics.filter(
@@ -55,7 +62,7 @@ export const RubricList: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
+      title: t('common.stt'),
       key: 'stt',
       width: 60,
       align: 'center' as const,
@@ -64,7 +71,7 @@ export const RubricList: React.FC = () => {
       ),
     },
     {
-      title: 'Tên thang tiêu chí Rubric',
+      title: t('pages.rubrics.colTitle'),
       dataIndex: 'title',
       key: 'title',
       ellipsis: true,
@@ -84,92 +91,73 @@ export const RubricList: React.FC = () => {
       ),
     },
     {
-      title: 'Số tiêu chí đánh giá',
+      title: t('pages.rubrics.colCriteriaCount'),
       dataIndex: 'criteria',
       key: 'criteria',
       width: 160,
-      render: (crit: Rubric['criteria']) => <span>{crit?.length || 0} tiêu chí</span>,
+      align: 'center' as const,
+      render: (crit: Rubric['criteria']) => <span>{t('pages.rubrics.criteriaCount', { count: crit?.length || 0 })}</span>,
     },
     {
-      title: 'Điểm tối đa',
+      title: t('pages.rubrics.colMaxPoints'),
       key: 'maxPoints',
       width: 130,
+      align: 'center' as const,
       render: (_: unknown, record: Rubric) => {
         const total = record.criteria?.reduce((acc, c) => acc + (c.maxPoints || 0), 0) || 0;
-        return <Tag color="geekblue" className="font-semibold">{total} điểm</Tag>;
+        return <Tag color="geekblue" className="font-semibold">{t('pages.rubrics.pointsCount', { total })}</Tag>;
       },
     },
     {
-      title: 'Ngày tạo',
+      title: t('common.createdAt'),
       dataIndex: 'createdAt',
       key: 'createdAt',
       width: 120,
       render: (date: string) => <span className="text-xs text-muted-color font-mono">{date.split('T')[0]}</span>,
     },
     {
-      title: 'Thao tác',
+      title: t('common.actions'),
       key: 'action',
       width: 135,
       fixed: 'right' as const,
       align: 'center' as const,
       render: (_: unknown, record: Rubric) => (
-        <Space size={4}>
-          <Tooltip title="Xem chi tiết & Bảng ma trận Rubric">
-            <Button
-              type="text"
-              size="small"
-              className="btn-action-icon"
-              icon={<Eye size={15} color="#0284c7" />}
-              onClick={() => navigate(`/teacher/rubrics/${record.id}`)}
-            />
-          </Tooltip>
-          <Tooltip title="Chỉnh sửa thang Rubric & Mức điểm">
-            <Button
-              type="text"
-              size="small"
-              className="btn-action-icon"
-              icon={<Edit size={15} color="#475569" />}
-              onClick={() => navigate(`/teacher/rubrics/${record.id}/edit`)}
-            />
-          </Tooltip>
-          <Popconfirm
-            title="Xác nhận xóa Rubric này?"
-            description="Lưu ý: Không thể hoàn tác sau khi xóa."
-            onConfirm={() => handleDelete(record.id)}
-            okText="Xóa"
-            cancelText="Hủy"
-            okButtonProps={{ danger: true }}
-          >
-            <Button type="text" size="small" className="btn-action-icon" danger icon={<Trash2 size={15} />} />
-          </Popconfirm>
-        </Space>
+        <Button
+          size="small"
+          onClick={() => navigate(`/teacher/rubrics/${record.id}/edit`)}
+        >
+          {t('common.edit')}
+        </Button>
       ),
     },
   ];
 
   return (
     <div className="animate-fade-in">
+      <PageBackBar
+        fallbackTo={ROUTE_PATHS.TEACHER.ASSESSMENTS}
+        extra={
+          <Button
+            type="primary"
+            icon={<Plus size={16} />}
+            onClick={() => navigate(ROUTE_PATHS.TEACHER.RUBRICS_CREATE)}
+            className="velica-btn-primary"
+          >
+            {t('pages.rubrics.createBtn')}
+          </Button>
+        }
+      />
+
       <div className="velica-page-header">
         <div>
           <Title level={4} className="velica-page-title">
-            Quản lý Rubric Chấm Tự Luận
+            {t('pages.rubrics.title')}
           </Title>
-          <Text className="velica-page-desc d-block">
-            Xây dựng ma trận tiêu chí đánh giá và mức độ thành thạo phục vụ chấm bài thi tự luận khách quan, chính xác.
-          </Text>
         </div>
-        <Button
-          type="primary"
-          icon={<Plus size={16} />}
-          onClick={() => navigate(ROUTE_PATHS.TEACHER.RUBRICS_CREATE)}
-          className="velica-btn-primary"
-        >
-          Tạo Rubric mới
-        </Button>
       </div>
 
       <FilterBar
-        placeholder="Tìm kiếm theo tên hoặc mô tả Rubric..."
+        placeholder={t('pages.rubrics.searchPlaceholder')}
         onSearchChange={setSearch}
       />
 
@@ -179,11 +167,41 @@ export const RubricList: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
+          onRowView={(record) => navigate(`/teacher/rubrics/${record.id}`)}
+          rowContextMenu={(record) => [
+            {
+              key: 'view',
+              label: t('common.viewDetails'),
+              onClick: () => navigate(`/teacher/rubrics/${record.id}`),
+            },
+            {
+              key: 'edit',
+              label: t('common.edit'),
+              onClick: () => navigate(`/teacher/rubrics/${record.id}/edit`),
+            },
+            {
+              key: 'delete',
+              label: t('common.delete'),
+              danger: true,
+              dividerBefore: true,
+              onClick: () => {
+                Modal.confirm({
+                  centered: true,
+                  title: t('pages.rubrics.deleteConfirmTitle'),
+                  content: t('pages.rubrics.deleteConfirmDesc'),
+                  okText: t('common.delete'),
+                  cancelText: t('common.cancel'),
+                  okButtonProps: { danger: true },
+                  onOk: () => handleDelete(record.id),
+                });
+              },
+            },
+          ]}
           pagination={{
             pageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} rubric`,
+            showTotal: (total, range) => t('pages.rubrics.showingFooter', { start: range[0], end: range[1], total }),
           }}
           scroll={{ x: 800 }}
         />

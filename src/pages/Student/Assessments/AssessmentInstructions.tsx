@@ -2,14 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { Card, Typography, Button, Space, Tag, Alert, Row, Col, Divider, Tooltip } from 'antd';
 import { ArrowLeft, Clock, ShieldAlert, CheckCircle, Play, Calendar, AlertCircle } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { mockService } from '../../../api/mocks/mockService';
 import { Assessment } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
 
 const { Title, Text, Paragraph } = Typography;
 
 export const AssessmentInstructions: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [assessment, setAssessment] = useState<Assessment | null>(null);
@@ -46,41 +49,37 @@ export const AssessmentInstructions: React.FC = () => {
 
   return (
     <div className="animate-fade-in max-w-720 mx-auto">
-      <Button
-        type="text"
-        icon={<ArrowLeft size={16} />}
-        onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}
-        className="velica-back-btn"
-      >
-        Quay lại danh sách bài kiểm tra
-      </Button>
+      <PageBackBar
+        fallbackTo={ROUTE_PATHS.STUDENT.ASSESSMENTS}
+        label={t('pages.assessmentInstructions.backBtn')}
+      />
 
       <Card className="velica-card p-4">
         <div className="text-center mb-4">
           <Tag color="indigo" className="rounded-2 font-semibold text-sm mb-2">
-            {assessment?.className || 'SE301.P01'}
+            {assessment?.className || '—'}
           </Tag>
           <Title level={3} className="velica-page-title text-xl my-1">
-            {assessment?.title || 'Kiểm Tra Giữa Kỳ — Kiến Trúc Phần Mềm Hiện Đại'}
+            {assessment?.title || t('pages.assessmentInstructions.defaultTitle')}
           </Title>
-          <Text type="secondary" className="velica-page-desc">
-            {assessment?.description}
-          </Text>
         </div>
 
         {/* Time Window Status Alerts */}
         {existingSubmission && (
           <Alert
-            message="Bạn đã hoàn tất bài thi này"
+            message={t('pages.assessmentInstructions.completedTitle')}
             description={
               <div>
-                Hệ thống đã ghi nhận bài nộp của bạn vào lúc{' '}
+                {t('pages.assessmentInstructions.completedRecordedAt')}{' '}
                 <strong>
                   {existingSubmission.submittedAt
                     ? dayjs(existingSubmission.submittedAt).format('HH:mm DD/MM/YYYY')
-                    : 'thời gian trước đó'}
+                    : t('pages.assessmentInstructions.prevTimeFallback')}
                 </strong>
-                . Kết quả bài làm: <strong className="text-brand-color">{existingSubmission.score ?? '—'}/{existingSubmission.maxScore ?? 10} điểm</strong>.
+                {t('pages.assessmentInstructions.completedResultPrefix')}{' '}
+                <strong className="text-brand-color">
+                  {existingSubmission.score ?? '—'}/{existingSubmission.maxScore ?? 10} {t('common.pointsUnit')}
+                </strong>.
               </div>
             }
             type="success"
@@ -92,11 +91,12 @@ export const AssessmentInstructions: React.FC = () => {
 
         {!existingSubmission && isBeforeStart && (
           <Alert
-            message="Chưa đến thời gian mở đề thi"
+            message={t('pages.assessmentInstructions.beforeStartTitle')}
             description={
               <div>
-                Đề thi này được cấu hình mở từ lúc <strong>{startTime?.format('HH:mm DD/MM/YYYY')}</strong>. 
-                Thí sinh vui lòng quay lại khi đến khung giờ quy định.
+                {t('pages.assessmentInstructions.beforeStartDescPrefix')}{' '}
+                <strong>{startTime?.format('HH:mm DD/MM/YYYY')}</strong>
+                {t('pages.assessmentInstructions.beforeStartDescSuffix')}
               </div>
             }
             type="info"
@@ -108,11 +108,12 @@ export const AssessmentInstructions: React.FC = () => {
 
         {!existingSubmission && isAfterEnd && (
           <Alert
-            message="Kỳ thi đã chính thức kết thúc"
+            message={t('pages.assessmentInstructions.afterEndTitle')}
             description={
               <div>
-                Hạn chót nộp bài đã khép lại vào lúc <strong>{endTime?.format('HH:mm DD/MM/YYYY')}</strong>. 
-                Hệ thống không còn tiếp nhận lượt làm bài mới cho kỳ thi này.
+                {t('pages.assessmentInstructions.afterEndDescPrefix')}{' '}
+                <strong>{endTime?.format('HH:mm DD/MM/YYYY')}</strong>
+                {t('pages.assessmentInstructions.afterEndDescSuffix')}
               </div>
             }
             type="error"
@@ -124,12 +125,13 @@ export const AssessmentInstructions: React.FC = () => {
 
         {!existingSubmission && !isBeforeStart && !isAfterEnd && endTime && (
           <Alert
-            message="Khung giờ thi đang mở"
+            message={t('pages.assessmentInstructions.openTitle')}
             description={
               <div>
-                Bạn có thể làm bài ngay bây giờ. Đồng hồ đếm ngược{' '}
-                <strong>{assessment?.timeLimitMinutes || 45} phút</strong> sẽ bắt đầu khi bạn nhấn vào nút bên dưới.{' '}
-                Hạn chót toàn bộ hệ thống thu bài là <strong>{endTime.format('HH:mm DD/MM/YYYY')}</strong>.
+                {t('pages.assessmentInstructions.openDescPrefix')}{' '}
+                <strong>{assessment?.timeLimitMinutes || 45} {t('common.minutesUnit')}</strong>{' '}
+                {t('pages.assessmentInstructions.openDescMid')}{' '}
+                <strong>{endTime.format('HH:mm DD/MM/YYYY')}</strong>.
               </div>
             }
             type="success"
@@ -143,33 +145,33 @@ export const AssessmentInstructions: React.FC = () => {
         <Row gutter={[16, 16]} className="mb-4">
           <Col xs={12} sm={6}>
             <div className="velica-spec-box">
-              <Text type="secondary" className="velica-spec-label">Thời gian làm bài</Text>
+              <Text type="secondary" className="velica-spec-label">{t('pages.assessmentInstructions.specTime')}</Text>
               <div className="velica-spec-val">
-                {assessment?.timeLimitMinutes} phút
+                {assessment?.timeLimitMinutes} {t('common.minutesUnit')}
               </div>
             </div>
           </Col>
           <Col xs={12} sm={6}>
             <div className="velica-spec-box">
-              <Text type="secondary" className="velica-spec-label">Tổng số câu hỏi</Text>
+              <Text type="secondary" className="velica-spec-label">{t('pages.assessmentInstructions.specQuestions')}</Text>
               <div className="velica-spec-val">
-                {assessment?.totalQuestions} câu
+                {assessment?.totalQuestions} {t('pages.assessmentInstructions.qShortUnit')}
               </div>
             </div>
           </Col>
           <Col xs={12} sm={6}>
             <div className="velica-spec-box">
-              <Text type="secondary" className="velica-spec-label">Thang điểm</Text>
+              <Text type="secondary" className="velica-spec-label">{t('pages.assessmentInstructions.specScale')}</Text>
               <div className="velica-spec-val">
-                {assessment?.maxScore} / {assessment?.scoreScale} đ
+                {assessment?.maxScore} / {assessment?.scoreScale} {t('common.pointsUnit')}
               </div>
             </div>
           </Col>
           <Col xs={12} sm={6}>
             <div className="velica-spec-box">
-              <Text type="secondary" className="velica-spec-label">Số lần làm bài</Text>
+              <Text type="secondary" className="velica-spec-label">{t('pages.assessmentInstructions.specAttempts')}</Text>
               <div className="velica-spec-val">
-                {assessment?.maxAttempts} lần
+                {assessment?.maxAttempts} {t('pages.assessmentInstructions.timesUnit')}
               </div>
             </div>
           </Col>
@@ -177,13 +179,13 @@ export const AssessmentInstructions: React.FC = () => {
 
         {/* Anti-cheat Policy Alert */}
         <Alert
-          message="Nội quy phòng thi trực tuyến & Cơ chế Giám sát Chống Gian lận (Velica Safe Exam)"
+          message={t('pages.assessmentInstructions.rulesTitle')}
           description={
             <ul className="m-0 pl-3 leading-relaxed text-sm">
-              <li><strong>Khóa phiên thi độc quyền (Single Active Session):</strong> Mỗi thí sinh chỉ được mở bài làm trên 1 thiết bị duy nhất. Hành vi đăng nhập đồng thời từ máy thứ 2 (hoặc nhờ làm bài hộ) sẽ bị hệ thống chặn tự động và kích hoạt cảnh báo vi phạm đỏ đến Giám thị.</li>
-              <li><strong>Xử lý sự cố phần cứng:</strong> Nếu máy tính sập nguồn hoặc rớt mạng, thí sinh có thể dùng máy dự phòng và chọn <em>"Yêu cầu chuyển thiết bị do sự cố"</em> để Giám thị xác nhận khôi phục bài làm.</li>
-              <li><strong>Chống sao chép & Thi hộ:</strong> Hệ thống tự động phát hiện chuyển tab, thu nhỏ cửa sổ, hành vi điều khiển từ xa (Remote Desktop), đồng thời sao lưu tự động bài làm liên tục mỗi 30 giây.</li>
-              <li>Hết thời gian làm bài hoặc chạm mốc đóng đề, hệ thống sẽ tự động thu bài và nộp kết quả hiện tại.</li>
+              <li><strong>{t('pages.assessmentInstructions.rule1Title')}</strong> {t('pages.assessmentInstructions.rule1Desc')}</li>
+              <li><strong>{t('pages.assessmentInstructions.rule2Title')}</strong> {t('pages.assessmentInstructions.rule2Desc')}</li>
+              <li><strong>{t('pages.assessmentInstructions.rule3Title')}</strong> {t('pages.assessmentInstructions.rule3Desc')}</li>
+              <li>{t('pages.assessmentInstructions.rule4Desc')}</li>
             </ul>
           }
           type="warning"
@@ -194,10 +196,10 @@ export const AssessmentInstructions: React.FC = () => {
 
         <div className="mb-4">
           <Text strong className="d-block text-brand-color mb-2">
-            Hướng dẫn từ Giảng viên:
+            {t('pages.assessmentInstructions.teacherGuideLabel')}
           </Text>
           <Paragraph className="velica-lesson-content-box m-0">
-            {assessment?.instructions || 'Đọc kỹ câu hỏi trước khi trả lời. Đối với câu tự luận, hãy phân tích dựa trên các ca sử dụng thực tế và nguyên lý Clean Architecture.'}
+            {assessment?.instructions || t('pages.assessmentInstructions.defaultInstructions')}
           </Paragraph>
         </div>
 
@@ -211,7 +213,7 @@ export const AssessmentInstructions: React.FC = () => {
               }
               className="velica-btn-start"
             >
-              Xem lại kết quả bài nộp đã hoàn thành
+              {t('pages.assessmentInstructions.reviewCompletedBtn')}
             </Button>
           ) : (
             <Button
@@ -222,10 +224,10 @@ export const AssessmentInstructions: React.FC = () => {
               className="velica-btn-start"
             >
               {isBeforeStart
-                ? 'Chưa đến giờ mở đề thi'
+                ? t('pages.assessmentInstructions.notYetOpenBtn')
                 : isAfterEnd
-                ? 'Kỳ thi đã đóng'
-                : 'Bắt đầu làm bài thi ngay'}
+                ? t('pages.assessmentInstructions.closedBtn')
+                : t('pages.assessmentInstructions.startNowBtn')}
             </Button>
           )}
         </div>

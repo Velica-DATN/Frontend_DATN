@@ -11,7 +11,6 @@ import {
   Switch,
   Space,
   Typography,
-  Table,
   Tag,
   Divider,
   Alert,
@@ -19,7 +18,6 @@ import {
   Row,
   Col,
   Tooltip,
-  Drawer,
   Pagination,
   Badge,
   Progress,
@@ -41,13 +39,7 @@ import {
   Lock,
   Plus,
   Trash2,
-  FileCheck2,
-  Sliders,
-  Shield,
   ShieldCheck,
-  ShieldAlert,
-  Shuffle,
-  FileSpreadsheet,
   Calculator,
   Image as ImageIcon,
   Eye,
@@ -59,30 +51,23 @@ import {
   AlertCircle,
   AlertTriangle,
   BarChart2,
-  Maximize2,
-  Clock,
   RotateCcw,
   CheckSquare,
-  HelpCircle,
-  CheckCheck,
   Dice5,
   RefreshCw,
   ChevronLeft,
   ChevronRight,
   Scale,
-  BookOpen,
   Lightbulb,
   Award,
-  ClipboardList,
   Edit3,
   Database,
   PlusCircle,
   FileQuestion,
-  Paperclip,
   X,
-  Calendar,
 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../../api/mocks/mockService';
 import {
   Assessment,
@@ -95,6 +80,7 @@ import {
   RubricPreset,
   EvaluationType,
   QuestionGradingConfig,
+  Submission,
 } from '../../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../../router/constants/routePaths';
 import {
@@ -104,16 +90,25 @@ import {
   SUBMISSION_FORMAT,
   EVALUATION_TYPE,
 } from '../../../../constants/assessmentConstants';
+import {
+  ASSESSMENT_TYPE_CATALOG,
+  QUESTION_TYPE_CATALOG,
+  QUESTION_DIFFICULTY_CATALOG,
+} from '../../../../constants/catalogConstants';
 import { MathRenderer } from '../../../../components/velica/MathRenderer/MathRenderer';
 import { MathFormulaToolbar } from '../../../../components/velica/MathRenderer/MathFormulaToolbar';
 import {
   RandomExamGeneratorModal,
   GeneratedExamResult,
 } from '../../../../components/velica/RandomExamGenerator/RandomExamGeneratorModal';
+import { ImportDraftCsvModal } from './ImportDraftCsvModal';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
+import { notifySuccess, notifyError } from '../../../../utils/notify';
 
 const { Title, Text, Paragraph } = Typography;
 
 export const AssessmentBuilder: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
@@ -122,6 +117,8 @@ export const AssessmentBuilder: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [classes, setClasses] = useState<ClassRoom[]>([]);
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
+  const [allAssessments, setAllAssessments] = useState<Assessment[]>([]);
+  const [allSubmissions, setAllSubmissions] = useState<Submission[]>([]);
   const [bankQuestions, setBankQuestions] = useState<Question[]>([]);
   const [selectedQuestions, setSelectedQuestions] = useState<Question[]>([]);
   const [questionScores, setQuestionScores] = useState<Record<string, number>>({});
@@ -146,6 +143,8 @@ export const AssessmentBuilder: React.FC = () => {
   // Matrix stats summary expansion
   const [showMatrixSummary, setShowMatrixSummary] = useState(false);
   const [randomGeneratorOpen, setRandomGeneratorOpen] = useState(false);
+  const [importDraftCsvOpen, setImportDraftCsvOpen] = useState(false);
+  const [matrixModalOpen, setMatrixModalOpen] = useState(false);
 
   // Step 2 UI state
   const [showAnswersInList, setShowAnswersInList] = useState(true);
@@ -153,7 +152,6 @@ export const AssessmentBuilder: React.FC = () => {
   const [questionModalTab, setQuestionModalTab] = useState<'compose' | 'bank'>('compose');
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [editQuestionIndex, setEditQuestionIndex] = useState<number | null>(null);
-  const [matrixModalOpen, setMatrixModalOpen] = useState(false);
 
   // Rubrics State & Preview Modal
   const [rubricPresets, setRubricPresets] = useState<RubricPreset[]>([]);
@@ -173,12 +171,12 @@ export const AssessmentBuilder: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      message.error('Vui lòng chọn tệp định dạng hình ảnh (PNG, JPG, JPEG, WEBP, SVG)!');
+      message.error(t('pages.assessmentBuilder.imgInvalidType'));
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      message.error('Dung lượng hình ảnh không được vượt quá 5MB!');
+      message.error(t('pages.assessmentBuilder.imgMaxSize'));
       return;
     }
 
@@ -187,7 +185,7 @@ export const AssessmentBuilder: React.FC = () => {
       const dataUrl = event.target?.result as string;
       if (dataUrl) {
         questionForm.setFieldValue('imageUrl', dataUrl);
-        message.success('Đã tải hình ảnh sơ đồ thành công!');
+        message.success(t('pages.assessmentBuilder.imgUploadSuccess'));
       }
     };
     reader.readAsDataURL(file);
@@ -225,6 +223,25 @@ export const AssessmentBuilder: React.FC = () => {
     };
   }, [selectedQuestions, questionScores]);
 
+  const getDefaultExamWindow = () => {
+    const start = dayjs().add(1, 'hour').startOf('hour');
+    return {
+      startTime: start.toISOString(),
+      endTime: start.add(3, 'hour').toISOString(),
+    };
+  };
+
+  const getDisabledDateTime = (selected: dayjs.Dayjs | null, minMoment: dayjs.Dayjs) => {
+    if (!selected || !selected.isSame(minMoment, 'day')) return {};
+    const minHour = minMoment.hour();
+    const minMinute = minMoment.minute();
+    return {
+      disabledHours: () => Array.from({ length: minHour }, (_, i) => i),
+      disabledMinutes: (selectedHour: number) =>
+        selectedHour === minHour ? Array.from({ length: minMinute }, (_, i) => i) : [],
+    };
+  };
+
   const getExamWindowSummary = () => {
     if (!watchedStartTime || !watchedEndTime) {
       return {
@@ -232,7 +249,7 @@ export const AssessmentBuilder: React.FC = () => {
         windowStr: '',
         isError: false,
         isWarning: false,
-        description: 'Vui lòng chọn thời gian mở đề và đóng đề để kích hoạt lịch thi.',
+        description: t('pages.assessmentBuilder.windowSelectPrompt'),
       };
     }
     const start = dayjs(watchedStartTime);
@@ -243,27 +260,59 @@ export const AssessmentBuilder: React.FC = () => {
         windowStr: '',
         isError: true,
         isWarning: false,
-        description: 'Thời gian mở hoặc đóng đề không đúng định dạng hợp lệ.',
+        description: t('pages.assessmentBuilder.windowInvalidFormat'),
+      };
+    }
+    const nowMinute = dayjs().startOf('minute');
+    if (!isLocked && start.isBefore(nowMinute)) {
+      return {
+        windowMinutes: null,
+        windowStr: '',
+        isError: true,
+        isWarning: false,
+        description: t('pages.assessmentBuilder.windowStartInPast'),
+      };
+    }
+    if (!isLocked && !end.isAfter(nowMinute)) {
+      return {
+        windowMinutes: null,
+        windowStr: '',
+        isError: true,
+        isWarning: false,
+        description: t('pages.assessmentBuilder.windowEndInPast'),
       };
     }
     const diffMinutes = end.diff(start, 'minute');
     if (diffMinutes <= 0) {
       return {
         windowMinutes: 0,
-        windowStr: '0 phút',
+        windowStr: t('pages.assessmentBuilder.zeroMinutes'),
         isError: true,
         isWarning: false,
-        description: 'Thời gian đóng đề (Deadline) phải diễn ra SAU thời gian mở đề!',
+        description: t('pages.assessmentBuilder.windowEndBeforeStart'),
       };
     }
     const hours = Math.floor(diffMinutes / 60);
     const mins = diffMinutes % 60;
     const windowStr =
-      hours > 0 ? `${hours} giờ ${mins > 0 ? `${mins} phút` : ''}`.trim() : `${mins} phút`;
+      hours > 0
+        ? mins > 0
+          ? t('pages.assessmentBuilder.durationHoursMins', { hours, mins })
+          : t('pages.assessmentBuilder.durationHoursOnly', { hours })
+        : t('pages.assessmentBuilder.durationMinsOnly', { mins });
     const isWarning = Boolean(watchedTimeLimit && watchedTimeLimit > diffMinutes);
     const description = isWarning
-      ? `Cảnh báo: Thời lượng làm bài (${watchedTimeLimit} phút) lớn hơn tổng khung giờ mở đề (${windowStr})! Thí sinh sẽ không đủ thời gian làm trọn vẹn bài thi.`
-      : `Khung mở đề kéo dài trong ${windowStr}. Sinh viên có thể bấm "Bắt đầu làm bài" bất kỳ lúc nào từ ${start.format('HH:mm DD/MM/YYYY')} đến ${end.format('HH:mm DD/MM/YYYY')}. Khi bắt đầu, đồng hồ đếm ngược ${watchedTimeLimit} phút sẽ chạy. Nếu sinh viên vào trễ sát giờ đóng đề, bài thi sẽ tự động thu vào đúng mốc đóng đề ${end.format('HH:mm')}.`;
+      ? t('pages.assessmentBuilder.windowDurationWarn', {
+          limit: watchedTimeLimit,
+          window: windowStr,
+        })
+      : t('pages.assessmentBuilder.windowDurationInfo', {
+          window: windowStr,
+          start: start.format('HH:mm DD/MM/YYYY'),
+          end: end.format('HH:mm DD/MM/YYYY'),
+          limit: watchedTimeLimit,
+          endTime: end.format('HH:mm'),
+        });
     return {
       windowMinutes: diffMinutes,
       windowStr,
@@ -299,9 +348,9 @@ export const AssessmentBuilder: React.FC = () => {
     try {
       const rs = await mockService.getRubricPresets();
       setRubricPresets(rs);
-      message.success('Đã cập nhật danh sách Rubric mới nhất từ Ngân hàng Khảo thí!');
-    } catch {
-      message.error('Không thể tải danh sách Rubric.');
+      notifySuccess(t('pages.assessmentBuilder.rubricRefreshSuccess'));
+    } catch (err) {
+      notifyError(err, t('pages.assessmentBuilder.rubricRefreshErr'));
     }
   };
 
@@ -323,10 +372,10 @@ export const AssessmentBuilder: React.FC = () => {
   };
 
   const getTypeLabel = (type: string) => {
-    if (type === QUESTION_TYPE.MCQ) return 'Trắc nghiệm';
-    if (type === QUESTION_TYPE.MULTI_CHOICE) return 'Nhiều lựa chọn';
-    if (type === QUESTION_TYPE.TRUE_FALSE) return 'Đúng / Sai';
-    return 'Tự luận';
+    if (type === QUESTION_TYPE.MCQ) return t('categories.questionTypes.MCQ');
+    if (type === QUESTION_TYPE.MULTI_CHOICE) return t('categories.questionTypes.MULTI_CHOICE');
+    if (type === QUESTION_TYPE.TRUE_FALSE) return t('categories.questionTypes.TRUE_FALSE');
+    return t('categories.questionTypes.ESSAY');
   };
 
   const getCloBadgeClass = (clo: string) => {
@@ -345,17 +394,97 @@ export const AssessmentBuilder: React.FC = () => {
   };
 
   const getDifficultyLabel = (diff: string) => {
-    if (diff === 'EASY') return 'Nhận biết';
-    if (diff === 'MEDIUM') return 'Thông hiểu';
-    if (diff === 'HARD') return 'Vận dụng';
-    return 'Vận dụng cao';
+    if (diff === 'EASY') return t('categories.difficulties.EASY');
+    if (diff === 'MEDIUM') return t('categories.difficulties.MEDIUM');
+    if (diff === 'HARD') return t('categories.difficulties.HARD');
+    return t('categories.difficulties.VERY_HARD');
   };
 
-  const getDifficultyDotColor = (diff: string) => {
-    if (diff === 'EASY') return '#10b981';
-    if (diff === 'MEDIUM') return '#3b82f6';
-    if (diff === 'HARD') return '#f59e0b';
-    return '#f43f5e';
+  // UC49: Class historical performance suggestion for difficulty matrix
+  const classDifficultySuggestion = useMemo(() => {
+    if (!watchedClassId) return null;
+    const priorAsms = allAssessments.filter(
+      (a) => a.classId === watchedClassId && a.id !== id && a.status === ASSESSMENT_STATUS.PUBLISHED
+    );
+    if (priorAsms.length === 0) return null;
+
+    const priorIds = new Set(priorAsms.map((a) => a.id));
+    const gradedSubs = allSubmissions.filter(
+      (s) => priorIds.has(s.assessmentId) && s.score !== null && s.score !== undefined
+    );
+    if (gradedSubs.length === 0) return null;
+
+    const avg10 =
+      gradedSubs.reduce((sum, s) => sum + ((s.score as number) / (s.maxScore || 10)) * 10, 0) /
+      gradedSubs.length;
+
+    const profile =
+      avg10 >= 8.0
+        ? { tierKey: 'pages.assessmentBuilder.suggestTierHigh', ratios: { EASY: 20, MEDIUM: 40, HARD: 25, VERY_HARD: 15 } }
+        : avg10 >= 6.0
+        ? { tierKey: 'pages.assessmentBuilder.suggestTierBalanced', ratios: { EASY: 30, MEDIUM: 45, HARD: 20, VERY_HARD: 5 } }
+        : { tierKey: 'pages.assessmentBuilder.suggestTierSupport', ratios: { EASY: 50, MEDIUM: 35, HARD: 15, VERY_HARD: 0 } };
+
+    return {
+      priorExamCount: priorAsms.length,
+      submissionCount: gradedSubs.length,
+      avg10: Number(avg10.toFixed(2)),
+      ...profile,
+    };
+  }, [watchedClassId, allAssessments, allSubmissions, id]);
+
+  const handleApplyClassSuggestion = () => {
+    if (!classDifficultySuggestion || isLocked) return;
+    const pool = bankQuestions.filter((q) => !q.isHidden);
+    const totalCount = Math.min(pool.length, 6);
+    if (totalCount === 0) return;
+
+    const { ratios } = classDifficultySuggestion;
+    const buckets: Array<{ key: 'EASY' | 'MEDIUM' | 'HARD' | 'VERY_HARD'; count: number }> = [
+      { key: 'EASY', count: Math.round((totalCount * ratios.EASY) / 100) },
+      { key: 'MEDIUM', count: Math.round((totalCount * ratios.MEDIUM) / 100) },
+      { key: 'HARD', count: Math.round((totalCount * ratios.HARD) / 100) },
+      { key: 'VERY_HARD', count: Math.round((totalCount * ratios.VERY_HARD) / 100) },
+    ];
+
+    const picked: Question[] = [];
+    const pickedIds = new Set<string>();
+    buckets.forEach(({ key, count }) => {
+      const candidates = pool.filter((q) => q.difficulty === key && !pickedIds.has(q.id));
+      candidates.slice(0, count).forEach((q) => {
+        picked.push(q);
+        pickedIds.add(q.id);
+      });
+    });
+
+    if (picked.length < totalCount) {
+      pool.forEach((q) => {
+        if (picked.length < totalCount && !pickedIds.has(q.id)) {
+          picked.push(q);
+          pickedIds.add(q.id);
+        }
+      });
+    }
+
+    const perPoint = Number((targetMaxScore / Math.max(picked.length, 1)).toFixed(2));
+    const nextScores: Record<string, number> = {};
+    picked.forEach((q, idx) => {
+      if (idx === picked.length - 1) {
+        const used = Object.values(nextScores).reduce((s, v) => s + v, 0);
+        nextScores[q.id] = Number((targetMaxScore - used).toFixed(2));
+      } else {
+        nextScores[q.id] = perPoint;
+      }
+    });
+
+    setSelectedQuestions(picked);
+    setQuestionScores(nextScores);
+    message.success(
+      t('pages.assessmentBuilder.appliedClassSuggestionToast', {
+        count: picked.length,
+        avg: classDifficultySuggestion.avg10,
+      })
+    );
   };
 
   // Redirect to create Rubric without opening a new tab, saving draft in sessionStorage
@@ -391,15 +520,18 @@ export const AssessmentBuilder: React.FC = () => {
     loadedIdRef.current = id || 'new';
 
     const init = async () => {
-      const [clsList, sylList, qList, allAsm, rList] = await Promise.all([
+      const [clsList, sylList, qList, allAsm, rList, subList] = await Promise.all([
         mockService.getClasses(),
         mockService.getSyllabi(),
         mockService.getQuestions(),
         mockService.getAssessments(),
         mockService.getRubricPresets(),
+        mockService.getSubmissions(),
       ]);
       setClasses(clsList);
       setSyllabi(sylList);
+      setAllAssessments(allAsm);
+      setAllSubmissions(subList);
       setBankQuestions(qList);
       setRubricPresets(rList);
 
@@ -409,9 +541,10 @@ export const AssessmentBuilder: React.FC = () => {
           setIsLocked(found.status === ASSESSMENT_STATUS.PUBLISHED);
           const foundClass = clsList.find((c) => c.id === found.classId);
           const foundSyllabus = sylList.find((s) => s.id === foundClass?.syllabusId);
-          const initialCategory = found.category || foundSyllabus?.assessments?.[0]?.category || 'Assignment (Bài tập lớn)';
+          const initialCategory = found.category || foundSyllabus?.assessments?.[0]?.category || t('pages.assessmentBuilder.defaultCategory');
           const categoryWeight = foundSyllabus?.assessments?.find((a) => a.category === initialCategory)?.weight || found.weight || 20;
 
+          const defaultWindow = getDefaultExamWindow();
           form.setFieldsValue({
             title: found.title,
             classId: found.classId,
@@ -423,8 +556,8 @@ export const AssessmentBuilder: React.FC = () => {
             maxScore: 10,
             scoreScale: 10,
             timeLimitMinutes: found.timeLimitMinutes || 45,
-            startTime: found.startTime || dayjs().hour(5).minute(0).second(0).toISOString(),
-            endTime: found.endTime || dayjs().hour(8).minute(0).second(0).toISOString(),
+            startTime: found.startTime || defaultWindow.startTime,
+            endTime: found.endTime || defaultWindow.endTime,
             maxAttempts: found.maxAttempts || 1,
             shuffleQuestions: found.shuffleQuestions ?? true,
             shuffleAnswers: found.shuffleAnswers ?? true,
@@ -458,17 +591,18 @@ export const AssessmentBuilder: React.FC = () => {
         const newSyllabus = sylList.find((s) => s.id === newClass?.syllabusId);
         const firstCategory = newSyllabus?.assessments?.[0];
 
+        const defaultWindow = getDefaultExamWindow();
         form.setFieldsValue({
           title: '',
           classId: newClassId,
-          category: firstCategory?.category || 'Assignment (Bài tập lớn)',
+          category: firstCategory?.category || t('pages.assessmentBuilder.defaultCategory'),
           type: ASSESSMENT_TYPE.MIDTERM,
           weight: firstCategory?.weight || 20,
           maxScore: 10,
           scoreScale: 10,
           timeLimitMinutes: 45,
-          startTime: dayjs().hour(5).minute(0).second(0).toISOString(),
-          endTime: dayjs().hour(8).minute(0).second(0).toISOString(),
+          startTime: defaultWindow.startTime,
+          endTime: defaultWindow.endTime,
           maxAttempts: 1,
           shuffleQuestions: true,
           shuffleAnswers: true,
@@ -493,7 +627,9 @@ export const AssessmentBuilder: React.FC = () => {
               setSelectedQuestions(prefill.questions);
               if (prefill.scores) setQuestionScores(prefill.scores);
               prefilledLoaded = true;
-              message.success(`Đã tự động nạp ${prefill.questions.length} câu hỏi từ bộ đề thi ngẫu nhiên vừa sinh!`);
+              message.success(
+                t('pages.assessmentBuilder.prefillSuccess', { count: prefill.questions.length })
+              );
             }
           }
         } catch {
@@ -563,10 +699,12 @@ export const AssessmentBuilder: React.FC = () => {
                   },
                 });
                 message.success(
-                  `Đã tạo thành công và tự động áp dụng Rubric "${targetRubric?.title || 'mới'}" vào câu hỏi!`
+                  t('pages.assessmentBuilder.rubricAppliedSuccess', {
+                    title: targetRubric?.title || t('pages.assessmentBuilder.newRubricFallback'),
+                  })
                 );
               } else if (isCancelledRubric) {
-                message.info('Đã quay lại câu hỏi tự luận đang soạn dở.');
+                message.info(t('pages.assessmentBuilder.rubricCancelledInfo'));
               }
             }
 
@@ -603,8 +741,9 @@ export const AssessmentBuilder: React.FC = () => {
     return acc + (questionScores[q.id] || (q.type === QUESTION_TYPE.ESSAY ? 4.0 : 1.0));
   }, 0);
 
-  // Question Bank filtering
+  // Question Bank filtering (exclude hidden questions per UC39)
   const filteredBankQuestions = bankQuestions.filter((q) => {
+    if (q.isHidden) return false;
     if (bankSearch.trim()) {
       const s = bankSearch.toLowerCase();
       const matchContent = q.content.toLowerCase().includes(s);
@@ -676,7 +815,7 @@ export const AssessmentBuilder: React.FC = () => {
         await form.validateFields(['title', 'classId', 'category', 'type']);
         const titleVal = form.getFieldValue('title');
         if (!titleVal || !titleVal.trim()) {
-          message.error('Vui lòng nhập tiêu đề đề thi!');
+          message.error(t('pages.assessmentBuilder.titleRequiredErr'));
           return;
         }
         setCurrentStep(1);
@@ -685,7 +824,7 @@ export const AssessmentBuilder: React.FC = () => {
 
       if (currentStep === 1) {
         if (selectedQuestions.length === 0) {
-          message.error('Vui lòng chọn ít nhất 1 câu hỏi vào đề thi trước khi tiếp tục!');
+          message.error(t('pages.assessmentBuilder.minOneQuestionErr'));
           return;
         }
 
@@ -695,25 +834,33 @@ export const AssessmentBuilder: React.FC = () => {
         );
 
         if (Math.abs(totalAllocatedScore - targetMaxScore) > 0.1) {
+          const maxScoreLabel = `${targetMaxScore}${t('common.pointsUnit')}`;
           Modal.confirm({
-            title: 'Lệch phân bổ điểm so với thang chuẩn',
+            title: t('pages.assessmentBuilder.scoreMismatchTitle'),
             icon: <AlertTriangle className="text-amber-500" size={22} />,
             content: (
               <div>
                 <p className="mb-2">
-                  Tổng điểm phân bổ hiện tại là <strong>{totalAllocatedScore.toFixed(1)}đ</strong>, lệch{' '}
+                  {t('pages.assessmentBuilder.scoreMismatchTotalPrefix')}{' '}
+                  <strong>
+                    {totalAllocatedScore.toFixed(1)}
+                    {t('common.pointsUnit')}
+                  </strong>
+                  {t('pages.assessmentBuilder.scoreMismatchDiffMiddle')}{' '}
                   <strong className="text-amber-600">
-                    {Math.abs(totalAllocatedScore - targetMaxScore).toFixed(1)}đ
+                    {Math.abs(totalAllocatedScore - targetMaxScore).toFixed(1)}
+                    {t('common.pointsUnit')}
                   </strong>{' '}
-                  so với Thang điểm chuẩn <strong>{targetMaxScore}đ</strong>.
+                  {t('pages.assessmentBuilder.scoreMismatchTargetMiddle')}{' '}
+                  <strong>{maxScoreLabel}</strong>.
                 </p>
                 <p className="text-xs text-muted-color mb-0">
-                  Bạn có muốn hệ thống tự động cân bằng điểm các câu hỏi về đúng {targetMaxScore}đ để bảng điểm học phần đạt chuẩn không?
+                  {t('pages.assessmentBuilder.scoreMismatchHint', { max: maxScoreLabel })}
                 </p>
               </div>
             ),
-            okText: 'Tự cân bằng điểm (10đ) & Tiếp tục',
-            cancelText: 'Giữ nguyên & Tiếp tục',
+            okText: t('pages.assessmentBuilder.scoreMismatchOk', { max: maxScoreLabel }),
+            cancelText: t('pages.assessmentBuilder.scoreMismatchCancel'),
             okButtonProps: { type: 'primary' },
             onOk: () => {
               handleEqualizeScores();
@@ -731,8 +878,16 @@ export const AssessmentBuilder: React.FC = () => {
       }
 
       setCurrentStep((prev) => prev + 1);
-    } catch {
-      // validation error in current step
+    } catch (err: any) {
+      if (err && typeof err === 'object' && 'errorFields' in err && Array.isArray(err.errorFields) && err.errorFields.length > 0) {
+        const firstErr = err.errorFields[0];
+        message.error(firstErr?.errors?.[0] || t('pages.assessmentBuilder.publishRequiredFieldsErr'));
+        try {
+          form.scrollToField(firstErr.name, { behavior: 'smooth', block: 'center', focus: true });
+        } catch {
+          // ignore
+        }
+      }
     }
   };
 
@@ -749,17 +904,17 @@ export const AssessmentBuilder: React.FC = () => {
       newScores[q.id] = equalVal;
     });
     setQuestionScores(newScores);
-    message.success(`Đã phân bổ đều ${equalVal} điểm cho mỗi câu hỏi.`);
+    message.success(t('pages.assessmentBuilder.equalizeSuccess', { score: equalVal }));
   };
 
-  // Quick action: Gán điểm theo chuẩn (Trắc nghiệm 1đ, Tự luận 4đ)
+  // Quick action: Standard defaults (MCQ 1pt, Essay 4pt)
   const handleStandardScoreAllocation = () => {
     const newScores: Record<string, number> = {};
     selectedQuestions.forEach((q) => {
       newScores[q.id] = q.type === QUESTION_TYPE.ESSAY ? 4.0 : 1.0;
     });
     setQuestionScores(newScores);
-    message.success('Đã áp dụng định mức chuẩn: Trắc nghiệm 1.0đ, Tự luận 4.0đ.');
+    message.success(t('pages.assessmentBuilder.standardScoreSuccess'));
   };
 
   // Quick action: Quy chuẩn tổng điểm về 10đ hoặc 100đ theo tỷ lệ hiện tại
@@ -780,13 +935,13 @@ export const AssessmentBuilder: React.FC = () => {
       }
     });
     setQuestionScores(nextScores);
-    message.success(`Đã quy chuẩn tổng điểm đề thi về chính xác ${target} điểm.`);
+    message.success(t('pages.assessmentBuilder.scaleScoreSuccess', { target }));
   };
 
-  // Đổi câu hỏi: Mở Modal chọn câu hỏi thay thế cùng độ khó từ ngân hàng, loại trừ các câu đã có
+  // Swap question: Open replacement modal from bank excluding selected ones
   const handleOpenSwapModal = (index: number, q: Question) => {
     if (isLocked) {
-      message.warning('Đề thi đã xuất bản, không thể thay đổi!');
+      message.warning(t('pages.assessmentBuilder.lockedWarning'));
       return;
     }
     setSwapModalState({
@@ -815,14 +970,14 @@ export const AssessmentBuilder: React.FC = () => {
     });
 
     setSwapModalState({ open: false, questionIndex: null, targetQuestion: null });
-    message.success(`Đã đổi câu #${index + 1} sang câu hỏi mới từ ngân hàng!`);
+    message.success(t('pages.assessmentBuilder.swapQuestionSuccess', { index: index + 1 }));
   };
 
-  // Inline Add: Thêm câu hỏi nhanh từ ngân hàng câu hỏi
+  // Inline Add: Quick pick from question bank
   const handleInlineAddFromBank = (q: Question) => {
     if (isLocked) return;
     if (selectedQuestions.some((item) => item.id === q.id)) {
-      message.warning('Câu hỏi này đã có trong đề thi!');
+      message.warning(t('pages.assessmentBuilder.alreadyInExamWarn'));
       return;
     }
     setSelectedQuestions((prev) => [...prev, q]);
@@ -830,7 +985,7 @@ export const AssessmentBuilder: React.FC = () => {
       ...prev,
       [q.id]: q.type === QUESTION_TYPE.ESSAY ? 4.0 : 1.0,
     }));
-    message.success(`Đã thêm câu hỏi vào cuối đề thi!`);
+    message.success(t('pages.assessmentBuilder.inlineAddSuccess'));
   };
 
   // Inline Add: Soạn câu hỏi mới trực tiếp
@@ -843,7 +998,7 @@ export const AssessmentBuilder: React.FC = () => {
       if (values.type === QUESTION_TYPE.MCQ || values.type === QUESTION_TYPE.MULTI_CHOICE) {
         const rawOpts = values.options || [];
         if (rawOpts.length < 2) {
-          message.error('Câu hỏi trắc nghiệm phải có ít nhất 2 phương án lựa chọn!');
+          message.error(t('pages.assessmentBuilder.mcqMinOptionsErr'));
           return;
         }
         const formatted = rawOpts.map((opt: any, oIdx: number) => ({
@@ -855,24 +1010,24 @@ export const AssessmentBuilder: React.FC = () => {
 
         if (values.type === QUESTION_TYPE.MCQ) {
           if (correctCount !== 1) {
-            message.error('Câu hỏi trắc nghiệm đơn phải chọn đúng 1 đáp án chính xác!');
+            message.error(t('pages.assessmentBuilder.mcqExactOneCorrectErr'));
             return;
           }
         } else {
           if (correctCount < 1) {
-            message.error('Câu hỏi nhiều lựa chọn phải chọn ít nhất 1 đáp án chính xác!');
+            message.error(t('pages.assessmentBuilder.multiMinOneCorrectErr'));
             return;
           }
         }
         options = formatted;
       } else if (values.type === QUESTION_TYPE.TRUE_FALSE) {
         if (!values.tfCorrect) {
-          message.error('Vui lòng chọn đáp án đúng (Đúng hoặc Sai)!');
+          message.error(t('pages.assessmentBuilder.tfRequiredErr'));
           return;
         }
         options = [
-          { id: 'opt-tf-1', text: 'Đúng (True)', isCorrect: values.tfCorrect === 'TRUE' },
-          { id: 'opt-tf-2', text: 'Sai (False)', isCorrect: values.tfCorrect === 'FALSE' },
+          { id: 'opt-tf-1', text: t('pages.assessmentBuilder.tfTrueLabel'), isCorrect: values.tfCorrect === 'TRUE' },
+          { id: 'opt-tf-2', text: t('pages.assessmentBuilder.tfFalseLabel'), isCorrect: values.tfCorrect === 'FALSE' },
         ];
       }
 
@@ -885,7 +1040,9 @@ export const AssessmentBuilder: React.FC = () => {
         difficulty: values.difficulty || 'MEDIUM',
         cloId: values.cloId || 'CLO1',
         options,
-        explanation: values.explanation || (targetRubric ? `Theo Rubric: ${targetRubric.title}` : ''),
+        explanation:
+          values.explanation ||
+          (targetRubric ? t('pages.assessmentBuilder.byRubricPrefix', { title: targetRubric.title }) : ''),
         rubricId: values.rubricId || undefined,
         gradingConfig: values.rubricId
           ? {
@@ -910,7 +1067,7 @@ export const AssessmentBuilder: React.FC = () => {
       }));
 
       inlineComposeForm.resetFields();
-      message.success('Đã tạo và thêm câu hỏi mới vào cuối đề thi!');
+      message.success(t('pages.assessmentBuilder.inlineComposeSuccess'));
     } catch {
       // Form validation failed
     }
@@ -927,17 +1084,17 @@ export const AssessmentBuilder: React.FC = () => {
       scores[q.id] = q.type === QUESTION_TYPE.ESSAY ? 4.0 : 1.5;
     });
     setQuestionScores(scores);
-    message.success(`Đã tự động chọn ${picked.length} câu hỏi theo ma trận Bloom & CLO.`);
+    message.success(t('pages.assessmentBuilder.autoGenerateSuccess', { count: picked.length }));
   };
 
   const handleRemoveAllSelected = () => {
     if (isLocked) {
-      message.warning('Đề thi đã xuất bản, không thể thay đổi!');
+      message.warning(t('pages.assessmentBuilder.lockedWarning'));
       return;
     }
     setSelectedQuestions([]);
     setQuestionScores({});
-    message.info('Đã gỡ toàn bộ câu hỏi khỏi đề thi.');
+    message.info(t('pages.assessmentBuilder.clearAllInfo'));
   };
 
   const handleSelectAllCurrentPage = () => {
@@ -946,7 +1103,7 @@ export const AssessmentBuilder: React.FC = () => {
       (bq) => !selectedQuestions.some((sq) => sq.id === bq.id)
     );
     if (newItems.length === 0) {
-      message.info('Tất cả câu hỏi trong trang này đã có trong đề thi.');
+      message.info(t('pages.assessmentBuilder.pageAllSelectedInfo'));
       return;
     }
     setSelectedQuestions((prev) => [...prev, ...newItems]);
@@ -955,7 +1112,7 @@ export const AssessmentBuilder: React.FC = () => {
       nextScores[q.id] = q.type === QUESTION_TYPE.ESSAY ? 4.0 : 1.5;
     });
     setQuestionScores(nextScores);
-    message.success(`Đã thêm ${newItems.length} câu hỏi từ trang hiện tại vào đề.`);
+    message.success(t('pages.assessmentBuilder.selectPageSuccess', { count: newItems.length }));
   };
 
   const handleDeselectAllCurrentPage = () => {
@@ -965,7 +1122,7 @@ export const AssessmentBuilder: React.FC = () => {
     const nextScores = { ...questionScores };
     pageIds.forEach((id) => delete nextScores[id]);
     setQuestionScores(nextScores);
-    message.info('Đã gỡ các câu hỏi thuộc trang hiện tại khỏi đề.');
+    message.info(t('pages.assessmentBuilder.deselectPageInfo'));
   };
 
   const handleResetBankFilters = () => {
@@ -979,7 +1136,7 @@ export const AssessmentBuilder: React.FC = () => {
 
   const handleToggleSelectQuestion = (q: Question) => {
     if (isLocked) {
-      message.warning('Đề thi đã xuất bản, không thể thay đổi danh sách câu hỏi!');
+      message.warning(t('pages.assessmentBuilder.lockedWarning'));
       return;
     }
     const exists = selectedQuestions.some((item) => item.id === q.id);
@@ -1006,7 +1163,7 @@ export const AssessmentBuilder: React.FC = () => {
 
   const handleOpenAddQuestion = () => {
     if (isLocked) {
-      message.warning('Đề thi đã xuất bản, không thể thay đổi danh sách câu hỏi!');
+      message.warning(t('pages.assessmentBuilder.lockedWarning'));
       return;
     }
     setShowInlineAdd(true);
@@ -1020,7 +1177,7 @@ export const AssessmentBuilder: React.FC = () => {
 
   const handleAssignRubricToQuestion = (questionId: string, rubricId: string | null) => {
     if (isLocked) {
-      message.warning('Đề thi đã xuất bản, không thể thay đổi!');
+      message.warning(t('pages.assessmentBuilder.lockedWarning'));
       return;
     }
     setSelectedQuestions((prev) =>
@@ -1055,15 +1212,17 @@ export const AssessmentBuilder: React.FC = () => {
     );
     if (rubricId) {
       const target = rubricPresets.find((r) => r.id === rubricId);
-      message.success(`Đã gán Rubric "${target?.title || ''}" cho câu hỏi!`);
+      message.success(
+        t('pages.assessmentBuilder.assignRubricSuccess', { title: target?.title || '' })
+      );
     } else {
-      message.info('Đã gỡ Rubric (Chuyển sang chấm điểm tự do theo bareme)');
+      message.info(t('pages.assessmentBuilder.removeRubricInfo'));
     }
   };
 
   const handleOpenEditQuestion = (q: Question, index: number) => {
     if (isLocked) {
-      message.warning('Đề thi đã xuất bản, không thể thay đổi câu hỏi!');
+      message.warning(t('pages.assessmentBuilder.lockedWarning'));
       return;
     }
     setEditingQuestion(q);
@@ -1161,7 +1320,7 @@ export const AssessmentBuilder: React.FC = () => {
       if (values.type === QUESTION_TYPE.MCQ || values.type === QUESTION_TYPE.MULTI_CHOICE) {
         const rawOpts = values.options || [];
         if (rawOpts.length < 2) {
-          message.error('Câu hỏi trắc nghiệm phải có ít nhất 2 phương án lựa chọn!');
+          message.error(t('pages.assessmentBuilder.mcqMinOptionsErr'));
           return;
         }
         const formattedOpts: QuestionOption[] = rawOpts.map((opt: any, idx: number) => ({
@@ -1172,20 +1331,20 @@ export const AssessmentBuilder: React.FC = () => {
         const correctCount = formattedOpts.filter((opt) => opt.isCorrect).length;
         if (values.type === QUESTION_TYPE.MCQ) {
           if (correctCount !== 1) {
-            message.error('Câu hỏi trắc nghiệm đơn phải có đúng 1 đáp án chính xác!');
+            message.error(t('pages.assessmentBuilder.mcqExactOneCorrectErr'));
             return;
           }
         } else {
           if (correctCount < 1) {
-            message.error('Câu hỏi nhiều lựa chọn phải có ít nhất 1 đáp án chính xác!');
+            message.error(t('pages.assessmentBuilder.multiMinOneCorrectErr'));
             return;
           }
         }
         finalOptions = formattedOpts;
       } else if (values.type === QUESTION_TYPE.TRUE_FALSE) {
         finalOptions = [
-          { id: 'opt-tf-1', text: 'Đúng (True)', isCorrect: values.tfCorrect === 'TRUE' },
-          { id: 'opt-tf-2', text: 'Sai (False)', isCorrect: values.tfCorrect === 'FALSE' },
+          { id: 'opt-tf-1', text: t('pages.assessmentBuilder.tfTrueLabel'), isCorrect: values.tfCorrect === 'TRUE' },
+          { id: 'opt-tf-2', text: t('pages.assessmentBuilder.tfFalseLabel'), isCorrect: values.tfCorrect === 'FALSE' },
         ];
       }
 
@@ -1210,7 +1369,10 @@ export const AssessmentBuilder: React.FC = () => {
             rubricDetail: selectedR,
           };
           if (selectedR) {
-            finalExplanation = `Theo Rubric: ${selectedR.title} (${selectedR.criteria.length} tiêu chí)`;
+            finalExplanation = t('pages.assessmentBuilder.byRubricWithCriteria', {
+              title: selectedR.title,
+              count: selectedR.criteria.length,
+            });
           }
         } else {
           const manualText = values.gradingConfig?.manualGuideline || values.explanation || '';
@@ -1249,7 +1411,7 @@ export const AssessmentBuilder: React.FC = () => {
           ...prev,
           [editingQuestion.id]: score,
         }));
-        message.success('Đã cập nhật câu hỏi thành công!');
+        message.success(t('pages.assessmentBuilder.updateQuestionSuccess'));
       } else {
         // Create new question
         const newQ: Question = {
@@ -1275,7 +1437,7 @@ export const AssessmentBuilder: React.FC = () => {
           [newQ.id]: score,
         }));
         setBankQuestions((prev) => [newQ, ...prev]);
-        message.success('Đã thêm câu hỏi tự soạn vào đề thi!');
+        message.success(t('pages.assessmentBuilder.addCustomQuestionSuccess'));
       }
 
       setQuestionModalOpen(false);
@@ -1291,72 +1453,68 @@ export const AssessmentBuilder: React.FC = () => {
       {isEdit ? (
         <div className="d-flex items-center gap-2 mb-3 p-2.5 bg-light-brand border border-brand rounded-2 text-xs text-brand-color">
           <Lightbulb size={16} className="flex-shrink-0" />
-          <span>
-            Bạn đang chỉnh sửa câu hỏi này trực tiếp trong bài thi. Các thay đổi về nội dung, đáp án và điểm sẽ được áp dụng ngay lập tức cho bài thi này.
-          </span>
+          <span>{t('pages.assessmentBuilder.editQuestionBanner')}</span>
         </div>
       ) : (
         <div className="d-flex items-center gap-2 mb-3 p-2.5 bg-light rounded-2 text-xs text-muted-color border">
           <Lightbulb size={15} className="text-brand-color flex-shrink-0" />
-          <span>
-            Soạn thảo câu hỏi mới với công thức Toán/LaTeX, phân loại Bloom và chuẩn CLO. Câu hỏi sẽ được thêm vào bài thi và lưu vào ngân hàng đề.
-          </span>
+          <span>{t('pages.assessmentBuilder.newQuestionBanner')}</span>
         </div>
       )}
 
       <Form form={questionForm} layout="vertical">
         <Row gutter={12}>
           <Col xs={24} sm={12} md={6}>
-            <Form.Item name="type" label="Loại câu hỏi" rules={[{ required: true }]}>
+            <Form.Item name="type" label={t('pages.assessmentBuilder.questionTypeLabel')} rules={[{ required: true }]}>
               <Select
                 options={[
-                  { label: 'Trắc nghiệm đơn', value: QUESTION_TYPE.MCQ },
-                  { label: 'Nhiều lựa chọn', value: QUESTION_TYPE.MULTI_CHOICE },
-                  { label: 'Đúng / Sai', value: QUESTION_TYPE.TRUE_FALSE },
-                  { label: 'Tự luận', value: QUESTION_TYPE.ESSAY },
+                  { label: t('categories.questionTypes.MCQ'), value: QUESTION_TYPE.MCQ },
+                  { label: t('categories.questionTypes.MULTI_CHOICE'), value: QUESTION_TYPE.MULTI_CHOICE },
+                  { label: t('categories.questionTypes.TRUE_FALSE'), value: QUESTION_TYPE.TRUE_FALSE },
+                  { label: t('categories.questionTypes.ESSAY'), value: QUESTION_TYPE.ESSAY },
                 ]}
               />
             </Form.Item>
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <Form.Item name="difficulty" label="Mức độ Bloom" rules={[{ required: true }]}>
+            <Form.Item name="difficulty" label={t('pages.assessmentBuilder.bloomLevelLabel')} rules={[{ required: true }]}>
               <Select
                 options={[
-                  { label: 'Nhận biết', value: 'EASY' },
-                  { label: 'Thông hiểu', value: 'MEDIUM' },
-                  { label: 'Vận dụng', value: 'HARD' },
-                  { label: 'Vận dụng cao', value: 'VERY_HARD' },
+                  { label: t('categories.difficulties.EASY'), value: 'EASY' },
+                  { label: t('categories.difficulties.MEDIUM'), value: 'MEDIUM' },
+                  { label: t('categories.difficulties.HARD'), value: 'HARD' },
+                  { label: t('categories.difficulties.VERY_HARD'), value: 'VERY_HARD' },
                 ]}
               />
             </Form.Item>
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <Form.Item name="cloId" label="Chuẩn đầu ra (CLO)" rules={[{ required: true }]}>
+            <Form.Item name="cloId" label={t('pages.assessmentBuilder.cloLabel')} rules={[{ required: true }]}>
               <Select
                 options={[
-                  { label: 'CLO1 - Kiến thức nền tảng', value: 'CLO1' },
-                  { label: 'CLO2 - Phân tích & Áp dụng', value: 'CLO2' },
-                  { label: 'CLO3 - Thiết kế hệ thống', value: 'CLO3' },
-                  { label: 'CLO4 - Đánh giá & Tối ưu', value: 'CLO4' },
+                  { label: t('pages.assessmentBuilder.clo1Opt'), value: 'CLO1' },
+                  { label: t('pages.assessmentBuilder.clo2Opt'), value: 'CLO2' },
+                  { label: t('pages.assessmentBuilder.clo3Opt'), value: 'CLO3' },
+                  { label: t('pages.assessmentBuilder.clo4Opt'), value: 'CLO4' },
                 ]}
               />
             </Form.Item>
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <Form.Item name="points" label="Điểm số câu này" rules={[{ required: true }]}>
-              <InputNumber min={0.25} max={10} step={0.25} addonAfter="đ" style={{ width: '100%' }} />
+            <Form.Item name="points" label={t('pages.assessmentBuilder.questionPointsLabel')} rules={[{ required: true }]}>
+              <InputNumber min={0.25} max={10} step={0.25} addonAfter={t('common.pointsUnit')} style={{ width: '100%' }} />
             </Form.Item>
           </Col>
         </Row>
 
         <Form.Item
           name="content"
-          label="Nội dung câu hỏi (hỗ trợ công thức LaTeX / Toán)"
-          rules={[{ required: true, message: 'Vui lòng nhập nội dung câu hỏi' }]}
+          label={t('pages.assessmentBuilder.questionContentLabel')}
+          rules={[{ required: true, message: t('pages.assessmentBuilder.questionContentReq') }]}
         >
           <Input.TextArea
             rows={3}
-            placeholder="Nhập nội dung câu hỏi... Ví dụ: Cho biểu thức $E = mc^2$..."
+            placeholder={t('pages.assessmentBuilder.questionContentPlaceholder')}
           />
         </Form.Item>
 
@@ -1364,7 +1522,7 @@ export const AssessmentBuilder: React.FC = () => {
 
         {watchedQuestionContent && (
           <div className="mb-3 p-2.5 rounded-2 bg-light border">
-            <div className="text-2xs text-muted-color font-semibold mb-1">XEM TRƯỚC HIỂN THỊ CÔNG THỨC:</div>
+            <div className="text-2xs text-muted-color font-semibold mb-1">{t('pages.assessmentBuilder.formulaPreviewLabel')}</div>
             <div className="text-sm font-semibold text-primary-color">
               <MathRenderer content={watchedQuestionContent} />
             </div>
@@ -1376,7 +1534,7 @@ export const AssessmentBuilder: React.FC = () => {
           <div className="d-flex items-center justify-between flex-wrap gap-2 mb-2">
             <span className="text-xs font-semibold text-primary-color d-inline-flex items-center gap-1.5">
               <ImageIcon size={15} className="text-brand-color" />
-              Hình ảnh / Sơ đồ kiến trúc đính kèm câu hỏi (Tùy chọn):
+              {t('pages.assessmentBuilder.diagramOptionalLabel')}
             </span>
             <div className="d-flex items-center gap-2">
               <input
@@ -1392,7 +1550,7 @@ export const AssessmentBuilder: React.FC = () => {
                 onClick={() => questionImageInputRef.current?.click()}
                 className="velica-btn-action text-xs"
               >
-                Tải ảnh từ máy tính
+                {t('pages.assessmentBuilder.uploadImageBtn')}
               </Button>
               {watchedQuestionImageUrl && (
                 <Button
@@ -1403,7 +1561,7 @@ export const AssessmentBuilder: React.FC = () => {
                   onClick={() => questionForm.setFieldValue('imageUrl', '')}
                   className="p-0 h-auto text-xs"
                 >
-                  Xóa ảnh
+                  {t('pages.assessmentBuilder.removeImageBtn')}
                 </Button>
               )}
             </div>
@@ -1411,7 +1569,7 @@ export const AssessmentBuilder: React.FC = () => {
 
           <Form.Item name="imageUrl" noStyle>
             <Input
-              placeholder="Hoặc dán đường dẫn hình ảnh (URL - https://...)..."
+              placeholder={t('pages.assessmentBuilder.questionImageUrlPlaceholder')}
               prefix={<ImageIcon size={14} className="text-muted-color" />}
               allowClear
               className="mb-2"
@@ -1422,13 +1580,13 @@ export const AssessmentBuilder: React.FC = () => {
             <div className="mt-2 p-2 bg-white rounded border d-flex items-center gap-3">
               <Image
                 src={watchedQuestionImageUrl}
-                alt="Sơ đồ câu hỏi"
+                alt={t('pages.assessmentBuilder.diagramAlt')}
                 style={{ maxHeight: 90, maxWidth: 160, objectFit: 'contain' }}
                 className="rounded shadow-xs"
               />
               <div className="text-xs text-muted-color">
-                <div className="fw-semibold text-primary-color mb-0.5">Đã gắn hình ảnh đính kèm</div>
-                <div>Hình ảnh này sẽ hiển thị bên dưới nội dung câu hỏi để thí sinh quan sát khi làm bài.</div>
+                <div className="fw-semibold text-primary-color mb-0.5">{t('pages.assessmentBuilder.imageAttachedTitle')}</div>
+                <div>{t('pages.assessmentBuilder.imageAttachedDesc')}</div>
               </div>
             </div>
           )}
@@ -1438,10 +1596,15 @@ export const AssessmentBuilder: React.FC = () => {
           <div className="mb-3 p-3 bg-white border rounded-2">
             <div className="d-flex items-center justify-between mb-2">
               <span className="font-semibold text-sm text-primary-color">
-                Danh sách các đáp án ({watchedQuestionType === QUESTION_TYPE.MCQ ? 'Chọn 1 đáp án đúng (Radio)' : 'Có thể chọn nhiều đáp án đúng (Checkbox)'}):
+                {t('pages.assessmentBuilder.optionsListHeading', {
+                  hint:
+                    watchedQuestionType === QUESTION_TYPE.MCQ
+                      ? t('pages.assessmentBuilder.optionsHintMcq')
+                      : t('pages.assessmentBuilder.optionsHintMulti'),
+                })}
               </span>
               <Button size="small" type="dashed" icon={<Plus size={13} />} onClick={handleAddOption}>
-                Thêm đáp án
+                {t('pages.assessmentBuilder.addOptionBtn')}
               </Button>
             </div>
 
@@ -1466,9 +1629,14 @@ export const AssessmentBuilder: React.FC = () => {
                           {...field}
                           name={[field.name, 'text']}
                           noStyle
-                          rules={[{ required: true, message: 'Nhập nội dung đáp án' }]}
+                          rules={[{ required: true, message: t('pages.assessmentBuilder.optionTextReq') }]}
                         >
-                          <Input placeholder={`Nội dung lựa chọn ${String.fromCharCode(65 + index)}`} className="flex-1" />
+                          <Input
+                            placeholder={t('pages.assessmentBuilder.optionTextPlaceholder', {
+                              letter: String.fromCharCode(65 + index),
+                            })}
+                            className="flex-1"
+                          />
                         </Form.Item>
 
                         {isMCQ ? (
@@ -1492,7 +1660,7 @@ export const AssessmentBuilder: React.FC = () => {
                                     setFieldsValue({ options: nextOpts });
                                   }}
                                 >
-                                  <span className="text-xs font-semibold text-emerald-700">Đúng</span>
+                                  <span className="text-xs font-semibold text-emerald-700">{t('pages.assessmentBuilder.correctMark')}</span>
                                 </Radio>
                               );
                             }}
@@ -1505,7 +1673,7 @@ export const AssessmentBuilder: React.FC = () => {
                             noStyle
                           >
                             <Checkbox>
-                              <span className="text-xs font-semibold text-blue-700">Đúng</span>
+                              <span className="text-xs font-semibold text-blue-700">{t('pages.assessmentBuilder.correctMark')}</span>
                             </Checkbox>
                           </Form.Item>
                         )}
@@ -1529,29 +1697,31 @@ export const AssessmentBuilder: React.FC = () => {
         )}
 
         {watchedQuestionType === QUESTION_TYPE.TRUE_FALSE && (
-          <Form.Item name="tfCorrect" label="Đáp án đúng" rules={[{ required: true }]}>
+          <Form.Item name="tfCorrect" label={t('pages.assessmentBuilder.tfCorrectLabel')} rules={[{ required: true }]}>
             <Radio.Group>
-              <Radio.Button value="TRUE">Đúng (True)</Radio.Button>
-              <Radio.Button value="FALSE">Sai (False)</Radio.Button>
+              <Radio.Button value="TRUE">{t('pages.assessmentBuilder.tfTrueLabel')}</Radio.Button>
+              <Radio.Button value="FALSE">{t('pages.assessmentBuilder.tfFalseLabel')}</Radio.Button>
             </Radio.Group>
           </Form.Item>
         )}
 
 
-        {/* Khối cấu hình Phương thức đánh giá & Hướng dẫn chấm - Dành riêng cho câu hỏi Tự luận (ESSAY) */}
+        {/* Essay Evaluation & Grading Guideline Config */}
         {watchedQuestionType === QUESTION_TYPE.ESSAY ? (
           <div className="mb-3 p-3 bg-light rounded-3 border">
             <div className="d-flex items-center justify-between flex-wrap gap-2 mb-1">
               <div className="font-semibold text-sm text-primary-color d-flex items-center gap-2">
                 <Award size={16} className="text-brand-color" />
-                Phương thức đánh giá & Hướng dẫn chấm
+                {t('pages.assessmentBuilder.essayGradingHeader')}
               </div>
               <Tag color={watchedEvaluationType === EVALUATION_TYPE.RUBRIC ? 'purple' : 'blue'} className="m-0 font-medium text-xs">
-                {watchedEvaluationType === EVALUATION_TYPE.RUBRIC ? 'Thang Rubric chuẩn' : 'Chấm tự do / Không gán'}
+                {watchedEvaluationType === EVALUATION_TYPE.RUBRIC
+                  ? t('pages.assessmentBuilder.essayModeRubricTag')
+                  : t('pages.assessmentBuilder.essayModeManualTag')}
               </Tag>
             </div>
             <div className="text-xs text-muted-color mb-3">
-              Quy định hình thức đánh giá: tự nhập hướng dẫn chấm thủ công (không bắt buộc dùng Rubric) hoặc gán Rubric tiêu chí từ Ngân hàng Khảo thí.
+              {t('pages.assessmentBuilder.essayGradingSub')}
             </div>
 
             {/* Mode Selector */}
@@ -1570,7 +1740,7 @@ export const AssessmentBuilder: React.FC = () => {
                       }
                     >
                       <Radio value={EVALUATION_TYPE.MANUAL_GUIDELINE} className="font-semibold text-xs">
-                        Không gán Rubric (Chấm tự do theo Bareme)
+                        {t('pages.assessmentBuilder.evalManualOption')}
                       </Radio>
                     </div>
                   </Col>
@@ -1587,7 +1757,7 @@ export const AssessmentBuilder: React.FC = () => {
                       }
                     >
                       <Radio value={EVALUATION_TYPE.RUBRIC} className="font-semibold text-xs">
-                        Gán thang Rubric chuẩn từ Ngân hàng
+                        {t('pages.assessmentBuilder.evalRubricOption')}
                       </Radio>
                     </div>
                   </Col>
@@ -1602,35 +1772,35 @@ export const AssessmentBuilder: React.FC = () => {
                   name={['gradingConfig', 'manualGuideline']}
                   label={
                     <span className="text-xs font-semibold text-primary-color">
-                      Nội dung hướng dẫn chấm chi tiết:
+                      {t('pages.assessmentBuilder.manualGuidelineLabel')}
                     </span>
                   }
                   style={{ marginBottom: 24 }}
-                  tooltip="Mô tả tiêu chí chấm điểm, các ý chính và barem điểm từng ý (tối đa 2000 ký tự)"
+                  tooltip={t('pages.assessmentBuilder.manualGuidelineTooltip')}
                 >
                   <Input.TextArea
                     rows={4}
                     maxLength={2000}
                     showCount
-                    placeholder="Mô tả tiêu chí chấm điểm, các ý chính và barem điểm từng ý... Ví dụ:&#10;- Ý 1: Trình bày đúng khái niệm & nguyên lý (1.0đ)&#10;- Ý 2: Phân tích ưu nhược điểm và ví dụ áp dụng (2.0đ)&#10;- Ý 3: Đề xuất giải pháp và trade-off (1.0đ)..."
+                    placeholder={t('pages.assessmentBuilder.rubricGuidelinePlaceholder')}
                   />
                 </Form.Item>
                 <div
                   className="d-flex items-center justify-between text-2xs text-muted-color pt-2"
                   style={{ clear: 'both', marginTop: 12, borderTop: '1px dashed #f0f0f0' }}
                 >
-                  <span>Hỗ trợ công thức LaTeX ($công_thức$).</span>
+                  <span>{t('pages.assessmentBuilder.latexSupportNote')}</span>
                   <Button
                     size="small"
                     type="link"
                     className="p-0 h-auto text-2xs text-brand-color font-medium"
                     onClick={() => {
                       const cur = questionForm.getFieldValue(['gradingConfig', 'manualGuideline']) || '';
-                      const sample = `${cur ? cur + '\n' : ''}• Tiêu chí 1: Nắm vững nguyên lý cốt lõi (40% điểm)\n• Tiêu chí 2: Trình bày giải pháp logic & sạch sẽ (30% điểm)\n• Tiêu chí 3: Đánh giá trade-offs & tối ưu (30% điểm)`;
+                      const sample = `${cur ? cur + '\n' : ''}${t('pages.assessmentBuilder.sampleBaremeTemplate')}`;
                       questionForm.setFieldValue(['gradingConfig', 'manualGuideline'], sample);
                     }}
                   >
-                    + Chèn dàn ý barem mẫu
+                    {t('pages.assessmentBuilder.insertSampleBaremeBtn')}
                   </Button>
                 </div>
               </div>
@@ -1641,7 +1811,7 @@ export const AssessmentBuilder: React.FC = () => {
               <div className="p-3 bg-white rounded-2 border">
                 <div className="d-flex items-center justify-between flex-wrap gap-2 mb-2">
                   <span className="text-xs font-semibold text-primary-color">
-                    Chọn thang tiêu chí Rubric từ Ngân hàng Khảo thí:
+                    {t('pages.assessmentBuilder.selectRubricLabel')}
                   </span>
                   <Space size="small">
                     <Button
@@ -1658,7 +1828,7 @@ export const AssessmentBuilder: React.FC = () => {
                         }
                       }}
                     >
-                      Xem trước ma trận
+                      {t('pages.assessmentBuilder.previewMatrixBtn')}
                     </Button>
                     <Divider type="vertical" className="m-0" />
                     <Button
@@ -1667,12 +1837,12 @@ export const AssessmentBuilder: React.FC = () => {
                       icon={<Plus size={13} />}
                       className="p-0 h-auto text-xs font-semibold text-brand-color"
                       onClick={handleCreateRubricRedirect}
-                      title="Chuyển sang trang tạo Rubric của Ngân hàng Khảo thí (tự động quay lại và gắn Rubric sau khi lưu)"
+                      title={t('pages.assessmentBuilder.createNewRubricTitle')}
                     >
-                      + Tạo Rubric mới
+                      {t('pages.assessmentBuilder.createNewRubricBtn')}
                     </Button>
                     <Divider type="vertical" className="m-0" />
-                    <Tooltip title="Làm mới danh sách Rubric từ Ngân hàng Khảo thí">
+                    <Tooltip title={t('pages.assessmentBuilder.refreshRubricTooltip')}>
                       <Button
                         size="small"
                         type="text"
@@ -1685,16 +1855,20 @@ export const AssessmentBuilder: React.FC = () => {
 
                 <Form.Item
                   name={['gradingConfig', 'rubricId']}
-                  rules={[{ required: true, message: 'Vui lòng chọn 1 thang Rubric cho câu hỏi tự luận' }]}
+                  rules={[{ required: true, message: t('pages.assessmentBuilder.rubricRequiredErr') }]}
                   className="mb-2"
                 >
                   <Select
                     showSearch
-                    placeholder="Tìm kiếm và chọn Rubric theo tên hoặc mã môn học..."
+                    placeholder={t('pages.assessmentBuilder.rubricSelectPlaceholder')}
                     optionFilterProp="label"
                     options={rubricPresets.map((r) => ({
                       value: r.id,
-                      label: `${r.title} — ${r.criteria?.length || 0} tiêu chí [${r.courseSubjectId || 'Chung'}]`,
+                      label: t('pages.assessmentBuilder.rubricOptionLabel', {
+                        title: r.title,
+                        count: r.criteria?.length || 0,
+                        subject: r.courseSubjectId || t('pages.assessmentBuilder.generalSubject'),
+                      }),
                     }))}
                   />
                 </Form.Item>
@@ -1716,10 +1890,10 @@ export const AssessmentBuilder: React.FC = () => {
                       </div>
                       <Space size={6}>
                         <Tag color="purple" className="m-0 font-medium text-2xs">
-                          {selectedRubric.criteria.length} tiêu chí
+                          {t('pages.assessmentBuilder.criteriaCountTag', { count: selectedRubric.criteria.length })}
                         </Tag>
                         <Tag color="blue" className="m-0 font-medium text-2xs">
-                          Thang {selectedRubric.totalMaxScore}đ
+                          {t('pages.assessmentBuilder.rubricScaleTag', { score: selectedRubric.totalMaxScore })}
                         </Tag>
                         <Button
                           size="small"
@@ -1729,13 +1903,13 @@ export const AssessmentBuilder: React.FC = () => {
                           className="p-0 h-auto text-2xs ms-1"
                           onClick={() => questionForm.setFieldValue(['gradingConfig', 'rubricId'], undefined)}
                         >
-                          Gỡ chọn
+                          {t('pages.assessmentBuilder.unselectBtn')}
                         </Button>
                       </Space>
                     </div>
 
                     <div className="text-2xs font-bold text-secondary-color text-uppercase mb-1.5 ps-1">
-                      Các tiêu chí thành phần & tỷ lệ trọng số:
+                      {t('pages.assessmentBuilder.criteriaBreakdownHeading')}
                     </div>
                     <div className="d-flex flex-col gap-1.5">
                       {selectedRubric.criteria.map((crit, cIdx) => (
@@ -1756,7 +1930,9 @@ export const AssessmentBuilder: React.FC = () => {
                               {crit.weightPercent}%
                             </Tag>
                             <span className="text-2xs text-muted-color">
-                              (Tối đa {crit.maxPoints ?? ((selectedRubric.totalMaxScore * crit.weightPercent) / 100).toFixed(1)}đ)
+                              {t('pages.assessmentBuilder.maxCriteriaPoints', {
+                                points: crit.maxPoints ?? ((selectedRubric.totalMaxScore * crit.weightPercent) / 100).toFixed(1),
+                              })}
                             </span>
                           </div>
                         </div>
@@ -1765,15 +1941,15 @@ export const AssessmentBuilder: React.FC = () => {
                   </div>
                 ) : (
                   <div className="p-3 text-center text-xs text-muted-color bg-light rounded border border-dashed">
-                    Chưa chọn Rubric nào. Vui lòng chọn một Rubric từ danh sách phía trên hoặc bấm "+ Tạo Rubric mới".
+                    {t('pages.assessmentBuilder.noRubricSelectedEmpty')}
                   </div>
                 )}
               </div>
             )}
           </div>
         ) : (
-          <Form.Item name="explanation" label="Giải thích chi tiết đáp án (hiển thị khi sinh viên xem lại bài thi)">
-            <Input.TextArea rows={2} placeholder="Giải thích vì sao đáp án này đúng..." />
+          <Form.Item name="explanation" label={t('pages.assessmentBuilder.explanationLabel')}>
+            <Input.TextArea rows={2} placeholder={t('pages.assessmentBuilder.answerExplanationPlaceholder')} />
           </Form.Item>
         )}
       </Form>
@@ -1809,29 +1985,49 @@ export const AssessmentBuilder: React.FC = () => {
       endTime: values.endTime || null,
     };
 
-    if (id) {
-      await mockService.updateAssessment(id, payload);
-      message.success('Đã lưu bản nháp đề thi thành công!');
-    } else {
-      await mockService.createAssessment({
-        ...payload,
-        createdBy: mockService.getCurrentUser().fullName,
-      } as Assessment);
-      message.success('Đã tạo và lưu bản nháp đề thi mới!');
+    try {
+      if (id) {
+        await mockService.updateAssessment(id, payload);
+        notifySuccess(t('pages.assessmentBuilder.saveDraftSuccess'));
+      } else {
+        await mockService.createAssessment({
+          ...payload,
+          createdBy: mockService.getCurrentUser().fullName,
+        } as Assessment);
+        notifySuccess(t('pages.assessmentBuilder.createDraftSuccess'));
+      }
+      navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS);
+    } catch (err) {
+      notifyError(err, t('pages.assessmentBuilder.saveDraftErr'));
     }
-    navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS);
   };
 
   const handlePublishNow = async () => {
     try {
       await form.validateFields();
-    } catch {
-      message.error('Vui lòng hoàn thiện tất cả các thông tin bắt buộc trước khi xuất bản!');
+    } catch (err: any) {
+      const firstErr = err?.errorFields?.[0];
+      const errFieldName = String(firstErr?.name?.[0] || '');
+      message.error(firstErr?.errors?.[0] || t('pages.assessmentBuilder.publishRequiredFieldsErr'));
+      if (['startTime', 'endTime', 'timeLimitMinutes'].includes(errFieldName)) {
+        setCurrentStep(2);
+      } else {
+        setCurrentStep(0);
+      }
+      if (firstErr?.name) {
+        window.setTimeout(() => {
+          try {
+            form.scrollToField(firstErr.name, { behavior: 'smooth', block: 'center', focus: true });
+          } catch {
+            // ignore
+          }
+        }, 80);
+      }
       return;
     }
 
     if (selectedQuestions.length === 0) {
-      message.error('Đề thi chưa có câu hỏi nào. Vui lòng thêm ít nhất 1 câu hỏi ở Bước 2!');
+      message.error(t('pages.assessmentBuilder.publishNoQuestionsErr'));
       setCurrentStep(1);
       return;
     }
@@ -1839,14 +2035,32 @@ export const AssessmentBuilder: React.FC = () => {
     const values = form.getFieldsValue(true);
 
     if (!values.startTime || !values.endTime) {
-      message.error('Vui lòng thiết lập Thời gian mở đề và Thời gian đóng đề trước khi xuất bản!');
+      message.error(t('pages.assessmentBuilder.publishMissingWindowErr'));
+      setCurrentStep(2);
       return;
     }
 
     const start = dayjs(values.startTime);
     const end = dayjs(values.endTime);
-    if (!start.isValid() || !end.isValid() || end.diff(start, 'minute') <= 0) {
-      message.error('Thời gian đóng đề (Deadline) phải diễn ra SAU thời gian mở đề!');
+    const nowMinute = dayjs().startOf('minute');
+    if (!start.isValid() || !end.isValid()) {
+      message.error(t('pages.assessmentBuilder.windowInvalidFormat'));
+      setCurrentStep(2);
+      return;
+    }
+    if (!isLocked && start.isBefore(nowMinute)) {
+      message.error(t('pages.assessmentBuilder.windowStartInPast'));
+      setCurrentStep(2);
+      return;
+    }
+    if (!isLocked && !end.isAfter(nowMinute)) {
+      message.error(t('pages.assessmentBuilder.windowEndInPast'));
+      setCurrentStep(2);
+      return;
+    }
+    if (end.diff(start, 'minute') <= 0) {
+      message.error(t('pages.assessmentBuilder.windowEndBeforeStart'));
+      setCurrentStep(2);
       return;
     }
 
@@ -1875,38 +2089,48 @@ export const AssessmentBuilder: React.FC = () => {
         endTime: values.endTime || null,
       };
 
-      if (id) {
-        await mockService.updateAssessment(id, payload);
-        await mockService.publishAssessment(id);
-      } else {
-        const created = await mockService.createAssessment({
-          ...payload,
-          createdBy: mockService.getCurrentUser().fullName,
-        } as Assessment);
-        await mockService.publishAssessment(created.id);
-      }
+      try {
+        if (id) {
+          await mockService.updateAssessment(id, payload);
+          await mockService.publishAssessment(id);
+        } else {
+          const created = await mockService.createAssessment({
+            ...payload,
+            createdBy: mockService.getCurrentUser().fullName,
+          } as Assessment);
+          await mockService.publishAssessment(created.id);
+        }
 
-      message.success('Đã xuất bản đề thi thành công! Cấu trúc câu hỏi đã được bảo vệ.');
-      navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS);
+        notifySuccess(t('pages.assessmentBuilder.publishSuccess'));
+        navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS);
+      } catch (err) {
+        notifyError(err, t('pages.assessmentBuilder.publishErr'));
+      }
     };
 
     if (Math.abs(totalAllocatedScore - targetMaxScore) > 0.05) {
+      const maxScoreLabel = `${targetMaxScore}${t('common.pointsUnit')}`;
       Modal.confirm({
-        title: 'Tổng điểm đề thi chưa khớp thang điểm chuẩn',
+        title: t('pages.assessmentBuilder.publishMismatchTitle'),
         icon: <AlertTriangle className="text-amber-500" size={22} />,
         content: (
           <div>
             <p className="mb-2">
-              Tổng điểm của đề thi đang là <strong>{totalAllocatedScore.toFixed(1)}đ</strong>, khác với thang điểm chuẩn{' '}
-              <strong>{targetMaxScore}đ</strong>.
+              {t('pages.assessmentBuilder.publishMismatchPrefix')}{' '}
+              <strong>
+                {totalAllocatedScore.toFixed(1)}
+                {t('common.pointsUnit')}
+              </strong>
+              {t('pages.assessmentBuilder.publishMismatchMiddle')}{' '}
+              <strong>{maxScoreLabel}</strong>.
             </p>
             <p className="text-xs text-muted-color mb-0">
-              Bạn có muốn hệ thống tự động cân bằng điểm về đúng {targetMaxScore}đ trước khi chính thức xuất bản đề thi?
+              {t('pages.assessmentBuilder.publishMismatchHint', { max: maxScoreLabel })}
             </p>
           </div>
         ),
-        okText: 'Tự cân bằng (10đ) & Xuất bản ngay',
-        cancelText: 'Vẫn xuất bản (Giữ nguyên)',
+        okText: t('pages.assessmentBuilder.publishMismatchOk', { max: maxScoreLabel }),
+        cancelText: t('pages.assessmentBuilder.publishMismatchCancel'),
         okButtonProps: { type: 'primary' },
         onOk: () => {
           handleEqualizeScores();
@@ -1923,9 +2147,9 @@ export const AssessmentBuilder: React.FC = () => {
   };
 
   const stepsItems = [
-    { title: '1. Thông tin & Cấu trúc Đề' },
-    { title: '2. Ma trận Câu hỏi & Gán Điểm' },
-    { title: '3. Quy chế & Xuất bản' },
+    { title: t('pages.assessmentBuilder.step1Title') },
+    { title: t('pages.assessmentBuilder.step2Title') },
+    { title: t('pages.assessmentBuilder.step3Title') },
   ];
 
   return (
@@ -1937,29 +2161,39 @@ export const AssessmentBuilder: React.FC = () => {
           onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}
           className="velica-back-btn"
         >
-          Quay lại danh sách đề thi
+          {t('pages.assessmentBuilder.backBtn')}
         </Button>
+      </div>
+
+      <div className="velica-page-header">
+        <div className="velica-page-header-start">
+          <h2 className="velica-page-title">
+            {id && id !== 'create'
+              ? t('pages.assessments.ctxEdit')
+              : t('pages.assessments.actionCreate')}
+          </h2>
+        </div>
       </div>
 
       {/* Lock Notice if published */}
       {isLocked && (
         <Alert
-          message="Đề thi đã được Xuất bản (Published)"
-          description="Cấu trúc câu hỏi và thang điểm đã được khóa để bảo đảm tính toàn vẹn và công bằng cho sinh viên."
+          message={t('pages.assessmentBuilder.lockedAlertTitle')}
+          description={t('pages.assessmentBuilder.lockedAlertDesc')}
           type="warning"
           showIcon
           icon={<Lock size={16} />}
-          className="mb-4 rounded-3"
+          className="mb-3 rounded-3"
         />
       )}
 
-      {/* Modern Compact Step Navigator */}
-      <Card bordered className="velica-wizard-card mb-4">
+      {/* Compact 3-Step Navigator */}
+      <Card bordered className="velica-card mb-3" bodyStyle={{ padding: '14px 20px' }}>
         <Steps
           current={currentStep}
           onChange={(step) => {
             if (step === 2 && selectedQuestions.length === 0) {
-              message.warning('Vui lòng chọn ít nhất 1 câu hỏi ở Bước 2 trước khi sang Bước 3!');
+              message.warning(t('pages.assessmentBuilder.step3RequiresQuestionWarn'));
               return;
             }
             setCurrentStep(step);
@@ -1970,41 +2204,31 @@ export const AssessmentBuilder: React.FC = () => {
       </Card>
 
       <Form form={form} layout="vertical">
-        {/* =========================================================================
-            PHASE 1: THIẾT LẬP THÔNG TIN VÀ CẤU TRÚC ĐỀ THI
-           ========================================================================= */}
+        {/* PHASE 1: ASSESSMENT INFO & STRUCTURE */}
         {currentStep === 0 && (
           <Card
             bordered
-            title={
-              <div>
-                <div className="velica-card-header-title">Thiết lập Thông tin & Cấu trúc Kỳ thi</div>
-                <div className="velica-card-header-desc">
-                  Xác định học phần áp dụng, hình thức thi và thang điểm chuẩn.
-                </div>
-              </div>
-            }
-            className="velica-wizard-step-card"
+            title={<span className="font-bold text-sm">{t('pages.assessmentBuilder.phase1Title')}</span>}
+            className="velica-card"
           >
-            <Row gutter={[24, 0]}>
+            <Row gutter={[16, 8]}>
               <Col xs={24} md={12}>
                 <Form.Item
                   name="title"
-                  label="Tiêu đề Đề thi / Kỳ khảo thí"
-                  rules={[{ required: true, message: 'Vui lòng nhập tiêu đề đề thi' }]}
+                  label={t('pages.assessmentBuilder.examTitleLabel')}
+                  rules={[{ required: true, message: t('pages.assessmentBuilder.examTitleReq') }]}
                 >
-                  <Input placeholder="Vd: Kiểm Tra Giữa Kỳ — Thiết Kế Kiến Trúc Phần Mềm" size="large" />
+                  <Input placeholder={t('pages.assessmentBuilder.titlePlaceholder')} />
                 </Form.Item>
               </Col>
 
               <Col xs={24} sm={12} md={6}>
                 <Form.Item
                   name="classId"
-                  label="Lớp học phần áp dụng"
-                  rules={[{ required: true, message: 'Chọn lớp học' }]}
+                  label={t('pages.assessmentBuilder.classLabel')}
+                  rules={[{ required: true, message: t('pages.assessmentBuilder.classReq') }]}
                 >
                   <Select
-                    size="large"
                     popupMatchSelectWidth={false}
                     onChange={(clsId) => {
                       const cls = classes.find((c) => c.id === clsId);
@@ -2029,14 +2253,38 @@ export const AssessmentBuilder: React.FC = () => {
 
               <Col xs={24} sm={12} md={6}>
                 <Form.Item
-                  name="category"
-                  label="Hạng mục Đánh giá theo Đề cương (Syllabus)"
-                  rules={[{ required: true, message: 'Chọn hạng mục trong đề cương' }]}
-                  tooltip="Chọn loại bài kiểm tra quy định trong Đề cương môn học của lớp này. Trọng số điểm sẽ được đề cương tự động xác định."
+                  name="type"
+                  label={t('pages.assessmentBuilder.examTypeLabel')}
+                  rules={[{ required: true }]}
                 >
                   <Select
-                    size="large"
-                    placeholder="Chọn hạng mục trong đề cương..."
+                    popupMatchSelectWidth={false}
+                    options={ASSESSMENT_TYPE_CATALOG.filter((item) => item.value !== ASSESSMENT_TYPE.PRACTICE).map((item) => ({
+                      value: item.value,
+                      label: t(item.labelKey),
+                    }))}
+                  />
+                </Form.Item>
+              </Col>
+
+              <Col xs={24} sm={16}>
+                <Form.Item
+                  name="category"
+                  label={
+                    <span className="d-inline-flex items-center gap-2">
+                      <span>{t('pages.assessmentBuilder.syllabusCatLabel')}</span>
+                      {activeSyllabusAssessmentItem && (
+                        <Tag color="blue" className="m-0 text-2xs font-semibold">
+                          {activeSyllabusAssessmentItem.weight}%
+                        </Tag>
+                      )}
+                    </span>
+                  }
+                  rules={[{ required: true, message: t('pages.assessmentBuilder.syllabusCatReq') }]}
+                  tooltip={t('pages.assessmentBuilder.syllabusCatTooltip')}
+                >
+                  <Select
+                    placeholder={t('pages.assessmentBuilder.categorySelectPlaceholder')}
                     onChange={(val) => {
                       const match = syllabusAssessmentItems.find((item) => item.category === val);
                       if (match) {
@@ -2054,47 +2302,27 @@ export const AssessmentBuilder: React.FC = () => {
                 <Form.Item name="weight" hidden>
                   <Input />
                 </Form.Item>
-                {activeSyllabusAssessmentItem && (
-                  <div className="text-xs text-brand-color font-semibold -mt-3 mb-3">
-                    ✓ Trọng số Đề cương: {activeSyllabusAssessmentItem.weight}% (Tự động thiết lập theo Đề cương)
-                  </div>
-                )}
-              </Col>
-            </Row>
-
-            <Row gutter={[24, 0]}>
-              <Col xs={24} sm={12} md={12}>
-                <Form.Item
-                  name="type"
-                  label="Hình thức tổ chức thi"
-                  rules={[{ required: true }]}
-                  tooltip="Hình thức đánh giá do giảng viên quyết định (Trắc nghiệm, tự luận, kiểm tra giữa kỳ, bài tập lớn...)"
-                >
-                  <Select size="large" popupMatchSelectWidth={false}>
-                    <Select.Option value={ASSESSMENT_TYPE.QUIZ}>Trắc nghiệm ngắn (Quiz)</Select.Option>
-                    <Select.Option value={ASSESSMENT_TYPE.MIDTERM}>Kiểm tra Giữa kỳ (Midterm)</Select.Option>
-                    <Select.Option value={ASSESSMENT_TYPE.FINAL}>Thi Cuối kỳ (Final Exam)</Select.Option>
-                    <Select.Option value={ASSESSMENT_TYPE.ASSIGNMENT}>Bài tập lớn (Assignment)</Select.Option>
-                    <Select.Option value={ASSESSMENT_TYPE.HOMEWORK}>Bài tập về nhà (Homework)</Select.Option>
-                  </Select>
-                </Form.Item>
               </Col>
 
-              <Col xs={24} sm={12} md={12}>
+              <Col xs={24} sm={8}>
                 <Form.Item
                   name="maxScore"
-                  label="Thang điểm chuẩn tín chỉ"
-                  tooltip="Quy chế khảo thí áp dụng thang 10 điểm thống nhất toàn trường"
+                  label={t('pages.assessmentBuilder.maxScoreLabel')}
                 >
-                  <InputNumber value={10} disabled addonAfter="điểm (Thang 10 chuẩn)" size="large" className="w-100" />
+                  <InputNumber
+                    value={10}
+                    disabled
+                    addonAfter={t('common.pointsUnit')}
+                    className="w-100"
+                  />
                 </Form.Item>
               </Col>
             </Row>
 
-            <Form.Item name="instructions" label="Hướng dẫn & Quy chế làm bài cho sinh viên">
+            <Form.Item name="instructions" label={t('pages.assessmentBuilder.instructionsLabel')} className="mb-0">
               <Input.TextArea
                 rows={3}
-                placeholder="Vd: Thí sinh làm bài độc lập, không sử dụng tài liệu ngoài. Đề thi bao gồm phần trắc nghiệm và câu hỏi tự luận..."
+                placeholder={t('pages.assessmentBuilder.instructionsPlaceholder')}
               />
             </Form.Item>
           </Card>
@@ -2108,30 +2336,30 @@ export const AssessmentBuilder: React.FC = () => {
             {/* Unified Exam Builder Header & Workspace Toolbar */}
             <Card
               bordered
-              className="mb-4 shadow-xs"
+              className="velica-card mb-4"
               bodyStyle={{ padding: '16px 20px' }}
             >
-              {/* Row 1: Metrics & Primary Action Buttons */}
-              <div className="d-flex items-center justify-between flex-wrap gap-2.5 pb-3 border-bottom">
-                {/* Left: Summary Title & Score Badges */}
-                <div className="d-flex items-center gap-2 flex-wrap">
-                  <span className="font-bold text-sm text-primary-color me-1">
-                    Cấu trúc đề & Phân bổ điểm
-                  </span>
+              {/* Row 1: Structure Header & Score Summary */}
+              <div
+                className="d-flex items-center justify-between flex-wrap pb-3 border-bottom"
+                style={{ gap: '10px 16px' }}
+              >
+                <span className="font-bold text-sm text-primary-color">
+                  {t('pages.assessmentBuilder.structureHeader')}
+                </span>
 
-                  {/* Question count pill with breakdown */}
+                <div className="d-flex items-center flex-wrap" style={{ gap: 10 }}>
                   <span className="velica-toolbar-stat">
-                    <FileText size={13} className="text-slate-500" />
-                    <span className="font-bold text-slate-800">{selectedQuestions.length} câu</span>
-                    <span className="text-slate-400">•</span>
-                    <span className="text-slate-600">
-                      {typeMatrix.MCQ + typeMatrix.MULTI_CHOICE + typeMatrix.TRUE_FALSE + typeMatrix.FILL_BLANK} TN
+                    <span className="font-bold text-slate-800">
+                      {t('pages.assessmentBuilder.questionCountShort', { count: selectedQuestions.length })}
                     </span>
-                    <span className="text-slate-400">•</span>
-                    <span className="text-slate-600">{typeMatrix.ESSAY} TL</span>
+                    <span className="text-slate-500">
+                      ({t('pages.assessmentBuilder.mcqShort', {
+                        count: typeMatrix.MCQ + typeMatrix.MULTI_CHOICE + typeMatrix.TRUE_FALSE + typeMatrix.FILL_BLANK,
+                      })}, {t('pages.assessmentBuilder.essayShort', { count: typeMatrix.ESSAY })})
+                    </span>
                   </span>
 
-                  {/* Score status pill */}
                   <span
                     className={`velica-toolbar-stat ${
                       Math.abs(totalAllocatedScore - targetMaxScore) < 0.01
@@ -2139,40 +2367,108 @@ export const AssessmentBuilder: React.FC = () => {
                         : 'velica-toolbar-stat-warning'
                     }`}
                   >
-                    <Scale size={13} />
-                    <span>Tổng: <strong>{totalAllocatedScore.toFixed(1)}</strong> / {targetMaxScore}đ</span>
-                    {Math.abs(totalAllocatedScore - targetMaxScore) < 0.01 ? (
-                      <span className="badge bg-emerald-600 text-white font-semibold py-0.5 px-2 text-2xs rounded-full ms-1">
-                        ✓ Khớp 100%
-                      </span>
-                    ) : (
-                      <span className="badge bg-amber-500 text-white font-semibold py-0.5 px-2 text-2xs rounded-full ms-1">
-                        Lệch {(targetMaxScore - totalAllocatedScore > 0 ? '+' : '') + (targetMaxScore - totalAllocatedScore).toFixed(1)}đ
-                      </span>
-                    )}
+                    <span>
+                      {t('pages.assessmentBuilder.totalLabel')} <strong>{totalAllocatedScore.toFixed(1)}</strong> / {targetMaxScore}
+                      {t('common.pointsUnit')}
+                    </span>
+                    <Tag
+                      color={Math.abs(totalAllocatedScore - targetMaxScore) < 0.01 ? 'success' : 'warning'}
+                      className="m-0 text-2xs font-semibold ms-1"
+                    >
+                      {Math.abs(totalAllocatedScore - targetMaxScore) < 0.01
+                        ? t('pages.assessmentBuilder.matched100')
+                        : t('pages.assessmentBuilder.diffBadge', {
+                            diff: `${targetMaxScore - totalAllocatedScore > 0 ? '+' : ''}${(targetMaxScore - totalAllocatedScore).toFixed(1)}${t('common.pointsUnit')}`,
+                          })}
+                    </Tag>
                   </span>
+
+                  {Math.abs(totalAllocatedScore - targetMaxScore) > 0.01 && (
+                    <Button
+                      size="small"
+                      type="link"
+                      onClick={handleEqualizeScores}
+                      className="p-0 text-xs font-semibold"
+                    >
+                      {t('pages.assessmentBuilder.autoBalancePointsBtn')}
+                    </Button>
+                  )}
                 </div>
+              </div>
 
-                {/* Right: Primary Action Buttons */}
-                <div className="d-flex items-center gap-2 flex-wrap">
-                  <Button
-                    type="primary"
-                    icon={<Wand2 size={14} />}
-                    onClick={() => setRandomGeneratorOpen(true)}
-                    className="velica-btn-primary"
-                  >
-                    Sinh đề tự động
-                  </Button>
+              {/* UC49: Class historical difficulty recommendation */}
+              {classDifficultySuggestion && (
+                <Alert
+                  type="info"
+                  showIcon
+                  icon={<Lightbulb size={16} />}
+                  className="mt-3 mb-0"
+                  message={
+                    <div className="d-flex items-center justify-between flex-wrap gap-2">
+                      <span className="text-xs font-semibold">
+                        {t('pages.assessmentBuilder.suggestTitle', {
+                          exams: classDifficultySuggestion.priorExamCount,
+                          avg: classDifficultySuggestion.avg10,
+                        })}
+                      </span>
+                      {!isLocked && (
+                        <Button
+                          size="small"
+                          type="primary"
+                          onClick={handleApplyClassSuggestion}
+                          className="velica-btn-primary text-xs"
+                        >
+                          {t('pages.assessmentBuilder.applyClassSuggestionBtn')}
+                        </Button>
+                      )}
+                    </div>
+                  }
+                  description={
+                    <span className="text-xs">
+                      {t(classDifficultySuggestion.tierKey)}:{' '}
+                      <strong>
+                        {classDifficultySuggestion.ratios.EASY}% {t('categories.difficulties.EASY')} •{' '}
+                        {classDifficultySuggestion.ratios.MEDIUM}% {t('categories.difficulties.MEDIUM')} •{' '}
+                        {classDifficultySuggestion.ratios.HARD}% {t('categories.difficulties.HARD')} •{' '}
+                        {classDifficultySuggestion.ratios.VERY_HARD}% {t('categories.difficulties.VERY_HARD')}
+                      </strong>
+                    </span>
+                  }
+                />
+              )}
 
+              {/* Row 2: Action Toolbar */}
+              <div
+                className="d-flex items-center justify-between flex-wrap py-3 border-bottom"
+                style={{ gap: '10px 12px' }}
+              >
+                <div className="d-flex items-center flex-wrap" style={{ gap: 8 }}>
                   <Button
                     type="primary"
                     icon={<Plus size={14} />}
                     onClick={handleOpenAddQuestion}
                     className="velica-btn-primary"
-                    style={{ backgroundColor: '#102A43', borderColor: '#102A43' }}
                   >
-                    Thêm câu hỏi
+                    {t('pages.assessmentBuilder.addQuestionBtn')}
                   </Button>
+
+                  <Button
+                    icon={<Wand2 size={14} />}
+                    onClick={() => setRandomGeneratorOpen(true)}
+                    className="velica-btn-action"
+                  >
+                    {t('pages.assessmentBuilder.autoGenerateBtn')}
+                  </Button>
+
+                  {!isLocked && (
+                    <Button
+                      icon={<UploadCloud size={14} />}
+                      onClick={() => setImportDraftCsvOpen(true)}
+                      className="velica-btn-action"
+                    >
+                      {t('assessmentBuilder.importCsvDraftBtn')}
+                    </Button>
+                  )}
 
                   <Dropdown
                     menu={{
@@ -2180,26 +2476,28 @@ export const AssessmentBuilder: React.FC = () => {
                         {
                           key: 'equal',
                           icon: <Calculator size={14} />,
-                          label: `Chia đều điểm (${(targetMaxScore / Math.max(1, selectedQuestions.length)).toFixed(2)}đ / câu)`,
+                          label: t('pages.assessmentBuilder.equalizeOptionLabel', {
+                            score: (targetMaxScore / Math.max(1, selectedQuestions.length)).toFixed(2),
+                          }),
                           onClick: handleEqualizeScores,
                         },
                         {
                           key: 'standard',
                           icon: <Scale size={14} />,
-                          label: 'Định mức tiêu chuẩn (TN 1.0đ, TL 4.0đ)',
+                          label: t('pages.assessmentBuilder.standardOptionLabel'),
                           onClick: handleStandardScoreAllocation,
                         },
                         {
                           key: 'scale-10',
                           icon: <CheckCircle2 size={14} />,
-                          label: 'Quy chuẩn tổng về thang 10.0đ',
+                          label: t('pages.assessmentBuilder.scale10OptionLabel'),
                           onClick: () => handleScaleScoreProportionally(10),
                         },
                       ],
                     }}
                   >
                     <Button icon={<Scale size={14} />} className="velica-btn-action">
-                      Phân bổ điểm
+                      {t('pages.assessmentBuilder.scoreAllocationDropdown')}
                     </Button>
                   </Dropdown>
 
@@ -2208,58 +2506,51 @@ export const AssessmentBuilder: React.FC = () => {
                     onClick={() => setMatrixModalOpen(true)}
                     className="velica-btn-action"
                   >
-                    Ma trận CLO
+                    {t('pages.assessmentBuilder.cloMatrixBtn')}
                   </Button>
-
-                  {selectedQuestions.length > 0 && (
-                    <Popconfirm
-                      title="Gỡ toàn bộ câu hỏi?"
-                      description="Bạn có chắc chắn muốn làm trống toàn bộ câu hỏi trong đề?"
-                      onConfirm={handleRemoveAllSelected}
-                      okText="Gỡ toàn bộ"
-                      cancelText="Hủy"
-                      okButtonProps={{ danger: true }}
-                    >
-                      <Tooltip title="Làm trống toàn bộ câu hỏi trong đề">
-                        <Button type="text" danger icon={<Trash2 size={15} />} className="p-1.5" />
-                      </Tooltip>
-                    </Popconfirm>
-                  )}
                 </div>
+
+                {selectedQuestions.length > 0 && (
+                  <Popconfirm
+                    title={t('pages.assessmentBuilder.clearAllPopconfirmTitle')}
+                    description={t('pages.assessmentBuilder.clearAllPopconfirmDesc')}
+                    onConfirm={handleRemoveAllSelected}
+                    okText={t('pages.assessmentBuilder.clearAllOkBtn')}
+                    cancelText={t('common.cancel')}
+                    okButtonProps={{ danger: true }}
+                  >
+                    <Button type="text" danger icon={<Trash2 size={14} />}>
+                      {t('pages.assessmentBuilder.clearAllOkBtn')}
+                    </Button>
+                  </Popconfirm>
+                )}
               </div>
 
-              {/* Row 2: Inline Controls */}
-              <div className="d-flex items-center justify-between pt-3 flex-wrap gap-2">
+              {/* Row 3: Questions List Header & Preview Toggle */}
+              <div
+                className="d-flex items-center justify-between flex-wrap pt-3"
+                style={{ gap: '8px 16px' }}
+              >
                 <div className="d-flex items-center gap-2 text-xs text-secondary-color">
-                  <ClipboardList size={14} className="text-brand-color" />
-                  <span className="font-semibold">Danh sách câu hỏi trong đề</span>
+                  <span className="font-semibold text-primary-color">
+                    {t('pages.assessmentBuilder.examQuestionsListTitle')}
+                  </span>
                   {selectedQuestions.length > 0 && (
-                    <span className="text-muted-color">({selectedQuestions.length} câu đã chọn)</span>
+                    <span className="text-muted-color">
+                      {t('pages.assessmentBuilder.selectedCountParen', { count: selectedQuestions.length })}
+                    </span>
                   )}
                 </div>
 
-                <div className="d-flex items-center gap-3">
-                  <div className="d-flex items-center gap-2">
-                    <Switch
-                      size="small"
-                      checked={showAnswersInList}
-                      onChange={setShowAnswersInList}
-                    />
-                    <span className="text-xs font-medium text-secondary-color">
-                      Hiện đáp án & Lời giải
-                    </span>
-                  </div>
-                  {Math.abs(totalAllocatedScore - targetMaxScore) > 0.01 && (
-                    <Button
-                      size="small"
-                      type="link"
-                      icon={<Scale size={12} />}
-                      onClick={handleEqualizeScores}
-                      className="p-0 text-xs"
-                    >
-                      Tự cân bằng điểm
-                    </Button>
-                  )}
+                <div className="d-flex items-center" style={{ gap: 8 }}>
+                  <Switch
+                    size="small"
+                    checked={showAnswersInList}
+                    onChange={setShowAnswersInList}
+                  />
+                  <span className="text-xs text-secondary-color">
+                    {t('pages.assessmentBuilder.showAnswersSwitchLabel')}
+                  </span>
                 </div>
               </div>
             </Card>
@@ -2274,10 +2565,10 @@ export const AssessmentBuilder: React.FC = () => {
                         <FileText size={36} />
                       </div>
                       <Title level={4} className="mb-2">
-                        Đề thi chưa có câu hỏi nào
+                        {t('pages.assessmentBuilder.emptyExamTitle')}
                       </Title>
                       <Paragraph type="secondary" className="mb-4">
-                        Bạn có thể sử dụng thuật toán tự động sinh đề theo ma trận chuẩn CLO & Độ khó trong vài giây, hoặc duyệt ngân hàng để chọn thủ công.
+                        {t('pages.assessmentBuilder.emptyExamDesc')}
                       </Paragraph>
                       <Space size="middle">
                         <Button
@@ -2286,14 +2577,14 @@ export const AssessmentBuilder: React.FC = () => {
                           onClick={() => setRandomGeneratorOpen(true)}
                           className="velica-btn-primary"
                         >
-                          Sinh đề tự động (CLO & Độ khó)
+                          {t('pages.assessmentBuilder.emptyAutoGenerateBtn')}
                         </Button>
                         <Button
                           icon={<Plus size={15} />}
                           onClick={handleOpenAddQuestion}
                           className="velica-btn-action"
                         >
-                          Thêm câu hỏi (Tự soạn / Ngân hàng)
+                          {t('pages.assessmentBuilder.emptyAddQuestionBtn')}
                         </Button>
                       </Space>
                     </div>
@@ -2315,7 +2606,7 @@ export const AssessmentBuilder: React.FC = () => {
                           <div className="d-flex items-center justify-between mb-2.5 flex-wrap gap-2 border-bottom pb-2.5">
                             <div className="d-flex items-center gap-1.5 flex-wrap">
                               <span className="velica-badge-index">
-                                Câu {idx + 1}
+                                {t('pages.assessmentBuilder.questionIndexLabel', { index: idx + 1 })}
                               </span>
                               <span className={`velica-badge-pill ${getTypeBadgeClass(q.type)}`}>
                                 {getTypeLabel(q.type)}
@@ -2324,10 +2615,6 @@ export const AssessmentBuilder: React.FC = () => {
                                 {clo}
                               </span>
                               <span className={`velica-badge-pill ${getDifficultyBadgeClass(q.difficulty)}`}>
-                                <span
-                                  className="velica-diff-dot"
-                                  style={{ backgroundColor: getDifficultyDotColor(q.difficulty) }}
-                                />
                                 {getDifficultyLabel(q.difficulty)}
                               </span>
                             </div>
@@ -2335,7 +2622,9 @@ export const AssessmentBuilder: React.FC = () => {
                             {/* Points & Actions */}
                             <div className="d-flex items-center gap-2">
                               <div className="velica-score-control">
-                                <span className="text-2xs font-semibold text-muted-color">Điểm:</span>
+                                <span className="text-2xs font-semibold text-muted-color">
+                                  {t('pages.assessmentBuilder.pointsColon')}
+                                </span>
                                 <InputNumber
                                   size="small"
                                   min={0.25}
@@ -2347,13 +2636,12 @@ export const AssessmentBuilder: React.FC = () => {
                                   className="p-0"
                                   style={{ width: 44 }}
                                 />
-                                <span className="text-xs text-muted-color">đ</span>
                               </div>
 
                               <Divider type="vertical" className="m-0 h-16" />
 
                               <div className="d-flex items-center gap-1">
-                                <Tooltip title="Chọn câu hỏi thay thế cùng độ khó từ ngân hàng (không bị trùng lặp)">
+                                <Tooltip title={t('pages.assessmentBuilder.swapTooltip')}>
                                   <Button
                                     size="small"
                                     type="text"
@@ -2361,11 +2649,11 @@ export const AssessmentBuilder: React.FC = () => {
                                     onClick={() => handleOpenSwapModal(idx, q)}
                                     className="text-xs text-brand-color px-2 py-1"
                                   >
-                                    Đổi câu
+                                    {t('pages.assessmentBuilder.swapBtn')}
                                   </Button>
                                 </Tooltip>
 
-                                <Tooltip title="Chỉnh sửa nội dung & đáp án câu hỏi ngay tại đây">
+                                <Tooltip title={t('pages.assessmentBuilder.editInlineTooltip')}>
                                   <Button
                                     size="small"
                                     type="text"
@@ -2373,11 +2661,11 @@ export const AssessmentBuilder: React.FC = () => {
                                     onClick={() => handleOpenEditQuestion(q, idx)}
                                     className="text-xs text-brand-color px-2 py-1"
                                   >
-                                    Sửa
+                                    {t('pages.assessmentBuilder.editShortBtn')}
                                   </Button>
                                 </Tooltip>
 
-                                <Tooltip title="Xem chi tiết đầy đủ câu hỏi">
+                                <Tooltip title={t('pages.assessmentBuilder.viewDetailTooltip')}>
                                   <Button
                                     size="small"
                                     type="text"
@@ -2385,11 +2673,11 @@ export const AssessmentBuilder: React.FC = () => {
                                     onClick={() => setPreviewQuestion(q)}
                                     className="text-xs text-muted-color px-2 py-1"
                                   >
-                                    Chi tiết
+                                    {t('common.details')}
                                   </Button>
                                 </Tooltip>
 
-                                <Tooltip title="Gỡ khỏi đề thi">
+                                <Tooltip title={t('pages.assessmentBuilder.removeFromExamTooltip')}>
                                   <Button
                                     size="small"
                                     type="text"
@@ -2413,7 +2701,7 @@ export const AssessmentBuilder: React.FC = () => {
                             <div className="my-2 p-2 border rounded bg-light text-center">
                               <img
                                 src={q.imageUrl}
-                                alt="Sơ đồ minh họa"
+                                alt={t('pages.assessmentBuilder.diagramAltPreview')}
                                 style={{ maxHeight: 180, maxWidth: 420, objectFit: 'contain' }}
                                 className="mx-auto border rounded p-1 bg-white"
                               />
@@ -2456,13 +2744,18 @@ export const AssessmentBuilder: React.FC = () => {
                                         flexShrink: 0,
                                         lineHeight: 1,
                                       }}
-                                      title={isSingleChoice ? 'Trắc nghiệm đơn (Chỉ 1 đáp án đúng)' : 'Nhiều lựa chọn (Có thể nhiều đáp án đúng)'}
+                                      title={
+                                        isSingleChoice
+                                          ? t('pages.assessmentBuilder.singleChoiceTitle')
+                                          : t('pages.assessmentBuilder.multiChoiceTitle')
+                                      }
                                     >
                                       {String.fromCharCode(65 + oIdx)}
                                     </span>
                                     <span
-                                      className="text-xs flex-1"
+                                      className="text-xs"
                                       style={{
+                                        flex: 1,
                                         color: showAsCorrect ? '#064e3b' : 'var(--velica-text-primary, #1e293b)',
                                         fontWeight: showAsCorrect ? 600 : 400,
                                         paddingTop: 1,
@@ -2480,15 +2773,8 @@ export const AssessmentBuilder: React.FC = () => {
                                           borderColor: isSingleChoice ? '#6ee7b7' : '#bae6fd',
                                           flexShrink: 0,
                                         }}
-                                        icon={
-                                          isSingleChoice ? (
-                                            <CheckCircle2 size={11} className="align-middle me-0.5" />
-                                          ) : (
-                                            <CheckSquare size={11} className="align-middle me-0.5" />
-                                          )
-                                        }
                                       >
-                                        {isSingleChoice ? 'Đáp án đúng' : 'Đáp án đúng'}
+                                        {t('pages.assessmentBuilder.correctAnswerTag')}
                                       </Tag>
                                     )}
                                   </div>
@@ -2514,27 +2800,29 @@ export const AssessmentBuilder: React.FC = () => {
                                       {hasRubric ? (
                                         <>
                                           <div className="d-flex items-center justify-between flex-wrap gap-2">
-                                            <div className="d-flex items-center gap-2">
-                                              <Award size={16} className="text-brand-color flex-shrink-0" />
-                                              <div>
-                                                <strong className="text-sky-950">Đánh giá theo Rubric chuẩn:</strong>{' '}
-                                                <span className="font-semibold text-brand-color">
-                                                  {targetRubric?.title || q.explanation?.replace('Theo Rubric: ', '') || 'Rubric tự luận'}
-                                                </span>
-                                              </div>
+                                            <div>
+                                              <strong className="text-sky-950">{t('pages.assessmentBuilder.rubricEvalPrefix')}</strong>{' '}
+                                              <span className="font-semibold text-brand-color">
+                                                {targetRubric?.title ||
+                                                  q.explanation?.replace('Theo Rubric: ', '') ||
+                                                  t('pages.assessmentBuilder.essayRubricFallback')}
+                                              </span>
                                             </div>
                                             <div className="d-flex items-center gap-2">
                                               {targetRubric && (
                                                 <Button
                                                   size="small"
                                                   type="link"
+                                                  icon={<Eye size={13} />}
                                                   className="p-0 h-auto text-xs font-semibold text-brand-color"
                                                   onClick={() => {
                                                     setActivePreviewRubric(targetRubric);
                                                     setPreviewRubricModalOpen(true);
                                                   }}
                                                 >
-                                                  👁 Xem ma trận ({targetRubric.criteria?.length || 3} tiêu chí)
+                                                  {t('pages.assessmentBuilder.viewMatrixWithCount', {
+                                                    count: targetRubric.criteria?.length || 3,
+                                                  })}
                                                 </Button>
                                               )}
                                               <Dropdown
@@ -2542,14 +2830,17 @@ export const AssessmentBuilder: React.FC = () => {
                                                   items: [
                                                     ...rubricPresets.map((r) => ({
                                                       key: r.id,
-                                                      label: `${r.title} (${r.criteria?.length || 0} tiêu chí)`,
+                                                      label: t('pages.assessmentBuilder.rubricCriteriaShort', {
+                                                        title: r.title,
+                                                        count: r.criteria?.length || 0,
+                                                      }),
                                                       icon: <Award size={13} />,
                                                       onClick: () => handleAssignRubricToQuestion(q.id, r.id),
                                                     })),
                                                     { type: 'divider' },
                                                     {
                                                       key: 'unassign',
-                                                      label: 'Gỡ Rubric (Chuyển sang chấm điểm tự do)',
+                                                      label: t('pages.assessmentBuilder.unassignRubricMenu'),
                                                       danger: true,
                                                       icon: <X size={13} />,
                                                       onClick: () => handleAssignRubricToQuestion(q.id, null),
@@ -2558,7 +2849,7 @@ export const AssessmentBuilder: React.FC = () => {
                                                 }}
                                               >
                                                 <Button size="small" type="dashed" className="text-xs">
-                                                  Đổi / Gỡ Rubric ▾
+                                                  {t('pages.assessmentBuilder.swapOrRemoveRubricBtn')}
                                                 </Button>
                                               </Dropdown>
                                             </div>
@@ -2579,9 +2870,9 @@ export const AssessmentBuilder: React.FC = () => {
                                             <div className="d-flex items-center gap-2">
                                               <Lightbulb size={16} className="text-amber-500 flex-shrink-0" />
                                               <div>
-                                                <strong className="text-sky-950">Tiêu chí chấm điểm:</strong>{' '}
-                                                <span className="text-slate-700">Chấm tự do theo Bareme hướng dẫn</span>
-                                                <span className="text-muted-color ms-1 text-2xs">(Chưa gán Rubric)</span>
+                                                <strong className="text-sky-950">{t('pages.assessmentBuilder.gradingCriteriaPrefix')}</strong>{' '}
+                                                <span className="text-slate-700">{t('pages.assessmentBuilder.manualGuidelineShort')}</span>
+                                                <span className="text-muted-color ms-1 text-2xs">{t('pages.assessmentBuilder.noRubricTag')}</span>
                                               </div>
                                             </div>
                                             <Dropdown
@@ -2589,14 +2880,17 @@ export const AssessmentBuilder: React.FC = () => {
                                                 items: [
                                                   ...rubricPresets.map((r) => ({
                                                     key: r.id,
-                                                    label: `${r.title} (${r.criteria?.length || 0} tiêu chí)`,
+                                                    label: t('pages.assessmentBuilder.rubricCriteriaShort', {
+                                                      title: r.title,
+                                                      count: r.criteria?.length || 0,
+                                                    }),
                                                     icon: <Award size={13} />,
                                                     onClick: () => handleAssignRubricToQuestion(q.id, r.id),
                                                   })),
                                                   { type: 'divider' },
                                                   {
                                                     key: 'create_rubric',
-                                                    label: '+ Tạo Rubric mới trong Ngân hàng',
+                                                    label: t('pages.assessmentBuilder.createRubricInBankMenu'),
                                                     icon: <Plus size={13} />,
                                                     onClick: handleCreateRubricRedirect,
                                                   },
@@ -2604,7 +2898,7 @@ export const AssessmentBuilder: React.FC = () => {
                                               }}
                                             >
                                               <Button size="small" type="primary" ghost icon={<Award size={13} />} className="text-xs">
-                                                + Gán Rubric chấm điểm ▾
+                                                {t('pages.assessmentBuilder.assignRubricBtn')}
                                               </Button>
                                             </Dropdown>
                                           </div>
@@ -2619,12 +2913,9 @@ export const AssessmentBuilder: React.FC = () => {
                                   );
                                 })()
                               ) : (
-                                <div className="d-flex items-start gap-2">
-                                  <Lightbulb size={15} className="text-amber-500 flex-shrink-0 mt-0.5" />
-                                  <div className="flex-1">
-                                    <strong className="text-sky-950">Hướng dẫn giải & Lời giải chi tiết:</strong>{' '}
-                                    <MathRenderer content={q.explanation || ''} />
-                                  </div>
+                                <div>
+                                  <strong className="text-sky-950">{t('pages.assessmentBuilder.solutionDetailPrefix')}</strong>{' '}
+                                  <MathRenderer content={q.explanation || ''} />
                                 </div>
                               )}
                             </div>
@@ -2657,7 +2948,7 @@ export const AssessmentBuilder: React.FC = () => {
                             fontSize: 14,
                           }}
                         >
-                          + Thêm câu hỏi vào đề (Chọn từ Ngân hàng hoặc Soạn mới)
+                          {t('pages.assessmentBuilder.addInlinePromptBtn')}
                         </Button>
                       ) : (
                         <Card
@@ -2666,19 +2957,16 @@ export const AssessmentBuilder: React.FC = () => {
                           style={{ borderColor: '#6366f1', borderRadius: 8, backgroundColor: '#ffffff' }}
                           title={
                             <div className="d-flex items-center justify-between flex-wrap gap-2 py-1">
-                              <div className="d-flex items-center gap-2">
-                                <Plus size={18} className="text-brand-color" />
-                                <span className="font-bold text-sm text-primary-color">
-                                  Thêm câu hỏi mới vào cuối đề thi
-                                </span>
-                              </div>
+                              <span className="font-bold text-sm text-primary-color">
+                                {t('pages.assessmentBuilder.inlineAddCardTitle')}
+                              </span>
                               <div className="d-flex items-center gap-2">
                                 <Segmented
                                   value={inlineAddTab}
                                   onChange={(val) => setInlineAddTab(val as 'bank' | 'compose')}
                                   options={[
-                                    { label: 'Chọn từ Ngân hàng câu hỏi', value: 'bank', icon: <Database size={13} className="me-1" /> },
-                                    { label: 'Soạn câu hỏi mới trực tiếp', value: 'compose', icon: <FileText size={13} className="me-1" /> },
+                                    { label: t('pages.assessmentBuilder.inlineTabBank'), value: 'bank', icon: <Database size={13} className="me-1" /> },
+                                    { label: t('pages.assessmentBuilder.inlineTabCompose'), value: 'compose', icon: <FileText size={13} className="me-1" /> },
                                   ]}
                                 />
                                 <Button
@@ -2687,7 +2975,7 @@ export const AssessmentBuilder: React.FC = () => {
                                   icon={<X size={15} />}
                                   onClick={() => setShowInlineAdd(false)}
                                   className="text-muted-color"
-                                  title="Đóng khung thêm câu hỏi"
+                                  title={t('pages.assessmentBuilder.closeInlineAddTitle')}
                                 />
                               </div>
                             </div>
@@ -2699,7 +2987,7 @@ export const AssessmentBuilder: React.FC = () => {
                               <div className="p-2.5 bg-light rounded-2 border mb-3 d-flex items-center gap-2 flex-wrap">
                                 <Input
                                   size="small"
-                                  placeholder="Tìm kiếm nội dung câu hỏi..."
+                                  placeholder={t('pages.assessmentBuilder.searchQuestionPlaceholder')}
                                   prefix={<Search size={13} className="text-muted-color" />}
                                   value={bankSearch}
                                   onChange={(e) => setBankSearch(e.target.value)}
@@ -2712,11 +3000,11 @@ export const AssessmentBuilder: React.FC = () => {
                                   onChange={setBankDifficultyFilter}
                                   style={{ width: 140 }}
                                   options={[
-                                    { label: 'Tất cả mức độ', value: 'ALL' },
-                                    { label: 'Nhận biết', value: 'EASY' },
-                                    { label: 'Thông hiểu', value: 'MEDIUM' },
-                                    { label: 'Vận dụng', value: 'HARD' },
-                                    { label: 'Vận dụng cao', value: 'VERY_HARD' },
+                                    { label: t('pages.assessmentBuilder.allDifficultiesOpt'), value: 'ALL' },
+                                    { label: t('categories.difficulties.EASY'), value: 'EASY' },
+                                    { label: t('categories.difficulties.MEDIUM'), value: 'MEDIUM' },
+                                    { label: t('categories.difficulties.HARD'), value: 'HARD' },
+                                    { label: t('categories.difficulties.VERY_HARD'), value: 'VERY_HARD' },
                                   ]}
                                 />
                                 <Select
@@ -2725,7 +3013,7 @@ export const AssessmentBuilder: React.FC = () => {
                                   onChange={setBankCloFilter}
                                   style={{ width: 120 }}
                                   options={[
-                                    { label: 'Tất cả CLO', value: 'ALL' },
+                                    { label: t('pages.assessmentBuilder.allClosOpt'), value: 'ALL' },
                                     { label: 'CLO1', value: 'CLO1' },
                                     { label: 'CLO2', value: 'CLO2' },
                                     { label: 'CLO3', value: 'CLO3' },
@@ -2737,11 +3025,11 @@ export const AssessmentBuilder: React.FC = () => {
                                   onChange={setBankTypeFilter}
                                   style={{ width: 140 }}
                                   options={[
-                                    { label: 'Tất cả loại câu', value: 'ALL' },
-                                    { label: 'Trắc nghiệm đơn', value: QUESTION_TYPE.MCQ },
-                                    { label: 'Nhiều lựa chọn', value: QUESTION_TYPE.MULTI_CHOICE },
-                                    { label: 'Đúng / Sai', value: QUESTION_TYPE.TRUE_FALSE },
-                                    { label: 'Tự luận', value: QUESTION_TYPE.ESSAY },
+                                    { label: t('pages.assessmentBuilder.allQuestionTypesOpt'), value: 'ALL' },
+                                    { label: t('categories.questionTypes.MCQ'), value: QUESTION_TYPE.MCQ },
+                                    { label: t('categories.questionTypes.MULTI_CHOICE'), value: QUESTION_TYPE.MULTI_CHOICE },
+                                    { label: t('categories.questionTypes.TRUE_FALSE'), value: QUESTION_TYPE.TRUE_FALSE },
+                                    { label: t('categories.questionTypes.ESSAY'), value: QUESTION_TYPE.ESSAY },
                                   ]}
                                 />
                               </div>
@@ -2762,7 +3050,7 @@ export const AssessmentBuilder: React.FC = () => {
                                   return (
                                     <div className="text-center py-4 text-muted-color">
                                       <FileQuestion size={28} className="mb-2 text-slate-400" />
-                                      <div className="text-xs">Không có câu hỏi nào phù hợp với bộ lọc trong ngân hàng (hoặc tất cả đã có trong đề thi).</div>
+                                      <div className="text-xs">{t('pages.assessmentBuilder.noBankMatchEmpty')}</div>
                                     </div>
                                   );
                                 }
@@ -2783,7 +3071,6 @@ export const AssessmentBuilder: React.FC = () => {
                                               {getQuestionClo(bq)}
                                             </span>
                                             <span className={`velica-badge-pill ${getDifficultyBadgeClass(bq.difficulty)}`}>
-                                              <span className="velica-diff-dot" style={{ backgroundColor: getDifficultyDotColor(bq.difficulty) }} />
                                               {getDifficultyLabel(bq.difficulty)}
                                             </span>
                                           </div>
@@ -2798,13 +3085,13 @@ export const AssessmentBuilder: React.FC = () => {
                                           onClick={() => handleInlineAddFromBank(bq)}
                                           className="flex-shrink-0"
                                         >
-                                          Thêm vào đề
+                                          {t('pages.assessmentBuilder.addToExamBtn')}
                                         </Button>
                                       </div>
                                     ))}
                                     {available.length > 10 && (
                                       <div className="text-center text-xs text-muted-color pt-1">
-                                        Hiển thị 10 / {available.length} câu hỏi phù hợp. Dùng ô tìm kiếm để lọc nhanh hơn.
+                                        {t('pages.assessmentBuilder.showingTop10Bank', { total: available.length })}
                                       </div>
                                     )}
                                   </div>
@@ -2833,53 +3120,53 @@ export const AssessmentBuilder: React.FC = () => {
                             >
                               <Row gutter={[12, 12]}>
                                 <Col xs={24} md={6}>
-                                  <Form.Item name="type" label="Loại câu hỏi" rules={[{ required: true }]}>
+                                  <Form.Item name="type" label={t('pages.assessmentBuilder.questionTypeLabel')} rules={[{ required: true }]}>
                                     <Select
                                       options={[
-                                        { label: 'Trắc nghiệm đơn (MCQ)', value: QUESTION_TYPE.MCQ },
-                                        { label: 'Nhiều lựa chọn', value: QUESTION_TYPE.MULTI_CHOICE },
-                                        { label: 'Đúng / Sai (True/False)', value: QUESTION_TYPE.TRUE_FALSE },
-                                        { label: 'Tự luận (Essay)', value: QUESTION_TYPE.ESSAY },
+                                        { label: t('pages.assessmentBuilder.inlineTypeMcq'), value: QUESTION_TYPE.MCQ },
+                                        { label: t('categories.questionTypes.MULTI_CHOICE'), value: QUESTION_TYPE.MULTI_CHOICE },
+                                        { label: t('pages.assessmentBuilder.inlineTypeTf'), value: QUESTION_TYPE.TRUE_FALSE },
+                                        { label: t('pages.assessmentBuilder.inlineTypeEssay'), value: QUESTION_TYPE.ESSAY },
                                       ]}
                                     />
                                   </Form.Item>
                                 </Col>
                                 <Col xs={12} md={6}>
-                                  <Form.Item name="cloId" label="Chuẩn đầu ra CLO" rules={[{ required: true }]}>
+                                  <Form.Item name="cloId" label={t('pages.assessmentBuilder.cloLabel')} rules={[{ required: true }]}>
                                     <Select
                                       options={[
-                                        { label: 'CLO1: Hiểu & Phân tích', value: 'CLO1' },
-                                        { label: 'CLO2: Thiết kế & Cài đặt', value: 'CLO2' },
-                                        { label: 'CLO3: Đánh giá & Tối ưu', value: 'CLO3' },
+                                        { label: t('pages.assessmentBuilder.inlineClo1'), value: 'CLO1' },
+                                        { label: t('pages.assessmentBuilder.inlineClo2'), value: 'CLO2' },
+                                        { label: t('pages.assessmentBuilder.inlineClo3'), value: 'CLO3' },
                                       ]}
                                     />
                                   </Form.Item>
                                 </Col>
                                 <Col xs={12} md={6}>
-                                  <Form.Item name="difficulty" label="Mức độ nhận thức" rules={[{ required: true }]}>
+                                  <Form.Item name="difficulty" label={t('pages.assessmentBuilder.bloomLevelLabel')} rules={[{ required: true }]}>
                                     <Select
                                       options={[
-                                        { label: 'Nhận biết (Easy)', value: 'EASY' },
-                                        { label: 'Thông hiểu (Medium)', value: 'MEDIUM' },
-                                        { label: 'Vận dụng (Hard)', value: 'HARD' },
-                                        { label: 'Vận dụng cao (Very Hard)', value: 'VERY_HARD' },
+                                        { label: t('pages.assessmentBuilder.inlineDiffEasy'), value: 'EASY' },
+                                        { label: t('pages.assessmentBuilder.inlineDiffMedium'), value: 'MEDIUM' },
+                                        { label: t('pages.assessmentBuilder.inlineDiffHard'), value: 'HARD' },
+                                        { label: t('pages.assessmentBuilder.inlineDiffVeryHard'), value: 'VERY_HARD' },
                                       ]}
                                     />
                                   </Form.Item>
                                 </Col>
                                 <Col xs={24} md={6}>
-                                  <Form.Item name="points" label="Điểm số câu này" rules={[{ required: true }]}>
-                                    <InputNumber min={0.25} max={10} step={0.25} addonAfter="đ" className="w-100" />
+                                  <Form.Item name="points" label={t('pages.assessmentBuilder.questionPointsLabel')} rules={[{ required: true }]}>
+                                    <InputNumber min={0.25} max={10} step={0.25} addonAfter={t('common.pointsUnit')} className="w-100" />
                                   </Form.Item>
                                 </Col>
                               </Row>
 
                               <Form.Item
                                 name="content"
-                                label="Nội dung câu hỏi (hỗ trợ định dạng LaTeX công thức Toán)"
-                                rules={[{ required: true, message: 'Vui lòng nhập nội dung câu hỏi' }]}
+                                label={t('pages.assessmentBuilder.inlineContentLabel')}
+                                rules={[{ required: true, message: t('pages.assessmentBuilder.questionContentReq') }]}
                               >
-                                <Input.TextArea rows={3} placeholder="Nhập nội dung đề bài tại đây..." />
+                                <Input.TextArea rows={3} placeholder={t('pages.assessmentBuilder.modalContentPlaceholder')} />
                               </Form.Item>
 
                               <Form.Item
@@ -2893,7 +3180,11 @@ export const AssessmentBuilder: React.FC = () => {
                                     return (
                                       <div className="p-3 bg-light rounded-2 border mb-3">
                                         <div className="text-xs font-semibold text-secondary-color mb-2">
-                                          Các phương án lựa chọn ({isMCQ ? 'Chọn 1 phương án đúng bằng nút Radio' : 'Đánh dấu tích các phương án đúng bằng Checkbox'}):
+                                          {t('pages.assessmentBuilder.inlineOptionsHeading', {
+                                            hint: isMCQ
+                                              ? t('pages.assessmentBuilder.inlineHintMcq')
+                                              : t('pages.assessmentBuilder.inlineHintMulti'),
+                                          })}
                                         </div>
                                         {[0, 1, 2, 3].map((optIdx) => (
                                           <div key={optIdx} className="d-flex items-center gap-2 mb-2">
@@ -2914,8 +3205,16 @@ export const AssessmentBuilder: React.FC = () => {
                                             >
                                               {String.fromCharCode(65 + optIdx)}
                                             </span>
-                                            <Form.Item name={['options', optIdx, 'text']} className="m-0 flex-1" rules={[{ required: true, message: 'Nhập nội dung đáp án' }]}>
-                                              <Input placeholder={`Nội dung lựa chọn ${String.fromCharCode(65 + optIdx)}`} />
+                                            <Form.Item
+                                              name={['options', optIdx, 'text']}
+                                              className="m-0 flex-1"
+                                              rules={[{ required: true, message: t('pages.assessmentBuilder.optionTextReq') }]}
+                                            >
+                                              <Input
+                                                placeholder={t('pages.assessmentBuilder.optionTextPlaceholder', {
+                                                  letter: String.fromCharCode(65 + optIdx),
+                                                })}
+                                              />
                                             </Form.Item>
                                             {isMCQ ? (
                                               <Form.Item
@@ -2938,7 +3237,9 @@ export const AssessmentBuilder: React.FC = () => {
                                                         setFieldsValue({ options: nextOpts });
                                                       }}
                                                     >
-                                                      <span className="text-xs font-semibold text-emerald-700">Đúng</span>
+                                                      <span className="text-xs font-semibold text-emerald-700">
+                                                        {t('pages.assessmentBuilder.correctMark')}
+                                                      </span>
                                                     </Radio>
                                                   );
                                                 }}
@@ -2946,7 +3247,9 @@ export const AssessmentBuilder: React.FC = () => {
                                             ) : (
                                               <Form.Item name={['options', optIdx, 'isCorrect']} valuePropName="checked" className="m-0">
                                                 <Checkbox>
-                                                  <span className="text-xs font-semibold text-blue-700">Đúng</span>
+                                                  <span className="text-xs font-semibold text-blue-700">
+                                                    {t('pages.assessmentBuilder.correctMark')}
+                                                  </span>
                                                 </Checkbox>
                                               </Form.Item>
                                             )}
@@ -2957,26 +3260,30 @@ export const AssessmentBuilder: React.FC = () => {
                                   }
                                   if (cType === QUESTION_TYPE.TRUE_FALSE) {
                                     return (
-                                      <Form.Item name="tfCorrect" label="Đáp án đúng" className="mb-3">
+                                      <Form.Item name="tfCorrect" label={t('pages.assessmentBuilder.tfCorrectLabel')} className="mb-3">
                                         <Radio.Group>
-                                          <Radio.Button value="TRUE">Đúng (True)</Radio.Button>
-                                          <Radio.Button value="FALSE">Sai (False)</Radio.Button>
+                                          <Radio.Button value="TRUE">{t('pages.assessmentBuilder.tfTrueLabel')}</Radio.Button>
+                                          <Radio.Button value="FALSE">{t('pages.assessmentBuilder.tfFalseLabel')}</Radio.Button>
                                         </Radio.Group>
                                       </Form.Item>
                                     );
                                   }
                                   return (
                                     <div className="p-3 bg-light rounded-2 border mb-3">
-                                      <Form.Item name="explanation" label="Hướng dẫn giải / Bareme tiêu chí chấm tự luận" className="mb-2.5">
-                                        <Input.TextArea rows={2} placeholder="Nhập tóm tắt tiêu chí chấm hoặc bareme đáp án..." />
+                                      <Form.Item name="explanation" label={t('pages.assessmentBuilder.inlineExplanationLabel')} className="mb-2.5">
+                                        <Input.TextArea rows={2} placeholder={t('pages.assessmentBuilder.modalExplanationPlaceholder')} />
                                       </Form.Item>
-                                      <Form.Item name="rubricId" label="Gán Rubric chấm điểm (Tùy chọn - để trống nếu chấm tự do)" className="m-0">
+                                      <Form.Item name="rubricId" label={t('pages.assessmentBuilder.inlineRubricLabel')} className="m-0">
                                         <Select
                                           allowClear
-                                          placeholder="Chọn Rubric từ Ngân hàng (hoặc để trống để chấm tự do)..."
+                                          placeholder={t('pages.assessmentBuilder.modalRubricSelectPlaceholder')}
                                           options={rubricPresets.map((r) => ({
                                             value: r.id,
-                                            label: `${r.title} — ${r.criteria?.length || 0} tiêu chí [Thang ${r.totalMaxScore}đ]`,
+                                            label: t('pages.assessmentBuilder.inlineRubricOption', {
+                                              title: r.title,
+                                              count: r.criteria?.length || 0,
+                                              score: r.totalMaxScore,
+                                            }),
                                           }))}
                                         />
                                       </Form.Item>
@@ -2986,9 +3293,9 @@ export const AssessmentBuilder: React.FC = () => {
                               </Form.Item>
 
                               <div className="d-flex justify-end gap-2 pt-2 border-top">
-                                <Button onClick={() => setShowInlineAdd(false)}>Hủy</Button>
+                                <Button onClick={() => setShowInlineAdd(false)}>{t('common.cancel')}</Button>
                                 <Button type="primary" icon={<Check size={14} />} onClick={handleSaveInlineComposedQuestion}>
-                                  Lưu & Thêm vào đề thi
+                                  {t('pages.assessmentBuilder.saveAndAddBtn')}
                                 </Button>
                               </div>
                             </Form>
@@ -3001,27 +3308,40 @@ export const AssessmentBuilder: React.FC = () => {
               </div>
             )}
 
-            {/* Drawer Chọn câu hỏi thay thế cùng độ khó (không random) */}
-            <Drawer
+            {/* Swap Question Modal */}
+            <Modal
+              centered
               open={swapModalState.open}
-              onClose={() => setSwapModalState({ open: false, questionIndex: null, targetQuestion: null })}
+              onCancel={() => setSwapModalState({ open: false, questionIndex: null, targetQuestion: null })}
               title={
                 <div className="d-flex items-center gap-2">
                   <RefreshCw size={17} className="text-brand-color" />
                   <span className="font-bold text-base">
-                    Đổi câu hỏi #{swapModalState.questionIndex !== null ? swapModalState.questionIndex + 1 : ''} (Chọn từ Ngân hàng)
+                    {t('pages.assessmentBuilder.swapModalTitle', {
+                      index: swapModalState.questionIndex !== null ? swapModalState.questionIndex + 1 : '',
+                    })}
                   </span>
                 </div>
               }
-              width={750}
+              width={760}
               destroyOnClose
+              footer={[
+                <Button
+                  key="close"
+                  onClick={() => setSwapModalState({ open: false, questionIndex: null, targetQuestion: null })}
+                >
+                  {t('common.close')}
+                </Button>,
+              ]}
             >
               {swapModalState.targetQuestion && (
                 <div>
                   {/* Question being replaced */}
                   <div className="p-3 bg-slate-50 border rounded-2 mb-3">
                     <div className="d-flex items-center gap-1.5 mb-2 flex-wrap">
-                      <span className="text-2xs font-bold text-muted-color text-uppercase me-1">Câu hiện tại cần đổi:</span>
+                      <span className="text-2xs font-bold text-muted-color text-uppercase me-1">
+                        {t('pages.assessmentBuilder.swapCurrentLabel')}
+                      </span>
                       <span className={`velica-badge-pill ${getTypeBadgeClass(swapModalState.targetQuestion.type)}`}>
                         {getTypeLabel(swapModalState.targetQuestion.type)}
                       </span>
@@ -3029,7 +3349,6 @@ export const AssessmentBuilder: React.FC = () => {
                         {getQuestionClo(swapModalState.targetQuestion)}
                       </span>
                       <span className={`velica-badge-pill ${getDifficultyBadgeClass(swapModalState.targetQuestion.difficulty)}`}>
-                        <span className="velica-diff-dot" style={{ backgroundColor: getDifficultyDotColor(swapModalState.targetQuestion.difficulty) }} />
                         {getDifficultyLabel(swapModalState.targetQuestion.difficulty)}
                       </span>
                     </div>
@@ -3039,8 +3358,12 @@ export const AssessmentBuilder: React.FC = () => {
                   </div>
 
                   <div className="text-xs font-semibold text-secondary-color mb-2 d-flex items-center justify-between">
-                    <span>Chọn 1 câu hỏi thay thế cùng độ khó ({swapModalState.targetQuestion.difficulty}):</span>
-                    <span className="text-muted-color">Chỉ hiển thị các câu chưa có trong đề</span>
+                    <span>
+                      {t('pages.assessmentBuilder.swapChooseHeading', {
+                        diff: getDifficultyLabel(swapModalState.targetQuestion.difficulty),
+                      })}
+                    </span>
+                    <span className="text-muted-color">{t('pages.assessmentBuilder.swapExcludeNote')}</span>
                   </div>
 
                   {(() => {
@@ -3055,10 +3378,12 @@ export const AssessmentBuilder: React.FC = () => {
                         <div className="text-center py-5 text-muted-color border rounded-2 bg-light">
                           <AlertCircle size={28} className="text-amber-500 mb-2" />
                           <div className="text-sm font-semibold text-primary-color mb-1">
-                            Không còn câu hỏi nào khác cùng mức độ {currentDiff} trong ngân hàng
+                            {t('pages.assessmentBuilder.swapNoCandidatesTitle', {
+                              diff: getDifficultyLabel(currentDiff),
+                            })}
                           </div>
                           <div className="text-xs text-muted-color">
-                            Tất cả các câu hỏi cùng mức độ trong ngân hàng đã được chọn vào đề thi này.
+                            {t('pages.assessmentBuilder.swapNoCandidatesDesc')}
                           </div>
                         </div>
                       );
@@ -3080,7 +3405,6 @@ export const AssessmentBuilder: React.FC = () => {
                                   {getQuestionClo(cand)}
                                 </span>
                                 <span className={`velica-badge-pill ${getDifficultyBadgeClass(cand.difficulty)}`}>
-                                  <span className="velica-diff-dot" style={{ backgroundColor: getDifficultyDotColor(cand.difficulty) }} />
                                   {getDifficultyLabel(cand.difficulty)}
                                 </span>
                               </div>
@@ -3095,7 +3419,7 @@ export const AssessmentBuilder: React.FC = () => {
                               onClick={() => handleSelectSwapQuestion(cand)}
                               className="flex-shrink-0"
                             >
-                              Chọn câu này
+                              {t('pages.assessmentBuilder.pickThisQuestionBtn')}
                             </Button>
                           </div>
                         ))}
@@ -3104,7 +3428,7 @@ export const AssessmentBuilder: React.FC = () => {
                   })()}
                 </div>
               )}
-            </Drawer>
+            </Modal>
 
           </div>
         )}
@@ -3114,87 +3438,87 @@ export const AssessmentBuilder: React.FC = () => {
            ========================================================================= */}
         {currentStep === 2 && (
           <div>
-            {/* Top Overview Strip - Clean, Calm, Professional */}
-            <div className="p-3.5 mb-4 rounded-xl border border-slate-200/80 bg-white shadow-xs d-flex items-center justify-between flex-wrap gap-3">
-              <div className="d-flex items-center gap-2.5">
-                <FileCheck2 size={18} className="text-slate-600 flex-shrink-0" />
-                <div>
-                  <div className="d-flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-sm text-slate-900">
-                      {form.getFieldValue('title') || 'Đề thi Khảo thí Học thuật'}
-                    </span>
-                    <span className="text-xs text-slate-400">•</span>
-                    <span className="text-xs text-slate-600 font-medium">
-                      {form.getFieldValue('type') || 'Kỳ thi'}
-                    </span>
-                    <span className="text-xs text-slate-400">•</span>
-                    <Tag className="m-0 border-slate-200 bg-slate-50 text-slate-600 text-2xs font-normal">
-                      {questionStats.isHybrid
-                        ? 'Đề hỗn hợp (Trắc nghiệm + Tự luận)'
-                        : questionStats.essayCount > 0
-                        ? 'Đề 100% Tự luận'
-                        : 'Đề 100% Trắc nghiệm'}
-                    </Tag>
-                  </div>
-                  <div className="text-xs text-slate-500 mt-0.5">
-                    Quy chế khảo thí, cơ chế phòng thi và chính sách công bố kết quả bài thi
-                  </div>
+            {/* Clean Top Overview Strip */}
+            <Card bordered className="velica-card mb-3" bodyStyle={{ padding: '12px 20px' }}>
+              <div className="d-flex items-center justify-between flex-wrap gap-3">
+                <div className="d-flex items-center gap-2 flex-wrap">
+                  <span className="font-bold text-sm text-primary-color">
+                    {form.getFieldValue('title') || t('pages.assessmentBuilder.defaultExamTitle')}
+                  </span>
+                  <Tag color="blue" className="m-0 text-xs font-semibold">
+                    {form.getFieldValue('type')
+                      ? t(`categories.assessmentTypes.${form.getFieldValue('type')}`)
+                      : t('pages.assessmentBuilder.defaultExamTag')}
+                  </Tag>
+                </div>
+
+                <div className="d-flex items-center gap-3 text-xs text-secondary-color flex-wrap">
+                  <span>
+                    <strong className="text-primary-color">
+                      {t('pages.assessmentBuilder.scaleValueSummary', {
+                        count: selectedQuestions.length,
+                        max: targetMaxScore,
+                      })}
+                    </strong>
+                  </span>
+                  <span className="text-muted-color">|</span>
+                  <span>
+                    {t('pages.assessmentBuilder.durationMetricLabel')}{' '}
+                    <strong className="text-primary-color">
+                      {t('pages.assessmentBuilder.minutesValue', { mins: watchedTimeLimit || 45 })}
+                    </strong>
+                  </span>
+                  <span className="text-muted-color">|</span>
+                  <span>
+                    {t('pages.assessmentBuilder.weightMetricLabel')}{' '}
+                    <strong className="text-primary-color">{watchedWeight || 10}%</strong>
+                  </span>
                 </div>
               </div>
+            </Card>
 
-              {/* Minimalist Metrics */}
-              <div className="d-flex items-center gap-3 text-xs text-slate-600 flex-wrap">
-                <div>
-                  <span className="text-slate-400">Quy mô: </span>
-                  <strong className="text-slate-800">{selectedQuestions.length} câu ({targetMaxScore}đ)</strong>
-                </div>
-                <span className="text-slate-300">|</span>
-                <div>
-                  <span className="text-slate-400">Thời lượng: </span>
-                  <strong className="text-slate-800">{watchedTimeLimit || 45} phút</strong>
-                </div>
-                <span className="text-slate-300">|</span>
-                <div>
-                  <span className="text-slate-400">Trọng số: </span>
-                  <strong className="text-slate-800">{watchedWeight || 10}%</strong>
-                </div>
-              </div>
-            </div>
-
-            <Row gutter={[20, 20]}>
+            <Row gutter={[16, 16]}>
               {/* Left Column: Schedule & Security */}
               <Col xs={24} lg={12}>
-                {/* Card 1: Khung thời gian & Thời lượng làm bài */}
+                {/* Card 1: Exam Window & Time Limit */}
                 <Card
                   bordered
                   title={
-                    <div>
-                      <div className="velica-card-header-title d-flex items-center gap-2">
-                        <Clock size={16} className="text-slate-600" />
-                        Khung Thời gian Tổ chức & Thời lượng Làm bài
-                      </div>
-                      <div className="velica-card-header-desc">
-                        Thiết lập khung giờ mở đề, hạn chót đóng đề và thời lượng làm bài thực tế của thí sinh.
-                      </div>
-                    </div>
+                    <span className="font-bold text-sm">
+                      {t('pages.assessmentBuilder.timingCardTitle')}
+                    </span>
                   }
-                  className="velica-wizard-step-card mb-4 rounded-xl border border-slate-200/80 shadow-xs"
+                  className="velica-card mb-4"
                 >
-                  <Row gutter={[16, 16]}>
+                  <Row gutter={[16, 12]}>
                     <Col xs={24} sm={12}>
                       <Form.Item
                         name="startTime"
-                        label="Thời gian mở đề (Start Time)"
-                        rules={[{ required: true, message: 'Vui lòng chọn thời gian mở đề' }]}
-                        tooltip="Sinh viên chỉ có thể bắt đầu làm bài từ thời điểm này trở đi."
+                        label={t('pages.assessmentBuilder.startTimeLabel')}
+                        dependencies={['endTime']}
+                        rules={[
+                          { required: true, message: t('pages.assessmentBuilder.startTimeReq') },
+                          {
+                            validator: (_, value) => {
+                              if (!value || isLocked) return Promise.resolve();
+                              if (dayjs(value).isBefore(dayjs().startOf('minute'))) {
+                                return Promise.reject(new Error(t('pages.assessmentBuilder.windowStartInPast')));
+                              }
+                              return Promise.resolve();
+                            },
+                          },
+                        ]}
+                        tooltip={t('pages.assessmentBuilder.startTimeTooltip')}
                         getValueProps={(val) => ({ value: val ? dayjs(val) : undefined })}
                         normalize={(val) => (val ? (dayjs.isDayjs(val) ? val.toISOString() : val) : null)}
                       >
                         <DatePicker
                           showTime={{ format: 'HH:mm' }}
                           format="YYYY-MM-DD HH:mm"
-                          placeholder="Chọn ngày & giờ mở đề"
+                          placeholder={t('pages.assessmentBuilder.openTimePlaceholder')}
                           className="w-100"
+                          disabledDate={(current) => !isLocked && Boolean(current && current.isBefore(dayjs().startOf('day')))}
+                          disabledTime={(date) => (isLocked ? {} : getDisabledDateTime(date, dayjs()))}
                         />
                       </Form.Item>
                     </Col>
@@ -3202,17 +3526,51 @@ export const AssessmentBuilder: React.FC = () => {
                     <Col xs={24} sm={12}>
                       <Form.Item
                         name="endTime"
-                        label="Thời gian đóng đề (Deadline)"
-                        rules={[{ required: true, message: 'Vui lòng chọn thời gian đóng đề' }]}
-                        tooltip="Hạn chót kết thúc toàn bộ kỳ thi. Hệ thống sẽ tự động thu bài của tất cả thí sinh tại thời điểm này."
+                        label={t('pages.assessmentBuilder.endTimeLabel')}
+                        dependencies={['startTime']}
+                        rules={[
+                          { required: true, message: t('pages.assessmentBuilder.endTimeReq') },
+                          ({ getFieldValue }) => ({
+                            validator: (_, value) => {
+                              if (!value || isLocked) return Promise.resolve();
+                              const end = dayjs(value);
+                              if (!end.isAfter(dayjs().startOf('minute'))) {
+                                return Promise.reject(new Error(t('pages.assessmentBuilder.windowEndInPast')));
+                              }
+                              const startVal = getFieldValue('startTime');
+                              if (startVal && end.diff(dayjs(startVal), 'minute') <= 0) {
+                                return Promise.reject(new Error(t('pages.assessmentBuilder.windowEndBeforeStart')));
+                              }
+                              return Promise.resolve();
+                            },
+                          }),
+                        ]}
+                        tooltip={t('pages.assessmentBuilder.endTimeTooltip')}
                         getValueProps={(val) => ({ value: val ? dayjs(val) : undefined })}
                         normalize={(val) => (val ? (dayjs.isDayjs(val) ? val.toISOString() : val) : null)}
                       >
                         <DatePicker
                           showTime={{ format: 'HH:mm' }}
                           format="YYYY-MM-DD HH:mm"
-                          placeholder="Chọn ngày & giờ đóng đề"
+                          placeholder={t('pages.assessmentBuilder.closeTimePlaceholder')}
                           className="w-100"
+                          disabledDate={(current) => {
+                            if (isLocked || !current) return false;
+                            const startDay = watchedStartTime ? dayjs(watchedStartTime) : null;
+                            const minDay =
+                              startDay && startDay.isAfter(dayjs(), 'day')
+                                ? startDay.startOf('day')
+                                : dayjs().startOf('day');
+                            return current.isBefore(minDay);
+                          }}
+                          disabledTime={(date) => {
+                            if (isLocked) return {};
+                            const startDay = watchedStartTime ? dayjs(watchedStartTime) : null;
+                            const now = dayjs();
+                            const minMoment =
+                              startDay && startDay.isAfter(now) ? startDay.add(1, 'minute') : now.add(1, 'minute');
+                            return getDisabledDateTime(date, minMoment);
+                          }}
                         />
                       </Form.Item>
                     </Col>
@@ -3220,81 +3578,71 @@ export const AssessmentBuilder: React.FC = () => {
                     <Col xs={24}>
                       <Form.Item
                         name="timeLimitMinutes"
-                        label="Thời lượng làm bài cho mỗi lượt thi"
-                        rules={[{ required: true, message: 'Nhập thời lượng làm bài' }]}
-                        tooltip="Thời gian tối đa mà đồng hồ đếm ngược sẽ chạy khi sinh viên nhấn bắt đầu làm bài. Nhập 0 nếu không giới hạn."
+                        label={t('pages.assessmentBuilder.timeLimitLabel')}
+                        rules={[{ required: true, message: t('pages.assessmentBuilder.timeLimitReq') }]}
+                        tooltip={t('pages.assessmentBuilder.timeLimitTooltip')}
+                        className="mb-2"
                       >
                         <InputNumber
                           min={0}
                           max={1440}
                           step={5}
-                          addonAfter="phút"
+                          addonAfter={t('common.minutesUnit')}
                           className="w-100"
-                          placeholder="Ví dụ: 45 phút"
+                          placeholder={t('pages.assessmentBuilder.timeLimitPlaceholder')}
                         />
                       </Form.Item>
                     </Col>
                   </Row>
 
-                  {/* Clean Borderless Timeline Preview Box */}
+                  {/* Compact Schedule Summary */}
                   {(() => {
                     const windowInfo = getExamWindowSummary();
                     const startDay = watchedStartTime ? dayjs(watchedStartTime) : null;
                     const endDay = watchedEndTime ? dayjs(watchedEndTime) : null;
 
                     return (
-                      <div className="p-3.5 rounded-xl bg-slate-50 mt-1">
-                        {startDay?.isValid() && endDay?.isValid() && !windowInfo.isError && (
-                          <div className="mb-2.5">
-                            <div className="d-flex items-center justify-between text-xs font-medium text-slate-700 mb-1.5 flex-wrap gap-2">
-                              <span>Mở: <strong>{startDay.format('HH:mm DD/MM/YYYY')}</strong></span>
-                              <span className="text-slate-500">⏱️ <strong>{watchedTimeLimit || 0} phút</strong> làm bài</span>
-                              <span>Đóng: <strong>{endDay.format('HH:mm DD/MM/YYYY')}</strong></span>
-                            </div>
-                            <div className="w-100 rounded-pill bg-slate-200 overflow-hidden" style={{ height: 4 }}>
-                              <div className="bg-slate-700 h-100 rounded-pill" style={{ width: '100%' }}></div>
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="text-xs text-slate-600 lh-base">
-                          {windowInfo.isError ? (
-                            <span className="text-danger font-medium">{windowInfo.description}</span>
-                          ) : (
+                      <div className="p-2.5 rounded-2 bg-light border text-xs mt-1">
+                        {windowInfo.isError ? (
+                          <span className="text-danger font-semibold">{windowInfo.description}</span>
+                        ) : startDay?.isValid() && endDay?.isValid() ? (
+                          <div className="d-flex items-center justify-between flex-wrap gap-2 text-secondary-color">
                             <span>
-                              <strong>Khung mở: {windowInfo.windowStr || 'Chưa thiết lập'}</strong> — Thí sinh có thể bắt đầu làm bài bất cứ lúc nào trong khung giờ này và làm bài trong {watchedTimeLimit || 45} phút.
+                              {t('pages.assessmentBuilder.timelineOpenPrefix')}{' '}
+                              <strong className="text-primary-color">{startDay.format('HH:mm DD/MM/YYYY')}</strong>
+                              {' → '}
+                              <strong className="text-primary-color">{endDay.format('HH:mm DD/MM/YYYY')}</strong>
                             </span>
-                          )}
-                        </div>
+                            <Tag color="blue" className="m-0 text-2xs font-semibold">
+                              {t('pages.assessmentBuilder.minutesValue', { mins: watchedTimeLimit || 0 })}
+                            </Tag>
+                          </div>
+                        ) : (
+                          <span className="text-muted-color">{windowInfo.description}</span>
+                        )}
                       </div>
                     );
                   })()}
                 </Card>
 
-                {/* Card 2: Quy chế Khảo thí & Chống Gian lận */}
+                {/* Card 2: Security & Anti-Cheat */}
                 <Card
                   bordered
                   title={
-                    <div>
-                      <div className="velica-card-header-title d-flex items-center gap-2">
-                        <Shield size={16} className="text-slate-600" />
-                        Quy chế Khảo thí & Chống Gian lận
-                      </div>
-                      <div className="velica-card-header-desc">
-                        Thiết lập các rào cản kỹ thuật bảo đảm tính khách quan và minh bạch của bài thi.
-                      </div>
-                    </div>
+                    <span className="font-bold text-sm">
+                      {t('pages.assessmentBuilder.securityCardTitle')}
+                    </span>
                   }
-                  className="velica-wizard-step-card mb-4 rounded-xl border border-slate-200/80 shadow-xs"
+                  className="velica-card mb-0"
                 >
                   <div className="divide-y divide-slate-100">
-                    {/* Item 1: Fullscreen */}
                     <div className="py-2.5 d-flex items-center justify-between gap-3">
-                      <div className="d-flex items-center gap-3">
-                        <Maximize2 size={16} className="text-slate-400 flex-shrink-0" />
-                        <div>
-                          <div className="font-medium text-xs text-slate-900">Bắt buộc toàn màn hình (Require Fullscreen)</div>
-                          <div className="text-2xs text-slate-500">Yêu cầu thí sinh giữ trình duyệt ở chế độ toàn màn hình trong suốt bài thi</div>
+                      <div>
+                        <div className="font-semibold text-xs text-primary-color">
+                          {t('pages.assessmentBuilder.requireFullscreenTitle')}
+                        </div>
+                        <div className="text-2xs text-muted-color">
+                          {t('pages.assessmentBuilder.requireFullscreenDesc')}
                         </div>
                       </div>
                       <Form.Item name="requireFullscreen" valuePropName="checked" className="m-0">
@@ -3302,13 +3650,13 @@ export const AssessmentBuilder: React.FC = () => {
                       </Form.Item>
                     </div>
 
-                    {/* Item 2: Proctoring */}
                     <div className="py-2.5 d-flex items-center justify-between gap-3">
-                      <div className="d-flex items-center gap-3">
-                        <ShieldAlert size={16} className="text-slate-400 flex-shrink-0" />
-                        <div>
-                          <div className="font-medium text-xs text-slate-900">Giám sát chuyển Tab & Mất tiêu điểm (Proctoring)</div>
-                          <div className="text-2xs text-slate-500">Tự động ghi nhận số lần rời màn hình thi vào nhật ký giám sát</div>
+                      <div>
+                        <div className="font-semibold text-xs text-primary-color">
+                          {t('pages.assessmentBuilder.proctoringTitle')}
+                        </div>
+                        <div className="text-2xs text-muted-color">
+                          {t('pages.assessmentBuilder.proctoringDesc')}
                         </div>
                       </div>
                       <Form.Item name="enableProctoring" valuePropName="checked" className="m-0">
@@ -3316,13 +3664,13 @@ export const AssessmentBuilder: React.FC = () => {
                       </Form.Item>
                     </div>
 
-                    {/* Item 3: Shuffle Questions */}
                     <div className="py-2.5 d-flex items-center justify-between gap-3">
-                      <div className="d-flex items-center gap-3">
-                        <Shuffle size={16} className="text-slate-400 flex-shrink-0" />
-                        <div>
-                          <div className="font-medium text-xs text-slate-900">Xáo trộn câu hỏi (Shuffle Questions)</div>
-                          <div className="text-2xs text-slate-500">Mỗi sinh viên nhận được một đề thi có thứ tự câu hỏi ngẫu nhiên</div>
+                      <div>
+                        <div className="font-semibold text-xs text-primary-color">
+                          {t('pages.assessmentBuilder.shuffleQuestionsTitle')}
+                        </div>
+                        <div className="text-2xs text-muted-color">
+                          {t('pages.assessmentBuilder.shuffleQuestionsDesc')}
                         </div>
                       </div>
                       <Form.Item name="shuffleQuestions" valuePropName="checked" className="m-0">
@@ -3330,13 +3678,13 @@ export const AssessmentBuilder: React.FC = () => {
                       </Form.Item>
                     </div>
 
-                    {/* Item 4: Shuffle Answers */}
                     <div className="py-2.5 d-flex items-center justify-between gap-3">
-                      <div className="d-flex items-center gap-3">
-                        <RotateCcw size={16} className="text-slate-400 flex-shrink-0" />
-                        <div>
-                          <div className="font-medium text-xs text-slate-900">Xáo trộn phương án đáp án (Shuffle Answers)</div>
-                          <div className="text-2xs text-slate-500">Đảo ngẫu nhiên vị trí các lựa chọn A, B, C, D của câu trắc nghiệm</div>
+                      <div>
+                        <div className="font-semibold text-xs text-primary-color">
+                          {t('pages.assessmentBuilder.shuffleAnswersTitle')}
+                        </div>
+                        <div className="text-2xs text-muted-color">
+                          {t('pages.assessmentBuilder.shuffleAnswersDesc')}
                         </div>
                       </div>
                       <Form.Item name="shuffleAnswers" valuePropName="checked" className="m-0">
@@ -3349,30 +3697,24 @@ export const AssessmentBuilder: React.FC = () => {
 
               {/* Right Column: Result Publishing Policy & Hybrid Exam Rules */}
               <Col xs={24} lg={12}>
-                {/* Card 3: Chính sách Công bố Điểm & Xem lại Bài làm */}
+                {/* Card 3: Result Release & Review Policy */}
                 <Card
                   bordered
                   title={
-                    <div>
-                      <div className="velica-card-header-title d-flex items-center gap-2">
-                        <Eye size={16} className="text-slate-600" />
-                        Chính sách Công bố Điểm & Xem lại Bài làm
-                      </div>
-                      <div className="velica-card-header-desc">
-                        Cấu hình quyền xem điểm số, bài làm và đáp án của sinh viên sau khi nộp bài.
-                      </div>
-                    </div>
+                    <span className="font-bold text-sm">
+                      {t('pages.assessmentBuilder.releaseCardTitle')}
+                    </span>
                   }
-                  className="velica-wizard-step-card mb-4 rounded-xl border border-slate-200/80 shadow-xs"
+                  className={`velica-card ${questionStats.essayCount > 0 ? 'mb-4' : 'mb-0'}`}
                 >
                   <div className="divide-y divide-slate-100">
-                    {/* Toggle 1: Show score */}
                     <div className="py-2.5 d-flex items-center justify-between gap-3">
-                      <div className="d-flex items-center gap-3">
-                        <Award size={16} className="text-slate-400 flex-shrink-0" />
-                        <div>
-                          <div className="font-medium text-xs text-slate-900">Cho phép xem điểm số ngay sau khi nộp bài</div>
-                          <div className="text-2xs text-slate-500">Sinh viên nhìn thấy điểm tổng kết (hoặc điểm trắc nghiệm tạm thời) ngay khi nộp bài</div>
+                      <div>
+                        <div className="font-semibold text-xs text-primary-color">
+                          {t('pages.assessmentBuilder.showScoreTitle')}
+                        </div>
+                        <div className="text-2xs text-muted-color">
+                          {t('pages.assessmentBuilder.showScoreDesc')}
                         </div>
                       </div>
                       <Form.Item name="showScoreAfterSubmission" valuePropName="checked" className="m-0" initialValue={true}>
@@ -3380,13 +3722,13 @@ export const AssessmentBuilder: React.FC = () => {
                       </Form.Item>
                     </div>
 
-                    {/* Toggle 2: Allow review */}
                     <div className="py-2.5 d-flex items-center justify-between gap-3">
-                      <div className="d-flex items-center gap-3">
-                        <Eye size={16} className="text-slate-400 flex-shrink-0" />
-                        <div>
-                          <div className="font-medium text-xs text-slate-900">Cho phép xem lại chi tiết bài làm</div>
-                          <div className="text-2xs text-slate-500">Cho phép sinh viên xem lại nội dung câu hỏi và các phương án mình đã chọn</div>
+                      <div>
+                        <div className="font-semibold text-xs text-primary-color">
+                          {t('pages.assessmentBuilder.allowReviewTitle')}
+                        </div>
+                        <div className="text-2xs text-muted-color">
+                          {t('pages.assessmentBuilder.allowReviewDesc')}
                         </div>
                       </div>
                       <Form.Item name="allowReview" valuePropName="checked" className="m-0" initialValue={true}>
@@ -3394,64 +3736,77 @@ export const AssessmentBuilder: React.FC = () => {
                       </Form.Item>
                     </div>
 
-                    {/* Radio Group for reviewTiming when allowReview is true */}
                     <Form.Item noStyle shouldUpdate={(prev, cur) => prev.allowReview !== cur.allowReview || prev.reviewTiming !== cur.reviewTiming}>
                       {({ getFieldValue }) => {
                         if (getFieldValue('allowReview') === false) return null;
                         const currentTiming = getFieldValue('reviewTiming') || 'AFTER_DEADLINE';
 
                         return (
-                          <div className="p-3 rounded-xl bg-slate-50 my-1">
-                            <div className="font-semibold text-3xs text-slate-500 mb-2 text-uppercase tracking-wider">
-                              Thời điểm sinh viên được phép xem lại bài làm:
+                          <div className="p-3 rounded-2 bg-light my-1">
+                            <div className="font-semibold text-2xs text-muted-color mb-2 text-uppercase">
+                              {t('pages.assessmentBuilder.reviewTimingHeading')}
                             </div>
                             <Form.Item name="reviewTiming" className="m-0" initialValue="AFTER_DEADLINE">
                               <Radio.Group className="w-100 d-flex flex-col gap-1.5">
                                 <div
                                   onClick={() => form.setFieldsValue({ reviewTiming: 'AFTER_DEADLINE' })}
-                                  className="p-2 rounded-lg transition cursor-pointer d-flex items-start gap-2.5"
+                                  className="p-2 rounded-2 cursor-pointer d-flex items-start gap-2.5"
                                   style={{
                                     backgroundColor: currentTiming === 'AFTER_DEADLINE' ? '#ffffff' : 'transparent',
-                                    boxShadow: currentTiming === 'AFTER_DEADLINE' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                                    border: currentTiming === 'AFTER_DEADLINE' ? '1px solid #cbd5e1' : '1px solid transparent',
                                   }}
                                 >
                                   <Radio value="AFTER_DEADLINE" className="mt-0.5" />
-                                  <div className="flex-1">
-                                    <div className="d-flex items-center justify-between">
-                                      <span className="font-medium text-xs text-slate-900">Sau khi kết thúc kỳ thi (Sau Deadline)</span>
-                                      <Tag className="m-0 text-3xs border-slate-200 bg-slate-100 text-slate-600 font-normal">Khuyến nghị</Tag>
+                                  <div style={{ flex: 1 }}>
+                                    <div className="d-flex items-center justify-between gap-2">
+                                      <span className="font-semibold text-xs text-primary-color">
+                                        {t('pages.assessmentBuilder.reviewAfterDeadlineTitle')}
+                                      </span>
+                                      <Tag color="blue" className="m-0 text-2xs">
+                                        {t('pages.assessmentBuilder.recommendedBadge')}
+                                      </Tag>
                                     </div>
-                                    <div className="text-2xs text-slate-500">Bảo mật ngân hàng đề thi, chống thí sinh nộp sớm chụp đề phát tán.</div>
+                                    <div className="text-2xs text-muted-color">
+                                      {t('pages.assessmentBuilder.reviewAfterDeadlineDesc')}
+                                    </div>
                                   </div>
                                 </div>
 
                                 <div
                                   onClick={() => form.setFieldsValue({ reviewTiming: 'IMMEDIATE' })}
-                                  className="p-2 rounded-lg transition cursor-pointer d-flex items-start gap-2.5"
+                                  className="p-2 rounded-2 cursor-pointer d-flex items-start gap-2.5"
                                   style={{
                                     backgroundColor: currentTiming === 'IMMEDIATE' ? '#ffffff' : 'transparent',
-                                    boxShadow: currentTiming === 'IMMEDIATE' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                                    border: currentTiming === 'IMMEDIATE' ? '1px solid #cbd5e1' : '1px solid transparent',
                                   }}
                                 >
                                   <Radio value="IMMEDIATE" className="mt-0.5" />
-                                  <div className="flex-1">
-                                    <div className="font-medium text-xs text-slate-900">Xem ngay sau khi nộp bài</div>
-                                    <div className="text-2xs text-slate-500">Phù hợp cho bài Mini Quiz ôn tập trên lớp để xem phản hồi tức thì.</div>
+                                  <div style={{ flex: 1 }}>
+                                    <div className="font-semibold text-xs text-primary-color">
+                                      {t('pages.assessmentBuilder.reviewImmediateTitle')}
+                                    </div>
+                                    <div className="text-2xs text-muted-color">
+                                      {t('pages.assessmentBuilder.reviewImmediateDesc')}
+                                    </div>
                                   </div>
                                 </div>
 
                                 <div
                                   onClick={() => form.setFieldsValue({ reviewTiming: 'NEVER' })}
-                                  className="p-2 rounded-lg transition cursor-pointer d-flex items-start gap-2.5"
+                                  className="p-2 rounded-2 cursor-pointer d-flex items-start gap-2.5"
                                   style={{
                                     backgroundColor: currentTiming === 'NEVER' ? '#ffffff' : 'transparent',
-                                    boxShadow: currentTiming === 'NEVER' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                                    border: currentTiming === 'NEVER' ? '1px solid #cbd5e1' : '1px solid transparent',
                                   }}
                                 >
                                   <Radio value="NEVER" className="mt-0.5" />
-                                  <div className="flex-1">
-                                    <div className="font-medium text-xs text-slate-900">Tuyệt đối không cho xem lại đề</div>
-                                    <div className="text-2xs text-slate-500">Dành cho kỳ thi khảo thí chuẩn hóa bảo mật ngân hàng đề (chỉ biết điểm).</div>
+                                  <div style={{ flex: 1 }}>
+                                    <div className="font-semibold text-xs text-primary-color">
+                                      {t('pages.assessmentBuilder.reviewNeverTitle')}
+                                    </div>
+                                    <div className="text-2xs text-muted-color">
+                                      {t('pages.assessmentBuilder.reviewNeverDesc')}
+                                    </div>
                                   </div>
                                 </div>
                               </Radio.Group>
@@ -3461,13 +3816,13 @@ export const AssessmentBuilder: React.FC = () => {
                       }}
                     </Form.Item>
 
-                    {/* Toggle 3: Show correct answers */}
                     <div className="py-2.5 d-flex items-center justify-between gap-3">
-                      <div className="d-flex items-center gap-3">
-                        <Lightbulb size={16} className="text-slate-400 flex-shrink-0" />
-                        <div>
-                          <div className="font-medium text-xs text-slate-900">Hiển thị đáp án đúng & Lời giải chi tiết</div>
-                          <div className="text-2xs text-slate-500">Đối chiếu đáp án chính xác và xem phân tích giải thích khi xem lại bài</div>
+                      <div>
+                        <div className="font-semibold text-xs text-primary-color">
+                          {t('pages.assessmentBuilder.showCorrectAnswersTitle')}
+                        </div>
+                        <div className="text-2xs text-muted-color">
+                          {t('pages.assessmentBuilder.showCorrectAnswersDesc')}
                         </div>
                       </div>
                       <Form.Item name="showCorrectAnswers" valuePropName="checked" className="m-0" initialValue={true}>
@@ -3477,46 +3832,43 @@ export const AssessmentBuilder: React.FC = () => {
                   </div>
                 </Card>
 
-                {/* Card 4: Cơ chế Chấm & Công bố Bài thi Hỗn hợp (Hybrid MCQ + Tự luận) */}
-                <Card
-                  bordered
-                  title={
-                    <div>
-                      <div className="velica-card-header-title d-flex items-center gap-2">
-                        <FileSpreadsheet size={16} className="text-slate-600" />
-                        Cơ chế Chấm & Công bố Bài thi Hỗn hợp (Trắc nghiệm + Tự luận)
-                      </div>
-                      <div className="velica-card-header-desc">
-                        Xử lý quy trình tự động chấm trắc nghiệm kết hợp chấm tự luận qua Rubric.
-                      </div>
-                    </div>
-                  }
-                  className="velica-wizard-step-card mb-4 rounded-xl border border-slate-200/80 shadow-xs"
-                >
-                  <div className="d-flex flex-col gap-3">
-                    {/* Question split stats without heavy border boxes */}
-                    <div className="p-3 bg-slate-50 rounded-xl d-flex items-center justify-around divide-x divide-slate-200 text-center">
-                      <div className="flex-1 px-2">
-                        <div className="text-2xs text-slate-500 font-medium">Phần Trắc nghiệm</div>
-                        <div className="font-bold text-base text-slate-900 my-0.5">
-                          {questionStats.mcqCount} câu ({questionStats.mcqPoints.toFixed(1)}đ)
+                {/* Card 4: Only show Hybrid/Essay grading policy when Essay questions exist */}
+                {questionStats.essayCount > 0 && (
+                  <Card
+                    bordered
+                    title={
+                      <span className="font-bold text-sm">
+                        {t('pages.assessmentBuilder.hybridCardTitle')}
+                      </span>
+                    }
+                    className="velica-card mb-0"
+                  >
+                    <div className="d-flex flex-col gap-3">
+                      <div className="p-2.5 bg-light rounded-2 border d-flex items-center justify-around text-center">
+                        <div style={{ flex: 1, paddingRight: 8, borderRight: '1px solid #e2e8f0' }}>
+                          <div className="text-2xs text-muted-color">
+                            {t('pages.assessmentBuilder.mcqSectionTitle')}
+                          </div>
+                          <div className="font-bold text-sm text-primary-color">
+                            {t('pages.assessmentBuilder.scaleValueSummary', {
+                              count: questionStats.mcqCount,
+                              max: questionStats.mcqPoints.toFixed(1),
+                            })}
+                          </div>
                         </div>
-                        <div className="text-3xs text-slate-500">Chấm tự động tức thì (0s)</div>
-                      </div>
-                      <div className="flex-1 px-2">
-                        <div className="text-2xs text-slate-500 font-medium">Phần Tự luận</div>
-                        <div className="font-bold text-base text-slate-900 my-0.5">
-                          {questionStats.essayCount} câu ({questionStats.essayPoints.toFixed(1)}đ)
+                        <div style={{ flex: 1, paddingLeft: 8 }}>
+                          <div className="text-2xs text-muted-color">
+                            {t('pages.assessmentBuilder.essaySectionTitle')}
+                          </div>
+                          <div className="font-bold text-sm text-primary-color">
+                            {t('pages.assessmentBuilder.scaleValueSummary', {
+                              count: questionStats.essayCount,
+                              max: questionStats.essayPoints.toFixed(1),
+                            })}
+                          </div>
                         </div>
-                        <div className="text-3xs text-slate-500">Chấm theo Rubric tiêu chí</div>
                       </div>
-                    </div>
 
-                    {/* Tùy chọn cơ chế công bố điểm bài hỗn hợp */}
-                    <div className="p-3 rounded-xl bg-slate-50">
-                      <div className="font-semibold text-3xs text-slate-500 mb-2 text-uppercase tracking-wider">
-                        Chính sách hiển thị điểm bài thi hỗn hợp:
-                      </div>
                       <Form.Item noStyle shouldUpdate={(prev, cur) => prev.hybridScoreMode !== cur.hybridScoreMode}>
                         {({ getFieldValue }) => {
                           const currentMode = getFieldValue('hybridScoreMode') || 'PARTIAL_MCQ_FIRST';
@@ -3525,41 +3877,43 @@ export const AssessmentBuilder: React.FC = () => {
                               <Radio.Group className="w-100 d-flex flex-col gap-1.5">
                                 <div
                                   onClick={() => form.setFieldsValue({ hybridScoreMode: 'PARTIAL_MCQ_FIRST' })}
-                                  className="p-2 rounded-lg transition cursor-pointer d-flex items-start gap-2.5"
+                                  className="p-2 rounded-2 cursor-pointer d-flex items-start gap-2.5"
                                   style={{
-                                    backgroundColor: currentMode === 'PARTIAL_MCQ_FIRST' ? '#ffffff' : 'transparent',
-                                    boxShadow: currentMode === 'PARTIAL_MCQ_FIRST' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                                    backgroundColor: currentMode === 'PARTIAL_MCQ_FIRST' ? '#F8FAFC' : 'transparent',
+                                    border: currentMode === 'PARTIAL_MCQ_FIRST' ? '1px solid #cbd5e1' : '1px solid #e2e8f0',
                                   }}
                                 >
                                   <Radio value="PARTIAL_MCQ_FIRST" className="mt-0.5" />
-                                  <div className="flex-1">
-                                    <div className="d-flex items-center justify-between">
-                                      <span className="font-medium text-xs text-slate-900">
-                                        Công bố điểm Trắc nghiệm tạm thời trước
+                                  <div style={{ flex: 1 }}>
+                                    <div className="d-flex items-center justify-between gap-2">
+                                      <span className="font-semibold text-xs text-primary-color">
+                                        {t('pages.assessmentBuilder.hybridPartialTitle')}
                                       </span>
-                                      <Tag className="m-0 text-3xs border-slate-200 bg-slate-100 text-slate-600 font-normal">Khuyến nghị</Tag>
+                                      <Tag color="blue" className="m-0 text-2xs">
+                                        {t('pages.assessmentBuilder.recommendedBadge')}
+                                      </Tag>
                                     </div>
-                                    <div className="text-2xs text-slate-500">
-                                      Thí sinh biết ngay điểm trắc nghiệm. Phần tự luận hiển thị "Chờ giảng viên chấm".
+                                    <div className="text-2xs text-muted-color">
+                                      {t('pages.assessmentBuilder.hybridPartialDesc')}
                                     </div>
                                   </div>
                                 </div>
 
                                 <div
                                   onClick={() => form.setFieldsValue({ hybridScoreMode: 'WAIT_ALL_ESSAY' })}
-                                  className="p-2 rounded-lg transition cursor-pointer d-flex items-start gap-2.5"
+                                  className="p-2 rounded-2 cursor-pointer d-flex items-start gap-2.5"
                                   style={{
-                                    backgroundColor: currentMode === 'WAIT_ALL_ESSAY' ? '#ffffff' : 'transparent',
-                                    boxShadow: currentMode === 'WAIT_ALL_ESSAY' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                                    backgroundColor: currentMode === 'WAIT_ALL_ESSAY' ? '#F8FAFC' : 'transparent',
+                                    border: currentMode === 'WAIT_ALL_ESSAY' ? '1px solid #cbd5e1' : '1px solid #e2e8f0',
                                   }}
                                 >
                                   <Radio value="WAIT_ALL_ESSAY" className="mt-0.5" />
-                                  <div className="flex-1">
-                                    <div className="font-medium text-xs text-slate-900">
-                                      Giữ kín toàn bộ điểm đến khi chấm xong Tự luận
+                                  <div style={{ flex: 1 }}>
+                                    <div className="font-semibold text-xs text-primary-color">
+                                      {t('pages.assessmentBuilder.hybridWaitTitle')}
                                     </div>
-                                    <div className="text-2xs text-slate-500">
-                                      Ẩn toàn bộ điểm số cho đến khi Giảng viên hoàn tất chấm tự luận của cả lớp.
+                                    <div className="text-2xs text-muted-color">
+                                      {t('pages.assessmentBuilder.hybridWaitDesc')}
                                     </div>
                                   </div>
                                 </div>
@@ -3569,98 +3923,68 @@ export const AssessmentBuilder: React.FC = () => {
                         }}
                       </Form.Item>
                     </div>
-
-                    {/* Clean Minimalist 4-Step Pipeline without excessive borders */}
-                    <div className="p-3 bg-slate-50 rounded-xl text-xs">
-                      <div className="font-semibold text-3xs text-slate-500 mb-2 text-uppercase tracking-wider">
-                        Luồng xử lý tự động bài thi hỗn hợp:
-                      </div>
-                      <div className="d-flex items-center justify-between gap-1 text-center">
-                        <div className="py-1.5 px-2 bg-white rounded-lg shadow-2xs flex-1">
-                          <div className="text-3xs text-slate-400 font-semibold">BƯỚC 1</div>
-                          <div className="font-medium text-2xs text-slate-800">Thí sinh nộp bài</div>
-                        </div>
-                        <span className="text-slate-400 font-medium px-1">➔</span>
-                        <div className="py-1.5 px-2 bg-white rounded-lg shadow-2xs flex-1">
-                          <div className="text-3xs text-slate-400 font-semibold">BƯỚC 2</div>
-                          <div className="font-medium text-2xs text-slate-800">Máy chấm trắc nghiệm</div>
-                        </div>
-                        <span className="text-slate-400 font-medium px-1">➔</span>
-                        <div className="py-1.5 px-2 bg-white rounded-lg shadow-2xs flex-1">
-                          <div className="text-3xs text-slate-400 font-semibold">BƯỚC 3</div>
-                          <div className="font-medium text-2xs text-slate-800">Hàng đợi chấm thi</div>
-                        </div>
-                        <span className="text-slate-400 font-medium px-1">➔</span>
-                        <div className="py-1.5 px-2 bg-white rounded-lg shadow-2xs flex-1">
-                          <div className="text-3xs text-slate-400 font-semibold">BƯỚC 4</div>
-                          <div className="font-medium text-2xs text-slate-800">Đồng bộ Sổ điểm</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
+                  </Card>
+                )}
               </Col>
             </Row>
           </div>
         )}
 
         {/* Clean Unified Bottom Wizard Navigation Footer */}
-        <div className="velica-wizard-footer mt-4 d-flex items-center justify-between flex-wrap gap-3 p-3 bg-white border border-slate-200 rounded-2">
-          <Button
-            disabled={currentStep === 0}
-            onClick={handlePrev}
-            icon={<ArrowLeft size={14} />}
-            className="velica-btn-action"
-          >
-            {currentStep === 2 ? 'Quay lại ma trận câu hỏi' : 'Quay lại bước trước'}
-          </Button>
-
-          {currentStep === 2 && (
-            <div className="text-xs text-slate-500">
-              Đề thi gồm <strong>{selectedQuestions.length} câu hỏi</strong> • Thang <strong>{targetMaxScore}đ</strong> • Thời lượng <strong>{watchedTimeLimit || 45} phút</strong>
-            </div>
-          )}
-
-          <Space size="middle">
-            <Button onClick={handleSaveDraft} className="velica-btn-action">
-              Lưu bản nháp
+        <Card bordered className="velica-card mt-4 no-print" bodyStyle={{ padding: '12px 20px' }}>
+          <div className="d-flex items-center justify-between flex-wrap gap-3">
+            <Button
+              disabled={currentStep === 0}
+              onClick={handlePrev}
+              icon={<ArrowLeft size={14} />}
+              className="velica-btn-action"
+            >
+              {currentStep === 2
+                ? t('pages.assessmentBuilder.backToMatrixBtn')
+                : t('pages.assessmentBuilder.backToPrevBtn')}
             </Button>
 
-            {currentStep < 2 ? (
-              <Button
-                type="primary"
-                onClick={handleNext}
-                className="velica-btn-primary"
-              >
-                Tiếp theo: {stepsItems[currentStep + 1]?.title} <ArrowRight size={14} />
+            <Space size="middle">
+              <Button onClick={handleSaveDraft} className="velica-btn-action">
+                {t('pages.assessmentBuilder.saveDraftBtn')}
               </Button>
-            ) : (
-              <Button
-                type="primary"
-                size="middle"
-                icon={<Check size={16} />}
-                onClick={handlePublishNow}
-                className="velica-btn-primary"
-              >
-                Xuất bản & Phát hành Đề thi
-              </Button>
-            )}
-          </Space>
-        </div>
+
+              {currentStep < 2 ? (
+                <Button
+                  type="primary"
+                  onClick={handleNext}
+                  className="velica-btn-primary"
+                >
+                  {t('pages.assessmentBuilder.nextPrefix')} {stepsItems[currentStep + 1]?.title} <ArrowRight size={14} />
+                </Button>
+              ) : (
+                <Button
+                  type="primary"
+                  size="middle"
+                  icon={<Check size={16} />}
+                  onClick={handlePublishNow}
+                  className="velica-btn-primary"
+                >
+                  {t('pages.assessmentBuilder.publishExamBtn')}
+                </Button>
+              )}
+            </Space>
+          </div>
+        </Card>
       </Form>
 
-      {/* Question Detail & Solution Preview Drawer - Unified side sheet */}
-      <Drawer
+      {/* Question Detail & Solution Preview Modal */}
+      <Modal
+        centered
         title={
           <div className="d-flex items-center justify-between pe-4">
-            <div className="d-flex items-center gap-2">
-              <Eye size={18} className="text-brand-color" />
-              <span className="font-bold">
-                {previewQuestion && selectedQuestions.some((q) => q.id === previewQuestion.id)
-                  ? `Chi tiết câu hỏi #${selectedQuestions.findIndex((q) => q.id === previewQuestion.id) + 1} trong đề`
-                  : 'Chi tiết câu hỏi từ Ngân hàng'}
-              </span>
-            </div>
+            <span className="font-bold">
+              {previewQuestion && selectedQuestions.some((q) => q.id === previewQuestion.id)
+                ? t('pages.assessmentBuilder.previewTitleInExam', {
+                    index: selectedQuestions.findIndex((q) => q.id === previewQuestion.id) + 1,
+                  })
+                : t('pages.assessmentBuilder.previewTitleFromBank')}
+            </span>
 
             {previewQuestion && selectedQuestions.some((q) => q.id === previewQuestion.id) && (
               <Space size="small">
@@ -3673,7 +3997,7 @@ export const AssessmentBuilder: React.FC = () => {
                     if (idx > 0) setPreviewQuestion(selectedQuestions[idx - 1]);
                   }}
                 >
-                  Câu trước
+                  {t('pages.assessmentBuilder.prevQuestionBtn')}
                 </Button>
                 <Button
                   size="small"
@@ -3687,25 +4011,25 @@ export const AssessmentBuilder: React.FC = () => {
                     if (idx < selectedQuestions.length - 1) setPreviewQuestion(selectedQuestions[idx + 1]);
                   }}
                 >
-                  Kế tiếp
+                  {t('pages.assessmentBuilder.nextQuestionBtn')}
                 </Button>
               </Space>
             )}
           </div>
         }
         open={Boolean(previewQuestion)}
-        onClose={() => setPreviewQuestion(null)}
-        width={680}
+        onCancel={() => setPreviewQuestion(null)}
+        width={720}
         footer={
           previewQuestion && (
             <div className="d-flex items-center justify-between">
               <span className="text-xs text-muted-color">
                 {selectedQuestions.some((q) => q.id === previewQuestion.id)
-                  ? '✓ Câu hỏi này đang có trong cấu trúc đề thi'
-                  : '○ Câu hỏi này chưa có trong đề thi'}
+                  ? t('pages.assessmentBuilder.previewStatusInExam')
+                  : t('pages.assessmentBuilder.previewStatusNotInExam')}
               </span>
               <Space>
-                <Button onClick={() => setPreviewQuestion(null)}>Đóng</Button>
+                <Button onClick={() => setPreviewQuestion(null)}>{t('common.close')}</Button>
                 {selectedQuestions.some((q) => q.id === previewQuestion.id) ? (
                   <Button
                     danger
@@ -3715,7 +4039,7 @@ export const AssessmentBuilder: React.FC = () => {
                       setPreviewQuestion(null);
                     }}
                   >
-                    Gỡ khỏi đề thi
+                    {t('pages.assessmentBuilder.removeFromExamBtn')}
                   </Button>
                 ) : (
                   <Button
@@ -3726,7 +4050,7 @@ export const AssessmentBuilder: React.FC = () => {
                       setPreviewQuestion(null);
                     }}
                   >
-                    Thêm vào đề thi
+                    {t('pages.assessmentBuilder.addToExamBtnFull')}
                   </Button>
                 )}
               </Space>
@@ -3744,18 +4068,19 @@ export const AssessmentBuilder: React.FC = () => {
                 {getQuestionClo(previewQuestion)}
               </span>
               <span className={`velica-badge-pill ${getDifficultyBadgeClass(previewQuestion.difficulty)}`}>
-                <span className="velica-diff-dot" style={{ backgroundColor: getDifficultyDotColor(previewQuestion.difficulty) }} />
                 {getDifficultyLabel(previewQuestion.difficulty)}
               </span>
               <span className="velica-badge-pill bg-amber-50 text-amber-800 border-amber-200">
-                {questionScores[previewQuestion.id] || (previewQuestion.type === QUESTION_TYPE.ESSAY ? 4.0 : 1.0)} điểm
+                {t('pages.assessmentBuilder.pointsWithUnit', {
+                  points: questionScores[previewQuestion.id] || (previewQuestion.type === QUESTION_TYPE.ESSAY ? 4.0 : 1.0),
+                })}
               </span>
             </div>
 
             {/* Question Text */}
             <div className="p-3 bg-light rounded-3 border mb-3">
               <div className="text-2xs text-muted-color font-bold text-uppercase mb-1">
-                Nội dung đề bài câu hỏi:
+                {t('pages.assessmentBuilder.previewPromptHeading')}
               </div>
               <div className="text-sm font-semibold text-primary-color lh-base">
                 <MathRenderer content={previewQuestion.content} />
@@ -3766,12 +4091,12 @@ export const AssessmentBuilder: React.FC = () => {
             {previewQuestion.imageUrl && (
               <div className="mb-3">
                 <div className="text-2xs text-muted-color font-bold text-uppercase mb-1">
-                  Sơ đồ / Hình ảnh minh họa:
+                  {t('pages.assessmentBuilder.previewDiagramHeading')}
                 </div>
                 <div className="border rounded-3 p-2 bg-white text-center">
                   <img
                     src={previewQuestion.imageUrl}
-                    alt="Question Diagram"
+                    alt={t('pages.assessmentBuilder.diagramAltPreview')}
                     style={{ maxHeight: 220, maxWidth: 460, objectFit: 'contain' }}
                     className="mx-auto rounded"
                   />
@@ -3783,7 +4108,7 @@ export const AssessmentBuilder: React.FC = () => {
             {previewQuestion.options && previewQuestion.options.length > 0 && (
               <div className="mb-3">
                 <div className="text-2xs font-bold text-muted-color text-uppercase mb-1.5">
-                  Các phương án lựa chọn:
+                  {t('pages.assessmentBuilder.previewOptionsHeading')}
                 </div>
                 <div className="d-flex flex-col gap-1.5">
                   {previewQuestion.options.map((opt, i) => {
@@ -3848,7 +4173,7 @@ export const AssessmentBuilder: React.FC = () => {
                               )
                             }
                           >
-                            Đáp án đúng
+                            {t('pages.assessmentBuilder.correctAnswerTag')}
                           </Tag>
                         )}
                       </div>
@@ -3863,10 +4188,10 @@ export const AssessmentBuilder: React.FC = () => {
               <div className="mb-3 p-3 bg-light rounded-2 border">
                 <div className="text-2xs font-bold text-muted-color text-uppercase mb-1 d-flex items-center gap-1.5">
                   <FileText size={13} className="text-brand-color" />
-                  Quy định nộp bài câu tự luận này:
+                  {t('pages.assessmentBuilder.previewEssayDeliveryHeading')}
                 </div>
                 <div className="text-xs text-primary-color font-semibold">
-                  Soạn thảo văn bản trực tiếp trên hệ thống (Online Text)
+                  {t('pages.assessmentBuilder.previewEssayDeliveryText')}
                 </div>
               </div>
             )}
@@ -3884,11 +4209,14 @@ export const AssessmentBuilder: React.FC = () => {
                     <div className="d-flex items-center justify-between flex-wrap gap-2 mb-1.5">
                       <div className="d-flex items-center gap-1.5">
                         <Award size={15} className="text-brand-color" />
-                        <span className="text-2xs text-sky-900 font-bold">Thang Rubric đánh giá tự luận:</span>
+                        <span className="text-2xs text-sky-900 font-bold">
+                          {t('pages.assessmentBuilder.previewRubricHeading')}
+                        </span>
                       </div>
                       <Button
                         size="small"
                         type="link"
+                        icon={<Eye size={12} />}
                         className="p-0 h-auto text-2xs font-semibold text-brand-color"
                         onClick={() => {
                           const targetR =
@@ -3904,7 +4232,7 @@ export const AssessmentBuilder: React.FC = () => {
                           }
                         }}
                       >
-                        👁 Xem bảng ma trận đầy đủ
+                        {t('pages.assessmentBuilder.viewFullMatrixBtn')}
                       </Button>
                     </div>
                     <div className="text-xs font-semibold text-primary-color mb-1.5">
@@ -3943,7 +4271,9 @@ export const AssessmentBuilder: React.FC = () => {
                     <div className="d-flex items-center gap-1.5 mb-1">
                       <Lightbulb size={14} className="text-amber-500" />
                       <span className="text-2xs text-sky-900 font-bold">
-                        {previewQuestion.type === QUESTION_TYPE.ESSAY ? 'Tiêu chí chấm tự luận:' : 'Hướng dẫn giải & Tiêu chí chấm:'}
+                        {previewQuestion.type === QUESTION_TYPE.ESSAY
+                          ? t('pages.assessmentBuilder.previewEssayCriteriaHeading')
+                          : t('pages.assessmentBuilder.previewSolutionHeading')}
                       </span>
                     </div>
                     <div className="text-xs text-sky-900 lh-base">
@@ -3952,7 +4282,7 @@ export const AssessmentBuilder: React.FC = () => {
                           previewQuestion.gradingConfig?.manualGuideline ||
                           previewQuestion.explanation ||
                           (previewQuestion.type === QUESTION_TYPE.ESSAY
-                            ? 'Chấm tự do theo Bareme hướng dẫn (Chưa gán Rubric)'
+                            ? `${t('pages.assessmentBuilder.manualGuidelineShort')} ${t('pages.assessmentBuilder.noRubricTag')}`
                             : '')
                         }
                       />
@@ -3963,36 +4293,39 @@ export const AssessmentBuilder: React.FC = () => {
             )}
           </div>
         )}
-      </Drawer>
+      </Modal>
 
-      {/* Unified Question Add & Edit Drawer - Unified side sheet */}
-      <Drawer
+      {/* Unified Question Add & Edit Modal */}
+      <Modal
+        centered
         title={
           <div className="d-flex items-center gap-2">
             {editingQuestion ? (
               <>
                 <Edit3 size={18} className="text-brand-color" />
                 <span className="font-bold text-base text-primary-color">
-                  Chỉnh sửa câu hỏi #{editQuestionIndex !== null ? editQuestionIndex + 1 : ''}
+                  {t('pages.assessmentBuilder.editModalTitle', {
+                    index: editQuestionIndex !== null ? editQuestionIndex + 1 : '',
+                  })}
                 </span>
               </>
             ) : (
               <>
                 <PlusCircle size={18} className="text-brand-color" />
                 <span className="font-bold text-base text-primary-color">
-                  Thêm câu hỏi vào đề thi
+                  {t('pages.assessmentBuilder.addModalTitle')}
                 </span>
               </>
             )}
           </div>
         }
         open={questionModalOpen}
-        onClose={() => {
+        onCancel={() => {
           setQuestionModalOpen(false);
           setEditingQuestion(null);
           setEditQuestionIndex(null);
         }}
-        width={880}
+        width={900}
         destroyOnClose
         footer={
           questionModalTab === 'compose'
@@ -4005,7 +4338,7 @@ export const AssessmentBuilder: React.FC = () => {
                     setEditQuestionIndex(null);
                   }}
                 >
-                  Hủy bỏ
+                  {t('common.cancel')}
                 </Button>,
                 <Button
                   key="submit"
@@ -4014,7 +4347,9 @@ export const AssessmentBuilder: React.FC = () => {
                   className="velica-btn-primary"
                   icon={<Check size={14} />}
                 >
-                  {editingQuestion ? 'Lưu thay đổi câu hỏi' : 'Thêm vào đề thi'}
+                  {editingQuestion
+                    ? t('pages.assessmentBuilder.saveQuestionChangesBtn')
+                    : t('pages.assessmentBuilder.addToExamBtnFull')}
                 </Button>,
               ]
             : [
@@ -4024,7 +4359,7 @@ export const AssessmentBuilder: React.FC = () => {
                   onClick={() => setQuestionModalOpen(false)}
                   className="velica-btn-primary"
                 >
-                  Xong (Đã chọn {selectedQuestions.length} câu vào đề)
+                  {t('pages.assessmentBuilder.doneSelectedBtn', { count: selectedQuestions.length })}
                 </Button>,
               ]
         }
@@ -4042,7 +4377,7 @@ export const AssessmentBuilder: React.FC = () => {
                   label: (
                     <span className="d-flex items-center gap-1.5 font-semibold">
                       <Edit3 size={15} />
-                      Tự soạn câu mới
+                      {t('pages.assessmentBuilder.tabComposeNew')}
                     </span>
                   ),
                   children: renderQuestionForm(false),
@@ -4052,7 +4387,7 @@ export const AssessmentBuilder: React.FC = () => {
                   label: (
                     <span className="d-flex items-center gap-1.5 font-semibold">
                       <Database size={15} />
-                      Chọn từ ngân hàng ({filteredBankQuestions.length} câu)
+                      {t('pages.assessmentBuilder.tabPickFromBank')}
                     </span>
                   ),
                   children: (
@@ -4063,7 +4398,7 @@ export const AssessmentBuilder: React.FC = () => {
               <Input
                 size="small"
                 prefix={<Search size={13} className="text-muted-color" />}
-                placeholder="Tìm nội dung câu hỏi..."
+                placeholder={t('pages.assessmentBuilder.searchQuestionPlaceholder')}
                 value={bankSearch}
                 onChange={(e) => {
                   setBankSearch(e.target.value);
@@ -4080,9 +4415,9 @@ export const AssessmentBuilder: React.FC = () => {
                   setBankPage(1);
                 }}
               >
-                <Radio.Button value="ALL">Tất cả</Radio.Button>
-                <Radio.Button value="UNSELECTED">Chưa chọn</Radio.Button>
-                <Radio.Button value="SELECTED">Đã chọn</Radio.Button>
+                <Radio.Button value="ALL">{t('pages.assessmentBuilder.filterAll')}</Radio.Button>
+                <Radio.Button value="UNSELECTED">{t('pages.assessmentBuilder.filterUnselected')}</Radio.Button>
+                <Radio.Button value="SELECTED">{t('pages.assessmentBuilder.filterSelected')}</Radio.Button>
               </Radio.Group>
             </div>
 
@@ -4095,13 +4430,11 @@ export const AssessmentBuilder: React.FC = () => {
                   setBankPage(1);
                 }}
                 style={{ width: 110 }}
-              >
-                <Select.Option value="ALL">Tất cả CLO</Select.Option>
-                <Select.Option value="CLO1">CLO1</Select.Option>
-                <Select.Option value="CLO2">CLO2</Select.Option>
-                <Select.Option value="CLO3">CLO3</Select.Option>
-                <Select.Option value="CLO4">CLO4</Select.Option>
-              </Select>
+                options={[
+                  { value: 'ALL', label: t('questionBank.allClo') },
+                  ...['CLO1', 'CLO2', 'CLO3', 'CLO4'].map((c) => ({ value: c, label: c })),
+                ]}
+              />
 
               <Select
                 size="small"
@@ -4110,14 +4443,15 @@ export const AssessmentBuilder: React.FC = () => {
                   setBankDifficultyFilter(val);
                   setBankPage(1);
                 }}
-                style={{ width: 110 }}
-              >
-                <Select.Option value="ALL">Mọi độ khó</Select.Option>
-                <Select.Option value="EASY">Nhận biết</Select.Option>
-                <Select.Option value="MEDIUM">Thông hiểu</Select.Option>
-                <Select.Option value="HARD">Vận dụng</Select.Option>
-                <Select.Option value="VERY_HARD">Vận dụng cao</Select.Option>
-              </Select>
+                style={{ width: 118 }}
+                options={[
+                  { value: 'ALL', label: t('questionBank.allDifficulties') },
+                  ...QUESTION_DIFFICULTY_CATALOG.map((d) => ({
+                    value: d.value,
+                    label: t(d.labelKey),
+                  })),
+                ]}
+              />
 
               <Select
                 size="small"
@@ -4126,14 +4460,15 @@ export const AssessmentBuilder: React.FC = () => {
                   setBankTypeFilter(val);
                   setBankPage(1);
                 }}
-                style={{ width: 110 }}
-              >
-                <Select.Option value="ALL">Mọi loại</Select.Option>
-                <Select.Option value={QUESTION_TYPE.MCQ}>Trắc nghiệm</Select.Option>
-                <Select.Option value={QUESTION_TYPE.MULTI_CHOICE}>Nhiều đáp án</Select.Option>
-                <Select.Option value={QUESTION_TYPE.TRUE_FALSE}>Đúng / Sai</Select.Option>
-                <Select.Option value={QUESTION_TYPE.ESSAY}>Tự luận</Select.Option>
-              </Select>
+                style={{ width: 122 }}
+                options={[
+                  { value: 'ALL', label: t('questionBank.allTypes') },
+                  ...QUESTION_TYPE_CATALOG.filter((qt) => qt.value !== QUESTION_TYPE.FILL_BLANK).map((qt) => ({
+                    value: qt.value,
+                    label: t(qt.labelKey),
+                  })),
+                ]}
+              />
 
               {(bankSearch || bankDifficultyFilter !== 'ALL' || bankTypeFilter !== 'ALL' || bankCloFilter !== 'ALL' || bankStatusFilter !== 'ALL') && (
                 <Button
@@ -4143,7 +4478,7 @@ export const AssessmentBuilder: React.FC = () => {
                   onClick={handleResetBankFilters}
                   className="text-xs p-1 h-auto text-muted-color"
                 >
-                  Xóa lọc
+                  {t('questionBank.clearFilters')}
                 </Button>
               )}
             </div>
@@ -4152,7 +4487,7 @@ export const AssessmentBuilder: React.FC = () => {
           {/* Questions list */}
           {filteredBankQuestions.length === 0 ? (
             <div className="text-center py-5 text-muted-color">
-              Không tìm thấy câu hỏi nào phù hợp với bộ lọc hiện tại.
+              {t('pages.assessmentBuilder.bankModalEmpty')}
             </div>
           ) : (
             <div className="d-flex flex-col gap-2 max-h-400 overflow-y-auto pe-1">
@@ -4173,7 +4508,7 @@ export const AssessmentBuilder: React.FC = () => {
                           {clo}
                         </Tag>
                         <Tag color={q.type === QUESTION_TYPE.MCQ ? 'blue' : q.type === QUESTION_TYPE.ESSAY ? 'magenta' : 'default'} className="velica-tag-pill text-2xs m-0">
-                          {q.type === QUESTION_TYPE.MCQ ? 'Trắc nghiệm' : q.type === QUESTION_TYPE.ESSAY ? 'Tự luận' : q.type}
+                          {getTypeLabel(q.type)}
                         </Tag>
                         <Tag
                           color={
@@ -4187,7 +4522,7 @@ export const AssessmentBuilder: React.FC = () => {
                           }
                           className="velica-tag-pill text-2xs m-0"
                         >
-                          {q.difficulty}
+                          {getDifficultyLabel(q.difficulty)}
                         </Tag>
                       </div>
 
@@ -4209,7 +4544,7 @@ export const AssessmentBuilder: React.FC = () => {
                           danger
                           onClick={() => handleToggleSelectQuestion(q)}
                         >
-                          Gỡ
+                          {t('pages.assessmentBuilder.removeShortBtn')}
                         </Button>
                       ) : (
                         <Button
@@ -4219,7 +4554,7 @@ export const AssessmentBuilder: React.FC = () => {
                           icon={<Plus size={12} />}
                           onClick={() => handleToggleSelectQuestion(q)}
                         >
-                          + Chọn
+                          {t('pages.assessmentBuilder.selectShortBtn')}
                         </Button>
                       )}
                     </Space>
@@ -4232,7 +4567,10 @@ export const AssessmentBuilder: React.FC = () => {
           {/* Pagination Controls */}
           <div className="d-flex justify-between items-center mt-3 pt-2 border-top">
             <span className="text-xs text-muted-color">
-              Hiển thị {paginatedBankQuestions.length} / {filteredBankQuestions.length} câu
+              {t('pages.assessmentBuilder.showingBankPage', {
+                showing: paginatedBankQuestions.length,
+                total: filteredBankQuestions.length,
+              })}
             </span>
             <Pagination
               current={bankPage}
@@ -4250,26 +4588,24 @@ export const AssessmentBuilder: React.FC = () => {
             />
           )}
         </div>
-      </Drawer>
+      </Modal>
 
-      {/* Drawer Matrix Statistics - Unified side sheet */}
-      <Drawer
+      {/* Modal Matrix Statistics */}
+      <Modal
+        centered
         title={
-          <div className="d-flex items-center gap-2">
-            <BarChart2 size={18} className="text-brand-color" />
-            <span className="font-bold">
-              Ma trận Đề thi: Độ khó Bloom, Chuẩn đầu ra CLO & Định dạng
-            </span>
-          </div>
+          <span className="font-bold">
+            {t('pages.assessmentBuilder.matrixModalTitle')}
+          </span>
         }
         open={matrixModalOpen}
-        onClose={() => setMatrixModalOpen(false)}
-        width={720}
-        extra={
-          <Button onClick={() => setMatrixModalOpen(false)}>
-            Đóng
-          </Button>
-        }
+        onCancel={() => setMatrixModalOpen(false)}
+        width={760}
+        footer={[
+          <Button key="close" onClick={() => setMatrixModalOpen(false)}>
+            {t('common.close')}
+          </Button>,
+        ]}
       >
         <div className="py-2">
           <Row gutter={[16, 16]}>
@@ -4278,28 +4614,35 @@ export const AssessmentBuilder: React.FC = () => {
                 size="small"
                 bordered
                 title={
-                  <span className="d-flex items-center gap-1.5 font-bold text-xs">
-                    <Sliders size={14} className="text-brand-color" />
-                    <span>Cấp độ nhận thức (Bloom)</span>
+                  <span className="font-bold text-xs">
+                    {t('pages.assessmentBuilder.matrixBloomCard')}
                   </span>
                 }
               >
                 <div className="d-flex flex-col gap-2">
                   <div className="d-flex justify-between items-center text-xs">
-                    <Tag color="green">Nhận biết</Tag>
-                    <span className="font-bold">{difficultyMatrix.EASY} câu</span>
+                    <Tag color="green">{t('categories.difficulties.EASY')}</Tag>
+                    <span className="font-bold">
+                      {t('pages.assessmentBuilder.questionCountShort', { count: difficultyMatrix.EASY })}
+                    </span>
                   </div>
                   <div className="d-flex justify-between items-center text-xs">
-                    <Tag color="blue">Thông hiểu</Tag>
-                    <span className="font-bold">{difficultyMatrix.MEDIUM} câu</span>
+                    <Tag color="blue">{t('categories.difficulties.MEDIUM')}</Tag>
+                    <span className="font-bold">
+                      {t('pages.assessmentBuilder.questionCountShort', { count: difficultyMatrix.MEDIUM })}
+                    </span>
                   </div>
                   <div className="d-flex justify-between items-center text-xs">
-                    <Tag color="orange">Vận dụng</Tag>
-                    <span className="font-bold">{difficultyMatrix.HARD} câu</span>
+                    <Tag color="orange">{t('categories.difficulties.HARD')}</Tag>
+                    <span className="font-bold">
+                      {t('pages.assessmentBuilder.questionCountShort', { count: difficultyMatrix.HARD })}
+                    </span>
                   </div>
                   <div className="d-flex justify-between items-center text-xs">
-                    <Tag color="red">Vận dụng cao</Tag>
-                    <span className="font-bold">{difficultyMatrix.VERY_HARD} câu</span>
+                    <Tag color="red">{t('categories.difficulties.VERY_HARD')}</Tag>
+                    <span className="font-bold">
+                      {t('pages.assessmentBuilder.questionCountShort', { count: difficultyMatrix.VERY_HARD })}
+                    </span>
                   </div>
                 </div>
               </Card>
@@ -4310,28 +4653,37 @@ export const AssessmentBuilder: React.FC = () => {
                 size="small"
                 bordered
                 title={
-                  <span className="d-flex items-center gap-1.5 font-bold text-xs">
-                    <Award size={14} className="text-brand-color" />
-                    <span>Chuẩn đầu ra (CLO)</span>
+                  <span className="font-bold text-xs">
+                    {t('pages.assessmentBuilder.matrixCloCard')}
                   </span>
                 }
               >
                 <div className="d-flex flex-col gap-2">
                   <div className="d-flex justify-between items-center text-xs">
                     <Tag color="indigo">CLO1</Tag>
-                    <span className="font-bold">{cloMatrix.CLO1} câu</span>
+                    <span className="font-bold">
+                      {t('pages.assessmentBuilder.questionCountShort', { count: cloMatrix.CLO1 })}
+                    </span>
                   </div>
                   <div className="d-flex justify-between items-center text-xs">
                     <Tag color="cyan">CLO2</Tag>
-                    <span className="font-bold">{cloMatrix.CLO2} câu</span>
+                    <span className="font-bold">
+                      {t('pages.assessmentBuilder.questionCountShort', { count: cloMatrix.CLO2 })}
+                    </span>
                   </div>
                   <div className="d-flex justify-between items-center text-xs">
                     <Tag color="purple">CLO3</Tag>
-                    <span className="font-bold">{cloMatrix.CLO3} câu</span>
+                    <span className="font-bold">
+                      {t('pages.assessmentBuilder.questionCountShort', { count: cloMatrix.CLO3 })}
+                    </span>
                   </div>
                   <div className="d-flex justify-between items-center text-xs">
                     <Tag color="geekblue">CLO4</Tag>
-                    <span className="font-bold">{(selectedQuestions.filter(q => getQuestionClo(q) === 'CLO4').length)} câu</span>
+                    <span className="font-bold">
+                      {t('pages.assessmentBuilder.questionCountShort', {
+                        count: selectedQuestions.filter((q) => getQuestionClo(q) === 'CLO4').length,
+                      })}
+                    </span>
                   </div>
                 </div>
               </Card>
@@ -4342,78 +4694,82 @@ export const AssessmentBuilder: React.FC = () => {
                 size="small"
                 bordered
                 title={
-                  <span className="d-flex items-center gap-1.5 font-bold text-xs">
-                    <FileText size={14} className="text-brand-color" />
-                    <span>Định dạng câu hỏi</span>
+                  <span className="font-bold text-xs">
+                    {t('pages.assessmentBuilder.matrixFormatCard')}
                   </span>
                 }
               >
                 <div className="d-flex flex-col gap-2">
                   <div className="d-flex justify-between items-center text-xs">
-                    <Tag color="geekblue">Trắc nghiệm</Tag>
+                    <Tag color="geekblue">{t('pages.assessmentBuilder.mcqGroupTag')}</Tag>
                     <span className="font-bold">
-                      {typeMatrix.MCQ + typeMatrix.MULTI_CHOICE + typeMatrix.TRUE_FALSE + typeMatrix.FILL_BLANK} câu
+                      {t('pages.assessmentBuilder.questionCountShort', {
+                        count: typeMatrix.MCQ + typeMatrix.MULTI_CHOICE + typeMatrix.TRUE_FALSE + typeMatrix.FILL_BLANK,
+                      })}
                     </span>
                   </div>
                   <div className="d-flex justify-between items-center text-xs">
-                    <Tag color="magenta">Tự luận</Tag>
-                    <span className="font-bold">{typeMatrix.ESSAY} câu</span>
+                    <Tag color="magenta">{t('pages.assessmentBuilder.essayGroupTag')}</Tag>
+                    <span className="font-bold">
+                      {t('pages.assessmentBuilder.questionCountShort', { count: typeMatrix.ESSAY })}
+                    </span>
                   </div>
                   <Divider className="my-1" />
                   <div className="d-flex justify-between items-center text-xs text-muted-color">
-                    <span>Tổng số:</span>
-                    <span className="font-bold text-primary-color">{selectedQuestions.length} câu</span>
+                    <span>{t('pages.assessmentBuilder.totalQuestionsCount')}</span>
+                    <span className="font-bold text-primary-color">
+                      {t('pages.assessmentBuilder.questionCountShort', { count: selectedQuestions.length })}
+                    </span>
                   </div>
                 </div>
               </Card>
             </Col>
           </Row>
         </div>
-      </Drawer>
+      </Modal>
 
-      {/* Rubric Matrix Full Preview Drawer - Unified side sheet */}
-      <Drawer
+      {/* Rubric Matrix Full Preview Modal */}
+      <Modal
+        centered
         title={
-          <div className="d-flex items-center gap-2">
-            <Award size={18} className="text-brand-color" />
-            <span className="font-bold text-base text-primary-color">
-              Ma trận Tiêu chí Rubric: {activePreviewRubric?.title || ''}
-            </span>
-          </div>
+          <span className="font-bold text-base text-primary-color">
+            {t('pages.assessmentBuilder.rubricModalTitle', { title: activePreviewRubric?.title || '' })}
+          </span>
         }
         open={previewRubricModalOpen}
-        onClose={() => {
+        onCancel={() => {
           setPreviewRubricModalOpen(false);
           setActivePreviewRubric(null);
         }}
-        width={860}
-        extra={
+        width={880}
+        footer={[
           <Button
+            key="close"
             onClick={() => {
               setPreviewRubricModalOpen(false);
               setActivePreviewRubric(null);
             }}
           >
-            Đóng xem trước
-          </Button>
-        }
+            {t('pages.assessmentBuilder.closePreviewBtn')}
+          </Button>,
+        ]}
       >
         {activePreviewRubric && (
           <div className="py-2">
             <div className="p-3 bg-light rounded-2 border mb-3 d-flex items-center justify-between flex-wrap gap-2 text-xs">
               <div>
-                <strong className="text-primary-color">Môn học / Học phần:</strong>{' '}
-                <Tag color="blue">{activePreviewRubric.courseSubjectId || 'Chung'}</Tag>
+                <strong className="text-primary-color">{t('pages.assessmentBuilder.courseSubjectPrefix')}</strong>{' '}
+                <Tag color="blue">{activePreviewRubric.courseSubjectId || t('pages.assessmentBuilder.generalSubject')}</Tag>
                 {activePreviewRubric.description && (
                   <div className="text-muted-color mt-1">{activePreviewRubric.description}</div>
                 )}
               </div>
               <Space size="small">
                 <Tag color="purple" className="m-0 font-medium">
-                  {activePreviewRubric.criteria.length} tiêu chí đánh giá
+                  {t('pages.assessmentBuilder.criteriaEvalCount', { count: activePreviewRubric.criteria.length })}
                 </Tag>
                 <Tag color="geekblue" className="m-0 font-medium">
-                  Tổng điểm tối đa: {activePreviewRubric.totalMaxScore}đ
+                  {t('pages.assessmentBuilder.rubricTotalMaxTag', { score: activePreviewRubric.totalMaxScore })}
                 </Tag>
               </Space>
             </div>
@@ -4426,7 +4782,7 @@ export const AssessmentBuilder: React.FC = () => {
                 size="small"
                 columns={[
                   {
-                    title: 'Tiêu chí & Trọng số',
+                    title: t('pages.assessmentBuilder.rubricColCriteria'),
                     width: 250,
                     render: (_, record) => (
                       <div>
@@ -4435,17 +4791,18 @@ export const AssessmentBuilder: React.FC = () => {
                         </div>
                         <Space size={4}>
                           <Tag color="cyan" className="m-0 font-semibold text-2xs">
-                            Trọng số: {record.weightPercent}%
+                            {t('pages.assessmentBuilder.weightLabelShort', { weight: record.weightPercent })}
                           </Tag>
                           <Tag color="blue" className="m-0 font-semibold text-2xs">
-                            {record.maxPoints ?? ((activePreviewRubric.totalMaxScore * record.weightPercent) / 100).toFixed(1)}đ
+                            {record.maxPoints ?? ((activePreviewRubric.totalMaxScore * record.weightPercent) / 100).toFixed(1)}
+                            {t('common.pointsUnit')}
                           </Tag>
                         </Space>
                       </div>
                     ),
                   },
                   {
-                    title: 'Các mức độ đánh giá đạt được (Performance Levels)',
+                    title: t('pages.assessmentBuilder.rubricColLevels'),
                     render: (_, record) => (
                       <div className="d-flex flex-col gap-1.5 py-1">
                         {(record.levels || []).map((lvl, lIdx) => (
@@ -4454,7 +4811,8 @@ export const AssessmentBuilder: React.FC = () => {
                             className="p-1.5 rounded bg-light border d-flex items-start gap-2 text-2xs"
                           >
                             <Tag color="geekblue" className="m-0 flex-shrink-0 font-semibold text-2xs">
-                              {lvl.label}: {lvl.score}đ
+                              {lvl.label}: {lvl.score}
+                              {t('common.pointsUnit')}
                             </Tag>
                             <span className="text-secondary-color flex-1">{lvl.description}</span>
                           </div>
@@ -4467,20 +4825,39 @@ export const AssessmentBuilder: React.FC = () => {
             </div>
           </div>
         )}
-      </Drawer>
+      </Modal>
 
       {/* Modal Random Exam Generator */}
       <RandomExamGeneratorModal
         open={randomGeneratorOpen}
         onClose={() => setRandomGeneratorOpen(false)}
-        bankQuestions={bankQuestions}
+        bankQuestions={bankQuestions.filter((q) => !q.isHidden)}
         targetMaxScore={targetMaxScore}
         onApply={(result) => {
           setSelectedQuestions(result.questions);
           setQuestionScores(result.scores);
           message.success(
-            `Đã áp dụng thành công ${result.questions.length} câu hỏi ngẫu nhiên chuẩn ma trận CLO & Độ khó vào đề thi!`
+            t('pages.assessmentBuilder.randomAppliedSuccess', { count: result.questions.length })
           );
+        }}
+      />
+
+      {/* UC51: Import Question List into Draft from CSV */}
+      <ImportDraftCsvModal
+        open={importDraftCsvOpen}
+        onClose={() => setImportDraftCsvOpen(false)}
+        bankQuestions={bankQuestions}
+        existingQuestionIds={selectedQuestions.map((q) => q.id)}
+        onConfirmAppend={(items) => {
+          setSelectedQuestions((prev) => [...prev, ...items.map((i) => i.question)]);
+          setQuestionScores((prev) => {
+            const next = { ...prev };
+            items.forEach((i) => {
+              next[i.question.id] = i.points;
+            });
+            return next;
+          });
+          message.success(t('common.success'));
         }}
       />
     </div>

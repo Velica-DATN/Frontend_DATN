@@ -56,6 +56,8 @@ export const ROUTE_PATHS = {
     DASHBOARD: '/student/dashboard',
     CLASSES: '/student/classes',
     CLASS_DETAIL: '/student/classes/:id',
+    SYLLABUS: '/student/syllabus',
+    SYLLABUS_DETAIL: '/student/syllabus/:id',
     ASSESSMENTS: '/student/assessments',
     ASSESSMENT_INSTRUCTIONS: '/student/assessments/:id/instructions',
     ASSESSMENT_TAKING: '/student/assessments/:id/take',

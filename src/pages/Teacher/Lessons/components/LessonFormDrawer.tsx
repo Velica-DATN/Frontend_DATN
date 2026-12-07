@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo } from 'react';
-import { Drawer, Form, Input, Select, InputNumber, Button, Space } from 'antd';
-import { Lesson, Syllabus } from '../../../../interfaces/velica.interfaces';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Drawer, Form, Input, Select, InputNumber, Button, Tag, message } from 'antd';
+import { Paperclip, Plus, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Lesson, Syllabus, LessonAttachment } from '../../../../interfaces/velica.interfaces';
 
 export interface LessonFormValues {
   title: string;
@@ -9,6 +11,7 @@ export interface LessonFormValues {
   orderIndex: number;
   syllabusId: string;
   cloIds: string[];
+  attachments?: LessonAttachment[];
 }
 
 interface LessonFormDrawerProps {
@@ -21,13 +24,6 @@ interface LessonFormDrawerProps {
   defaultOrderIndex: number;
 }
 
-const DEFAULT_CLOS = [
-  { label: 'CLO1: Hiểu & phân tích kiến trúc phần mềm', value: 'CLO1' },
-  { label: 'CLO2: Thiết kế hệ thống phân tán & Microservices', value: 'CLO2' },
-  { label: 'CLO3: Đánh giá Trade-offs & Cloud Native', value: 'CLO3' },
-  { label: 'CLO4: Triển khai & Kiểm thử thực chiến', value: 'CLO4' },
-];
-
 export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
   open,
   onClose,
@@ -37,97 +33,110 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
   defaultSyllabusId,
   defaultOrderIndex,
 }) => {
+  const { t } = useTranslation();
   const [form] = Form.useForm<LessonFormValues>();
   const watchedSyllabusId = Form.useWatch('syllabusId', form);
+  const initializedRef = useRef<string | null>(null);
 
-  // Sync form values when drawer opens or editingLesson changes
+  // Sync form values ONLY when drawer opens or target entity changes (prevents wiping input on parent refresh)
   useEffect(() => {
-    if (open) {
-      if (editingLesson) {
-        form.setFieldsValue({
-          syllabusId: editingLesson.syllabusId,
-          title: editingLesson.title,
-          description: editingLesson.description,
-          orderIndex: editingLesson.orderIndex,
-          cloIds: editingLesson.cloIds && editingLesson.cloIds.length > 0 ? editingLesson.cloIds : ['CLO1'],
-        });
-      } else {
-        form.resetFields();
-        form.setFieldsValue({
-          orderIndex: defaultOrderIndex,
-          syllabusId: defaultSyllabusId || syllabi[0]?.id,
-          cloIds: ['CLO1'],
-        });
-      }
+    if (!open) {
+      initializedRef.current = null;
+      return;
+    }
+
+    const sessionKey = editingLesson ? `edit:${editingLesson.id}` : 'create';
+    if (initializedRef.current === sessionKey) {
+      return;
+    }
+    initializedRef.current = sessionKey;
+
+    if (editingLesson) {
+      form.setFieldsValue({
+        syllabusId: editingLesson.syllabusId,
+        title: editingLesson.title,
+        description: editingLesson.description,
+        content: editingLesson.content,
+        orderIndex: editingLesson.orderIndex,
+        cloIds: editingLesson.cloIds && editingLesson.cloIds.length > 0 ? editingLesson.cloIds : [],
+        attachments: editingLesson.attachments || [],
+      });
+    } else {
+      form.resetFields();
+      const firstSyl = syllabi.find((s) => s.id === (defaultSyllabusId || syllabi[0]?.id));
+      const firstClo = firstSyl?.learningObjectives?.[0]?.code;
+      form.setFieldsValue({
+        orderIndex: defaultOrderIndex,
+        syllabusId: defaultSyllabusId || syllabi[0]?.id,
+        cloIds: firstClo ? [firstClo] : [],
+        attachments: [],
+      });
     }
   }, [open, editingLesson, defaultOrderIndex, defaultSyllabusId, syllabi, form]);
 
-  // Compute CLO options based on currently selected syllabus
+  // Compute CLO options dynamically from currently selected syllabus (no hardcoded CLO list)
   const cloOptions = useMemo(() => {
     const currentSyl = syllabi.find(
       (s) => s.id === (watchedSyllabusId || defaultSyllabusId || syllabi[0]?.id)
     );
-    if (currentSyl?.learningObjectives && currentSyl.learningObjectives.length > 0) {
-      return currentSyl.learningObjectives.map((clo) => ({
-        label: `${clo.code}: ${clo.description}`,
-        value: clo.code,
-      }));
-    }
-    return DEFAULT_CLOS;
+    return (currentSyl?.learningObjectives || []).map((clo) => ({
+      label: `${clo.code}: ${clo.description}`,
+      value: clo.code,
+    }));
   }, [syllabi, watchedSyllabusId, defaultSyllabusId]);
 
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
       await onSubmit(values);
-    } catch {
-      // validation error caught by AntD form
+    } catch (err: any) {
+      if (err && typeof err === 'object' && 'errorFields' in err && Array.isArray(err.errorFields) && err.errorFields.length > 0) {
+        const firstErr = err.errorFields[0];
+        message.error(firstErr?.errors?.[0] || t('common.error'));
+        try {
+          form.scrollToField(firstErr.name, { behavior: 'smooth', block: 'center', focus: true });
+        } catch {
+          // ignore
+        }
+      }
     }
   };
 
   return (
     <Drawer
-      title={
-        <div>
-          <h2 className="velica-drawer-title fs-16 m-0">
-            {editingLesson ? 'Chỉnh sửa Chủ đề Đề cương' : 'Tạo Chủ đề mới cho Đề cương'}
-          </h2>
-          <p className="velica-drawer-subtitle m-0 text-xs text-muted-color">
-            Thiết lập chủ đề bài giảng thuộc đề cương môn học, gắn chuẩn CLO tương ứng và quản lý khảo thí.
-          </p>
-        </div>
-      }
+      title={editingLesson ? t('pages.lessonForm.editModalTitle') : t('pages.lessonForm.createModalTitle')}
       open={open}
       onClose={onClose}
-      width={580}
-      extra={
-        <Space>
-          <Button onClick={onClose} aria-label="Hủy chỉnh sửa">
-            Hủy
+      maskClosable={false}
+      width={560}
+      footer={
+        <div className="d-flex justify-end gap-2">
+          <Button onClick={onClose} aria-label={t('pages.lessonForm.cancelAria')} className="velica-btn-action">
+            {t('common.cancel')}
           </Button>
           <Button
             type="primary"
             onClick={handleSubmit}
             className="velica-btn-primary"
-            aria-label={editingLesson ? 'Lưu thay đổi chủ đề' : 'Thêm chủ đề mới'}
+            aria-label={editingLesson ? t('pages.lessonForm.saveTopicAria') : t('pages.lessonForm.addTopicAria')}
           >
-            {editingLesson ? 'Lưu thay đổi' : 'Thêm chủ đề'}
+            {editingLesson ? t('common.save') : t('pages.lessonForm.addTopicBtn')}
           </Button>
-        </Space>
+        </div>
       }
     >
       <Form form={form} layout="vertical" className="velica-drawer-form">
         <Form.Item
           name="syllabusId"
-          label="Đề cương môn học (Syllabus)"
-          rules={[{ required: true, message: 'Vui lòng chọn đề cương môn học' }]}
+          label={t('pages.lessonForm.syllabusLabel')}
+          rules={[{ required: true, message: t('pages.lessonForm.syllabusReq') }]}
         >
           <Select
-            placeholder="Chọn đề cương môn học..."
+            placeholder={t('pages.lessonForm.syllabusPlaceholder')}
             disabled={Boolean(editingLesson)}
             showSearch
             optionFilterProp="children"
-            aria-label="Chọn đề cương môn học"
+            aria-label={t('pages.lessonForm.syllabusAria')}
           >
             {syllabi.map((s) => (
               <Select.Option key={s.id} value={s.id}>
@@ -140,57 +149,90 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
         <div className="velica-form-row">
           <Form.Item
             name="orderIndex"
-            label="Thứ tự bài học"
-            rules={[{ required: true, message: 'Nhập thứ tự bài' }]}
+            label={t('pages.lessonForm.orderLabel')}
+            rules={[{ required: true, message: t('pages.lessonForm.orderReq') }]}
             style={{ width: 140 }}
           >
             <InputNumber
               min={1}
               max={99}
               className="w-100"
-              placeholder="VD: 1"
-              aria-label="Thứ tự bài học"
+              placeholder={t('pages.lessonForm.orderPlaceholder')}
+              aria-label={t('pages.lessonForm.orderAria')}
             />
           </Form.Item>
 
           <Form.Item
             name="title"
-            label="Tên chủ đề / Bài giảng"
-            rules={[{ required: true, message: 'Vui lòng nhập tên chủ đề' }]}
+            label={t('pages.lessonForm.titleLabel')}
+            rules={[{ required: true, message: t('pages.lessonForm.titleReq') }]}
             className="velica-form-col-flex"
           >
             <Input
-              placeholder="VD: Bài 1: Nguyên lý SOLID & Clean Architecture"
-              aria-label="Tên chủ đề"
+              placeholder={t('pages.lessonForm.titlePlaceholder')}
+              aria-label={t('pages.lessonForm.titleAria')}
             />
           </Form.Item>
         </div>
 
         <Form.Item
           name="cloIds"
-          label="Chuẩn đầu ra môn học ánh xạ (CLO Mapping)"
-          rules={[{ required: true, message: 'Vui lòng chọn ít nhất một chuẩn CLO' }]}
-          tooltip="Mỗi chủ đề cần ánh xạ với ít nhất 1 Chuẩn đầu ra (CLO) trong đề cương để đo lường kết quả học tập"
+          label={t('pages.lessonForm.cloLabel')}
+          rules={[{ required: true, message: t('pages.lessonForm.cloReq') }]}
+          tooltip={t('pages.lessonForm.cloTooltip')}
         >
           <Select
             mode="multiple"
-            placeholder="Chọn các chuẩn CLO liên quan..."
+            placeholder={t('pages.lessonForm.cloPlaceholder')}
             options={cloOptions}
-            aria-label="Chọn chuẩn đầu ra CLO"
+            aria-label={t('pages.lessonForm.cloAria')}
           />
         </Form.Item>
 
         <Form.Item
           name="description"
-          label="Mô tả phạm vi kiến thức & kỹ năng trọng tâm"
-          rules={[{ required: true, message: 'Vui lòng nhập mô tả nội dung chủ đề' }]}
+          label={t('pages.lessonForm.descLabel')}
+          rules={[{ required: true, message: t('pages.lessonForm.descReq') }]}
         >
           <Input.TextArea
             rows={4}
-            placeholder="Mô tả chi tiết nội dung kiến thức, công nghệ tiếp cận và mục tiêu đánh giá sinh viên..."
-            aria-label="Mô tả chủ đề"
+            placeholder={t('pages.lessonForm.descPlaceholder')}
+            aria-label={t('pages.lessonForm.descAria')}
           />
         </Form.Item>
+
+        {/* UC26-UC29: Lesson Material Attachments */}
+        <Form.List name="attachments">
+          {(fields, { add, remove }) => (
+            <div className="p-3 bg-light border rounded-3">
+              <div className="d-flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold">
+                  <Paperclip size={13} className="inline me-1" />
+                  {t('pages.lessonForm.attachmentsLabel', { count: fields.length })}
+                </span>
+                <Button
+                  size="small"
+                  icon={<Plus size={13} />}
+                  onClick={() => add({ id: `att-${Date.now()}`, name: '', url: '', type: 'PDF' })}
+                >
+                  {t('common.create')}
+                </Button>
+              </div>
+              {fields.map(({ key, name, ...rest }) => (
+                <div key={key} className="d-flex items-center gap-2 mb-2">
+                  <Form.Item {...rest} name={[name, 'name']} noStyle rules={[{ required: true }]}>
+                    <Input placeholder={t('pages.lessonForm.fileNamePlaceholder')} size="small" />
+                  </Form.Item>
+                  <Form.Item {...rest} name={[name, 'url']} noStyle>
+                    <Input placeholder={t('pages.lessonForm.urlPlaceholder')} size="small" />
+                  </Form.Item>
+                  <Tag color="blue" className="m-0">PDF</Tag>
+                  <Button type="text" danger size="small" icon={<Trash2 size={13} />} onClick={() => remove(name)} />
+                </div>
+              ))}
+            </div>
+          )}
+        </Form.List>
       </Form>
     </Drawer>
   );

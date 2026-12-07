@@ -1,25 +1,23 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
   Row,
   Col,
   Tag,
-  Drawer,
   Modal,
+  Drawer,
   Form,
   Input,
   InputNumber,
-  message,
   Tooltip,
   Segmented,
 } from 'antd';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import {
   ArrowLeft,
   CheckCircle,
-  Award,
   Edit,
   Download,
   BarChart3,
@@ -29,7 +27,11 @@ import {
   History,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { AUDIT_MODIFICATION_TYPE_CATALOG } from '../../../constants/catalogConstants';
 import { mockService } from '../../../api/mocks/mockService';
+import { notifySuccess, notifyError } from '../../../utils/notify';
+import { getScoreColorClass } from '../../../utils/scoreUtils';
 import { Assessment, Submission, GradeAppeal, GradeAuditLog } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { StatCard } from '../../../components/velica/StatCard/StatCard';
@@ -38,6 +40,8 @@ import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 const { Title, Text } = Typography;
 
 export const AssessmentResults: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [assessment, setAssessment] = useState<Assessment | null>(null);
@@ -74,20 +78,38 @@ export const AssessmentResults: React.FC = () => {
     loadData();
   }, [loadData]);
 
-  // Backlog Domain 3 Item 12: Confirm official results
+  // UC73: Confirm & publish official exam grades
   const handleConfirmOfficial = () => {
     Modal.confirm({
-      title: 'Xác nhận & Công bố Điểm chính thức?',
-      content: 'Sau khi chốt điểm chính thức, sinh viên có thể xem điểm và nộp đơn phúc khảo nếu có thắc mắc.',
-      okText: 'Chốt điểm',
-      cancelText: 'Hủy',
+      title: t('pages.assessmentResults.publishConfirmTitle'),
+      content: t('pages.assessmentResults.publishConfirmDesc'),
+      okText: t('common.confirm'),
+      cancelText: t('common.cancel'),
       okButtonProps: { style: { backgroundColor: '#10B981', borderColor: '#10B981', borderRadius: '8px' } },
       cancelButtonProps: { style: { borderRadius: '8px' } },
-      onOk: () => {
-        message.success('Đã công bố điểm chính thức của kỳ thi thành công!');
+      onOk: async () => {
+        try {
+          await mockService.publishOfficialGrades(id || 'asm-1');
+          notifySuccess(t('pages.assessmentResults.publishSuccess'));
+          loadData();
+        } catch (err: any) {
+          notifyError(err, t('pages.assessmentResults.publishErr'));
+        }
       },
     });
   };
+
+  const scoreMetrics = React.useMemo(() => {
+    const scored = submissions.map((s) => s.score).filter((sc): sc is number => sc !== null && sc !== undefined);
+    if (scored.length === 0) {
+      return { avg: '—', highest: '—', lowest: '—', belowAvg: 0 };
+    }
+    const avg = (scored.reduce((a, b) => a + b, 0) / scored.length).toFixed(2);
+    const highest = Math.max(...scored).toFixed(1);
+    const lowest = Math.min(...scored).toFixed(1);
+    const belowAvg = scored.filter((s) => s < 5.0).length;
+    return { avg, highest, lowest, belowAvg };
+  }, [submissions]);
 
   // Backlog Domain 3 Item 13: Override Student Grade
   const handleOpenOverride = (sub: Submission) => {
@@ -106,16 +128,17 @@ export const AssessmentResults: React.FC = () => {
 
       const trimmedReason = values.reason?.trim();
       if (!trimmedReason || trimmedReason.length < 5) {
-        message.error('Vui lòng nêu rõ lý do điều chỉnh điểm (tối thiểu 5 ký tự) phục vụ lưu vết Audit Log!');
+        notifyError(t('pages.assessmentResults.overrideReasonReqErr'));
         return;
       }
 
       await mockService.overrideGrade(selectedSub.id, values.newScore, trimmedReason, 'MANUAL');
-      message.success(`Đã cập nhật lại điểm cho sinh viên ${selectedSub.studentName} thành ${values.newScore} điểm.`);
+      notifySuccess(t('pages.assessmentResults.overrideSuccess', { name: selectedSub.studentName, score: values.newScore }));
       setOverrideDrawerOpen(false);
       loadData();
-    } catch {
-      // form error
+    } catch (err) {
+      if (err && typeof err === 'object' && 'errorFields' in err) return;
+      notifyError(err, t('pages.assessmentResults.overrideErr'));
     }
   };
 
@@ -125,7 +148,7 @@ export const AssessmentResults: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
+      title: t('common.stt'),
       key: 'stt',
       width: 60,
       align: 'center' as const,
@@ -134,7 +157,7 @@ export const AssessmentResults: React.FC = () => {
       ),
     },
     {
-      title: 'Sinh viên',
+      title: t('pages.assessmentResults.colStudent'),
       dataIndex: 'studentName',
       key: 'studentName',
       ellipsis: true,
@@ -151,7 +174,7 @@ export const AssessmentResults: React.FC = () => {
                 </Text>
               </Tooltip>
               {studentAppeal && (
-                <Tooltip title={`Có đơn phúc khảo: "${studentAppeal.reason}"`}>
+                <Tooltip title={t('pages.assessmentResults.appealBadgeTooltip', { reason: studentAppeal.reason })}>
                   <Tag
                     color="purple"
                     className="m-0 text-2xs font-bold cursor-pointer"
@@ -161,55 +184,66 @@ export const AssessmentResults: React.FC = () => {
                       )
                     }
                   >
-                    Có đơn phúc khảo
+                    {t('pages.assessmentResults.appealBadgeLabel')}
                   </Tag>
                 </Tooltip>
               )}
             </div>
             <Text type="secondary" className="velica-cell-desc text-truncate d-block">
-              Thời gian nộp: {record.submittedAt}
+              {t('pages.assessmentResults.submittedAtPrefix')} {record.submittedAt}
             </Text>
           </div>
         );
       },
     },
     {
-      title: 'Tình trạng nộp',
+      title: t('pages.assessmentResults.colSubmissionStatus'),
       dataIndex: 'isLate',
       key: 'isLate',
       render: (isLate: boolean) =>
-        isLate ? <Tag color="warning" className="rounded-2">Nộp muộn (-10%)</Tag> : <Tag color="success" className="rounded-2">Đúng giờ</Tag>,
+        isLate
+          ? <Tag color="warning" className="rounded-2">{t('pages.assessmentResults.statusLate')}</Tag>
+          : <Tag color="success" className="rounded-2">{t('pages.assessmentResults.statusOnTime')}</Tag>,
     },
     {
-      title: 'Vi phạm phòng thi',
+      title: t('pages.assessmentResults.colViolations'),
       dataIndex: 'violationCount',
       key: 'violationCount',
+      align: 'center' as const,
       render: (v: number) =>
         v > 0 ? (
-          <Tooltip title={`${v} lần ghi nhận rời tab thi hoặc thoát toàn màn hình (Proctoring Log)`}>
-            <Tag color="error" className="rounded-2 cursor-pointer d-inline-flex items-center gap-1">
-              <AlertTriangle size={12} /> {v} lần
+          <Tooltip title={t('pages.assessmentResults.violationTooltip', { count: v })}>
+            <Tag color="error" className="rounded-2 cursor-pointer">
+              {t('pages.assessmentResults.timesCount', { count: v })}
             </Tag>
           </Tooltip>
         ) : (
-          <span className="text-muted-color">0 lần</span>
+          <span className="text-muted-color">{t('pages.assessmentResults.zeroTimes')}</span>
         ),
     },
     {
-      title: 'Điểm số chính thức',
+      title: t('pages.assessmentResults.colOfficialScore'),
       dataIndex: 'score',
       key: 'score',
+      align: 'center' as const,
       render: (score: number | null, record: Submission) => {
         const hasOverride = record.isOverridden || assessmentAudits.some((a) => a.submissionId === record.id);
         return (
-          <div className="d-flex items-center gap-1.5 flex-wrap">
-            <span className={score !== null ? 'font-bold text-base text-success-color' : 'font-bold text-base text-warning-color'}>
-              {score !== null ? `${score} / ${record.maxScore}` : 'Chưa có điểm'}
+          <div className="d-flex items-center justify-center gap-1.5 flex-wrap">
+            <span
+              className={getScoreColorClass(
+                score,
+                record.maxScore,
+                'font-bold text-base text-success-color',
+                'font-bold text-base text-warning-color'
+              )}
+            >
+              {score !== null ? `${score} / ${record.maxScore}` : t('pages.assessmentResults.noScoreYet')}
             </span>
             {hasOverride && (
-              <Tooltip title="Điểm số đã từng được điều chỉnh bởi Giảng viên">
-                <Tag color="purple" icon={<History size={11} className="inline me-0.5" />} className="m-0 text-2xs cursor-pointer" onClick={() => setAuditDrawerOpen(true)}>
-                  Đã điều chỉnh
+              <Tooltip title={t('pages.assessmentResults.overriddenTooltip')}>
+                <Tag color="purple" className="m-0 text-2xs cursor-pointer" onClick={() => setAuditDrawerOpen(true)}>
+                  {t('pages.assessmentResults.overriddenTag')}
                 </Tag>
               </Tooltip>
             )}
@@ -218,7 +252,7 @@ export const AssessmentResults: React.FC = () => {
       },
     },
     {
-      title: 'Thao tác',
+      title: t('common.actions'),
       key: 'action',
       width: 245,
       fixed: 'right' as const,
@@ -231,7 +265,6 @@ export const AssessmentResults: React.FC = () => {
           <Space size={6}>
             <Button
               type="text"
-              icon={<Eye size={15} className="text-brand-color" />}
               onClick={() => {
                 navigate(
                   `/teacher/submissions/${record.id}/grading${studentAppeal ? `?appealId=${studentAppeal.id}` : ''}`
@@ -239,12 +272,11 @@ export const AssessmentResults: React.FC = () => {
               }}
               className="text-brand-color font-medium"
             >
-              Xem bài làm
+              {t('pages.assessmentResults.viewSubBtn')}
             </Button>
             {studentAppeal ? (
               <Button
                 type="text"
-                icon={<Award size={15} className="text-amber-600" />}
                 onClick={() => {
                   navigate(
                     `/teacher/submissions/${record.id}/grading?appealId=${studentAppeal.id}`
@@ -252,7 +284,7 @@ export const AssessmentResults: React.FC = () => {
                 }}
                 className="text-amber-600 font-bold"
               >
-                Chấm phúc khảo
+                {t('pages.assessmentResults.gradeAppealBtn')}
               </Button>
             ) : (
               <Button
@@ -261,7 +293,7 @@ export const AssessmentResults: React.FC = () => {
                 onClick={() => handleOpenOverride(record)}
                 className="text-secondary-color font-medium"
               >
-                Điều chỉnh
+                {t('pages.assessmentResults.overrideBtn')}
               </Button>
             )}
           </Space>
@@ -274,22 +306,22 @@ export const AssessmentResults: React.FC = () => {
   const handleExportGradebook = () => {
     const csvContent =
       '\uFEFF' +
-      'Mã Sinh Viên,Họ và Tên,Thời Gian Nộp,Trạng Thái Nộp,Số Lần Vi Phạm,Điểm Số,Điểm Tối Đa\n' +
+      `${t('pages.assessmentResults.csvHeader')}\n` +
       submissions
         .map(
           (s) =>
-            `"${s.studentId}","${s.studentName}","${s.submittedAt}","${s.isLate ? 'Nộp muộn' : 'Đúng giờ'}","${s.violationCount || 0}","${s.score ?? 'Chưa chấm'}","${s.maxScore}"`
+            `"${s.studentId}","${s.studentName}","${s.submittedAt}","${s.isLate ? t('pages.assessmentResults.csvLate') : t('pages.assessmentResults.csvOnTime')}","${s.violationCount || 0}","${s.score ?? t('pages.assessmentResults.csvPending')}","${s.maxScore}"`
         )
         .join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `Bang_Diem_${assessment?.title || 'Ky_Thi'}_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `${t('pages.assessmentResults.csvFilePrefix')}_${assessment?.title || t('pages.assessmentResults.csvDefaultName')}_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    message.success('Đã xuất bảng điểm kỳ thi ra file Excel (.csv UTF-8 BOM)!');
+    notifySuccess(t('pages.assessmentResults.exportSuccess'));
   };
 
   return (
@@ -301,14 +333,16 @@ export const AssessmentResults: React.FC = () => {
           onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}
           className="velica-back-btn"
         >
-          Quay lại danh sách đề thi
+          {t('pages.assessmentResults.backBtn')}
         </Button>
       </div>
 
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <Title level={4} className="velica-page-title">
-            Kết quả Khảo thí — {assessment?.title || 'Đề thi'}
+            {t('pages.assessmentResults.title', {
+              title: assessment?.title || t('pages.assessmentResults.defaultTitle'),
+            })}
           </Title>
         </div>
 
@@ -320,7 +354,7 @@ export const AssessmentResults: React.FC = () => {
             }
             className="velica-btn-action"
           >
-            Đơn phúc khảo {appeals.length > 0 ? `(${appeals.length})` : ''}
+            {t('pages.assessmentResults.appealsBtn')} {appeals.length > 0 ? `(${appeals.length})` : ''}
           </Button>
           <Button
             icon={<BarChart3 size={15} />}
@@ -331,21 +365,21 @@ export const AssessmentResults: React.FC = () => {
             }
             className="velica-btn-action"
           >
-            Phân tích câu hỏi (CTT)
+            {t('pages.assessmentResults.cttBtn')}
           </Button>
           <Button
             icon={<Download size={15} />}
             onClick={handleExportGradebook}
             className="velica-btn-action"
           >
-            Xuất bảng điểm Excel
+            {t('pages.assessmentResults.exportBtn')}
           </Button>
           <Button
             icon={<History size={15} className="text-purple" />}
             onClick={() => setAuditDrawerOpen(true)}
             className="velica-btn-action"
           >
-            Lịch sử Audit điểm ({assessmentAudits.length})
+            {t('pages.assessmentResults.auditBtn', { count: assessmentAudits.length })}
           </Button>
           <Button
             type="primary"
@@ -353,46 +387,47 @@ export const AssessmentResults: React.FC = () => {
             onClick={handleConfirmOfficial}
             className="velica-btn-publish"
           >
-            Chốt & Công bố điểm chính thức
+            {t('pages.assessmentResults.publishBtn')}
           </Button>
         </div>
       </div>
 
-      {/* Result Metrics */}
+      {/* Result Metrics (Dynamically computed from submissions) */}
       <Row gutter={[16, 16]} className="mb-4">
         <Col xs={24} sm={6}>
           <StatCard
-            title="Điểm trung bình bài thi"
-            value="8.5 / 10"
-            icon={<Award size={20} />}
-            trend={{ value: 'Tốt', isPositive: true }}
+            title={t('pages.assessmentResults.avgScoreTitle')}
+            value={`${scoreMetrics.avg} / 10`}
+            accent="blue"
           />
         </Col>
         <Col xs={24} sm={6}>
           <StatCard
-            title="Điểm cao nhất"
-            value="9.5 / 10"
-            trend={{ value: 'Cao nhất', isPositive: true }}
+            title={t('pages.assessmentResults.highestScoreTitle')}
+            value={`${scoreMetrics.highest} / 10`}
+            accent="green"
           />
         </Col>
         <Col xs={24} sm={6}>
           <StatCard
-            title="Điểm thấp nhất"
-            value="7.0 / 10"
-            subtext="0 sinh viên dưới TB"
+            title={t('pages.assessmentResults.lowestScoreTitle')}
+            value={`${scoreMetrics.lowest} / 10`}
+            accent="orange"
+            subtext={`${scoreMetrics.belowAvg} < 5.0`}
           />
         </Col>
         <Col xs={24} sm={6}>
           <StatCard
-            title="Số bài đã hoàn thành"
-            value={`${submissions.length} bài`}
-            subtext="Tỷ lệ nộp 100%"
+            title={t('pages.assessmentResults.submissionsTitle')}
+            value={`${submissions.length}`}
+            accent="purple"
+            subtext={assessment?.isOfficialGradesPublished ? t('statuses.PUBLISHED') : t('statuses.DRAFT')}
           />
         </Col>
       </Row>
 
       <FilterBar
-        placeholder="Tìm kiếm theo tên sinh viên..."
+        placeholder={t('pages.assessmentResults.searchPlaceholder')}
         onSearchChange={setSearch}
       />
 
@@ -402,51 +437,92 @@ export const AssessmentResults: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
+          onRowView={(record) => {
+            const studentAppeal = appeals.find(
+              (a) => a.submissionId === record.id || a.studentName === record.studentName
+            );
+            navigate(
+              `/teacher/submissions/${record.id}/grading${studentAppeal ? `?appealId=${studentAppeal.id}` : ''}`
+            );
+          }}
+          rowContextMenu={(record) => {
+            const studentAppeal = appeals.find(
+              (a) => a.submissionId === record.id || a.studentName === record.studentName
+            );
+            return [
+              {
+                key: 'view',
+                label: t('pages.assessmentResults.viewSubBtn'),
+                onClick: () =>
+                  navigate(
+                    `/teacher/submissions/${record.id}/grading${studentAppeal ? `?appealId=${studentAppeal.id}` : ''}`
+                  ),
+              },
+              ...(studentAppeal
+                ? [
+                    {
+                      key: 'appeal',
+                      label: t('pages.assessmentResults.gradeAppealBtn'),
+                      onClick: () =>
+                        navigate(
+                          `/teacher/submissions/${record.id}/grading?appealId=${studentAppeal.id}`
+                        ),
+                    },
+                  ]
+                : [
+                    {
+                      key: 'override',
+                      label: t('pages.assessmentResults.overrideCtxLabel'),
+                      onClick: () => handleOpenOverride(record),
+                    },
+                  ]),
+            ];
+          }}
           pagination={{
             pageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài nộp`,
+            showTotal: (total, range) => t('pages.assessmentResults.showingFooter', { start: range[0], end: range[1], total }),
           }}
           scroll={{ x: 'max-content' }}
         />
       </div>
 
-      {/* Override Grade Drawer (Domain 3 Item 13) */}
+      {/* Override Grade Slide-Over Drawer */}
       <Drawer
-        title={`Điều chỉnh điểm sinh viên: ${selectedSub?.studentName}`}
+        title={t('pages.assessmentResults.overrideModalTitle', { name: selectedSub?.studentName })}
         open={overrideDrawerOpen}
         onClose={() => setOverrideDrawerOpen(false)}
         width={480}
-        extra={
-          <Space>
-            <Button onClick={() => setOverrideDrawerOpen(false)}>
-              Hủy
+        footer={
+          <div className="d-flex justify-end gap-2">
+            <Button onClick={() => setOverrideDrawerOpen(false)} className="velica-btn-action">
+              {t('common.cancel')}
             </Button>
             <Button
               type="primary"
               onClick={handleSaveOverride}
               className="velica-btn-primary"
             >
-              Cập nhật điểm mới
+              {t('pages.assessmentResults.updateScoreBtn')}
             </Button>
-          </Space>
+          </div>
         }
       >
         <Form form={form} layout="vertical" className="velica-drawer-form">
           <div className="velica-clo-card mb-3">
-            <Text type="secondary">Điểm số hiện tại:</Text>{' '}
+            <Text type="secondary">{t('pages.assessmentResults.currentScoreLabel')}</Text>{' '}
             <Text strong className="text-brand-color font-bold text-base">
-              {selectedSub?.score} / {selectedSub?.maxScore} điểm
+              {selectedSub?.score} / {selectedSub?.maxScore} {t('common.pointsUnit')}
             </Text>
           </div>
 
           <Form.Item
             name="newScore"
-            label="Điểm số điều chỉnh mới"
+            label={t('pages.assessmentResults.newScoreFieldLabel')}
             rules={[
-              { required: true, message: 'Vui lòng nhập điểm mới' },
-              { type: 'number', min: 0, max: selectedSub?.maxScore || 10, message: `Điểm phải nằm trong khoảng từ 0 đến ${selectedSub?.maxScore || 10}đ` },
+              { required: true, message: t('pages.assessmentResults.newScoreReq') },
+              { type: 'number', min: 0, max: selectedSub?.maxScore || 10, message: t('pages.assessmentResults.newScoreRange', { max: selectedSub?.maxScore || 10 }) },
             ]}
           >
             <InputNumber min={0} max={selectedSub?.maxScore || 10} step={0.25} className="w-100" />
@@ -454,34 +530,28 @@ export const AssessmentResults: React.FC = () => {
 
           <Form.Item
             name="reason"
-            label="Lý do điều chỉnh điểm (Bắt buộc theo chuẩn Audit Log)"
-            rules={[{ required: true, message: 'Vui lòng nhập lý do cụ thể' }]}
+            label={t('pages.assessmentResults.reasonFieldLabel')}
+            rules={[{ required: true, message: t('pages.assessmentResults.reasonFieldReq') }]}
           >
             <Input.TextArea
               rows={4}
-              placeholder="Vd: Phúc khảo tiêu chí 2 rubric tự luận, sinh viên giải trình bổ sung sơ đồ hợp lệ..."
+              placeholder={t('pages.assessmentResults.auditReasonPlaceholder')}
             />
           </Form.Item>
         </Form>
       </Drawer>
 
-      {/* View Full Student Submission Drawer */}
+      {/* View Full Student Submission Slide-Over Drawer */}
       <Drawer
-        title={
-          <div>
-            <div className="velica-drawer-title">
-              Bài làm Khảo thí: {selectedViewSub?.studentName}
-            </div>
-            <div className="velica-drawer-subtitle">
-              Nộp lúc: {selectedViewSub?.submittedAt} • Điểm: <strong>{selectedViewSub?.score !== null ? `${selectedViewSub?.score} / ${selectedViewSub?.maxScore} đ` : 'Chờ chấm tự luận'}</strong>
-            </div>
-          </div>
-        }
+        title={t('pages.assessmentResults.subModalTitle', { name: selectedViewSub?.studentName })}
         open={viewSubDrawerOpen}
         onClose={() => setViewSubDrawerOpen(false)}
         width={640}
-        extra={
-          <Space>
+        footer={
+          <div className="d-flex justify-end gap-2">
+            <Button onClick={() => setViewSubDrawerOpen(false)} className="velica-btn-action">
+              {t('common.close')}
+            </Button>
             {selectedViewSub && (
               <Button
                 type="primary"
@@ -491,11 +561,10 @@ export const AssessmentResults: React.FC = () => {
                 }}
                 className="velica-btn-primary"
               >
-                Điều chỉnh điểm
+                {t('pages.assessmentResults.overrideCtxLabel')}
               </Button>
             )}
-            <Button onClick={() => setViewSubDrawerOpen(false)}>Đóng</Button>
-          </Space>
+          </div>
         }
       >
         {selectedViewSub && (
@@ -504,28 +573,28 @@ export const AssessmentResults: React.FC = () => {
             <div className="p-3 bg-muted rounded-2 border mb-4">
               <Row gutter={[12, 12]}>
                 <Col span={8}>
-                  <div className="text-xs text-muted-color">Điểm chính thức:</div>
+                  <div className="text-xs text-muted-color">{t('pages.assessmentResults.officialScoreLabel')}</div>
                   <div className="velica-score-high text-lg font-bold">
-                    {selectedViewSub.score !== null ? `${selectedViewSub.score} / ${selectedViewSub.maxScore} đ` : 'Chờ chấm'}
+                    {selectedViewSub.score !== null ? `${selectedViewSub.score} / ${selectedViewSub.maxScore} ${t('common.pointsUnit')}` : t('pages.assessmentResults.pendingShort')}
                   </div>
                 </Col>
                 <Col span={8}>
-                  <div className="text-xs text-muted-color">Tình trạng nộp:</div>
+                  <div className="text-xs text-muted-color">{t('pages.assessmentResults.subStatusLabel')}</div>
                   <div className="font-semibold text-xs mt-1">
                     {selectedViewSub.isLate ? (
-                      <Tag color="warning">Nộp muộn (-10%)</Tag>
+                      <Tag color="warning">{t('pages.assessmentResults.statusLate')}</Tag>
                     ) : (
-                      <Tag color="success">Đúng giờ</Tag>
+                      <Tag color="success">{t('pages.assessmentResults.statusOnTime')}</Tag>
                     )}
                   </div>
                 </Col>
                 <Col span={8}>
-                  <div className="text-xs text-muted-color">Cảnh báo vi phạm:</div>
+                  <div className="text-xs text-muted-color">{t('pages.assessmentResults.violationAlertLabel')}</div>
                   <div className="font-semibold text-xs mt-1">
                     {selectedViewSub.violationCount > 0 ? (
-                      <Tag color="error">{selectedViewSub.violationCount} lần rời tab</Tag>
+                      <Tag color="error">{t('pages.assessmentResults.tabLeaveCount', { count: selectedViewSub.violationCount })}</Tag>
                     ) : (
-                      <Tag color="green">0 vi phạm</Tag>
+                      <Tag color="green">{t('pages.assessmentResults.zeroViolations')}</Tag>
                     )}
                   </div>
                 </Col>
@@ -534,7 +603,7 @@ export const AssessmentResults: React.FC = () => {
 
             {/* Questions Breakdown */}
             <h4 className="text-sm font-bold text-primary-color mb-3">
-              Chi tiết câu trả lời & Điểm thành phần ({selectedViewSub.answers?.length || 0} câu):
+              {t('pages.assessmentResults.answersBreakdownHeading', { count: selectedViewSub.answers?.length || 0 })}
             </h4>
 
             {selectedViewSub.answers?.map((ans, idx) => (
@@ -542,25 +611,25 @@ export const AssessmentResults: React.FC = () => {
                 <div className="d-flex items-center justify-between mb-2">
                   <div className="d-flex items-center gap-2">
                     <span className="font-bold text-xs text-brand-color">
-                      Câu #{idx + 1}
+                      {t('pages.assessmentResults.qIndex', { num: idx + 1 })}
                     </span>
                     <Tag color={ans.questionType === 'ESSAY' ? 'orange' : 'blue'} className="text-xs">
-                      {ans.questionType === 'ESSAY' ? 'Tự luận' : 'Trắc nghiệm'}
+                      {ans.questionType === 'ESSAY' ? t('pages.assessmentResults.typeEssay') : t('pages.assessmentResults.typeMcq')}
                     </Tag>
                   </div>
                   <span className="velica-score-high text-xs font-bold">
                     {ans.pointsAwarded !== null && ans.pointsAwarded !== undefined
-                      ? `${ans.pointsAwarded} / ${ans.maxPoints} đ`
-                      : `Chờ chấm / ${ans.maxPoints} đ`}
+                      ? `${ans.pointsAwarded} / ${ans.maxPoints} ${t('common.pointsUnit')}`
+                      : t('pages.assessmentResults.pendingRatio', { max: ans.maxPoints, unit: t('common.pointsUnit') })}
                   </span>
                 </div>
 
                 <div className="text-xs font-medium text-primary-color mb-2">
-                  {ans.questionContent || 'Nội dung câu hỏi khảo thí'}
+                  {ans.questionContent || t('pages.assessmentResults.defaultQContent')}
                 </div>
 
                 <div className="p-3 bg-white border rounded-2 text-xs mb-2 shadow-2xs">
-                  <div className="text-muted-color font-semibold mb-1">Câu trả lời của sinh viên:</div>
+                  <div className="text-muted-color font-semibold mb-1">{t('pages.assessmentResults.studentAnswerLabel')}</div>
                   <div
                     className="font-medium text-primary-color"
                     style={{
@@ -576,7 +645,7 @@ export const AssessmentResults: React.FC = () => {
 
                 {ans.feedback && (
                   <div className="text-xs text-secondary-color bg-warning-bg p-2 rounded-1 border-warning-border">
-                    <strong>Lời phê của Giảng viên:</strong> {ans.feedback}
+                    <strong>{t('pages.assessmentResults.teacherFeedbackPrefix')}</strong> {ans.feedback}
                   </div>
                 )}
               </div>
@@ -585,38 +654,28 @@ export const AssessmentResults: React.FC = () => {
         )}
       </Drawer>
 
-      {/* Assessment Grade Audit Log Drawer */}
+      {/* Assessment Grade Audit Log Slide-Over Drawer */}
       <Drawer
-        title={
-          <div className="d-flex items-center gap-2">
-            <History size={18} className="text-purple" />
-            <div>
-              <div className="velica-drawer-title">Nhật Ký Điều Chỉnh Điểm Bài Thi</div>
-              <div className="velica-drawer-subtitle">
-                Đề thi: {assessment?.title || 'Kiểm Tra Giữa Kỳ'} • Lưu vết minh bạch theo chuẩn khảo thí.
-              </div>
-            </div>
-          </div>
-        }
+        title={t('pages.assessmentResults.auditModalTitle')}
         open={auditDrawerOpen}
         onClose={() => setAuditDrawerOpen(false)}
-        width={780}
+        width={760}
+        footer={
+          <div className="d-flex justify-end">
+            <Button onClick={() => setAuditDrawerOpen(false)} className="velica-btn-action">
+              {t('common.close')}
+            </Button>
+          </div>
+        }
       >
         <div className="mb-3 d-flex items-center justify-between flex-wrap gap-2">
           <Segmented
             value={auditTypeFilter}
             onChange={(val) => setAuditTypeFilter(val as 'ALL' | 'MANUAL' | 'APPEAL')}
-            options={[
-              { label: `Tất cả (${assessmentAudits.length})`, value: 'ALL' },
-              {
-                label: `Sửa trực tiếp (${assessmentAudits.filter((a) => (a.type || 'MANUAL') === 'MANUAL').length})`,
-                value: 'MANUAL',
-              },
-              {
-                label: `Phúc khảo (${assessmentAudits.filter((a) => a.type === 'APPEAL').length})`,
-                value: 'APPEAL',
-              },
-            ]}
+            options={AUDIT_MODIFICATION_TYPE_CATALOG.map((item) => ({
+              value: item.value,
+              label: t(item.labelKey),
+            }))}
           />
         </div>
 
@@ -634,7 +693,7 @@ export const AssessmentResults: React.FC = () => {
           pagination={{ pageSize: 8, showSizeChanger: true }}
           columns={[
             {
-              title: 'STT',
+              title: t('common.stt'),
               key: 'stt',
               width: 55,
               align: 'center' as const,
@@ -643,19 +702,19 @@ export const AssessmentResults: React.FC = () => {
               ),
             },
             {
-              title: 'Thời gian',
+              title: t('pages.assessmentResults.auditColTime'),
               dataIndex: 'timestamp',
               key: 'timestamp',
               width: 130,
               render: (ts: string) => (
                 <div className="text-xs">
-                  <div className="font-semibold text-dark">{new Date(ts).toLocaleDateString('vi-VN')}</div>
-                  <div className="text-muted-color">{new Date(ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</div>
+                  <div className="font-semibold text-dark">{new Date(ts).toLocaleDateString(locale)}</div>
+                  <div className="text-muted-color">{new Date(ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</div>
                 </div>
               ),
             },
             {
-              title: 'Hình thức',
+              title: t('pages.assessmentResults.auditColType'),
               key: 'type',
               width: 125,
               render: (_: unknown, r: GradeAuditLog) => (
@@ -663,7 +722,7 @@ export const AssessmentResults: React.FC = () => {
                   {r.type === 'APPEAL' ? (
                     <div>
                       <Tag color="purple" className="m-0 font-semibold text-2xs">
-                        Phúc khảo
+                        {t('pages.assessmentResults.auditTypeAppeal')}
                       </Tag>
                       {r.appealId && (
                         <div className="font-mono text-2xs text-muted-color mt-0.5">
@@ -673,14 +732,14 @@ export const AssessmentResults: React.FC = () => {
                     </div>
                   ) : (
                     <Tag color="blue" className="m-0 font-semibold text-2xs">
-                      Sửa trực tiếp
+                      {t('pages.assessmentResults.auditTypeManual')}
                     </Tag>
                   )}
                 </div>
               ),
             },
             {
-              title: 'Sinh viên',
+              title: t('pages.assessmentResults.auditColStudent'),
               key: 'student',
               width: 170,
               render: (_: unknown, r: GradeAuditLog) => (
@@ -690,25 +749,25 @@ export const AssessmentResults: React.FC = () => {
               ),
             },
             {
-              title: 'Biến động điểm',
+              title: t('pages.assessmentResults.auditColDelta'),
               key: 'scores',
               width: 130,
               align: 'center' as const,
               render: (_: unknown, r: GradeAuditLog) => (
                 <div className="text-xs">
-                  <del className="text-muted-color">{r.oldScore !== null ? `${r.oldScore}đ` : '—'}</del>
+                  <del className="text-muted-color">{r.oldScore !== null ? `${r.oldScore}${t('common.pointsUnit')}` : '—'}</del>
                   {' ➔ '}
-                  <strong className="text-success">{r.newScore}đ</strong>
+                  <strong className="text-success">{r.newScore}{t('common.pointsUnit')}</strong>
                 </div>
               ),
             },
             {
-              title: 'Giảng viên & Lý do điều chỉnh',
+              title: t('pages.assessmentResults.auditColReason'),
               key: 'reason',
               render: (_: unknown, r: GradeAuditLog) => (
                 <div className="text-xs">
                   <div className="text-2xs text-muted-color mb-0.5">
-                    Người thực hiện: <strong className="text-dark">{r.changedBy}</strong>
+                    {t('pages.assessmentResults.auditActorPrefix')} <strong className="text-dark">{r.changedBy}</strong>
                   </div>
                   <div className="text-secondary-color">
                     <em>"{r.reason}"</em>

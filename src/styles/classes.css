@@ -1,10 +1,90 @@
 /* Velica Classes & Syllabus Styles */
 
-/* Course Card Architecture */
+/* Course Card Architecture - K12Online Portal Tile */
+.velica-course-cover {
+  position: relative;
+  height: 82px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #0B5ED7 0%, #1D7BF2 58%, #3B82F6 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  color: #FFFFFF;
+}
+
+.velica-course-cover-1 {
+  background: linear-gradient(135deg, #0369A1 0%, #0EA5E9 100%);
+}
+
+.velica-course-cover-2 {
+  background: linear-gradient(135deg, #1D4ED8 0%, #4F46E5 100%);
+}
+
+.velica-course-cover-3 {
+  background: linear-gradient(135deg, #0F4C81 0%, #0B63CE 100%);
+}
+
+.velica-course-cover::after {
+  content: '';
+  position: absolute;
+  right: -18px;
+  top: -18px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.velica-course-cover-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.velica-course-cover-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #0B5ED7;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.velica-course-cover-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.velica-course-cover-watermark {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  opacity: 0.22;
+  color: #FFFFFF;
+  pointer-events: none;
+}
+
 .velica-course-header {
-  padding: 14px 18px;
-  background-color: var(--velica-bg-subtle);
-  border-bottom: 1px solid var(--velica-border);
+  padding: 13px 18px;
+  background: linear-gradient(90deg, #EBF3FF 0%, #F5F9FF 100%);
+  border-bottom: 1px solid #DCE8F8;
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Table,
   Typography,
   Tag,
   Card,
@@ -16,7 +15,19 @@ import {
   Divider,
   Tooltip,
   Alert,
+  DatePicker,
+  Modal,
 } from 'antd';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
+import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
+import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { isLowScore } from '../../../utils/scoreUtils';
+import dayjs, { Dayjs } from 'dayjs';
+import { useTranslation } from 'react-i18next';
+import {
+  AUDIT_EVENT_TYPE_CATALOG,
+  AUDIT_MODIFICATION_TYPE_CATALOG,
+} from '../../../constants/catalogConstants';
 import {
   Search,
   FileCheck,
@@ -33,6 +44,7 @@ import {
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { mockService } from '../../../api/mocks/mockService';
+import { StatCard } from '../../../components/velica/StatCard/StatCard';
 import {
   AuditLogItem,
   GradeAuditLog,
@@ -43,6 +55,7 @@ import {
 const { Title, Text, Paragraph } = Typography;
 
 export const AuditLogs: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Top Active Tab: 'grade_audit' (primary) | 'system_logs'
@@ -70,6 +83,8 @@ export const AuditLogs: React.FC = () => {
   const [systemLogs, setSystemLogs] = useState<AuditLogItem[]>([]);
   const [loadingSystem, setLoadingSystem] = useState(true);
   const [systemSearch, setSystemSearch] = useState('');
+  const [systemEventType, setSystemEventType] = useState<string>('ALL');
+  const [systemDateRange, setSystemDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
 
   // Fetch Grade Audit Data
   const loadGradeAuditData = async () => {
@@ -168,18 +183,28 @@ export const AuditLogs: React.FC = () => {
     });
   }, [gradeLogs, typeFilter, classFilter, teacherFilter, gradeSearch]);
 
-  // Filtered System Logs
+  // Filtered System Logs (UC104: event type, entity, date range, search)
   const filteredSystemLogs = useMemo(() => {
-    if (!systemSearch.trim()) return systemLogs;
     const q = systemSearch.toLowerCase().trim();
-    return systemLogs.filter(
-      (l) =>
+    return systemLogs.filter((l) => {
+      if (systemEventType !== 'ALL' && l.entityType !== systemEventType) {
+        return false;
+      }
+      if (systemDateRange && systemDateRange[0] && systemDateRange[1]) {
+        const ts = dayjs(l.timestamp);
+        if (ts.isBefore(systemDateRange[0].startOf('day')) || ts.isAfter(systemDateRange[1].endOf('day'))) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      return (
         l.userName.toLowerCase().includes(q) ||
         l.action.toLowerCase().includes(q) ||
         l.details.toLowerCase().includes(q) ||
         l.entityType.toLowerCase().includes(q)
-    );
-  }, [systemLogs, systemSearch]);
+      );
+    });
+  }, [systemLogs, systemSearch, systemEventType, systemDateRange]);
 
   // Reset Filters
   const handleResetFilters = () => {
@@ -212,21 +237,22 @@ export const AuditLogs: React.FC = () => {
     {
       title: 'STT',
       key: 'stt',
-      width: 60,
+      width: 58,
       align: 'center' as const,
       render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
+        <span className="font-semibold text-xs text-secondary-color">{idx + 1}</span>
       ),
     },
     {
-      title: 'Thời gian',
+      title: t('pages.auditLogs.colTime'),
       dataIndex: 'timestamp',
       key: 'timestamp',
       width: 105,
       render: (ts: string) => {
         const d = new Date(ts);
-        const dateStr = d.toLocaleDateString('vi-VN');
-        const timeStr = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
+        const dateStr = d.toLocaleDateString(locale);
+        const timeStr = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
         return (
           <div>
             <span className="font-mono text-xs font-semibold text-brand-color">{dateStr}</span>
@@ -236,19 +262,19 @@ export const AuditLogs: React.FC = () => {
       },
     },
     {
-      title: 'Hình thức',
+      title: t('pages.auditLogs.colType'),
       dataIndex: 'type',
       key: 'type',
       width: 115,
       render: (type: 'MANUAL' | 'APPEAL', record: GradeAuditLog) => (
         <div>
           {type === 'APPEAL' ? (
-            <Tag color="purple" className="velica-tag-pill font-medium text-2xs m-0" icon={<FileCheck size={11} className="inline me-0.5" />}>
-              Phúc khảo
+            <Tag color="purple" className="velica-tag-pill font-medium text-2xs m-0">
+              {t('pages.auditLogs.typeAppeal')}
             </Tag>
           ) : (
-            <Tag color="blue" className="velica-tag-pill font-medium text-2xs m-0" icon={<Edit3 size={11} className="inline me-0.5" />}>
-              Sửa trực tiếp
+            <Tag color="blue" className="velica-tag-pill font-medium text-2xs m-0">
+              {t('pages.auditLogs.typeManual')}
             </Tag>
           )}
           {record.appealId && (
@@ -260,7 +286,7 @@ export const AuditLogs: React.FC = () => {
       ),
     },
     {
-      title: 'Sinh viên',
+      title: t('pages.auditLogs.colStudent'),
       key: 'student',
       width: 135,
       render: (_: unknown, record: GradeAuditLog) => (
@@ -272,24 +298,24 @@ export const AuditLogs: React.FC = () => {
       ),
     },
     {
-      title: 'Lớp học phần',
+      title: t('pages.auditLogs.colClass'),
       dataIndex: 'className',
       key: 'className',
       width: 145,
       render: (className: string) => (
         <span className="text-xs font-medium text-secondary-color line-clamp-2" title={className}>
-          {className || 'Lớp học phần'}
+          {className || t('pages.auditLogs.defaultClass')}
         </span>
       ),
     },
     {
-      title: 'Bài thi / Cột điểm',
+      title: t('pages.auditLogs.colAssessment'),
       key: 'assessment',
       width: 165,
       render: (_: unknown, record: GradeAuditLog) => (
         <div>
           <div className="text-xs font-semibold text-brand-color line-clamp-1" title={record.assessmentTitle}>
-            {record.assessmentTitle || 'Bài kiểm tra học phần'}
+            {record.assessmentTitle || t('pages.auditLogs.defaultAssessment')}
           </div>
           <Tag color="default" className="text-2xs font-normal mt-0.5 max-w-full truncate m-0">
             {record.componentName}
@@ -298,20 +324,21 @@ export const AuditLogs: React.FC = () => {
       ),
     },
     {
-      title: 'Biến động',
+      title: t('pages.auditLogs.colScoreChange'),
       key: 'scoreDiff',
       width: 120,
+      align: 'center' as const,
       render: (_: unknown, record: GradeAuditLog) => {
         const oldScore = record.oldScore;
         const newScore = record.newScore;
         const diff = oldScore !== null && oldScore !== undefined ? newScore - oldScore : 0;
         return (
-          <div className="d-flex items-center gap-1">
+          <div className="d-flex items-center justify-center gap-1">
             <span className="text-xs text-muted-color line-through">
               {oldScore !== null && oldScore !== undefined ? oldScore.toFixed(1) : '—'}
             </span>
             <span className="text-2xs text-muted-color">➔</span>
-            <span className="font-bold text-xs text-brand-color">
+            <span className={isLowScore(newScore) ? 'velica-score-low text-xs' : 'font-bold text-xs text-brand-color'}>
               {newScore.toFixed(1)}
             </span>
             {oldScore !== null && oldScore !== undefined && (
@@ -327,7 +354,7 @@ export const AuditLogs: React.FC = () => {
       },
     },
     {
-      title: 'Giảng viên',
+      title: t('pages.auditLogs.colTeacher'),
       dataIndex: 'changedBy',
       key: 'changedBy',
       width: 120,
@@ -335,13 +362,13 @@ export const AuditLogs: React.FC = () => {
         <div>
           <span className="text-xs font-semibold text-brand-color d-block truncate" title={changedBy}>{changedBy}</span>
           <Tag color="cyan" className="velica-tag-pill text-2xs font-medium mt-0.5 m-0">
-            Giảng viên
+            {t('pages.auditLogs.teacherTag')}
           </Tag>
         </div>
       ),
     },
     {
-      title: 'Lý do / Căn cứ',
+      title: t('pages.auditLogs.colReason'),
       dataIndex: 'reason',
       key: 'reason',
       render: (reason: string) => (
@@ -355,22 +382,21 @@ export const AuditLogs: React.FC = () => {
       ),
     },
     {
-      title: 'Thao tác',
+      title: t('common.actions'),
       key: 'action',
       width: 115,
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: GradeAuditLog) => (
-        <Tooltip title="Xem biên bản kiểm toán chi tiết">
+        <Tooltip title={t('pages.auditLogs.viewTooltip')}>
           <Button
             type="primary"
             ghost
             size="small"
-            icon={<Eye size={12} />}
             onClick={() => handleViewDetail(record)}
             className="velica-btn-action text-2xs px-2"
           >
-            Chi tiết
+            {t('common.details')}
           </Button>
         </Tooltip>
       ),
@@ -380,23 +406,23 @@ export const AuditLogs: React.FC = () => {
   // System Logs Table Columns
   const systemColumns = [
     {
-      title: 'STT',
+      title: t('common.stt'),
       key: 'stt',
-      width: 60,
+      width: 58,
       align: 'center' as const,
       render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
+        <span className="font-semibold text-xs text-secondary-color">{idx + 1}</span>
       ),
     },
     {
-      title: 'Thời gian',
+      title: t('pages.auditLogs.colTime'),
       dataIndex: 'timestamp',
       key: 'timestamp',
       width: 165,
       render: (ts: string) => <span className="font-mono text-xs text-muted-color">{ts}</span>,
     },
     {
-      title: 'Tài khoản',
+      title: t('pages.auditLogs.sysColAccount'),
       dataIndex: 'userName',
       key: 'userName',
       width: 180,
@@ -410,27 +436,27 @@ export const AuditLogs: React.FC = () => {
       ),
     },
     {
-      title: 'Hành động',
+      title: t('pages.auditLogs.sysColAction'),
       dataIndex: 'action',
       key: 'action',
       width: 170,
       render: (act: string) => <Tag color="blue" className="velica-tag-pill text-xs font-mono">{act}</Tag>,
     },
     {
-      title: 'Loại thực thể',
+      title: t('pages.auditLogs.sysColEntityType'),
       dataIndex: 'entityType',
       key: 'entityType',
       width: 140,
       render: (type: string) => <Tag color="default" className="velica-tag-pill text-xs">{type}</Tag>,
     },
     {
-      title: 'Chi tiết thay đổi',
+      title: t('pages.auditLogs.sysColDetails'),
       dataIndex: 'details',
       key: 'details',
       render: (details: string) => <span className="text-xs text-secondary-color">{details}</span>,
     },
     {
-      title: 'IP Address',
+      title: t('pages.auditLogs.sysColIp'),
       dataIndex: 'ipAddress',
       key: 'ipAddress',
       width: 120,
@@ -440,19 +466,9 @@ export const AuditLogs: React.FC = () => {
 
   return (
     <div className="animate-fade-in pb-5">
-      {/* Top Header */}
-      <div className="velica-page-header">
-        <div className="velica-page-header-start">
-          <Title level={4} className="velica-page-title d-flex items-center gap-2">
-            <History size={22} className="text-brand-color" />
-            Nhật Ký Kiểm Toán & Thanh Tra Điểm Số (Audit Logs)
-          </Title>
-          <Text type="secondary" className="velica-page-desc">
-            Giám sát toàn diện mọi lần điều chỉnh điểm số (Sửa điểm trực tiếp & Chấm lại phúc khảo) của giảng viên và nhật ký bảo mật hệ thống theo chuẩn kiểm định giáo dục.
-          </Text>
-        </div>
-
-        <Space>
+      <PageBackBar
+        fallbackTo={ROUTE_PATHS.ADMIN.DASHBOARD}
+        extra={
           <Button
             icon={<RefreshCw size={15} />}
             onClick={() => {
@@ -461,9 +477,18 @@ export const AuditLogs: React.FC = () => {
             }}
             className="velica-btn-action"
           >
-            Làm mới
+            {t('pages.auditLogs.refreshBtn')}
           </Button>
-        </Space>
+        }
+      />
+
+      {/* Top Header */}
+      <div className="velica-page-header">
+        <div className="velica-page-header-start">
+          <Title level={4} className="velica-page-title">
+            {t('pages.auditLogs.title')}
+          </Title>
+        </div>
       </div>
 
       {/* Primary Tab Switcher */}
@@ -478,10 +503,9 @@ export const AuditLogs: React.FC = () => {
             {
               value: 'grade_audit',
               label: (
-                <div className="d-flex items-center gap-2 px-3 py-1">
-                  <FileSpreadsheet size={16} className="text-brand-color" />
+                <div className="px-3 py-1">
                   <span className="font-semibold text-sm">
-                    Thanh Tra Sửa Điểm & Đơn Phúc Khảo ({gradeLogs.length})
+                    {t('auditLogsPage.tabGradeAudit')}
                   </span>
                 </div>
               ),
@@ -489,10 +513,9 @@ export const AuditLogs: React.FC = () => {
             {
               value: 'system_logs',
               label: (
-                <div className="d-flex items-center gap-2 px-3 py-1">
-                  <Activity size={16} />
+                <div className="px-3 py-1">
                   <span className="font-semibold text-sm">
-                    Nhật Ký Hoạt Động Toàn Hệ Thống ({systemLogs.length})
+                    {t('auditLogsPage.tabSystemLogs')}
                   </span>
                 </div>
               ),
@@ -507,44 +530,46 @@ export const AuditLogs: React.FC = () => {
           {/* Quick Stats Overview */}
           <Row gutter={[12, 12]} className="mb-3">
             <Col xs={12} sm={6}>
-              <Card size="small" className="velica-stat-card py-1 px-2">
-                <div className="text-secondary-color text-xs font-medium">Tổng lượt sửa điểm</div>
-                <div className="text-xl font-bold text-brand-color mt-0.5">{totalAuditCount}</div>
-                <div className="text-2xs text-muted-color mt-0.5">Toàn bộ lịch sử học vụ</div>
-              </Card>
+              <StatCard
+                title={t('pages.auditLogs.statTotalTitle')}
+                value={totalAuditCount}
+                accent="blue"
+                subtext={t('pages.auditLogs.statTotalSub')}
+              />
             </Col>
             <Col xs={12} sm={6}>
-              <Card size="small" className="velica-stat-card py-1 px-2">
-                <div className="text-secondary-color text-xs font-medium">Sửa trực tiếp (Override)</div>
-                <div className="text-xl font-bold text-blue mt-0.5">{manualOverridesCount}</div>
-                <div className="text-2xs text-muted-color mt-0.5">Cộng điểm / Sửa sai sót</div>
-              </Card>
+              <StatCard
+                title={t('pages.auditLogs.statManualTitle')}
+                value={manualOverridesCount}
+                accent="orange"
+                subtext={t('pages.auditLogs.statManualSub')}
+              />
             </Col>
             <Col xs={12} sm={6}>
-              <Card size="small" className="velica-stat-card py-1 px-2">
-                <div className="text-secondary-color text-xs font-medium">Theo Đơn phúc khảo</div>
-                <div className="text-xl font-bold text-purple mt-0.5">{appealAuditsCount}</div>
-                <div className="text-2xs text-muted-color mt-0.5">Có đơn khiếu nại của SV</div>
-              </Card>
+              <StatCard
+                title={t('pages.auditLogs.statAppealTitle')}
+                value={appealAuditsCount}
+                accent="purple"
+                subtext={t('pages.auditLogs.statAppealSub')}
+              />
             </Col>
             <Col xs={12} sm={6}>
-              <Card size="small" className="velica-stat-card py-1 px-2">
-                <div className="text-secondary-color text-xs font-medium">Lớp học phần biến động</div>
-                <div className="text-xl font-bold text-cyan mt-0.5">
-                  {new Set(gradeLogs.map((l) => l.classId)).size}
-                </div>
-                <div className="text-2xs text-muted-color mt-0.5">Được lưu vết toàn vẹn</div>
-              </Card>
+              <StatCard
+                title={t('pages.auditLogs.statClassesTitle')}
+                value={new Set(gradeLogs.map((l) => l.classId)).size}
+                accent="green"
+                subtext={t('pages.auditLogs.statClassesSub')}
+              />
             </Col>
           </Row>
 
           {/* Comprehensive Filter Bar */}
-          <Card size="small" className="mb-3 velica-admin-card">
-            <Row gutter={[12, 12]} align="middle">
+          <div className="velica-filter-toolbar mb-3">
+            <Row gutter={[12, 12]} align="middle" className="w-100">
               {/* Type Segmented */}
               <Col xs={24} md={10} xl={7}>
                 <div className="d-flex items-center gap-2">
-                  <span className="text-xs font-medium text-secondary-color text-nowrap">Hình thức:</span>
+                  <span className="text-xs font-medium text-secondary-color text-nowrap">{t('pages.auditLogs.typeFilterLabel')}</span>
                   <Segmented
                     className="w-100 text-xs"
                     value={typeFilter}
@@ -557,11 +582,10 @@ export const AuditLogs: React.FC = () => {
                         setSearchParams({ type: t });
                       }
                     }}
-                    options={[
-                      { label: `Tất cả (${gradeLogs.length})`, value: 'ALL' },
-                      { label: `Sửa trực tiếp (${manualOverridesCount})`, value: 'MANUAL' },
-                      { label: `Phúc khảo (${appealAuditsCount})`, value: 'APPEAL' },
-                    ]}
+                    options={AUDIT_MODIFICATION_TYPE_CATALOG.map((item) => ({
+                      value: item.value,
+                      label: t(item.labelKey),
+                    }))}
                   />
                 </div>
               </Col>
@@ -573,13 +597,13 @@ export const AuditLogs: React.FC = () => {
                   value={classFilter}
                   onChange={(val) => setClassFilter(val)}
                   options={[
-                    { label: 'Tất cả lớp học phần', value: 'all' },
+                    { label: t('auditLogsPage.allClasses'), value: 'all' },
                     ...classes.map((cls) => ({
                       label: `${cls.code} - ${cls.name}`,
                       value: cls.id,
                     })),
                   ]}
-                  placeholder="Lọc theo lớp học phần"
+                  placeholder={t('auditLogsPage.filterByClass')}
                 />
               </Col>
 
@@ -590,13 +614,13 @@ export const AuditLogs: React.FC = () => {
                   value={teacherFilter}
                   onChange={(val) => setTeacherFilter(val)}
                   options={[
-                    { label: 'Tất cả giảng viên', value: 'all' },
-                    ...uniqueTeachers.map((t) => ({
-                      label: t,
-                      value: t,
+                    { label: t('auditLogsPage.allTeachers'), value: 'all' },
+                    ...uniqueTeachers.map((teacher) => ({
+                      label: teacher,
+                      value: teacher,
                     })),
                   ]}
-                  placeholder="Lọc theo giảng viên"
+                  placeholder={t('auditLogsPage.filterByTeacher')}
                 />
               </Col>
 
@@ -604,7 +628,7 @@ export const AuditLogs: React.FC = () => {
               <Col xs={24} sm={12} md={18} xl={7}>
                 <Input
                   prefix={<Search size={15} className="text-muted-color me-1" />}
-                  placeholder="Tìm SV, bài thi, lý do..."
+                  placeholder={t('pages.auditLogs.searchGradeAuditPlaceholder')}
                   value={gradeSearch}
                   onChange={(e) => setGradeSearch(e.target.value)}
                   allowClear
@@ -615,11 +639,11 @@ export const AuditLogs: React.FC = () => {
               {/* Reset Action */}
               <Col xs={24} sm={12} md={6} xl={2} className="text-end">
                 <Button onClick={handleResetFilters} size="small" className="velica-btn-action w-100">
-                  Đặt lại
+                  {t('common.reset')}
                 </Button>
               </Col>
             </Row>
-          </Card>
+          </div>
 
           {/* Grade Audits Table */}
           <div className="velica-table-container">
@@ -629,11 +653,19 @@ export const AuditLogs: React.FC = () => {
               columns={gradeColumns}
               rowKey="id"
               loading={loadingGrades}
+              onRowView={(record) => handleViewDetail(record)}
+              rowContextMenu={(record) => [
+                {
+                  key: 'view',
+                  label: t('common.viewDetails'),
+                  onClick: () => handleViewDetail(record),
+                },
+              ]}
               pagination={{
                 pageSize: 10,
                 showSizeChanger: true,
                 pageSizeOptions: ['10', '20', '50'],
-                showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} biên bản`,
+                showTotal: (total, range) => t('pages.auditLogs.gradeTotal', { start: range[0], end: range[1], total }),
               }}
               scroll={{ x: 1140 }}
             />
@@ -644,25 +676,43 @@ export const AuditLogs: React.FC = () => {
       {/* ===================== VIEW 2: GENERAL SYSTEM LOGS ===================== */}
       {activeTab === 'system_logs' && (
         <>
-          <Card size="small" className="mb-3 velica-admin-card">
-            <Row gutter={[12, 12]} align="middle">
-              <Col xs={24} md={12}>
+          <div className="velica-filter-toolbar mb-3">
+            <Row gutter={[12, 12]} align="middle" className="w-100">
+              <Col xs={24} md={8}>
                 <Input
                   prefix={<Search size={15} className="text-muted-color me-1" />}
-                  placeholder="Tìm kiếm nhật ký theo người dùng, hành động, loại thực thể..."
+                  placeholder={t('common.search')}
                   value={systemSearch}
                   onChange={(e) => setSystemSearch(e.target.value)}
                   allowClear
                   className="velica-form-input"
                 />
               </Col>
-              <Col xs={24} md={12} className="text-end">
+              <Col xs={24} sm={12} md={5}>
+                <Select
+                  value={systemEventType}
+                  onChange={setSystemEventType}
+                  className="w-100"
+                  options={AUDIT_EVENT_TYPE_CATALOG.map((item) => ({
+                    value: item.value,
+                    label: t(item.labelKey),
+                  }))}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={7}>
+                <DatePicker.RangePicker
+                  value={systemDateRange}
+                  onChange={(vals) => setSystemDateRange(vals)}
+                  className="w-100"
+                />
+              </Col>
+              <Col xs={24} md={4} className="text-end">
                 <Text type="secondary" className="text-xs">
-                  Hiển thị <strong>{filteredSystemLogs.length}</strong> / {systemLogs.length} sự kiện hệ thống
+                  <strong>{filteredSystemLogs.length}</strong> / {systemLogs.length}
                 </Text>
               </Col>
             </Row>
-          </Card>
+          </div>
 
           <div className="velica-table-container">
             <Table
@@ -674,7 +724,7 @@ export const AuditLogs: React.FC = () => {
                 pageSize: 10,
                 showSizeChanger: true,
                 pageSizeOptions: ['10', '20', '50'],
-                showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} sự kiện`,
+                showTotal: (total, range) => t('pages.auditLogs.eventsTotal', { start: range[0], end: range[1], total }),
               }}
               scroll={{ x: 1060 }}
             />
@@ -686,43 +736,34 @@ export const AuditLogs: React.FC = () => {
       <Drawer
         title={
           <div className="d-flex items-center gap-2">
-            <History size={18} className="text-brand-color" />
-            <span>Biên Bản Kiểm Toán Điều Chỉnh Điểm Số #{selectedAudit?.id}</span>
+            <span>{t('pages.auditLogs.modalTitle', { id: selectedAudit?.id || '' })}</span>
+            <Tag color="cyan" className="velica-tag-pill font-mono ms-1 m-0">
+              {t('pages.auditLogs.verifiedTag')}
+            </Tag>
           </div>
         }
         open={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
         width={620}
-        extra={
-          <Tag color="cyan" className="velica-tag-pill font-mono">
-            Audit Trail Verified
-          </Tag>
+        footer={
+          <div className="d-flex justify-end">
+            <Button onClick={() => setIsDetailDrawerOpen(false)} className="velica-btn-action">
+              {t('pages.auditLogs.closeModalBtn')}
+            </Button>
+          </div>
         }
       >
         {selectedAudit && (
           <div className="space-y-4">
-            {/* Header Alert */}
-            <Alert
-              type={selectedAudit.type === 'APPEAL' ? 'info' : 'success'}
-              showIcon
-              message={
-                selectedAudit.type === 'APPEAL'
-                  ? 'Biên bản ghi nhận cập nhật điểm số sau khi thẩm định đơn phúc khảo của sinh viên'
-                  : 'Biên bản ghi nhận điều chỉnh điểm trực tiếp (Grade Override) do giảng viên thực hiện'
-              }
-              description={`Mọi thông tin trước và sau khi sửa đều được mã hóa đối soát, đảm bảo chuẩn minh bạch khảo thí.`}
-              className="mb-4"
-            />
 
-            {/* Score Comparison Hero Card */}
             <Card size="small" className="velica-admin-card bg-neutral-50 mb-3">
               <div className="text-center py-2">
                 <div className="text-xs text-muted-color uppercase font-medium tracking-wide">
-                  So sánh điểm số trước & sau điều chỉnh
+                  {t('pages.auditLogs.heroCompareTitle')}
                 </div>
                 <div className="d-flex items-center justify-center gap-4 mt-2">
                   <div>
-                    <div className="text-xs text-secondary-color">Điểm gốc</div>
+                    <div className="text-xs text-secondary-color">{t('pages.auditLogs.originalScore')}</div>
                     <div className="text-2xl font-bold text-muted-color line-through">
                       {selectedAudit.oldScore !== null && selectedAudit.oldScore !== undefined
                         ? selectedAudit.oldScore.toFixed(1)
@@ -731,7 +772,7 @@ export const AuditLogs: React.FC = () => {
                   </div>
                   <div className="text-xl text-muted-color font-light">➔</div>
                   <div>
-                    <div className="text-xs text-secondary-color">Điểm sau điều chỉnh</div>
+                    <div className="text-xs text-secondary-color">{t('pages.auditLogs.adjustedScore')}</div>
                     <div className="text-3xl font-extrabold text-brand-color">
                       {selectedAudit.newScore.toFixed(1)}
                     </div>
@@ -749,8 +790,8 @@ export const AuditLogs: React.FC = () => {
                         className="font-mono text-sm px-2.5 py-1 font-bold"
                       >
                         {selectedAudit.newScore - selectedAudit.oldScore > 0
-                          ? `+${(selectedAudit.newScore - selectedAudit.oldScore).toFixed(1)} điểm`
-                          : `${(selectedAudit.newScore - selectedAudit.oldScore).toFixed(1)} điểm`}
+                          ? `+${(selectedAudit.newScore - selectedAudit.oldScore).toFixed(1)} ${t('pages.auditLogs.pointsSuffix')}`
+                          : `${(selectedAudit.newScore - selectedAudit.oldScore).toFixed(1)} ${t('pages.auditLogs.pointsSuffix')}`}
                       </Tag>
                     </div>
                   )}
@@ -758,15 +799,14 @@ export const AuditLogs: React.FC = () => {
               </div>
             </Card>
 
-            {/* Student & Class Details */}
-            <Descriptions title="Thông tin Sinh viên & Lớp học phần" bordered size="small" column={1}>
-              <Descriptions.Item label="Họ và tên Sinh viên">
+            <Descriptions title={t('pages.auditLogs.studentSecTitle')} bordered size="small" column={1}>
+              <Descriptions.Item label={t('pages.auditLogs.studentNameLabel')}>
                 <strong className="text-brand-color">{selectedAudit.studentName}</strong>
               </Descriptions.Item>
-              <Descriptions.Item label="Lớp học phần">
-                <span>{selectedAudit.className || 'Lớp học phần chính quy'}</span>
+              <Descriptions.Item label={t('pages.auditLogs.classLabel')}>
+                <span>{selectedAudit.className || t('pages.auditLogs.regularClassDefault')}</span>
               </Descriptions.Item>
-              <Descriptions.Item label="Bài kiểm tra / Cột điểm">
+              <Descriptions.Item label={t('pages.auditLogs.assessmentLabel')}>
                 <div>
                   <div className="font-semibold text-brand-color">{selectedAudit.assessmentTitle}</div>
                   <Tag color="geekblue" className="mt-1 text-2xs">{selectedAudit.componentName}</Tag>
@@ -776,52 +816,50 @@ export const AuditLogs: React.FC = () => {
 
             <Divider className="my-3" />
 
-            {/* Modifier & Reason */}
-            <Descriptions title="Chi tiết Quyết định Điều chỉnh" bordered size="small" column={1}>
-              <Descriptions.Item label="Hình thức ghi nhận">
+            <Descriptions title={t('pages.auditLogs.decisionSecTitle')} bordered size="small" column={1}>
+              <Descriptions.Item label={t('pages.auditLogs.methodLabel')}>
                 {selectedAudit.type === 'APPEAL' ? (
                   <Tag color="purple" className="velica-tag-pill font-medium">
-                    Chấm phúc khảo (Grade Appeal Review)
+                    {t('pages.auditLogs.methodAppeal')}
                   </Tag>
                 ) : (
                   <Tag color="blue" className="velica-tag-pill font-medium">
-                    Sửa điểm trực tiếp (Direct Override)
+                    {t('pages.auditLogs.methodManual')}
                   </Tag>
                 )}
               </Descriptions.Item>
-              <Descriptions.Item label="Người thực hiện">
+              <Descriptions.Item label={t('pages.auditLogs.actorLabel')}>
                 <div>
                   <strong className="text-brand-color">{selectedAudit.changedBy}</strong>
-                  <Tag color="cyan" className="ms-2 text-2xs">Giảng viên phụ trách</Tag>
+                  <Tag color="cyan" className="ms-2 text-2xs">{t('pages.auditLogs.responsibleTeacher')}</Tag>
                 </div>
               </Descriptions.Item>
-              <Descriptions.Item label="Thời điểm chính xác">
-                <span className="font-mono text-xs">{new Date(selectedAudit.timestamp).toLocaleString('vi-VN')}</span>
+              <Descriptions.Item label={t('pages.auditLogs.exactTimeLabel')}>
+                <span className="font-mono text-xs">{new Date(selectedAudit.timestamp).toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')}</span>
               </Descriptions.Item>
-              <Descriptions.Item label="Căn cứ / Lý do điều chỉnh">
+              <Descriptions.Item label={t('pages.auditLogs.basisLabel')}>
                 <Paragraph className="m-0 text-sm italic text-secondary-color">
                   "{selectedAudit.reason}"
                 </Paragraph>
               </Descriptions.Item>
             </Descriptions>
 
-            {/* Linked Appeal Details if type === 'APPEAL' */}
             {selectedAudit.type === 'APPEAL' && linkedAppeal && (
               <>
                 <Divider className="my-3" />
-                <Descriptions title="Đơn Phúc Khảo Gốc Từ Sinh Viên" bordered size="small" column={1}>
-                  <Descriptions.Item label="Mã hồ sơ phúc khảo">
+                <Descriptions title={t('pages.auditLogs.appealSecTitle')} bordered size="small" column={1}>
+                  <Descriptions.Item label={t('pages.auditLogs.appealCodeLabel')}>
                     <span className="font-mono text-xs font-bold text-purple">#{linkedAppeal.id}</span>
                   </Descriptions.Item>
-                  <Descriptions.Item label="Thời điểm sinh viên nộp đơn">
-                    <span className="font-mono text-xs">{new Date(linkedAppeal.createdAt).toLocaleString('vi-VN')}</span>
+                  <Descriptions.Item label={t('pages.auditLogs.appealTimeLabel')}>
+                    <span className="font-mono text-xs">{new Date(linkedAppeal.createdAt).toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')}</span>
                   </Descriptions.Item>
-                  <Descriptions.Item label="Nội dung khiếu nại của sinh viên">
+                  <Descriptions.Item label={t('pages.auditLogs.appealContentLabel')}>
                     <Paragraph className="m-0 text-xs text-secondary-color bg-neutral-50 p-2.5 rounded border border-dashed">
                       {linkedAppeal.reason}
                     </Paragraph>
                   </Descriptions.Item>
-                  <Descriptions.Item label="Nhận xét thẩm định của Giảng viên">
+                  <Descriptions.Item label={t('pages.auditLogs.appealResponseLabel')}>
                     <Paragraph className="m-0 text-xs text-brand-color bg-neutral-50 p-2.5 rounded border border-dashed">
                       {linkedAppeal.teacherResponse || selectedAudit.reason}
                     </Paragraph>
@@ -829,12 +867,6 @@ export const AuditLogs: React.FC = () => {
                 </Descriptions>
               </>
             )}
-
-            <div className="pt-3 text-end">
-              <Button onClick={() => setIsDetailDrawerOpen(false)} className="velica-btn-action">
-                Đóng biên bản
-              </Button>
-            </div>
           </div>
         )}
       </Drawer>

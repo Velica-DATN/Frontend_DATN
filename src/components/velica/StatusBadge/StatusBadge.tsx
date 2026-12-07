@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 export type BadgeStatusType =
   | 'DRAFT'
@@ -12,6 +13,8 @@ export type BadgeStatusType =
   | 'AUTO_GRADED'
   | 'APPROVED'
   | 'REJECTED'
+  | 'SUSPENDED'
+  | 'ARCHIVED'
   | 'CLOSED'
   | 'ACTIVE'
   | 'INACTIVE'
@@ -23,87 +26,41 @@ interface StatusBadgeProps {
   size?: 'sm' | 'md';
 }
 
-interface StatusConfig {
-  label: string;
-  className: string;
-}
-
-const STATUS_CONFIGS: Record<string, StatusConfig> = {
-  DRAFT: {
-    label: 'Bản nháp',
-    className: 'velica-badge-draft',
-  },
-  SCHEDULED: {
-    label: 'Đã lên lịch',
-    className: 'velica-badge-scheduled',
-  },
-  PUBLISHED: {
-    label: 'Đã xuất bản',
-    className: 'velica-badge-published',
-  },
-  IN_PROGRESS: {
-    label: 'Đang diễn ra',
-    className: 'velica-badge-in_progress',
-  },
-  COMPLETED: {
-    label: 'Đã hoàn thành',
-    className: 'velica-badge-completed',
-  },
-  GRADED: {
-    label: 'Đã chấm điểm',
-    className: 'velica-badge-graded',
-  },
-  AUTO_GRADED: {
-    label: 'Chấm tự động',
-    className: 'velica-badge-auto_graded',
-  },
-  PENDING: {
-    label: 'Chờ xử lý',
-    className: 'velica-badge-pending',
-  },
-  PENDING_MANUAL: {
-    label: 'Chờ chấm tự luận',
-    className: 'velica-badge-pending_manual',
-  },
-  APPROVED: {
-    label: 'Đã duyệt',
-    className: 'velica-badge-approved',
-  },
-  REJECTED: {
-    label: 'Từ chối',
-    className: 'velica-badge-rejected',
-  },
-  CLOSED: {
-    label: 'Đã đóng',
-    className: 'velica-badge-closed',
-  },
-  ACTIVE: {
-    label: 'Hoạt động',
-    className: 'velica-badge-active',
-  },
-  INACTIVE: {
-    label: 'Không hoạt động',
-    className: 'velica-badge-inactive',
-  },
+const STATUS_CLASS_MAP: Record<string, string> = {
+  DRAFT: 'velica-badge-draft',
+  SCHEDULED: 'velica-badge-scheduled',
+  PUBLISHED: 'velica-badge-published',
+  IN_PROGRESS: 'velica-badge-in_progress',
+  COMPLETED: 'velica-badge-completed',
+  GRADED: 'velica-badge-graded',
+  AUTO_GRADED: 'velica-badge-auto_graded',
+  PENDING: 'velica-badge-pending',
+  PENDING_MANUAL: 'velica-badge-pending_manual',
+  APPROVED: 'velica-badge-approved',
+  REJECTED: 'velica-badge-rejected',
+  SUSPENDED: 'velica-badge-rejected',
+  ARCHIVED: 'velica-badge-closed',
+  CLOSED: 'velica-badge-closed',
+  ACTIVE: 'velica-badge-active',
+  INACTIVE: 'velica-badge-inactive',
+  SUBMITTED: 'velica-badge-completed',
+  TIMED_OUT: 'velica-badge-rejected',
+  NOT_STARTED: 'velica-badge-draft',
 };
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, size = 'md' }) => {
+  const { t } = useTranslation();
   const normalizedKey = status.toUpperCase();
-  const config = STATUS_CONFIGS[normalizedKey] || {
-    label: status,
-    className: 'velica-badge-draft',
-  };
+  const badgeClass = STATUS_CLASS_MAP[normalizedKey] || 'velica-badge-draft';
 
-  const displayText = label || config.label;
+  const translatedLabel = t(`statuses.${normalizedKey}`, { defaultValue: status });
+  const displayText = label || translatedLabel;
   const isSm = size === 'sm';
 
   return (
     <span
-      className={`velica-badge-pill ${isSm ? 'velica-badge-pill-sm' : 'velica-badge-pill-md'} ${config.className}`}
+      className={`velica-badge-pill ${isSm ? 'velica-badge-pill-sm' : 'velica-badge-pill-md'} ${badgeClass}`}
     >
-      <span
-        className={`velica-badge-dot-element ${isSm ? 'velica-badge-dot-sm' : 'velica-badge-dot-md'}`}
-      />
       {displayText}
     </span>
   );

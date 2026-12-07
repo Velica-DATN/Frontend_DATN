@@ -25,20 +25,22 @@ import {
   ShieldAlert,
   ChevronRight,
   FileText,
-  Lightbulb,
   ShieldCheck,
   History,
 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
 import { Submission, Assessment, Question } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { isLowScore } from '../../../utils/scoreUtils';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/GradeAppealModal';
 
 const { Title, Text, Paragraph } = Typography;
 
 export const AssessmentSubmissionReview: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
@@ -94,7 +96,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
   if (loading) {
     return (
       <div className="text-center py-5">
-        <Spin size="large" tip="Đang tải chi tiết bài làm..." />
+        <Spin size="large" tip={t('pages.submissionReview.loadingTip')} />
       </div>
     );
   }
@@ -104,26 +106,56 @@ export const AssessmentSubmissionReview: React.FC = () => {
       <div className="animate-fade-in p-4 text-center">
         <Card className="velica-card max-w-560 mx-auto py-5">
           <FileText size={48} className="text-muted-color mx-auto mb-3 opacity-50" />
-          <Title level={4}>Không tìm thấy bài làm</Title>
+          <Title level={4}>{t('pages.submissionReview.notFoundTitle')}</Title>
           <Paragraph type="secondary">
-            Bài kiểm tra chưa có bài nộp hoặc bạn chưa hoàn thành bài thi này.
+            {t('pages.submissionReview.notFoundDesc')}
           </Paragraph>
           <Button
             type="primary"
             onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}
             className="velica-btn-primary"
           >
-            Quay lại danh sách bài thi
+            {t('pages.submissionReview.backToListBtn')}
           </Button>
         </Card>
       </div>
     );
   }
 
-  const totalQuestions = submission.answers.length;
-  const correctCount = submission.answers.filter(
-    (a) => a.pointsAwarded !== null && a.pointsAwarded !== undefined && a.pointsAwarded > 0 && a.questionType !== 'ESSAY'
-  ).length;
+  const hasScore = submission.score !== null && submission.score !== undefined;
+  const numericScore = hasScore ? Number(submission.score) : 0;
+  const maxScoreValue = Number(submission.maxScore) || 10;
+  const scale10Score = maxScoreValue > 0 && maxScoreValue !== 10
+    ? (numericScore / maxScoreValue) * 10
+    : numericScore;
+  const isFailingScore = hasScore && scale10Score < 4;
+
+  const scoreBoxTheme = !hasScore
+    ? {
+        background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
+        border: '1.5px solid #3B82F6',
+        boxShadow: '0 4px 14px rgba(11, 99, 206, 0.12)',
+        labelColor: '#1E40AF',
+        valueColor: '#0B63CE',
+        maxColor: '#3B82F6',
+      }
+    : isFailingScore
+    ? {
+        background: 'linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%)',
+        border: '1.5px solid #EF4444',
+        boxShadow: '0 4px 14px rgba(239, 68, 68, 0.14)',
+        labelColor: '#B91C1C',
+        valueColor: '#DC2626',
+        maxColor: '#EF4444',
+      }
+    : {
+        background: 'linear-gradient(135deg, #ECFDF3 0%, #D1FAE5 100%)',
+        border: '1.5px solid #16A34A',
+        boxShadow: '0 4px 14px rgba(22, 163, 74, 0.14)',
+        labelColor: '#15803D',
+        valueColor: '#16A34A',
+        maxColor: '#15803D',
+      };
 
   return (
     <div className="animate-fade-in">
@@ -135,7 +167,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
           onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}
           className="velica-back-btn"
         >
-          Quay lại danh sách bài thi
+          {t('pages.submissionReview.backBtn')}
         </Button>
 
         <div className="d-flex items-center gap-2">
@@ -145,111 +177,137 @@ export const AssessmentSubmissionReview: React.FC = () => {
             onClick={() => setAppealModalOpen(true)}
             className="velica-btn-primary text-xs"
           >
-            Gửi đơn phúc khảo bài thi
+            {t('pages.submissionReview.appealBtn')}
           </Button>
         </div>
       </div>
 
-      {/* 2. Hero Assessment Summary Banner */}
-      <div className="velica-hero-banner mb-4">
-        <div className="d-flex items-start justify-between flex-wrap gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="d-flex items-center gap-2 mb-2 flex-wrap">
-              <Tag color="geekblue" className="font-bold text-xs m-0">
-                {submission.subjectCode || 'SE301'}
-              </Tag>
-              <Tag className="velica-badge-gray m-0 text-xs">
-                {submission.className || 'Kiến Trúc Phần Mềm'}
-              </Tag>
-              <Tag color="green" className="font-semibold text-xs m-0">
-                ✓ Đã hoàn tất chấm điểm
-              </Tag>
-            </div>
-
-            <h1 className="velica-hero-title fs-22 mb-1">
-              Xem Lại Bài Làm: {submission.assessmentTitle}
+      {/* 2. Split 2-Card Summary: Info Card + Highlighted Score Card */}
+      <Row gutter={[16, 16]} className="mb-3" align="stretch">
+        <Col xs={24} md={17}>
+          <div className="bg-white border rounded-3 px-4 py-3 h-100 d-flex flex-col justify-center">
+            <h1 className="velica-hero-title fs-22 mb-1.5">
+              {submission.assessmentTitle}
             </h1>
-
-            <p className="velica-hero-meta mb-0 text-xs">
-              <span>Học viên: <strong>{submission.studentName}</strong></span>
-              <span>• Thời gian nộp: <strong>{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString('vi-VN') : '10:30'}</strong></span>
-              <span>• Mã bài nộp: <strong>{submission.id}</strong></span>
-            </p>
-          </div>
-
-          {/* Big Score Card */}
-          <div className="d-flex items-center gap-4 p-3 bg-white border rounded-3 shadow-xs flex-shrink-0">
-            <div className="text-center px-2">
-              <div className="text-2xs uppercase tracking-wider text-muted-color font-bold">
-                Điểm Đạt Được
-              </div>
-              <div className="fs-28 font-bold text-brand-color line-height-1 mt-1">
-                {submission.score !== null ? `${submission.score}` : 'Chờ chấm'}
-                <span className="fs-16 text-muted-color font-normal"> / {submission.maxScore}đ</span>
-              </div>
-            </div>
-
-            <Divider type="vertical" orientationMargin={0} className="h-100 m-0" />
-
-            <div className="text-xs text-secondary-color d-flex flex-col gap-1">
-              <div>
-                Tỷ lệ đạt: <strong className="text-success">{Math.round(((submission.score || 0) / submission.maxScore) * 100)}%</strong>
-              </div>
-              <div>
-                Số câu trả lời: <strong>{totalQuestions} câu</strong>
-              </div>
-              <div>
-                Số câu đúng TN: <strong className="text-brand-color">{correctCount} câu</strong>
-              </div>
+            <div className="text-xs text-muted-color">
+              {t('pages.submissionReview.submittedCardLabel')}:{' '}
+              <span className="font-semibold text-primary-color font-mono">
+                {submission.submittedAt
+                  ? new Date(submission.submittedAt).toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')
+                  : '—'}
+              </span>
             </div>
           </div>
-        </div>
-      </div>
+        </Col>
+
+        <Col xs={24} md={7}>
+          <div
+            className="rounded-3 px-4 py-3 h-100 d-flex flex-col justify-center text-md-end"
+            style={{
+              background: scoreBoxTheme.background,
+              border: scoreBoxTheme.border,
+              boxShadow: scoreBoxTheme.boxShadow,
+            }}
+          >
+            <div
+              className="text-xs uppercase tracking-wider font-bold"
+              style={{ color: scoreBoxTheme.labelColor }}
+            >
+              {t('pages.submissionReview.scoreEarnedLabel')}
+            </div>
+            <div className="mt-1 d-flex items-baseline justify-content-md-end gap-1">
+              <span
+                style={{
+                  fontSize: 34,
+                  fontWeight: 800,
+                  lineHeight: 1.1,
+                  color: scoreBoxTheme.valueColor,
+                }}
+              >
+                {hasScore ? `${submission.score}` : t('pages.submissionReview.pendingGrade')}
+              </span>
+              <span
+                className="font-semibold"
+                style={{ fontSize: 16, color: scoreBoxTheme.maxColor }}
+              >
+                / {submission.maxScore}{t('common.pointsUnit')}
+              </span>
+            </div>
+          </div>
+        </Col>
+      </Row>
 
       {/* Grade Override / Audit Transparency Alert Banner */}
       {(submission.isOverridden || submission.overrideReason) && (
         <Alert
           type="info"
-          showIcon
-          icon={<ShieldCheck size={20} className={submission.overrideType === 'APPEAL' ? 'text-purple' : 'text-brand-color'} />}
-          className={submission.overrideType === 'APPEAL' ? 'mb-4 border-purple' : 'mb-4 border-brand'}
+          className={submission.overrideType === 'APPEAL' ? 'mb-3 border-purple' : 'mb-3 border-brand'}
           message={
             <div className="d-flex items-center justify-between flex-wrap gap-2">
               <span className="font-bold text-dark">
                 {submission.overrideType === 'APPEAL'
-                  ? 'Điểm bài thi đã được cập nhật sau Phúc khảo'
-                  : 'Điểm bài thi đã được Giảng viên điều chỉnh trực tiếp'}
+                  ? t('pages.submissionReview.overrideAppealTitle')
+                  : t('pages.submissionReview.overrideManualTitle')}
               </span>
-              <div className="d-flex items-center gap-1.5 flex-wrap">
-                <Tag color={submission.overrideType === 'APPEAL' ? 'purple' : 'blue'} className="m-0 font-semibold text-xs">
-                  {submission.overrideType === 'APPEAL' ? 'Phúc khảo thành công' : 'Sửa trực tiếp'}
-                </Tag>
-                {submission.appealId && (
-                  <Tag className="m-0 font-mono text-2xs">
-                    Mã đơn: {submission.appealId}
-                  </Tag>
-                )}
-                <Tag color="green" className="m-0 font-semibold text-xs">
-                  Audit Trail Verified
-                </Tag>
-              </div>
+              <Tag color={submission.overrideType === 'APPEAL' ? 'purple' : 'blue'} className="m-0 font-semibold text-xs">
+                {submission.overrideType === 'APPEAL'
+                  ? t('pages.submissionReview.overrideAppealTag')
+                  : t('pages.submissionReview.overrideManualTag')}
+              </Tag>
             </div>
           }
           description={
             <div className="mt-1 text-xs">
               <div className="d-flex items-center gap-2 flex-wrap mb-1">
-                <span>Điểm ban đầu: <del className="text-muted-color">{submission.originalScore !== null && submission.originalScore !== undefined ? `${submission.originalScore}đ` : '—'}</del></span>
-                <span>➔</span>
-                <span>Điểm sau điều chỉnh: <strong className="text-success">{submission.score}đ</strong></span>
-                <span>• Người thực hiện: <strong className="text-dark">{submission.overriddenBy || 'TS. Nguyễn Văn An'}</strong></span>
-                {submission.overriddenAt && <span>• Thời gian: {new Date(submission.overriddenAt).toLocaleString('vi-VN')}</span>}
+                <span>
+                  {t('pages.submissionReview.origScoreLabel')}{' '}
+                  <del className="text-muted-color">
+                    {submission.originalScore !== null && submission.originalScore !== undefined
+                      ? `${submission.originalScore}${t('common.pointsUnit')}`
+                      : '—'}
+                  </del>
+                </span>
+                <span>→</span>
+                <span>
+                  {t('pages.submissionReview.newScoreLabel')}{' '}
+                  <strong className={isLowScore(submission.score, submission.maxScore) ? 'velica-score-low' : 'text-success'}>
+                    {submission.score}{t('common.pointsUnit')}
+                  </strong>
+                </span>
+                <span className="text-secondary-color">{submission.overriddenBy || '—'}</span>
               </div>
               <div className="text-secondary-color">
-                {submission.overrideType === 'APPEAL' ? 'Kết luận & Nhận xét phúc khảo: ' : 'Căn cứ / Lý do điều chỉnh: '}
-                <em>"{submission.overrideReason || (submission.overrideType === 'APPEAL' ? 'Cập nhật điểm theo kết quả giải quyết đơn phúc khảo bài thi' : 'Điều chỉnh điểm theo quyết định của giảng viên')}"</em>
+                {submission.overrideReason ||
+                  (submission.overrideType === 'APPEAL'
+                    ? t('pages.submissionReview.defaultAppealReason')
+                    : t('pages.submissionReview.defaultManualReason'))}
               </div>
             </div>
           }
+        />
+      )}
+
+      {/* Proctoring Summary (Compact when 0 signals) */}
+      {(submission.violationCount || 0) === 0 ? (
+        <div className="d-flex items-center justify-between px-3 py-2 bg-white border rounded-3 mb-3 text-xs">
+          <span className="font-semibold text-secondary-color">{t('proctoringSummary.title')}</span>
+          <Tag color="success" className="m-0">
+            {t('proctoringSummary.noSignals')}
+          </Tag>
+        </div>
+      ) : (
+        <Alert
+          type="warning"
+          className="mb-3 rounded-3"
+          message={
+            <div className="d-flex items-center justify-between flex-wrap gap-2">
+              <span className="font-semibold text-sm">{t('proctoringSummary.title')}</span>
+              <Tag color="warning" className="m-0">
+                {t('proctoringSummary.signalCount')}: {submission.violationCount}
+              </Tag>
+            </div>
+          }
+          description={<span className="text-xs">{t('proctoringSummary.disclaimer')}</span>}
         />
       )}
 
@@ -258,7 +316,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
         <div className="d-flex items-center justify-between flex-wrap gap-2">
           <div className="d-flex items-center gap-2">
             <span className="font-bold text-xs text-secondary-color uppercase tracking-wider">
-              Điều hướng câu hỏi:
+              {t('pages.submissionReview.navTitle')}
             </span>
             <div className="d-flex items-center gap-1 flex-wrap">
               {submission.answers.map((ans, idx) => {
@@ -276,7 +334,14 @@ export const AssessmentSubmissionReview: React.FC = () => {
                       color: isEssay ? '#7E22CE' : isCorrect ? '#047857' : '#B91C1C',
                       border: isEssay ? '1px solid #D8B4FE' : isCorrect ? '1px solid #A7F3D0' : '1px solid #FECACA',
                     }}
-                    title={`Câu #${idx + 1}: ${isEssay ? 'Tự luận' : isCorrect ? 'Làm đúng' : 'Làm sai'}`}
+                    title={t('pages.submissionReview.navItemTitle', {
+                      num: idx + 1,
+                      state: isEssay
+                        ? t('pages.submissionReview.navStateEssay')
+                        : isCorrect
+                        ? t('pages.submissionReview.navStateCorrect')
+                        : t('pages.submissionReview.navStateWrong'),
+                    })}
                   >
                     {idx + 1}
                   </a>
@@ -288,15 +353,15 @@ export const AssessmentSubmissionReview: React.FC = () => {
           <div className="d-flex items-center gap-3 text-xs text-muted-color">
             <span className="d-flex items-center gap-1">
               <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, backgroundColor: '#10B981' }} />
-              Đúng trắc nghiệm
+              {t('pages.submissionReview.legendCorrect')}
             </span>
             <span className="d-flex items-center gap-1">
               <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, backgroundColor: '#EF4444' }} />
-              Chưa chính xác
+              {t('pages.submissionReview.legendWrong')}
             </span>
             <span className="d-flex items-center gap-1">
               <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, backgroundColor: '#A855F7' }} />
-              Tự luận đã chấm
+              {t('pages.submissionReview.legendEssay')}
             </span>
           </div>
         </div>
@@ -312,7 +377,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
 
           // Parse options if available
           const options = fullQ?.options || [];
-          const explanation = fullQ?.explanation || 'Đáp án được xây dựng dựa trên tài liệu chuẩn và chuẩn đầu ra của học phần.';
+          const explanation = fullQ?.explanation || t('pages.submissionReview.defaultExplanation');
 
           return (
             <Card
@@ -323,10 +388,10 @@ export const AssessmentSubmissionReview: React.FC = () => {
                 <div className="d-flex items-center justify-between flex-wrap gap-2">
                   <div className="d-flex items-center gap-2">
                     <span className="font-bold text-sm text-brand-color">
-                      Câu hỏi #{idx + 1}
+                      {t('pages.submissionReview.qTitle', { num: idx + 1 })}
                     </span>
                     <Tag color={isEssay ? 'purple' : 'blue'} className="text-2xs m-0">
-                      {isEssay ? 'Tự luận (Essay)' : ans.questionType || 'Trắc nghiệm'}
+                      {isEssay ? t('pages.submissionReview.essayTag') : ans.questionType || t('pages.submissionReview.mcqTag')}
                     </Tag>
                     {fullQ?.difficulty && (
                       <Tag className="velica-badge-gray text-2xs m-0">
@@ -341,8 +406,8 @@ export const AssessmentSubmissionReview: React.FC = () => {
                       className="font-bold text-xs m-0 px-2 py-0.5"
                     >
                       {ans.pointsAwarded !== null && ans.pointsAwarded !== undefined
-                        ? `${ans.pointsAwarded} / ${ans.maxPoints} đ`
-                        : `Chờ chấm / ${ans.maxPoints} đ`}
+                        ? `${ans.pointsAwarded} / ${ans.maxPoints} ${t('common.pointsUnit')}`
+                        : t('pages.submissionReview.pendingScoreRatio', { max: ans.maxPoints, unit: t('common.pointsUnit') })}
                     </Tag>
                   </div>
                 </div>
@@ -350,7 +415,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
             >
               {/* Question Text */}
               <div className="text-sm font-semibold text-primary-color mb-3 leading-relaxed">
-                {ans.questionContent || fullQ?.content || `Câu hỏi đánh giá #${idx + 1}`}
+                {ans.questionContent || fullQ?.content || t('pages.submissionReview.defaultQPrompt', { num: idx + 1 })}
               </div>
 
               {/* MCQ / Multi Choice / True-False Options */}
@@ -372,7 +437,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
                       borderStyle = '1.5px solid #10B981';
                       badgeNode = (
                         <Tag color="success" className="font-semibold text-2xs m-0">
-                          ✓ Đáp án chính xác
+                          {t('pages.submissionReview.correctOptTag')}
                         </Tag>
                       );
                     } else if (isSelected && !isCorrect) {
@@ -380,7 +445,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
                       borderStyle = '1.5px solid #EF4444';
                       badgeNode = (
                         <Tag color="error" className="font-semibold text-2xs m-0">
-                          ✕ Lựa chọn của bạn
+                          {t('pages.submissionReview.yourWrongChoiceTag')}
                         </Tag>
                       );
                     }
@@ -410,7 +475,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
                         <div className="d-flex items-center gap-2 flex-shrink-0">
                           {isSelected && isCorrect && (
                             <Tag color="success" className="font-semibold text-2xs m-0">
-                              ✓ Bạn đã chọn đúng
+                              {t('pages.submissionReview.youPickedCorrectTag')}
                             </Tag>
                           )}
                           {isSelected && !isCorrect && badgeNode}
@@ -427,7 +492,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
                 <div className="mb-4">
                   <div className="p-3 bg-light border rounded-2 mb-3">
                     <div className="text-2xs font-bold text-muted-color uppercase tracking-wider mb-2">
-                      Bài làm tự luận của sinh viên:
+                      {t('pages.submissionReview.essayWorkHeader')}
                     </div>
                     <div
                       className="text-xs text-primary-color m-0 bg-white p-3 border rounded-2"
@@ -447,7 +512,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
                   {ans.feedback && (
                     <div className="p-3 bg-warning-subtle border-warning rounded-2 mb-2">
                       <div className="font-bold text-xs text-amber-800 mb-1">
-                        Lời phê & Nhận xét của Giảng viên:
+                        {t('pages.submissionReview.teacherRemarksHeader')}
                       </div>
                       <div className="text-xs text-amber-900 leading-relaxed">
                         {ans.feedback}
@@ -458,15 +523,12 @@ export const AssessmentSubmissionReview: React.FC = () => {
               )}
 
               {/* Detailed Academic Explanation / Rationale */}
-              <div className="p-3 bg-blue-subtle border-blue rounded-2 d-flex items-start gap-2">
-                <Lightbulb size={16} className="text-brand-color flex-shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-bold text-xs text-blue-900 mb-1">
-                    Giải thích chi tiết & Căn cứ học thuật:
-                  </div>
-                  <div className="text-xs text-blue-950 leading-relaxed">
-                    {explanation}
-                  </div>
+              <div className="p-3 bg-blue-subtle border-blue rounded-2">
+                <div className="font-bold text-xs text-blue-900 mb-1">
+                  {t('pages.submissionReview.rationaleHeader')}
+                </div>
+                <div className="text-xs text-blue-950 leading-relaxed">
+                  {explanation}
                 </div>
               </div>
             </Card>
@@ -480,7 +542,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
         onClose={() => setAppealModalOpen(false)}
         preselectedAssessmentId={submission.assessmentId}
         onSuccess={() => {
-          message.success('Đơn phúc khảo đã được ghi nhận. Bạn có thể theo dõi tại mục Đơn phúc khảo điểm.');
+          message.success(t('pages.submissionReview.appealSuccessMsg'));
         }}
       />
     </div>

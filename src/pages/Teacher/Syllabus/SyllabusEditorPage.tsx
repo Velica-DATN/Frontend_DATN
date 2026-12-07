@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Card,
   Form,
@@ -8,14 +8,10 @@ import {
   Select,
   Row,
   Col,
-  Space,
   Tag,
   Typography,
-  Divider,
   message,
-  Alert,
   Tooltip,
-  Breadcrumb,
   Spin,
   Popconfirm,
 } from 'antd';
@@ -24,18 +20,9 @@ import {
   Save,
   Plus,
   Trash2,
-  BookOpen,
-  Award,
-  Target,
-  CheckCircle2,
-  AlertTriangle,
-  Layers,
-  Wand2,
-  FileText,
-  Clock,
-  ExternalLink,
 } from 'lucide-react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
 import {
   Syllabus,
@@ -44,10 +31,131 @@ import {
   Rubric,
 } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import {
+  SCORING_SCALE_CATALOG,
+  SYLLABUS_ASSESSMENT_CATEGORY_CATALOG,
+  SYLLABUS_ASSESSMENT_FORMAT_CATALOG,
+  SYLLABUS_GRADING_GUIDE_CATALOG,
+} from '../../../constants/catalogConstants';
+import { notifySuccess, notifyError } from '../../../utils/notify';
 
-const { Title, Text, Paragraph } = Typography;
+const { Text } = Typography;
+
+interface CloChipPickerProps {
+  id?: string;
+  value?: string[] | string;
+  onChange?: (val: string[]) => void;
+  clos: Array<{ code: string; description: string }>;
+  selectAllLabel: string;
+  clearLabel: string;
+  noDescLabel: string;
+  emptyCloLabel: string;
+}
+
+const CloChipPicker: React.FC<CloChipPickerProps> = ({
+  id,
+  value,
+  onChange,
+  clos,
+  selectAllLabel,
+  clearLabel,
+  noDescLabel,
+  emptyCloLabel,
+}) => {
+  const { status } = Form.Item.useStatus();
+
+  const selectedCodes = useMemo(() => {
+    if (Array.isArray(value)) {
+      return value.map((c) => String(c).trim().toUpperCase()).filter(Boolean);
+    }
+    if (typeof value === 'string') {
+      return value
+        .split(',')
+        .map((c) => c.trim().toUpperCase())
+        .filter(Boolean);
+    }
+    return [];
+  }, [value]);
+
+  const handleToggle = (code: string) => {
+    const next = selectedCodes.includes(code)
+      ? selectedCodes.filter((c) => c !== code)
+      : [...selectedCodes, code];
+    onChange?.(next);
+  };
+
+  return (
+    <div
+      id={id}
+      tabIndex={-1}
+      className="bg-white rounded px-2.5 py-2 d-flex items-center justify-between flex-wrap gap-2"
+      style={{
+        border: `1px solid ${status === 'error' ? '#ff4d4f' : '#e2e8f0'}`,
+        outline: 'none',
+      }}
+    >
+      <div className="d-flex items-center gap-1.5 flex-wrap" style={{ flex: 1 }}>
+        {clos.length === 0 ? (
+          <span className="text-xs text-muted-color">{emptyCloLabel}</span>
+        ) : (
+          clos.map((clo) => {
+            const isSelected = selectedCodes.includes(clo.code);
+            return (
+              <Tooltip
+                key={clo.code}
+                title={clo.description || noDescLabel}
+                placement="top"
+              >
+                <Tag
+                  color={isSelected ? 'blue' : 'default'}
+                  className={`cursor-pointer px-2 py-0.5 m-0 font-bold text-xs select-none transition-all ${
+                    isSelected
+                      ? 'border-brand-color'
+                      : 'border-dashed text-secondary-color hover-tag'
+                  }`}
+                  onClick={() => handleToggle(clo.code)}
+                >
+                  {isSelected ? `✓ ${clo.code}` : `+ ${clo.code}`}
+                </Tag>
+              </Tooltip>
+            );
+          })
+        )}
+      </div>
+
+      {clos.length > 0 && (
+        <div
+          className="d-flex items-center gap-2"
+          style={{ flexShrink: 0, paddingLeft: 10, borderLeft: '1px solid #e2e8f0' }}
+        >
+          <Button
+            type="link"
+            size="small"
+            className="p-0 text-xs font-semibold text-brand-color"
+            style={{ height: 'auto' }}
+            onClick={() => onChange?.(clos.map((c) => c.code))}
+          >
+            {selectAllLabel}
+          </Button>
+          <span className="text-muted-color text-xs">|</span>
+          <Button
+            type="link"
+            size="small"
+            danger
+            className="p-0 text-xs"
+            style={{ height: 'auto' }}
+            onClick={() => onChange?.([])}
+          >
+            {clearLabel}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const SyllabusEditorPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const isEditMode = Boolean(id && id !== 'create');
@@ -57,6 +165,55 @@ export const SyllabusEditorPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [originalSyllabus, setOriginalSyllabus] = useState<Syllabus | null>(null);
   const [rubrics, setRubrics] = useState<Rubric[]>([]);
+  const [errorSection, setErrorSection] = useState<string | null>(null);
+  const initializedKeyRef = useRef<string | null>(null);
+  const CREATE_DRAFT_KEY = 'velica_syllabus_create_draft';
+
+  const scrollAndFocusError = (
+    sectionId: string,
+    fieldName?: (string | number)[]
+  ) => {
+    setErrorSection(sectionId);
+    window.setTimeout(() => {
+      setErrorSection((prev) => (prev === sectionId ? null : prev));
+    }, 2200);
+
+    if (fieldName && fieldName.length > 0) {
+      try {
+        form.scrollToField(fieldName, {
+          behavior: 'smooth',
+          block: 'center',
+          focus: true,
+        });
+        return;
+      } catch {
+        // Fallback to section scroll below if field DOM cannot be resolved
+      }
+    }
+
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  const handleValidationErrorFields = (errorFields: Array<{ name?: (string | number)[]; errors?: string[] }>) => {
+    const firstErr = errorFields[0];
+    const firstFieldName = firstErr?.name;
+    const firstMsg = firstErr?.errors?.[0];
+    const rootKey = firstFieldName?.[0];
+    const targetSection =
+      rootKey === 'learningObjectives'
+        ? 'syllabus-section-clos'
+        : rootKey === 'assessments'
+        ? 'syllabus-section-assessments'
+        : rootKey === 'learningTeachingMethod' || rootKey === 'minAvgMarkToPass'
+        ? 'syllabus-section-teaching'
+        : 'syllabus-section-general';
+
+    message.error(firstMsg || t('pages.syllabusEditor.checkRequiredErr'));
+    scrollAndFocusError(targetSection, firstFieldName);
+  };
 
   useEffect(() => {
     mockService.getRubrics().then((data) => setRubrics(data));
@@ -86,10 +243,29 @@ export const SyllabusEditorPage: React.FC = () => {
     }, 0);
   }, [watchedAssessments]);
 
-  // Load initial data
+  // Load initial data once per route key (never overwrite typed values on re-renders)
   useEffect(() => {
+    const routeKey = isEditMode && id ? `edit:${id}` : 'create';
+    if (initializedKeyRef.current === routeKey) {
+      return;
+    }
+    initializedKeyRef.current = routeKey;
+
     const fetchData = async () => {
       if (!isEditMode || !id) {
+        try {
+          const savedDraft = sessionStorage.getItem(CREATE_DRAFT_KEY);
+          if (savedDraft) {
+            const parsed = JSON.parse(savedDraft);
+            if (parsed && typeof parsed === 'object') {
+              form.setFieldsValue(parsed);
+              return;
+            }
+          }
+        } catch {
+          // Ignore malformed draft
+        }
+
         // Initial defaults for Create
         form.setFieldsValue({
           code: 'SE' + Math.floor(100 + Math.random() * 900),
@@ -104,51 +280,51 @@ export const SyllabusEditorPage: React.FC = () => {
           learningTeachingMethod: 'Social Constructivism, In-class lecture, Inquiry-based Teaching',
           description: '',
           learningObjectives: [
-            { code: 'CLO1', description: 'Nắm vững kiến thức nền tảng và nguyên lý cốt lõi của môn học.' },
-            { code: 'CLO2', description: 'Phân tích và áp dụng các kỹ thuật thiết kế giải quyết bài toán thực tế.' },
-            { code: 'CLO3', description: 'Đánh giá các giải pháp kỹ thuật, cân nhắc trade-offs và tối ưu hệ thống.' },
-            { code: 'CLO4', description: 'Kỹ năng làm việc nhóm, phản biện và thuyết trình giải pháp kỹ thuật.' },
+            { code: 'CLO1', description: t('pages.syllabusEditor.defaultClo1') },
+            { code: 'CLO2', description: t('pages.syllabusEditor.defaultClo2') },
+            { code: 'CLO3', description: t('pages.syllabusEditor.defaultClo3') },
+            { code: 'CLO4', description: t('pages.syllabusEditor.defaultClo4') },
           ],
           assessments: [
             {
-              category: 'Assignment (Bài tập lớn)',
+              category: t('pages.syllabusEditor.defaultAsm1Cat'),
               type: 'on-going',
               weight: 10,
               completionCriteria: '> 0',
               clo: ['CLO1', 'CLO2'],
               questionType: 'Coding assignment & review',
               duration: '16 slots',
-              gradingGuide: 'Đánh giá theo commit và tiến độ nộp bài',
+              gradingGuide: t('pages.syllabusEditor.defaultAsm1Guide'),
             },
             {
-              category: 'Group Project (Đồ án nhóm)',
+              category: t('pages.syllabusEditor.defaultAsm2Cat'),
               type: 'on-going',
               weight: 25,
               completionCriteria: '> 0',
               clo: ['CLO1', 'CLO2', 'CLO3', 'CLO4'],
               questionType: 'End-to-end implementation & defense',
               duration: '30 slots',
-              gradingGuide: 'Chấm demo sản phẩm, báo cáo và vấn đáp cá nhân',
+              gradingGuide: t('pages.syllabusEditor.defaultAsm2Guide'),
             },
             {
-              category: 'Progress Test (Kiểm tra tiến độ)',
+              category: t('pages.syllabusEditor.defaultAsm3Cat'),
               type: 'on-going',
               weight: 10,
               completionCriteria: '> 0',
               clo: ['CLO1', 'CLO2'],
               questionType: 'Multiple choices (Computer marked)',
-              duration: '30 phút',
-              gradingGuide: 'Hệ thống khảo thí chấm tự động',
+              duration: t('pages.syllabusEditor.defaultAsm3Duration'),
+              gradingGuide: t('pages.syllabusEditor.defaultAsm3Guide'),
             },
             {
-              category: 'Final Exam (Thi kết thúc học phần)',
+              category: t('pages.syllabusEditor.defaultAsm4Cat'),
               type: 'Final exam',
               weight: 55,
               completionCriteria: '>= 4.0 / 10',
               clo: ['CLO1', 'CLO2', 'CLO3', 'CLO4'],
               questionType: 'Practical & Theory final examination',
-              duration: '120 phút',
-              gradingGuide: 'Chấm theo thang điểm và đáp án quy định',
+              duration: t('pages.syllabusEditor.defaultAsm4Duration'),
+              gradingGuide: t('pages.syllabusEditor.defaultAsm4Guide'),
             },
           ],
         });
@@ -194,11 +370,11 @@ export const SyllabusEditorPage: React.FC = () => {
             assessments: normalizedAssessments,
           });
         } else {
-          message.error('Không tìm thấy đề cương môn học!');
+          message.error(t('pages.syllabusEditor.notFoundErr'));
           navigate(ROUTE_PATHS.TEACHER.SYLLABUS);
         }
       } catch {
-        message.error('Lỗi khi tải dữ liệu đề cương!');
+        message.error(t('pages.syllabusEditor.loadErr'));
       } finally {
         setLoading(false);
       }
@@ -207,53 +383,6 @@ export const SyllabusEditorPage: React.FC = () => {
     fetchData();
   }, [id, isEditMode, form, navigate]);
 
-  // Quick CLO helpers for a specific assessment row
-  const handleToggleCLO = (fieldIndex: number, cloCode: string) => {
-    const currentAssessments = form.getFieldValue('assessments') || [];
-    const targetItem = currentAssessments[fieldIndex] || {};
-    const currentCLOs: string[] = Array.isArray(targetItem.clo)
-      ? [...targetItem.clo]
-      : typeof targetItem.clo === 'string'
-      ? targetItem.clo.split(',').map((c: string) => c.trim().toUpperCase()).filter(Boolean)
-      : [];
-
-    let updatedCLOs: string[];
-    if (currentCLOs.includes(cloCode)) {
-      updatedCLOs = currentCLOs.filter((c) => c !== cloCode);
-    } else {
-      updatedCLOs = [...currentCLOs, cloCode];
-    }
-
-    currentAssessments[fieldIndex] = {
-      ...targetItem,
-      clo: updatedCLOs,
-    };
-    form.setFieldsValue({ assessments: currentAssessments });
-  };
-
-  const handleSelectAllCLOs = (fieldIndex: number) => {
-    const currentAssessments = form.getFieldValue('assessments') || [];
-    const targetItem = currentAssessments[fieldIndex] || {};
-    const allCodes = availableCLOs.map((c) => c.code);
-
-    currentAssessments[fieldIndex] = {
-      ...targetItem,
-      clo: allCodes,
-    };
-    form.setFieldsValue({ assessments: currentAssessments });
-  };
-
-  const handleClearCLOs = (fieldIndex: number) => {
-    const currentAssessments = form.getFieldValue('assessments') || [];
-    const targetItem = currentAssessments[fieldIndex] || {};
-
-    currentAssessments[fieldIndex] = {
-      ...targetItem,
-      clo: [],
-    };
-    form.setFieldsValue({ assessments: currentAssessments });
-  };
-
   // Submit Handler
   const handleSubmit = async () => {
     try {
@@ -261,49 +390,59 @@ export const SyllabusEditorPage: React.FC = () => {
 
       // Academic Rule 1: Validate learning objectives (CLO)
       if (!values.learningObjectives || values.learningObjectives.length === 0) {
-        message.error('Đề cương môn học phải có ít nhất 1 Chuẩn đầu ra (CLO) theo quy định kiểm định!');
+        message.error(t('pages.syllabusEditor.minCloErr'));
+        scrollAndFocusError('syllabus-section-clos');
         return;
       }
 
-      const invalidClo = values.learningObjectives.find(
+      const invalidCloIdx = values.learningObjectives.findIndex(
         (clo: { code?: string; description?: string }) => !clo?.code?.trim() || !clo?.description?.trim()
       );
-      if (invalidClo) {
-        message.error('Vui lòng điền đầy đủ mã và mô tả cho tất cả các chuẩn CLO!');
+      if (invalidCloIdx !== -1) {
+        const invalidClo = values.learningObjectives[invalidCloIdx];
+        message.error(t('pages.syllabusEditor.incompleteCloErr'));
+        scrollAndFocusError('syllabus-section-clos', [
+          'learningObjectives',
+          invalidCloIdx,
+          !invalidClo?.code?.trim() ? 'code' : 'description',
+        ]);
         return;
       }
 
       // Academic Rule 2: Validate credits
       const creditsNum = Number(values.credits);
       if (isNaN(creditsNum) || creditsNum < 1 || creditsNum > 15) {
-        message.error('Số tín chỉ học phần phải là số nguyên hợp lệ trong khoảng từ 1 đến 15 tín chỉ!');
+        message.error(t('pages.syllabusEditor.invalidCreditsErr'));
+        scrollAndFocusError('syllabus-section-general', ['credits']);
         return;
       }
 
       // Academic Rule 3: Validate assessments
       if (!values.assessments || values.assessments.length === 0) {
-        message.error('Vui lòng khai báo ít nhất một thành phần đánh giá học phần!');
+        message.error(t('pages.syllabusEditor.minAsmErr'));
+        scrollAndFocusError('syllabus-section-assessments');
         return;
       }
 
       for (let i = 0; i < values.assessments.length; i++) {
         const asm = values.assessments[i];
         if (!asm?.category || !asm.category.trim()) {
-          message.error(`Thành phần đánh giá #${i + 1} chưa có tên danh mục!`);
+          message.error(t('pages.syllabusEditor.missingCategoryErr', { index: i + 1 }));
+          scrollAndFocusError('syllabus-section-assessments', ['assessments', i, 'category']);
           return;
         }
         const weightVal = Number(asm.weight);
         if (isNaN(weightVal) || weightVal <= 0) {
-          message.error(`Trọng số của thành phần "${asm.category}" phải lớn hơn 0%!`);
+          message.error(t('pages.syllabusEditor.zeroWeightErr', { category: asm.category }));
+          scrollAndFocusError('syllabus-section-assessments', ['assessments', i, 'weight']);
           return;
         }
       }
 
       // Academic Rule 4: Total weight must equal exactly 100%
       if (Math.abs(totalWeight - 100) > 0.01) {
-        message.error(
-          `Tổng trọng số các thành phần đánh giá là ${totalWeight}%. Quy chế đào tạo theo hệ thống tín chỉ yêu cầu tổng trọng số phải bằng đúng 100%!`
-        );
+        message.error(t('pages.syllabusEditor.weightSumErr', { total: totalWeight }));
+        scrollAndFocusError('syllabus-section-assessments', ['assessments', 0, 'weight']);
         return;
       }
 
@@ -311,7 +450,8 @@ export const SyllabusEditorPage: React.FC = () => {
       if (values.minAvgMarkToPass !== undefined && values.minAvgMarkToPass !== null) {
         const passMark = Number(values.minAvgMarkToPass);
         if (passMark < 0 || passMark > 10) {
-          message.error('Điểm trung bình tối thiểu để Đạt phải nằm trong thang điểm từ 0.0 đến 10.0!');
+          message.error(t('pages.syllabusEditor.invalidPassMarkErr'));
+          scrollAndFocusError('syllabus-section-teaching', ['minAvgMarkToPass']);
           return;
         }
       }
@@ -347,15 +487,24 @@ export const SyllabusEditorPage: React.FC = () => {
 
       if (isEditMode && id) {
         await mockService.updateSyllabus(id, payload);
-        message.success('Cập nhật Đề cương môn học thành công!');
+        notifySuccess(t('pages.syllabusEditor.updateSuccess'));
         navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', id));
       } else {
         const created = await mockService.createSyllabus(payload);
-        message.success('Tạo Đề cương môn học mới thành công!');
+        try {
+          sessionStorage.removeItem(CREATE_DRAFT_KEY);
+        } catch {
+          // ignore
+        }
+        notifySuccess(t('pages.syllabusEditor.createSuccess'));
         navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', created.id));
       }
-    } catch {
-      message.error('Vui lòng kiểm tra lại các trường thông tin bắt buộc!');
+    } catch (err: any) {
+      if (err && typeof err === 'object' && 'errorFields' in err && Array.isArray(err.errorFields) && err.errorFields.length > 0) {
+        handleValidationErrorFields(err.errorFields);
+      } else {
+        notifyError(err, t('pages.syllabusEditor.saveErr'));
+      }
     } finally {
       setSaving(false);
     }
@@ -364,97 +513,101 @@ export const SyllabusEditorPage: React.FC = () => {
   if (loading) {
     return (
       <div className="text-center py-5">
-        <Spin size="large" tip="Đang tải dữ liệu đề cương..." />
+        <Spin size="large" tip={t('pages.syllabusEditor.loadingTip')} />
       </div>
     );
   }
 
   return (
     <div className="velica-page-container">
-      {/* 1. Breadcrumbs & Top Navigation Bar */}
-      <div className="d-flex items-center justify-between flex-wrap gap-3 mb-4">
-        <div>
-          <Breadcrumb
-            items={[
-              { title: <Link to={ROUTE_PATHS.TEACHER.CLASSES}>Quản lý Lớp</Link> },
-              { title: <Link to={ROUTE_PATHS.TEACHER.SYLLABUS}>Đề cương Môn học</Link> },
-              {
-                title: isEditMode
-                  ? `Chỉnh sửa: ${originalSyllabus?.code || id}`
-                  : 'Tạo Đề cương mới',
-              },
-            ]}
-            className="mb-2"
-          />
-          <div className="d-flex items-center gap-3">
-            <Button
-              icon={<ArrowLeft size={16} />}
-              onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS)}
-              className="velica-btn-action"
-            >
-              Quay lại
-            </Button>
-            <div>
-              <h1 className="fs-22 font-bold text-primary-color m-0">
-                {isEditMode
-                  ? `Chỉnh sửa Đề cương: ${originalSyllabus?.name || id}`
-                  : 'Tạo Đề cương Môn học mới (Toàn trang)'}
-              </h1>
-              <p className="text-xs text-secondary-color m-0 mt-0.5">
-                Thiết kế cấu trúc học phần, chuẩn đầu ra (CLO) và thành phần đánh giá học tập.
-              </p>
-            </div>
-          </div>
-        </div>
+      {/* 1. Compact Navigation & Action Bar */}
+      <div className="velica-back-nav-bar d-flex items-center justify-between mb-3">
+        <Button
+          type="text"
+          icon={<ArrowLeft size={14} />}
+          onClick={() => {
+            if (!isEditMode) {
+              try {
+                sessionStorage.removeItem(CREATE_DRAFT_KEY);
+              } catch {
+                // ignore
+              }
+            }
+            navigate(
+              isEditMode && id
+                ? ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', id)
+                : ROUTE_PATHS.TEACHER.SYLLABUS
+            );
+          }}
+          className="velica-back-btn"
+        >
+          {t('common.back')}
+        </Button>
 
-        {/* Action Buttons */}
-        <div className="d-flex items-center gap-2">
-          <Button onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS)}>
-            Hủy bỏ
-          </Button>
-          <Button
-            type="primary"
-            icon={<Save size={16} />}
-            loading={saving}
-            onClick={handleSubmit}
-            className="velica-btn-primary"
-          >
-            {isEditMode ? 'Lưu thay đổi Đề cương' : 'Tạo Đề cương môn học'}
-          </Button>
-        </div>
+        <Button
+          type="primary"
+          icon={<Save size={15} />}
+          loading={saving}
+          onClick={handleSubmit}
+          className="velica-btn-primary"
+        >
+          {isEditMode ? t('pages.syllabusEditor.saveEditBtn') : t('pages.syllabusEditor.saveCreateBtn')}
+        </Button>
       </div>
 
-      <Form form={form} layout="vertical" onFinish={handleSubmit}>
+      <h1 className="fs-22 font-bold text-primary-color mb-4">
+        {isEditMode
+          ? t('pages.syllabusEditor.editTitle', { name: originalSyllabus?.name || id })
+          : t('pages.syllabusEditor.createTitle')}
+      </h1>
+
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={handleSubmit}
+        onFinishFailed={({ errorFields }) => {
+          if (errorFields && errorFields.length > 0) {
+            handleValidationErrorFields(errorFields);
+          }
+        }}
+        onValuesChange={(_, allValues) => {
+          if (!isEditMode) {
+            try {
+              sessionStorage.setItem(CREATE_DRAFT_KEY, JSON.stringify(allValues));
+            } catch {
+              // ignore quota errors
+            }
+          }
+        }}
+      >
         <Row gutter={[20, 20]}>
           {/* Main Content (Left 16 cols) */}
           <Col xs={24} lg={16}>
-            {/* Card 1: Thông tin Chung Học phần */}
+            {/* Card 1 */}
             <Card
+              id="syllabus-section-general"
               title={
-                <div className="d-flex items-center gap-2">
-                  <BookOpen size={18} className="text-brand-color" />
-                  <span className="font-bold text-sm">1. Thông tin Chung Học phần</span>
-                </div>
+                <span className="font-bold text-sm">{t('pages.syllabusEditor.card1Title')}</span>
               }
-              className="velica-card mb-4"
+              className={`velica-card mb-4 ${errorSection === 'syllabus-section-general' ? 'velica-section-error-pulse' : ''}`}
             >
               <Row gutter={16}>
                 <Col xs={24} sm={8}>
                   <Form.Item
                     name="code"
-                    label="Mã học phần"
-                    rules={[{ required: true, message: 'Nhập mã học phần' }]}
+                    label={t('pages.syllabusEditor.codeLabel')}
+                    rules={[{ required: true, message: t('pages.syllabusEditor.codeReq') }]}
                   >
-                    <Input placeholder="Vd: SE301 / MSS301" className="font-mono font-bold" />
+                    <Input placeholder={t('pages.syllabusEditor.codePlaceholder')} className="font-mono font-bold" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={16}>
                   <Form.Item
                     name="name"
-                    label="Tên đề cương môn học (Tiếng Việt)"
-                    rules={[{ required: true, message: 'Nhập tên đề cương' }]}
+                    label={t('pages.syllabusEditor.nameViLabel')}
+                    rules={[{ required: true, message: t('pages.syllabusEditor.nameViReq') }]}
                   >
-                    <Input placeholder="Vd: Kiến Trúc & Thiết Kế Phần Mềm" />
+                    <Input placeholder={t('pages.syllabusEditor.nameViPlaceholder')} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -463,30 +616,30 @@ export const SyllabusEditorPage: React.FC = () => {
                 <Col xs={24} sm={12}>
                   <Form.Item
                     name="courseNameEnglish"
-                    label="Tên môn học tiếng Anh (Course Name in English)"
+                    label={t('pages.syllabusEditor.nameEnLabel')}
                   >
-                    <Input placeholder="Vd: Software Architecture and Design" />
+                    <Input placeholder={t('pages.syllabusEditor.nameEnPlaceholder')} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={6}>
                   <Form.Item
                     name="credits"
-                    label="Số tín chỉ (Credits)"
+                    label={t('pages.syllabusEditor.creditsLabel')}
                     rules={[
-                      { required: true, message: 'Nhập số tín chỉ' },
-                      { type: 'number', min: 1, max: 15, message: 'Số tín chỉ từ 1 đến 15' },
+                      { required: true, message: t('pages.syllabusEditor.creditsReq') },
+                      { type: 'number', min: 1, max: 15, message: t('pages.syllabusEditor.creditsRange') },
                     ]}
                   >
-                    <InputNumber min={1} max={15} className="w-100" placeholder="Vd: 3" />
+                    <InputNumber min={1} max={15} className="w-100" placeholder={t('pages.syllabusEditor.creditsPlaceholder')} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={6}>
-                  <Form.Item name="scoringScale" label="Thang điểm">
+                  <Form.Item name="scoringScale" label={t('syllabus.scoringScaleLabel')}>
                     <Select
-                      options={[
-                        { label: 'Thang 10', value: 10 },
-                        { label: 'Thang 100', value: 100 },
-                      ]}
+                      options={SCORING_SCALE_CATALOG.map((item) => ({
+                        value: item.value,
+                        label: t(item.labelKey),
+                      }))}
                     />
                   </Form.Item>
                 </Col>
@@ -494,53 +647,44 @@ export const SyllabusEditorPage: React.FC = () => {
 
               <Form.Item
                 name="description"
-                label="Mô tả mục tiêu môn học (Course Description)"
-                rules={[{ required: true, message: 'Nhập mô tả đề cương' }]}
+                label={t('pages.syllabusEditor.descLabel')}
+                rules={[{ required: true, message: t('pages.syllabusEditor.descReq') }]}
               >
                 <Input.TextArea
                   rows={4}
-                  placeholder="Mô tả chi tiết nội dung chương trình đào tạo, mục tiêu kiến thức và kỹ năng cần trang bị cho người học..."
+                  placeholder={t('pages.syllabusEditor.descPlaceholder')}
                 />
               </Form.Item>
 
               <Row gutter={16}>
                 <Col xs={24} sm={12}>
-                  <Form.Item name="preRequisite" label="Học phần tiên quyết">
-                    <Input placeholder="Vd: Lập trình hướng đối tượng (OOP201)" />
+                  <Form.Item name="preRequisite" label={t('pages.syllabusEditor.prerequisiteLabel')}>
+                    <Input placeholder={t('pages.syllabusEditor.prerequisitePlaceholder')} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={12}>
-                  <Form.Item name="timeAllocation" label="Phân bổ thời gian học tập">
-                    <Input placeholder="Vd: 45h lý thuyết + 30h thực hành + 75h tự học" />
+                  <Form.Item name="timeAllocation" label={t('pages.syllabusEditor.timeAllocationLabel')}>
+                    <Input placeholder={t('pages.syllabusEditor.timeAllocationPlaceholder')} />
                   </Form.Item>
                 </Col>
               </Row>
             </Card>
 
-            {/* Card 2: Chuẩn đầu ra môn học (CLO) */}
+            {/* Card 2: CLOs */}
             <Card
+              id="syllabus-section-clos"
               title={
                 <div className="d-flex items-center justify-between">
-                  <div className="d-flex items-center gap-2">
-                    <Target size={18} className="text-brand-color" />
-                    <span className="font-bold text-sm">
-                      2. Chuẩn đầu ra môn học (Course Learning Objectives - CLO)
-                    </span>
-                  </div>
+                  <span className="font-bold text-sm">
+                    {t('pages.syllabusEditor.card2Title')}
+                  </span>
                   <Tag color="blue" className="font-semibold text-xs m-0">
-                    {availableCLOs.length} chuẩn CLO đã định nghĩa
+                    {t('pages.syllabusEditor.cloDefinedTag', { count: availableCLOs.length })}
                   </Tag>
                 </div>
               }
-              className="velica-card mb-4"
+              className={`velica-card mb-4 ${errorSection === 'syllabus-section-clos' ? 'velica-section-error-pulse' : ''}`}
             >
-              <Alert
-                message="Định nghĩa danh mục chuẩn đầu ra (CLO) tại đây. Mục 'Cấu trúc & Điểm thành phần' bên dưới sẽ tự động lấy danh sách CLO này để bạn bấm chọn nhanh mà không cần gõ phím."
-                type="info"
-                showIcon
-                className="mb-3 text-xs"
-              />
-
               <Form.List name="learningObjectives">
                 {(fields, { add, remove }) => (
                   <div>
@@ -555,7 +699,7 @@ export const SyllabusEditorPage: React.FC = () => {
                         <Form.Item
                           {...restField}
                           name={[name, 'code']}
-                          rules={[{ required: true, message: 'Nhập mã CLO' }]}
+                          rules={[{ required: true, message: t('pages.syllabusEditor.cloCodeReq') }]}
                           className="w-120 mb-0"
                         >
                           <Input
@@ -567,21 +711,21 @@ export const SyllabusEditorPage: React.FC = () => {
                         <Form.Item
                           {...restField}
                           name={[name, 'description']}
-                          rules={[{ required: true, message: 'Nhập mô tả chuẩn đầu ra' }]}
+                          rules={[{ required: true, message: t('pages.syllabusEditor.cloDescReq') }]}
                           className="flex-1 mb-0"
                         >
                           <Input.TextArea
                             rows={1}
                             autoSize={{ minRows: 1, maxRows: 3 }}
-                            placeholder="Mô tả năng lực, kiến thức hoặc kỹ năng sinh viên đạt được..."
+                            placeholder={t('pages.syllabusEditor.cloDescPlaceholder')}
                           />
                         </Form.Item>
 
                         <Popconfirm
-                          title="Xóa chuẩn CLO này?"
+                          title={t('pages.syllabusEditor.deleteCloConfirm')}
                           onConfirm={() => remove(name)}
-                          okText="Xóa"
-                          cancelText="Hủy"
+                          okText={t('common.delete')}
+                          cancelText={t('common.cancel')}
                           okButtonProps={{ danger: true }}
                         >
                           <Button
@@ -606,88 +750,90 @@ export const SyllabusEditorPage: React.FC = () => {
                       }
                       className="mt-2"
                     >
-                      Thêm Chuẩn đầu ra (CLO) mới
+                      {t('pages.syllabusEditor.addCloBtn')}
                     </Button>
                   </div>
                 )}
               </Form.List>
             </Card>
 
-            {/* Card 3: Cấu trúc & Điểm thành phần đánh giá (Assessment Scheme) with QUICK CLO PICKER */}
+            {/* Card 3: Assessment Scheme */}
             <Card
+              id="syllabus-section-assessments"
               title={
                 <div className="d-flex items-center justify-between flex-wrap gap-2">
-                  <div className="d-flex items-center gap-2">
-                    <Award size={18} className="text-brand-color" />
-                    <span className="font-bold text-sm">
-                      3. Cấu trúc & Điểm thành phần Đánh giá (Assessment Scheme)
-                    </span>
-                  </div>
+                  <span className="font-bold text-sm">
+                    {t('pages.syllabusEditor.card3Title')}
+                  </span>
 
                   <div className="d-flex items-center gap-2">
                     <span className="text-xs text-secondary-color font-semibold">
-                      Tổng trọng số:
+                      {t('pages.syllabusEditor.totalWeightLabel')}
                     </span>
                     <Tag
-                      color={totalWeight === 100 ? 'success' : 'warning'}
-                      className="fs-13 font-bold px-2 py-0.5 m-0"
+                      color={
+                        totalWeight === 100
+                          ? 'success'
+                          : totalWeight > 100
+                          ? 'error'
+                          : 'warning'
+                      }
+                      className="fs-13 font-bold px-2.5 py-0.5 m-0"
                     >
-                      {totalWeight}% {totalWeight === 100 ? '✓ Đạt chuẩn 100%' : '⚠️ Chưa đủ 100%'}
+                      {totalWeight}% / 100% ·{' '}
+                      {totalWeight === 100
+                        ? t('pages.syllabusEditor.weightValidTag')
+                        : t('pages.syllabusEditor.weightCheckInvalid')}
                     </Tag>
                   </div>
                 </div>
               }
-              className="velica-card mb-4"
+              className={`velica-card mb-4 ${errorSection === 'syllabus-section-assessments' ? 'velica-section-error-pulse' : ''}`}
             >
-              {totalWeight !== 100 && (
-                <Alert
-                  message={`Tổng trọng số hiện tại là ${totalWeight}%. Quy chế đào tạo yêu cầu tổng các điểm thành phần phải bằng đúng 100%.`}
-                  type="warning"
-                  showIcon
-                  className="mb-3 text-xs"
-                />
-              )}
-
               <Form.List name="assessments">
                 {(fields, { add, remove }) => (
                   <div>
                     {fields.map(({ key, name, ...restField }, idx) => {
                       const currentItem = watchedAssessments?.[name] || {};
-                      const currentSelectedCLOs: string[] = Array.isArray(currentItem.clo)
-                        ? currentItem.clo
-                        : typeof currentItem.clo === 'string'
-                        ? currentItem.clo
-                            .split(',')
-                            .map((c: string) => c.trim().toUpperCase())
-                            .filter(Boolean)
-                        : [];
 
                       return (
                         <div
                           key={key}
                           className="p-3 bg-light border rounded-2 mb-3 shadow-2xs"
                         >
-                          <div className="d-flex justify-between items-center mb-2 pb-2 border-bottom">
-                            <div className="d-flex items-center gap-2">
+                          <div className="d-flex justify-between items-center mb-2.5 pb-2 border-bottom flex-wrap gap-2">
+                            <div className="d-flex items-center gap-2 flex-wrap">
                               <span className="badge bg-primary text-white font-bold">
                                 #{idx + 1}
                               </span>
                               <span className="font-bold text-sm text-primary-color">
-                                {currentItem.category || `Thành phần đánh giá #${idx + 1}`}
+                                {currentItem.category ||
+                                  t('pages.syllabusEditor.componentFallback', {
+                                    index: idx + 1,
+                                  })}
                               </span>
                               <Tag
-                                color={currentItem.type === 'Final exam' ? 'volcano' : 'blue'}
+                                color={
+                                  currentItem.type === 'Final exam'
+                                    ? 'volcano'
+                                    : 'blue'
+                                }
                                 className="text-xs m-0"
                               >
-                                {currentItem.type === 'Final exam' ? 'Thi Cuối Kỳ' : 'Quá trình'}
+                                {currentItem.type === 'Final exam'
+                                  ? t('pages.syllabusEditor.tagFinalExam')
+                                  : t('pages.syllabusEditor.tagOngoing')}
+                              </Tag>
+                              <Tag className="text-xs font-bold m-0 bg-white">
+                                {Number(currentItem.weight) || 0}%
                               </Tag>
                             </div>
 
                             <Popconfirm
-                              title="Xóa thành phần đánh giá này?"
+                              title={t('pages.syllabusEditor.deleteAsmConfirm')}
                               onConfirm={() => remove(name)}
-                              okText="Xóa"
-                              cancelText="Hủy"
+                              okText={t('common.delete')}
+                              cancelText={t('common.cancel')}
                               okButtonProps={{ danger: true }}
                             >
                               <Button
@@ -696,47 +842,76 @@ export const SyllabusEditorPage: React.FC = () => {
                                 size="small"
                                 icon={<Trash2 size={14} />}
                               >
-                                Xóa
+                                {t('common.delete')}
                               </Button>
                             </Popconfirm>
                           </div>
 
-                          <Row gutter={12}>
-                            <Col xs={24} sm={9}>
+                          {/* Group 1: Required fields */}
+                          <Row gutter={[12, 8]}>
+                            <Col xs={24} sm={10}>
                               <Form.Item
                                 {...restField}
                                 name={[name, 'category']}
-                                label={<span className="text-xs font-semibold">Tên hạng mục đánh giá</span>}
-                                rules={[{ required: true, message: 'Nhập tên hạng mục' }]}
+                                label={
+                                  <span className="text-xs font-semibold">
+                                    {t('pages.syllabusEditor.categoryNameLabel')}
+                                  </span>
+                                }
+                                rules={[
+                                  {
+                                    required: true,
+                                    message: t('pages.syllabusEditor.categoryNameReq'),
+                                  },
+                                ]}
                                 className="mb-2"
                               >
-                                <Input placeholder="Vd: Assignment / Group Project / Final Exam" />
-                              </Form.Item>
-                            </Col>
-
-                            <Col xs={12} sm={5}>
-                              <Form.Item
-                                {...restField}
-                                name={[name, 'type']}
-                                label={<span className="text-xs font-semibold">Phân loại</span>}
-                                rules={[{ required: true }]}
-                                className="mb-2"
-                              >
-                                <Select
-                                  options={[
-                                    { label: 'Quá trình (on-going)', value: 'on-going' },
-                                    { label: 'Cuối kỳ (Final exam)', value: 'Final exam' },
-                                  ]}
+                                <Input
+                                  placeholder={t(
+                                    'pages.syllabusEditor.categoryPlaceholder'
+                                  )}
                                 />
                               </Form.Item>
                             </Col>
 
-                            <Col xs={12} sm={4}>
+                            <Col xs={14} sm={8}>
+                              <Form.Item
+                                {...restField}
+                                name={[name, 'type']}
+                                label={
+                                  <span className="text-xs font-semibold">
+                                    {t('syllabus.categoryLabel')}
+                                  </span>
+                                }
+                                rules={[{ required: true }]}
+                                className="mb-2"
+                              >
+                                <Select
+                                  options={SYLLABUS_ASSESSMENT_CATEGORY_CATALOG.map(
+                                    (item) => ({
+                                      value: item.value,
+                                      label: t(item.labelKey),
+                                    })
+                                  )}
+                                />
+                              </Form.Item>
+                            </Col>
+
+                            <Col xs={10} sm={6}>
                               <Form.Item
                                 {...restField}
                                 name={[name, 'weight']}
-                                label={<span className="text-xs font-semibold">Trọng số (%)</span>}
-                                rules={[{ required: true, message: 'Nhập %' }]}
+                                label={
+                                  <span className="text-xs font-semibold">
+                                    {t('pages.syllabusEditor.weightLabel')}
+                                  </span>
+                                }
+                                rules={[
+                                  {
+                                    required: true,
+                                    message: t('pages.syllabusEditor.weightReq'),
+                                  },
+                                ]}
                                 className="mb-2"
                               >
                                 <InputNumber
@@ -747,202 +922,190 @@ export const SyllabusEditorPage: React.FC = () => {
                                 />
                               </Form.Item>
                             </Col>
-
-                            <Col xs={24} sm={6}>
-                              <Form.Item
-                                {...restField}
-                                name={[name, 'completionCriteria']}
-                                label={<span className="text-xs font-semibold">Điều kiện đạt</span>}
-                                className="mb-2"
-                              >
-                                <Input placeholder="Vd: > 0 hoặc >= 4.0 / 10" />
-                              </Form.Item>
-                            </Col>
                           </Row>
 
-                          {/* ========================================================
-                              KEY FEATURE: QUICK CLO SELECTION FROM DEFINED CLOS ABOVE
-                              ======================================================== */}
-                          <div className="p-2.5 bg-white rounded border border-light mt-1 mb-2">
-                            <div className="d-flex items-center justify-between flex-wrap gap-1 mb-2">
-                              <div className="d-flex items-center gap-1.5">
-                                <Wand2 size={14} className="text-brand-color" />
-                                <span className="font-semibold text-xs text-primary-color">
-                                  Chuẩn CLO liên kết (Ghi nhận nhanh từ Mục 2):
-                                </span>
-                              </div>
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'clo']}
+                            label={
+                              <span className="text-xs font-semibold">
+                                {t('pages.syllabusEditor.quickCloHeading')}
+                              </span>
+                            }
+                            rules={[
+                              {
+                                required: true,
+                                message: t('pages.syllabusEditor.cloRequired'),
+                              },
+                            ]}
+                            className="mb-2.5"
+                          >
+                            <CloChipPicker
+                              clos={availableCLOs}
+                              selectAllLabel={t('pages.syllabusEditor.selectAllClos')}
+                              clearLabel={t('pages.syllabusEditor.clearClos')}
+                              noDescLabel={t('pages.syllabusEditor.noDescTooltip')}
+                              emptyCloLabel={t('pages.syllabusEditor.noClosYet')}
+                            />
+                          </Form.Item>
 
-                              <div className="d-flex items-center gap-2">
-                                <Button
-                                  type="link"
-                                  size="small"
-                                  className="p-0 text-xs font-semibold text-brand-color"
-                                  onClick={() => handleSelectAllCLOs(name)}
-                                >
-                                  Chọn tất cả CLO
-                                </Button>
-                                <span className="text-muted-color">|</span>
-                                <Button
-                                  type="link"
-                                  size="small"
-                                  danger
-                                  className="p-0 text-xs"
-                                  onClick={() => handleClearCLOs(name)}
-                                >
-                                  Bỏ chọn
-                                </Button>
-                              </div>
+                          {/* Group 2: Optional metadata */}
+                          <div
+                            style={{
+                              borderTop: '1px dashed #cbd5e1',
+                              paddingTop: 10,
+                              marginTop: 4,
+                            }}
+                          >
+                            <div className="text-2xs font-semibold text-muted-color mb-2">
+                              {t('pages.syllabusEditor.optionalSectionLabel')}
                             </div>
-
-                            {/* Dropdown Multi-Select */}
-                            <Form.Item
-                              {...restField}
-                              name={[name, 'clo']}
-                              rules={[{ required: true, message: 'Chọn ít nhất 1 chuẩn CLO' }]}
-                              className="mb-2"
-                            >
-                              <Select
-                                mode="multiple"
-                                placeholder="Chọn hoặc bấm vào các nút CLO bên dưới..."
-                                options={availableCLOs.map((c) => ({
-                                  value: c.code,
-                                  label: `${c.code}: ${c.description || 'Chuẩn đầu ra'}`,
-                                }))}
-                                tagRender={(tagProps) => {
-                                  const { value, closable, onClose } = tagProps;
-                                  const cloItem = availableCLOs.find((c) => c.code === value);
-                                  return (
-                                    <Tooltip title={cloItem?.description || value} placement="top">
-                                      <Tag
-                                        color="blue"
-                                        closable={closable}
-                                        onClose={onClose}
-                                        className="my-0.5 mr-1 font-bold text-xs px-2 py-0.5"
-                                      >
-                                        {value}
-                                      </Tag>
-                                    </Tooltip>
-                                  );
-                                }}
-                                className="w-100"
-                              />
-                            </Form.Item>
-
-                            {/* Interactive Quick-Pick Chips */}
-                            <div className="d-flex items-center gap-1.5 flex-wrap pt-1">
-                              <span className="text-xs text-muted-color mr-1">Bấm chọn nhanh:</span>
-                              {availableCLOs.map((clo) => {
-                                const isSelected = currentSelectedCLOs.includes(clo.code);
-                                return (
-                                  <Tooltip
-                                    key={clo.code}
-                                    title={clo.description || 'Chưa có mô tả'}
-                                    placement="top"
-                                  >
-                                    <Tag
-                                      color={isSelected ? 'blue' : 'default'}
-                                      className={`cursor-pointer px-2 py-0.5 m-0 font-bold text-xs select-none transition-all ${
-                                        isSelected
-                                          ? 'border-brand-color'
-                                          : 'border-dashed text-secondary-color hover-tag'
-                                      }`}
-                                      onClick={() => handleToggleCLO(name, clo.code)}
-                                    >
-                                      {isSelected ? `✓ ${clo.code}` : `+ ${clo.code}`}
-                                    </Tag>
-                                  </Tooltip>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          <Row gutter={12}>
-                            <Col xs={24} sm={9}>
-                              <Form.Item
-                                {...restField}
-                                name={[name, 'questionType']}
-                                label={<span className="text-xs font-semibold">Hình thức đánh giá</span>}
-                                className="mb-0"
-                              >
-                                <Select
-                                  placeholder="Chọn hình thức đánh giá..."
-                                  showSearch
-                                  allowClear
-                                  options={[
-                                    { value: 'Nộp file bài tập / Đồ án', label: '📁 Nộp file bài tập / Đồ án (File Submission)' },
-                                    { value: 'Làm Quiz trắc nghiệm trực tuyến', label: '📝 Làm Quiz trắc nghiệm (Online Quiz)' },
-                                    { value: 'Bài kiểm tra tự luận trực tuyến', label: '✍️ Bài kiểm tra tự luận (Online Essay)' },
-                                    { value: 'Vấn đáp / Thuyết trình bảo vệ', label: '🗣️ Vấn đáp / Thuyết trình (Oral Defense)' },
-                                    { value: 'Thực hành Lab / Coding', label: '💻 Thực hành Lab / Coding (Hands-on)' },
-                                    { value: 'Practical coding & Report', label: '💻 Practical coding & Report' },
-                                    { value: 'End-to-end System Implementation & Defense', label: '🚀 System Implementation & Defense' },
-                                  ]}
-                                  onChange={(val) => {
-                                    if (val === 'Nộp file bài tập / Đồ án' && rubrics.length > 0) {
-                                      const currentGuide = form.getFieldValue(['assessments', name, 'gradingGuide']);
-                                      if (!currentGuide || currentGuide.includes('tự động')) {
-                                        form.setFieldValue(['assessments', name, 'gradingGuide'], `Theo Rubric: ${rubrics[0].title}`);
-                                      }
-                                    } else if (val === 'Làm Quiz trắc nghiệm trực tuyến') {
-                                      form.setFieldValue(['assessments', name, 'gradingGuide'], 'Chấm tự động qua hệ thống khảo thí Velica');
-                                    }
-                                  }}
-                                />
-                              </Form.Item>
-                            </Col>
-                            <Col xs={12} sm={5}>
-                              <Form.Item
-                                {...restField}
-                                name={[name, 'duration']}
-                                label={<span className="text-xs font-semibold">Thời lượng</span>}
-                                className="mb-0"
-                              >
-                                <Input placeholder="Vd: 30 phút / 16 slots" />
-                              </Form.Item>
-                            </Col>
-                            <Col xs={24} sm={10}>
-                              <Form.Item
-                                {...restField}
-                                name={[name, 'gradingGuide']}
-                                label={
-                                  <div className="d-flex items-center justify-between w-100">
-                                    <span className="text-xs font-semibold">Hướng dẫn chấm điểm</span>
-                                    {rubrics.length > 0 && (
-                                      <span className="text-2xs text-brand-color font-semibold">
-                                        (Chọn từ Rubrics)
-                                      </span>
+                            <Row gutter={[12, 8]}>
+                              <Col xs={24} sm={15}>
+                                <Form.Item
+                                  {...restField}
+                                  name={[name, 'questionType']}
+                                  label={
+                                    <span className="text-xs font-semibold">
+                                      {t('syllabus.assessmentFormatLabel')}
+                                    </span>
+                                  }
+                                  className="mb-1"
+                                >
+                                  <Select
+                                    placeholder={t(
+                                      'syllabus.assessmentFormatPlaceholder'
                                     )}
-                                  </div>
-                                }
-                                className="mb-0"
-                              >
-                                <Select
-                                  placeholder="Chọn Rubric hoặc hướng dẫn chấm..."
-                                  showSearch
-                                  allowClear
-                                  options={[
-                                    {
-                                      label: '📋 Thang tiêu chí Rubric tự luận',
-                                      options: rubrics.map((r) => ({
-                                        value: `Theo Rubric: ${r.title}`,
-                                        label: `📋 ${r.title} (${r.criteria?.length || 0} tiêu chí)`,
-                                      })),
-                                    },
-                                    {
-                                      label: '⚡ Hướng dẫn hệ thống',
-                                      options: [
-                                        { value: 'Chấm tự động qua hệ thống khảo thí Velica', label: '⚡ Chấm tự động qua hệ thống khảo thí Velica' },
-                                        { value: 'Chấm theo thang đáp án chuẩn & Rubric bộ môn', label: '📝 Chấm theo thang đáp án chuẩn & Rubric bộ môn' },
-                                        { value: 'Đánh giá trực tiếp tại buổi thuyết trình / Vấn đáp', label: '🗣️ Đánh giá trực tiếp tại buổi thuyết trình / Vấn đáp' },
-                                        { value: 'Continuous evaluation through GitHub commits and final report presentation', label: '💻 Continuous evaluation through GitHub commits and report' },
-                                        { value: 'Team demonstration, architecture evaluation & individual Q&A defense', label: '👥 Team demonstration & individual Q&A defense' },
-                                      ],
-                                    },
-                                  ]}
-                                />
-                              </Form.Item>
-                            </Col>
-                          </Row>
+                                    showSearch
+                                    allowClear
+                                    options={SYLLABUS_ASSESSMENT_FORMAT_CATALOG.map(
+                                      (item) => ({
+                                        value: item.value,
+                                        label: t(item.labelKey),
+                                      })
+                                    )}
+                                    onChange={(val) => {
+                                      if (
+                                        val === 'Nộp file bài tập / Đồ án' &&
+                                        rubrics.length > 0
+                                      ) {
+                                        const currentGuide = form.getFieldValue([
+                                          'assessments',
+                                          name,
+                                          'gradingGuide',
+                                        ]);
+                                        if (
+                                          !currentGuide ||
+                                          currentGuide.includes('tự động')
+                                        ) {
+                                          form.setFieldValue(
+                                            ['assessments', name, 'gradingGuide'],
+                                            `Theo Rubric: ${rubrics[0].title}`
+                                          );
+                                        }
+                                      } else if (
+                                        val === 'Làm Quiz trắc nghiệm trực tuyến'
+                                      ) {
+                                        form.setFieldValue(
+                                          ['assessments', name, 'gradingGuide'],
+                                          t('categories.syllabusGradingGuides.AUTO')
+                                        );
+                                      }
+                                    }}
+                                  />
+                                </Form.Item>
+                              </Col>
+
+                              <Col xs={24} sm={9}>
+                                <Form.Item
+                                  {...restField}
+                                  name={[name, 'duration']}
+                                  label={
+                                    <span className="text-xs font-semibold">
+                                      {t('pages.syllabusEditor.durationLabel')}
+                                    </span>
+                                  }
+                                  className="mb-1"
+                                >
+                                  <Input
+                                    placeholder={t(
+                                      'pages.syllabusEditor.durationPlaceholder'
+                                    )}
+                                  />
+                                </Form.Item>
+                              </Col>
+
+                              <Col xs={24} sm={15}>
+                                <Form.Item
+                                  {...restField}
+                                  name={[name, 'gradingGuide']}
+                                  label={
+                                    <span className="d-inline-flex items-center gap-1.5 text-xs font-semibold">
+                                      <span>{t('syllabus.gradingGuideLabel')}</span>
+                                      {rubrics.length > 0 && (
+                                        <Tag
+                                          color="blue"
+                                          className="m-0 text-2xs px-1.5"
+                                          style={{ lineHeight: '16px' }}
+                                        >
+                                          Rubric
+                                        </Tag>
+                                      )}
+                                    </span>
+                                  }
+                                  className="mb-0"
+                                >
+                                  <Select
+                                    placeholder={t(
+                                      'syllabus.gradingGuidePlaceholder'
+                                    )}
+                                    showSearch
+                                    allowClear
+                                    options={[
+                                      {
+                                        label: t('syllabus.rubricGroupLabel'),
+                                        options: rubrics.map((r) => ({
+                                          value: `Theo Rubric: ${r.title}`,
+                                          label: `${r.title} (${t(
+                                            'syllabus.criteriaCountUnit',
+                                            { count: r.criteria?.length || 0 }
+                                          )})`,
+                                        })),
+                                      },
+                                      {
+                                        label: t('syllabus.systemGuideGroupLabel'),
+                                        options: SYLLABUS_GRADING_GUIDE_CATALOG.map(
+                                          (item) => ({
+                                            value: item.value,
+                                            label: t(item.labelKey),
+                                          })
+                                        ),
+                                      },
+                                    ]}
+                                  />
+                                </Form.Item>
+                              </Col>
+
+                              <Col xs={24} sm={9}>
+                                <Form.Item
+                                  {...restField}
+                                  name={[name, 'completionCriteria']}
+                                  label={
+                                    <span className="text-xs font-semibold">
+                                      {t('pages.syllabusEditor.completionLabel')}
+                                    </span>
+                                  }
+                                  className="mb-0"
+                                >
+                                  <Input
+                                    placeholder={t(
+                                      'pages.syllabusEditor.minScorePlaceholder'
+                                    )}
+                                  />
+                                </Form.Item>
+                              </Col>
+                            </Row>
+                          </div>
                         </div>
                       );
                     })}
@@ -953,18 +1116,18 @@ export const SyllabusEditorPage: React.FC = () => {
                       icon={<Plus size={15} />}
                       onClick={() =>
                         add({
-                          category: 'Bài kiểm tra mới',
+                          category: t('pages.syllabusEditor.newQuizCategory'),
                           type: 'on-going',
                           weight: 10,
                           completionCriteria: '> 0',
                           clo: availableCLOs.length > 0 ? [availableCLOs[0].code] : ['CLO1'],
-                          questionType: 'Trắc nghiệm máy chấm',
-                          duration: '45 phút',
+                          questionType: t('pages.syllabusEditor.defaultQuestionType'),
+                          duration: t('pages.syllabusEditor.defaultDuration'),
                         })
                       }
                       className="mt-2"
                     >
-                      Thêm Thành phần Đánh giá mới
+                      {t('pages.syllabusEditor.addComponentBtn')}
                     </Button>
                   </div>
                 )}
@@ -974,106 +1137,63 @@ export const SyllabusEditorPage: React.FC = () => {
 
           {/* Sidebar Settings (Right 8 cols) */}
           <Col xs={24} lg={8}>
-            {/* Quick Actions & Status */}
-            <Card
-              title={<span className="font-bold text-sm">Trạng thái & Thao tác</span>}
-              className="velica-card mb-4"
-            >
-              <div className="mb-3">
-                <div className="text-xs text-secondary-color mb-1">Chế độ chỉnh sửa:</div>
-                <Tag color={isEditMode ? 'processing' : 'success'} className="font-bold text-xs py-1 px-2">
-                  {isEditMode ? `Cập nhật Đề cương ID: ${id}` : 'Tạo mới Đề cương học phần'}
-                </Tag>
-              </div>
-
-              <div className="mb-3">
-                <div className="text-xs text-secondary-color mb-1">Kiểm tra Trọng số Tổng:</div>
-                <div className="d-flex items-center gap-2">
-                  <div className="font-bold fs-20 text-brand-color">{totalWeight}%</div>
-                  {totalWeight === 100 ? (
-                    <Tag color="success">Hợp lệ (100%)</Tag>
-                  ) : (
-                    <Tag color="error">Cần chỉnh về 100%</Tag>
-                  )}
-                </div>
-              </div>
-
-              <Divider className="my-3" />
-
-              <Space direction="vertical" className="w-100">
-                <Button
-                  type="primary"
-                  block
-                  icon={<Save size={16} />}
-                  loading={saving}
-                  onClick={handleSubmit}
-                  className="velica-btn-primary"
+            <div className="velica-sticky-panel">
+              {/* Teaching Method & Requirements */}
+              <Card
+                id="syllabus-section-teaching"
+                title={<span className="font-bold text-sm">{t('pages.syllabusEditor.teachingCardTitle')}</span>}
+                className={`velica-card mb-3 ${errorSection === 'syllabus-section-teaching' ? 'velica-section-error-pulse' : ''}`}
+              >
+                <Form.Item
+                  name="learningTeachingMethod"
+                  label={<span className="text-xs">{t('pages.syllabusEditor.teachingMethodLabel')}</span>}
                 >
-                  Lưu Đề cương Môn học
-                </Button>
+                  <Input.TextArea
+                    rows={3}
+                    placeholder={t('pages.syllabusEditor.teachingMethodPlaceholder')}
+                  />
+                </Form.Item>
 
-                <Button
-                  block
-                  onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS)}
+                <Form.Item
+                  name="minAvgMarkToPass"
+                  label={<span className="text-xs">{t('pages.syllabusEditor.minPassMarkLabel')}</span>}
+                  className="mb-0"
                 >
-                  Hủy và Quay lại
-                </Button>
-              </Space>
-            </Card>
+                  <InputNumber min={0} max={10} step={0.5} className="w-100" />
+                </Form.Item>
+              </Card>
 
-            {/* Quick CLO Summary List in Sidebar */}
-            <Card
-              title={
-                <div className="d-flex items-center justify-between">
-                  <span className="font-bold text-sm">Danh mục CLO hiện có</span>
-                  <Tag color="blue">{availableCLOs.length}</Tag>
-                </div>
-              }
-              className="velica-card mb-4"
-            >
-              {availableCLOs.length === 0 ? (
-                <Text type="secondary" className="text-xs">
-                  Chưa có chuẩn CLO nào được khai báo ở Mục 2.
-                </Text>
-              ) : (
-                <div className="d-flex flex-column gap-2">
-                  {availableCLOs.map((c, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2 bg-light rounded border border-light text-xs"
-                    >
-                      <div className="font-bold text-brand-color">{c.code}</div>
-                      <div className="text-secondary-color line-clamp-2">
-                        {c.description || 'Chưa có mô tả chi tiết'}
+              {/* Quick CLO Summary List in Sidebar */}
+              <Card
+                title={
+                  <div className="d-flex items-center justify-between">
+                    <span className="font-bold text-sm">{t('pages.syllabusEditor.cloSummaryTitle')}</span>
+                    <Tag color="blue" className="m-0">{availableCLOs.length}</Tag>
+                  </div>
+                }
+                className="velica-card mb-0"
+              >
+                {availableCLOs.length === 0 ? (
+                  <Text type="secondary" className="text-xs">
+                    {t('pages.syllabusEditor.noClosYet')}
+                  </Text>
+                ) : (
+                  <div className="d-flex flex-column gap-2">
+                    {availableCLOs.map((c, idx) => (
+                      <div
+                        key={idx}
+                        className="p-2 bg-light rounded border border-light text-xs"
+                      >
+                        <div className="font-bold text-brand-color">{c.code}</div>
+                        <div className="text-secondary-color line-clamp-2">
+                          {c.description || t('pages.syllabusEditor.noCloDetail')}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
-
-            {/* Teaching Method & Requirements */}
-            <Card
-              title={<span className="font-bold text-sm">Phương pháp & Đào tạo</span>}
-              className="velica-card mb-4"
-            >
-              <Form.Item
-                name="learningTeachingMethod"
-                label={<span className="text-xs">Phương pháp giảng dạy</span>}
-              >
-                <Input.TextArea
-                  rows={3}
-                  placeholder="Vd: Dạy học kiến tạo, thuyết giảng, thảo luận nhóm, thực hành phòng Lab..."
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="minAvgMarkToPass"
-                label={<span className="text-xs">Điểm trung bình tối thiểu để Đạt (Pass)</span>}
-              >
-                <InputNumber min={0} max={10} step={0.5} className="w-100" />
-              </Form.Item>
-            </Card>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </div>
           </Col>
         </Row>
       </Form>

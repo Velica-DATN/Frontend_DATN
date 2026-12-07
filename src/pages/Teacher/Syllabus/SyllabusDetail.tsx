@@ -2,14 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { Button } from 'antd';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
 import { Syllabus } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { ROLE } from '../../../constants/roleConstants';
 import { SyllabusView } from '../../../components/velica/SyllabusView/SyllabusView';
 
 export const SyllabusDetail: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const isStudent = mockService.getCurrentRole() === ROLE.STUDENT;
   const [syllabus, setSyllabus] = useState<Syllabus | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -29,16 +33,16 @@ export const SyllabusDetail: React.FC = () => {
         <Button
           type="text"
           icon={<ArrowLeft size={14} />}
-          onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS)}
+          onClick={() => navigate(isStudent ? ROUTE_PATHS.STUDENT.SYLLABUS : ROUTE_PATHS.TEACHER.SYLLABUS)}
           className="velica-back-btn"
         >
-          Quay lại danh mục đề cương
+          {t('pages.syllabusDetail.backBtn')}
         </Button>
       </div>
 
       <SyllabusView
         syllabus={syllabus}
-        editable={true}
+        editable={!isStudent}
         onSyllabusUpdated={(updated) => setSyllabus(updated)}
       />
     </div>

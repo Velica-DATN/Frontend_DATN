@@ -49,29 +49,35 @@
 }
 
 .velica-back-nav-bar {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .velica-back-btn {
-  padding: 0 !important;
+  padding: 5px 12px !important;
   height: auto !important;
-  color: var(--velica-text-muted) !important;
+  color: #334155 !important;
   font-size: 13px !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
   margin-bottom: 0 !important;
-  border: none !important;
-  background: transparent !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 8px !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 1px 2px rgba(15, 41, 74, 0.04) !important;
   transition: all 140ms ease !important;
 }
 
 .velica-back-btn:hover {
   color: var(--velica-primary) !important;
-  background-color: transparent !important;
+  background-color: var(--velica-primary-light) !important;
+  border-color: #93C5FD !important;
   transform: translateX(-2px);
 }
 
@@ -79,10 +85,10 @@
    Card Wrappers & Containers
    ========================================================================== */
 .velica-card-table {
-  padding: 8px !important;
+  padding: 0 !important;
   overflow: hidden !important;
   background: var(--velica-bg-surface) !important;
-  border-radius: var(--radius-xl) !important;
+  border-radius: 12px !important;
   border: 1px solid var(--velica-border) !important;
   box-shadow: var(--velica-shadow-card) !important;
 }
@@ -93,16 +99,17 @@
   gap: 12px;
   background-color: var(--velica-bg-surface);
   border: 1px solid var(--velica-border);
-  border-radius: var(--radius-lg);
-  padding: 10px 14px;
+  border-radius: 10px;
+  padding: 12px 14px;
   box-shadow: var(--velica-shadow-card);
-  transition: all 120ms ease;
+  transition: all 140ms ease;
 }
 
 .velica-quick-action-card:hover {
-  transform: translateY(-1px);
-  border-color: #D0D5DD;
-  box-shadow: 0 4px 10px 0 rgba(16, 24, 40, 0.06);
+  transform: translateY(-2px);
+  border-color: #93C5FD;
+  background-color: #F7FAFF;
+  box-shadow: 0 6px 14px 0 rgba(11, 99, 206, 0.1);
 }
 
 .velica-quick-action-icon {
@@ -276,11 +283,11 @@
 }
 
 /* ==========================================================================
-   Action Buttons
+   Action Buttons - K12Online Portal Style
    ========================================================================== */
 .velica-btn-primary {
-  background-color: var(--velica-primary) !important;
-  border-color: var(--velica-primary) !important;
+  background: linear-gradient(135deg, #0B63CE 0%, #1677EB 100%) !important;
+  border-color: #0B63CE !important;
   border-radius: 8px !important;
   font-weight: 600 !important;
   height: 36px !important;
@@ -290,27 +297,42 @@
   align-items: center !important;
   justify-content: center !important;
   gap: 6px !important;
-  box-shadow: var(--velica-shadow-xs) !important;
+  box-shadow: 0 2px 6px rgba(11, 99, 206, 0.24) !important;
   transition: all 150ms ease !important;
 }
 .velica-btn-primary:hover {
-  background-color: var(--velica-primary-hover) !important;
-  border-color: var(--velica-primary-hover) !important;
+  background: linear-gradient(135deg, #0952B0 0%, #0B63CE 100%) !important;
+  border-color: #0952B0 !important;
+  box-shadow: 0 4px 12px rgba(11, 99, 206, 0.32) !important;
   transform: translateY(-1px);
 }
 
 .velica-btn-action {
   border-radius: 8px !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   height: 36px !important;
+  background-color: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0F294A !important;
+  transition: all 140ms ease !important;
+}
+.velica-btn-action:hover {
+  background-color: #EBF3FF !important;
+  border-color: #93C5FD !important;
+  color: #0B63CE !important;
 }
 
 .velica-btn-publish {
   background-color: var(--velica-success) !important;
   border-color: var(--velica-success) !important;
   color: #FFFFFF !important;
-  border-radius: var(--radius-sm) !important;
+  border-radius: 8px !important;
   font-weight: 600 !important;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.22) !important;
+}
+.velica-btn-publish:hover {
+  background-color: #15803D !important;
+  border-color: #15803D !important;
 }
 
 /* ==========================================================================
@@ -446,6 +468,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
+  width: 100%;
 }
 
 .velica-hero-title {
@@ -505,16 +528,21 @@
   color: var(--velica-success);
 }
 
+.velica-score-low {
+  font-weight: 700;
+  color: var(--velica-danger, #DC2626);
+}
+
 .velica-score-normal {
   font-weight: 600;
   color: var(--velica-text-primary);
 }
 
 .velica-table-container {
-  padding: 8px;
+  padding: 0;
   overflow: hidden;
   background: var(--velica-bg-surface);
-  border-radius: var(--radius-xl);
+  border-radius: 12px;
   border: 1px solid var(--velica-border);
   box-shadow: var(--velica-shadow-card);
 }
@@ -548,7 +576,24 @@
   flex-shrink: 0 !important;
 }
 .btn-action-icon:hover {
-  background-color: rgba(15, 23, 42, 0.06) !important;
+  background-color: #EBF3FF !important;
+  color: #0B63CE !important;
+}
+
+@media (min-width: 992px) {
+  .velica-sticky-panel {
+    position: sticky;
+    top: 74px;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+.velica-section-error-pulse {
+  border-color: #EF4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22) !important;
+  transition: box-shadow 200ms ease, border-color 200ms ease !important;
 }
 
 

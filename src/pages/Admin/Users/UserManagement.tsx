@@ -1,22 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
-  Drawer,
   Form,
   Input,
   Select,
   Tag,
   Popconfirm,
-  message,
   Modal,
+  Drawer,
   Tooltip,
-  Badge,
   Radio,
   Alert,
 } from 'antd';
+import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import {
   Plus,
   Edit,
@@ -25,41 +23,47 @@ import {
   Unlock,
   KeyRound,
   CheckCircle2,
-  XCircle,
   Clock,
-  AlertTriangle,
   UserCheck,
   UserPlus,
-  Info,
   GraduationCap,
+  UploadCloud,
+  Archive,
+  RotateCcw,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
+import { notifySuccess, notifyError } from '../../../utils/notify';
 import { User, AccountStatus } from '../../../interfaces/velica.interfaces';
-import { ROLE, UserRole, ROLE_LABELS } from '../../../constants/roleConstants';
+import { ROLE, UserRole } from '../../../constants/roleConstants';
+import {
+  ROLE_CATALOG,
+  ACCOUNT_APPROVAL_STATUS_CATALOG,
+  ACADEMIC_TITLES_CATALOG,
+  SYSTEM_REJECTION_REASON_PRESETS,
+  SYSTEM_SUSPEND_REASON_PRESETS,
+} from '../../../constants/catalogConstants';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
+import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
+import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { ImportTeachersDrawer } from './ImportTeachersDrawer';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
 
-const COMMON_REJECT_REASONS = [
-  'Thông tin họ tên hoặc thông tin đăng ký không khớp với hồ sơ tuyển sinh.',
-  'Email không đúng định dạng email sinh viên chính thức của trường.',
-  'Hồ sơ trùng lặp thông tin, nghi vấn tài khoản không hợp lệ.',
-  'Vui lòng liên hệ Văn phòng Đào tạo (P.A102) để xác minh danh tính.',
-];
-
-const COMMON_SUSPEND_REASONS = [
-  'Tạm khóa do vi phạm quy chế phòng thi trực tuyến trong học kỳ.',
-  'Tạm khóa phục vụ công tác thanh tra học vụ theo yêu cầu của Phòng Đào tạo.',
-  'Phát hiện dấu hiệu đăng nhập bất thường hoặc nghi ngờ bị chiếm đoạt tài khoản.',
-];
-
 export const UserManagement: React.FC = () => {
+  const { t } = useTranslation();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string | undefined>(undefined);
   const [statusFilter, setStatusFilter] = useState<'ALL' | AccountStatus>('ALL');
+  const [archiveFilter, setArchiveFilter] = useState<'ACTIVE' | 'ARCHIVED'>('ACTIVE');
+  const [importTeachersOpen, setImportTeachersOpen] = useState(false);
+
+  // Permanent delete modal (UC101)
+  const [permDeleteUser, setPermDeleteUser] = useState<User | null>(null);
+  const [permDeleteReason, setPermDeleteReason] = useState('');
 
   // Drawer for standard User Create/Edit
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -98,11 +102,8 @@ export const UserManagement: React.FC = () => {
     loadData();
   }, []);
 
-  // Counts for status tabs
+  // Count for pending banner
   const pendingCount = users.filter((u) => u.approvalStatus === 'PENDING').length;
-  const approvedCount = users.filter((u) => (u.approvalStatus || 'APPROVED') === 'APPROVED').length;
-  const rejectedCount = users.filter((u) => u.approvalStatus === 'REJECTED').length;
-  const suspendedCount = users.filter((u) => u.approvalStatus === 'SUSPENDED').length;
 
   // Standard Create
   const handleOpenCreate = () => {
@@ -116,8 +117,8 @@ export const UserManagement: React.FC = () => {
   const handleOpenCreateTeacher = () => {
     teacherForm.resetFields();
     teacherForm.setFieldsValue({
-      department: 'Khoa Công Nghệ Phần Mềm',
-      academicTitle: 'Tiến sĩ',
+      department: t('pages.users.defaultDept'),
+      academicTitle: t('pages.users.defaultAcademicTitle'),
     });
     setIsTeacherModalOpen(true);
   };
@@ -128,7 +129,7 @@ export const UserManagement: React.FC = () => {
       const trimmedEmail = values.email?.trim().toLowerCase();
 
       if (mockService.checkEmailExists(trimmedEmail)) {
-        message.error(`Email "${trimmedEmail}" đã tồn tại trên hệ thống! Vui lòng chọn email khác.`);
+        notifyError(t('pages.users.emailExistsErr', { email: trimmedEmail }));
         return;
       }
 
@@ -142,11 +143,20 @@ export const UserManagement: React.FC = () => {
       });
       setTeacherSubmitting(false);
       setIsTeacherModalOpen(false);
-      message.success(`Đã tạo thành công tài khoản Giảng viên cho "${values.fullName}"!`);
+      notifySuccess(t('pages.users.createTeacherSuccess', { name: values.fullName }));
       loadData();
-    } catch {
-      // form error
+    } catch (err: any) {
       setTeacherSubmitting(false);
+      if (err && typeof err === 'object' && 'errorFields' in err && Array.isArray(err.errorFields) && err.errorFields.length > 0) {
+        const firstErr = err.errorFields[0];
+        try {
+          teacherForm.scrollToField(firstErr.name, { behavior: 'smooth', block: 'center', focus: true });
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      notifyError(err, t('pages.users.createTeacherErr'));
     }
   };
 
@@ -172,13 +182,13 @@ export const UserManagement: React.FC = () => {
 
       const trimmedName = values.fullName?.trim();
       if (!trimmedName) {
-        message.error('Họ và tên người dùng không được để trống!');
+        notifyError(t('pages.users.nameRequiredErr'));
         return;
       }
 
       const trimmedUsername = values.username?.trim();
       if (!trimmedUsername || !/^[a-zA-Z0-9_.-]{3,30}$/.test(trimmedUsername)) {
-        message.error('Tên đăng nhập phải từ 3 đến 30 ký tự, chỉ chứa chữ cái, số, gạch dưới, gạch ngang hoặc dấu chấm!');
+        notifyError(t('pages.users.usernamePatternErr'));
         return;
       }
 
@@ -186,7 +196,7 @@ export const UserManagement: React.FC = () => {
 
       // Check email uniqueness
       if (mockService.checkEmailExists(trimmedEmail, editingUser?.id)) {
-        message.error(`Email "${trimmedEmail}" đã tồn tại trên hệ thống! Vui lòng chọn email khác.`);
+        notifyError(t('pages.users.emailExistsErr', { email: trimmedEmail }));
         return;
       }
 
@@ -195,14 +205,14 @@ export const UserManagement: React.FC = () => {
         (u) => u.username.toLowerCase() === trimmedUsername.toLowerCase() && u.id !== editingUser?.id
       );
       if (duplicateUsername) {
-        message.error(`Tên đăng nhập "${trimmedUsername}" đã tồn tại! Vui lòng chọn tên khác.`);
+        notifyError(t('pages.users.usernameExistsErr', { username: trimmedUsername }));
         return;
       }
 
       if (values.phoneNumber && values.phoneNumber.trim()) {
         const phone = values.phoneNumber.trim();
         if (!/^(0|84)(3|5|7|8|9)[0-9]{8}$/.test(phone)) {
-          message.error('Số điện thoại liên lạc không hợp lệ theo định dạng viễn thông Việt Nam!');
+          notifyError(t('pages.users.phonePatternErr'));
           return;
         }
       }
@@ -219,7 +229,7 @@ export const UserManagement: React.FC = () => {
 
       if (editingUser) {
         await mockService.updateUser(editingUser.id, payload);
-        message.success('Cập nhật tài khoản người dùng thành công!');
+        notifySuccess(t('pages.users.updateSuccess'));
       } else {
         await mockService.createUser({
           ...payload,
@@ -227,20 +237,33 @@ export const UserManagement: React.FC = () => {
           approvalStatus: 'APPROVED',
           isEmailVerified: true,
         });
-        message.success('Tạo tài khoản mới thành công!');
+        notifySuccess(t('pages.users.createSuccess'));
       }
       setIsDrawerOpen(false);
       loadData();
-    } catch {
-      // form error
+    } catch (err: any) {
+      if (err && typeof err === 'object' && 'errorFields' in err && Array.isArray(err.errorFields) && err.errorFields.length > 0) {
+        const firstErr = err.errorFields[0];
+        try {
+          form.scrollToField(firstErr.name, { behavior: 'smooth', block: 'center', focus: true });
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      notifyError(err, t('pages.users.saveErr'));
     }
   };
 
   // Quick Approve PENDING User
   const handleApprove = async (user: User) => {
-    await mockService.approveUser(user.id);
-    message.success(`Đã phê duyệt tài khoản sinh viên: ${user.fullName}!`);
-    loadData();
+    try {
+      await mockService.approveUser(user.id);
+      notifySuccess(t('pages.users.approveSuccess', { name: user.fullName }));
+      loadData();
+    } catch (err) {
+      notifyError(err, t('pages.users.approveErr'));
+    }
   };
 
   // Open Reject Modal
@@ -253,16 +276,21 @@ export const UserManagement: React.FC = () => {
   const handleConfirmReject = async () => {
     if (!userToReject) return;
     if (!rejectionReasonText.trim()) {
-      message.error('Vui lòng nhập lý do từ chối để sinh viên biết cách khắc phục!');
+      notifyError(t('pages.users.rejectReasonRequiredErr'));
       return;
     }
 
     setRejecting(true);
-    await mockService.rejectUser(userToReject.id, rejectionReasonText.trim());
-    setRejecting(false);
-    setRejectModalOpen(false);
-    message.success(`Đã từ chối duyệt tài khoản cho ${userToReject.fullName} với lý do cụ thể.`);
-    loadData();
+    try {
+      await mockService.rejectUser(userToReject.id, rejectionReasonText.trim());
+      setRejectModalOpen(false);
+      notifySuccess(t('pages.users.rejectSuccess', { name: userToReject.fullName }));
+      loadData();
+    } catch (err) {
+      notifyError(err, t('pages.users.rejectErr'));
+    } finally {
+      setRejecting(false);
+    }
   };
 
   // Open Suspend Modal
@@ -275,16 +303,21 @@ export const UserManagement: React.FC = () => {
   const handleConfirmSuspend = async () => {
     if (!userToSuspend) return;
     if (!suspendReasonText.trim()) {
-      message.error('Vui lòng nhập lý do tạm khóa tài khoản!');
+      notifyError(t('pages.users.suspendReasonRequiredErr'));
       return;
     }
 
     setSuspending(true);
-    await mockService.suspendUser(userToSuspend.id, suspendReasonText.trim());
-    setSuspending(false);
-    setSuspendModalOpen(false);
-    message.success(`Đã tạm khóa tài khoản của ${userToSuspend.fullName}.`);
-    loadData();
+    try {
+      await mockService.suspendUser(userToSuspend.id, suspendReasonText.trim());
+      setSuspendModalOpen(false);
+      notifySuccess(t('pages.users.suspendSuccess', { name: userToSuspend.fullName }));
+      loadData();
+    } catch (err) {
+      notifyError(err, t('pages.users.suspendErr'));
+    } finally {
+      setSuspending(false);
+    }
   };
 
   // View Reason
@@ -296,23 +329,49 @@ export const UserManagement: React.FC = () => {
   // Reset User Password
   const handleResetPassword = (user: User) => {
     Modal.confirm({
-      title: `Cấp lại mật khẩu cho ${user.fullName}?`,
-      content: `Mật khẩu tạm thời sẽ được đặt là "Velica@2026". Người dùng sẽ được yêu cầu đổi mật khẩu ở lần đăng nhập tiếp theo.`,
-      okText: 'Đặt lại mật khẩu',
-      cancelText: 'Hủy',
+      title: t('pages.users.resetPwdTitle', { name: user.fullName }),
+      content: t('pages.users.resetPwdContent'),
+      okText: t('pages.users.resetPwdOk'),
+      cancelText: t('common.cancel'),
       onOk: () => {
-        message.success(`Đã cấp lại mật khẩu mặc định (Velica@2026) cho ${user.fullName}.`);
+        notifySuccess(t('pages.users.resetPwdSuccess', { name: user.fullName }));
       },
     });
   };
 
-  const handleDelete = async (id: string) => {
-    await mockService.deleteUser(id);
-    message.success('Đã xóa tài khoản khỏi hệ thống.');
-    loadData();
+  // UC100: Archive / Restore User
+  const handleArchiveToggle = async (user: User, isArchived: boolean) => {
+    try {
+      await mockService.archiveUser(user.id, isArchived);
+      notifySuccess(t('common.success'));
+      loadData();
+    } catch (err) {
+      notifyError(err, t('common.error'));
+    }
+  };
+
+  // UC101: Permanent Delete User (strict rules)
+  const handleConfirmPermanentDelete = async () => {
+    if (!permDeleteUser) return;
+    if (!permDeleteReason.trim()) {
+      notifyError(t('common.reason'));
+      return;
+    }
+    try {
+      await mockService.permanentlyDeleteUser(permDeleteUser.id, permDeleteReason.trim());
+      notifySuccess(t('common.success'));
+      setPermDeleteUser(null);
+      setPermDeleteReason('');
+      loadData();
+    } catch (err: any) {
+      notifyError(err);
+    }
   };
 
   const filteredUsers = users.filter((u) => {
+    const matchesArchive = archiveFilter === 'ARCHIVED' ? Boolean(u.isArchived) : !u.isArchived;
+    if (!matchesArchive) return false;
+
     const matchesSearch =
       u.fullName.toLowerCase().includes(search.toLowerCase()) ||
       u.email.toLowerCase().includes(search.toLowerCase()) ||
@@ -328,16 +387,16 @@ export const UserManagement: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
+      title: t('common.stt'),
       key: 'stt',
       width: 55,
       align: 'center' as const,
       render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
+        <span className="font-semibold text-xs text-secondary-color">{idx + 1}</span>
       ),
     },
     {
-      title: 'Họ và tên & Thông tin',
+      title: t('pages.users.colFullName'),
       dataIndex: 'fullName',
       key: 'fullName',
       ellipsis: true,
@@ -360,7 +419,7 @@ export const UserManagement: React.FC = () => {
       ),
     },
     {
-      title: 'Email trường',
+      title: t('pages.users.colEmail'),
       dataIndex: 'email',
       key: 'email',
       width: 210,
@@ -370,14 +429,14 @@ export const UserManagement: React.FC = () => {
           <span className="velica-cell-desc text-truncate d-block font-mono text-xs" title={email}>
             {email}
           </span>
-          <span className="text-2xs text-teal-600">
-            {record.isEmailVerified ? '✓ Đã xác minh email' : 'Chưa xác minh'}
+          <span className="text-2xs text-brand-color">
+            {record.isEmailVerified ? t('pages.users.emailVerified') : t('pages.users.emailUnverified')}
           </span>
         </div>
       ),
     },
     {
-      title: 'Vai trò',
+      title: t('pages.users.colRole'),
       dataIndex: 'role',
       key: 'role',
       width: 140,
@@ -389,188 +448,151 @@ export const UserManagement: React.FC = () => {
         };
         return (
           <Tag color={colors[role]} className="velica-tag-pill font-medium">
-            {ROLE_LABELS[role]}
+            {t(`roles.${role}`)}
           </Tag>
         );
       },
     },
     {
-      title: 'Trạng thái tài khoản',
+      title: t('pages.users.colStatus'),
       key: 'approvalStatus',
       width: 170,
       render: (_: unknown, record: User) => {
         const status = record.approvalStatus || 'APPROVED';
         if (status === 'PENDING') {
           return (
-            <Tag color="gold" className="velica-tag-pill d-inline-flex items-center gap-1">
-              <Clock size={12} />
-              <span>Chờ duyệt (PENDING)</span>
+            <Tag color="gold" className="velica-tag-pill">
+              {t('pages.users.statusPending')}
             </Tag>
           );
         }
         if (status === 'REJECTED') {
           return (
-            <Tooltip title="Nhấp để xem lý do từ chối">
+            <Tooltip title={t('pages.users.clickViewRejectTip')}>
               <Tag
                 color="error"
-                className="velica-tag-pill d-inline-flex items-center gap-1 cursor-pointer"
+                className="velica-tag-pill cursor-pointer"
                 onClick={() => handleViewReason(record)}
               >
-                <XCircle size={12} />
-                <span>Bị từ chối (REJECTED)</span>
+                {t('pages.users.statusRejected')}
               </Tag>
             </Tooltip>
           );
         }
         if (status === 'SUSPENDED') {
           return (
-            <Tooltip title="Nhấp để xem lý do tạm khóa">
+            <Tooltip title={t('pages.users.clickViewSuspendTip')}>
               <Tag
                 color="purple"
-                className="velica-tag-pill d-inline-flex items-center gap-1 cursor-pointer"
+                className="velica-tag-pill cursor-pointer"
                 onClick={() => handleViewReason(record)}
               >
-                <AlertTriangle size={12} />
-                <span>Tạm khóa (SUSPENDED)</span>
+                {t('pages.users.statusSuspended')}
               </Tag>
             </Tooltip>
           );
         }
         return (
-          <Tag color="success" className="velica-tag-pill d-inline-flex items-center gap-1">
-            <CheckCircle2 size={12} />
-            <span>Đã duyệt (APPROVED)</span>
+          <Tag color="success" className="velica-tag-pill">
+            {t('pages.users.statusApproved')}
           </Tag>
         );
       },
     },
     {
-      title: 'Thao tác',
+      title: t('common.actions'),
       key: 'action',
       width: 190,
       fixed: 'right' as const,
       align: 'center' as const,
       render: (_: unknown, record: User) => {
+        if (record.isArchived) {
+          return (
+            <Space size={4}>
+              <Tooltip title={t('admin.restoreUser')}>
+                <Button
+                  type="text"
+                  className="btn-action-icon text-success-color"
+                  icon={<RotateCcw size={15} />}
+                  onClick={() => handleArchiveToggle(record, false)}
+                />
+              </Tooltip>
+              <Tooltip title={t('admin.permanentDeleteUser')}>
+                <Button
+                  type="text"
+                  danger
+                  className="btn-action-icon"
+                  icon={<Trash2 size={15} />}
+                  onClick={() => {
+                    setPermDeleteUser(record);
+                    setPermDeleteReason('');
+                  }}
+                />
+              </Tooltip>
+            </Space>
+          );
+        }
+
         const status = record.approvalStatus || 'APPROVED';
 
         // PENDING accounts: Prioritize Approve / Reject
         if (status === 'PENDING') {
           return (
             <Space size={4}>
-              <Tooltip title="Duyệt tài khoản sinh viên">
+              <Tooltip title={t('pages.users.approveTip')}>
                 <Button
                   type="primary"
                   size="small"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-2"
-                  icon={<UserCheck size={14} />}
+                  className="velica-btn-publish text-xs px-2"
                   onClick={() => handleApprove(record)}
                 >
-                  Duyệt
+                  {t('pages.users.approveBtn')}
                 </Button>
               </Tooltip>
-              <Tooltip title="Từ chối duyệt với lý do">
+              <Tooltip title={t('pages.users.rejectTip')}>
                 <Button
                   danger
                   size="small"
                   className="font-medium text-xs px-2"
-                  icon={<XCircle size={14} />}
                   onClick={() => handleOpenRejectModal(record)}
                 >
-                  Từ chối
+                  {t('pages.users.rejectBtn')}
                 </Button>
               </Tooltip>
             </Space>
           );
         }
 
-        // REJECTED or SUSPENDED accounts: Allow re-approve
+        // REJECTED or SUSPENDED accounts: Allow re-approve & edit (archive in context menu)
         if (status === 'REJECTED' || status === 'SUSPENDED') {
           return (
             <Space size={4}>
-              <Tooltip title="Xem lý do & xét duyệt lại">
-                <Button
-                  type="text"
-                  className="btn-action-icon text-teal-700"
-                  icon={<Info size={16} />}
-                  onClick={() => handleViewReason(record)}
-                  aria-label="Xem lý do"
-                />
-              </Tooltip>
-              <Tooltip title="Duyệt lại tài khoản này">
-                <Button
-                  type="text"
-                  className="btn-action-icon text-success-color"
-                  icon={<UserCheck size={16} />}
-                  onClick={() => handleApprove(record)}
-                  aria-label="Duyệt lại"
-                />
-              </Tooltip>
-              <Tooltip title="Chỉnh sửa tài khoản">
-                <Button
-                  type="text"
-                  className="btn-action-icon"
-                  icon={<Edit size={16} className="text-brand-color" />}
-                  onClick={() => handleOpenEdit(record)}
-                  aria-label="Chỉnh sửa"
-                />
-              </Tooltip>
-              <Popconfirm
-                title="Xác nhận xóa tài khoản người dùng này?"
-                onConfirm={() => handleDelete(record.id)}
-                okText="Xóa"
-                cancelText="Hủy"
-                okButtonProps={{ danger: true }}
+              <Button
+                size="small"
+                type="primary"
+                ghost
+                onClick={() => handleApprove(record)}
               >
-                <Tooltip title="Xóa tài khoản">
-                  <Button type="text" danger className="btn-action-icon" icon={<Trash2 size={16} />} aria-label="Xóa" />
-                </Tooltip>
-              </Popconfirm>
+                {t('pages.users.approveBtn')}
+              </Button>
+              <Button
+                size="small"
+                onClick={() => handleOpenEdit(record)}
+              >
+                {t('common.edit')}
+              </Button>
             </Space>
           );
         }
 
-        // APPROVED accounts: Standard operations
+        // APPROVED accounts: Edit inline; Reset/Suspend/Archive in right-click context menu
         return (
-          <Space size={4}>
-            <Tooltip title="Tạm khóa tài khoản">
-              <Button
-                type="text"
-                className="btn-action-icon"
-                icon={<Lock size={15} className="text-warning-color" />}
-                onClick={() => handleOpenSuspendModal(record)}
-                aria-label="Tạm khóa"
-              />
-            </Tooltip>
-            <Tooltip title="Cấp lại mật khẩu">
-              <Button
-                type="text"
-                className="btn-action-icon"
-                icon={<KeyRound size={15} className="text-muted-color" />}
-                onClick={() => handleResetPassword(record)}
-                aria-label="Cấp lại mật khẩu"
-              />
-            </Tooltip>
-            <Tooltip title="Chỉnh sửa tài khoản">
-              <Button
-                type="text"
-                className="btn-action-icon"
-                icon={<Edit size={16} className="text-brand-color" />}
-                onClick={() => handleOpenEdit(record)}
-                aria-label="Chỉnh sửa"
-              />
-            </Tooltip>
-            <Popconfirm
-              title="Xác nhận xóa tài khoản người dùng này?"
-              onConfirm={() => handleDelete(record.id)}
-              okText="Xóa"
-              cancelText="Hủy"
-              okButtonProps={{ danger: true }}
-            >
-              <Tooltip title="Xóa tài khoản">
-                <Button type="text" danger className="btn-action-icon" icon={<Trash2 size={16} />} aria-label="Xóa" />
-              </Tooltip>
-            </Popconfirm>
-          </Space>
+          <Button
+            size="small"
+            onClick={() => handleOpenEdit(record)}
+          >
+            {t('common.edit')}
+          </Button>
         );
       },
     },
@@ -578,62 +600,60 @@ export const UserManagement: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
+      <PageBackBar
+        fallbackTo={ROUTE_PATHS.ADMIN.DASHBOARD}
+        extra={
+          <Space size={8} wrap>
+            <Button
+              icon={<UploadCloud size={15} />}
+              onClick={() => setImportTeachersOpen(true)}
+              className="velica-btn-action"
+            >
+              {t('admin.importTeachersBtn')}
+            </Button>
+            <Button
+              type="primary"
+              icon={<GraduationCap size={16} />}
+              onClick={handleOpenCreateTeacher}
+              className="velica-btn-primary"
+            >
+              {t('pages.users.createTeacherBtn')}
+            </Button>
+            <Button
+              icon={<Plus size={16} />}
+              onClick={handleOpenCreate}
+              className="velica-btn-action"
+            >
+              {t('pages.users.createOtherBtn')}
+            </Button>
+          </Space>
+        }
+      />
+
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <Title level={4} className="velica-page-title">
-            Quản trị Tài khoản & Phê duyệt Người dùng
+            {t('pages.users.title')}
           </Title>
-          <Text type="secondary" className="velica-page-desc">
-            Phê duyệt đăng ký sinh viên mới, khởi tạo tài khoản giảng viên chính thức và kiểm soát trạng thái hoạt động trên toàn trường.
-          </Text>
         </div>
-        <Space size={8}>
-          <Button
-            type="primary"
-            icon={<GraduationCap size={16} />}
-            onClick={handleOpenCreateTeacher}
-            className="bg-teal-700 hover:bg-teal-800 text-white font-medium"
-          >
-            Tạo Giảng viên
-          </Button>
-          <Button
-            icon={<Plus size={16} />}
-            onClick={handleOpenCreate}
-            className="velica-btn-action"
-          >
-            Thêm người dùng khác
-          </Button>
-        </Space>
       </div>
 
       {/* Status Segmented Filter Bar */}
-      <div className="mb-3.5 bg-white p-2.5 rounded-lg border border-slate-200 shadow-xs">
-        <div className="d-flex items-center justify-between flex-wrap gap-2">
+      <div className="velica-filter-toolbar mb-3">
+        <div className="d-flex items-center justify-between flex-wrap gap-2 w-100">
           <div className="d-flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-semibold text-slate-500 me-2">Bộ lọc phê duyệt:</span>
+            <span className="text-xs font-semibold text-slate-500 me-2">{t('pages.users.approvalFilterLabel')}</span>
             <Radio.Group
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               buttonStyle="solid"
               size="middle"
             >
-              <Radio.Button value="ALL">
-                Tất cả ({users.length})
-              </Radio.Button>
-              <Radio.Button value="PENDING">
-                <Badge count={pendingCount} offset={[8, -2]} size="small">
-                  <span className="pe-1">Chờ duyệt (PENDING)</span>
-                </Badge>
-              </Radio.Button>
-              <Radio.Button value="APPROVED">
-                Đã duyệt ({approvedCount})
-              </Radio.Button>
-              <Radio.Button value="REJECTED">
-                Bị từ chối ({rejectedCount})
-              </Radio.Button>
-              <Radio.Button value="SUSPENDED">
-                Tạm khóa ({suspendedCount})
-              </Radio.Button>
+              <Radio.Button value="ALL">{t('pages.users.allWithCount')}</Radio.Button>
+              <Radio.Button value="PENDING">{t('pages.users.pendingBadge')}</Radio.Button>
+              <Radio.Button value="APPROVED">{t('pages.users.approvedWithCount')}</Radio.Button>
+              <Radio.Button value="REJECTED">{t('pages.users.rejectedWithCount')}</Radio.Button>
+              <Radio.Button value="SUSPENDED">{t('pages.users.suspendedWithCount')}</Radio.Button>
             </Radio.Group>
           </div>
 
@@ -644,14 +664,14 @@ export const UserManagement: React.FC = () => {
               className="text-amber-700 font-semibold text-xs p-0"
               onClick={() => setStatusFilter('PENDING')}
             >
-              ⚡ Có {pendingCount} sinh viên đang chờ duyệt tài khoản
+              {t('pages.users.pendingBanner', { count: pendingCount })}
             </Button>
           )}
         </div>
       </div>
 
       <FilterBar
-        placeholder="Tìm kiếm theo họ tên hoặc email trường..."
+        placeholder={t('pages.users.searchPlaceholder')}
         onSearchChange={setSearch}
         onClearFilters={() => {
           setRoleFilter(undefined);
@@ -661,15 +681,20 @@ export const UserManagement: React.FC = () => {
       >
         <Select
           allowClear
-          placeholder="Lọc theo Vai trò"
+          placeholder={t('common.filter')}
           className="w-180"
           value={roleFilter}
           onChange={setRoleFilter}
+          options={ROLE_CATALOG.map((r) => ({ value: r.value, label: t(r.labelKey) }))}
+        />
+        <Radio.Group
+          value={archiveFilter}
+          onChange={(e) => setArchiveFilter(e.target.value)}
+          size="middle"
         >
-          <Select.Option value={ROLE.ADMIN}>Administrator</Select.Option>
-          <Select.Option value={ROLE.TEACHER}>Giảng viên</Select.Option>
-          <Select.Option value={ROLE.STUDENT}>Sinh viên</Select.Option>
-        </Select>
+          <Radio.Button value="ACTIVE">{t('statuses.ACTIVE')}</Radio.Button>
+          <Radio.Button value="ARCHIVED">{t('statuses.ARCHIVED')}</Radio.Button>
+        </Radio.Group>
       </FilterBar>
 
       <div className="velica-table-container">
@@ -678,108 +703,228 @@ export const UserManagement: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
+          onRowView={(record) => {
+            if (record.approvalStatus === 'REJECTED' || record.approvalStatus === 'SUSPENDED') {
+              handleViewReason(record);
+            } else {
+              handleOpenEdit(record);
+            }
+          }}
+          rowContextMenu={(record) => {
+            if (record.isArchived) {
+              return [
+                {
+                  key: 'view',
+                  label: t('common.viewDetails'),
+                  onClick: () => handleOpenEdit(record),
+                },
+                {
+                  key: 'restore',
+                  label: t('admin.restoreUser'),
+                  onClick: () => handleArchiveToggle(record, false),
+                },
+                {
+                  key: 'permDelete',
+                  label: t('admin.permanentDeleteUser'),
+                  danger: true,
+                  dividerBefore: true,
+                  onClick: () => {
+                    setPermDeleteUser(record);
+                    setPermDeleteReason('');
+                  },
+                },
+              ];
+            }
+
+            const status = record.approvalStatus || 'APPROVED';
+            if (status === 'PENDING') {
+              return [
+                {
+                  key: 'view',
+                  label: t('common.viewDetails'),
+                  onClick: () => handleOpenEdit(record),
+                },
+                {
+                  key: 'approve',
+                  label: t('pages.users.ctxApprove'),
+                  onClick: () => handleApprove(record),
+                },
+                {
+                  key: 'reject',
+                  label: t('pages.users.ctxReject'),
+                  danger: true,
+                  dividerBefore: true,
+                  onClick: () => handleOpenRejectModal(record),
+                },
+              ];
+            }
+
+            if (status === 'REJECTED' || status === 'SUSPENDED') {
+              return [
+                {
+                  key: 'reason',
+                  label: t('pages.users.ctxViewReason'),
+                  onClick: () => handleViewReason(record),
+                },
+                {
+                  key: 'edit',
+                  label: t('common.edit'),
+                  onClick: () => handleOpenEdit(record),
+                },
+                {
+                  key: 'approve',
+                  label: t('pages.users.ctxReapprove'),
+                  onClick: () => handleApprove(record),
+                },
+                {
+                  key: 'archive',
+                  label: t('admin.archiveUser'),
+                  danger: true,
+                  dividerBefore: true,
+                  onClick: () => {
+                    Modal.confirm({
+                      centered: true,
+                      title: t('admin.archiveUser'),
+                      onOk: () => handleArchiveToggle(record, true),
+                      okText: t('common.confirm'),
+                      cancelText: t('common.cancel'),
+                    });
+                  },
+                },
+              ];
+            }
+
+            return [
+              {
+                key: 'view',
+                label: t('common.viewDetails'),
+                onClick: () => handleOpenEdit(record),
+              },
+              {
+                key: 'edit',
+                label: t('common.edit'),
+                onClick: () => handleOpenEdit(record),
+              },
+              {
+                key: 'resetPwd',
+                label: t('pages.users.ctxResetPwd'),
+                onClick: () => handleResetPassword(record),
+              },
+              {
+                key: 'suspend',
+                label: t('pages.users.ctxSuspend'),
+                onClick: () => handleOpenSuspendModal(record),
+              },
+              ...(record.role !== ROLE.ADMIN
+                ? [
+                    {
+                      key: 'archive',
+                      label: t('admin.archiveUser'),
+                      danger: true,
+                      dividerBefore: true,
+                      onClick: () => {
+                        Modal.confirm({
+                          centered: true,
+                          title: t('admin.archiveUser'),
+                          onOk: () => handleArchiveToggle(record, true),
+                          okText: t('common.confirm'),
+                          cancelText: t('common.cancel'),
+                        });
+                      },
+                    },
+                  ]
+                : []),
+            ];
+          }}
           pagination={{
             pageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} tài khoản`,
+            showTotal: (total, range) => t('pages.users.showingFooter', { start: range[0], end: range[1], total }),
           }}
           scroll={{ x: 980 }}
         />
       </div>
 
-      {/* Modal: Admin creates Teacher Account */}
-      <Modal
-        title={
-          <div className="d-flex items-center gap-2">
-            <GraduationCap className="text-teal-700" size={20} />
-            <span className="font-bold text-slate-800">Cấp Tài khoản Giảng viên Mới</span>
+      {/* Slide-Over Drawer: Admin creates Teacher Account */}
+      <Drawer
+        title={t('pages.users.teacherModalTitle')}
+        open={isTeacherModalOpen}
+        onClose={() => setIsTeacherModalOpen(false)}
+        maskClosable={false}
+        width={480}
+        footer={
+          <div className="d-flex justify-end gap-2">
+            <Button onClick={() => setIsTeacherModalOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              type="primary"
+              loading={teacherSubmitting}
+              onClick={handleCreateTeacherSubmit}
+              className="velica-btn-primary"
+            >
+              {t('pages.users.createActivateBtn')}
+            </Button>
           </div>
         }
-        open={isTeacherModalOpen}
-        onCancel={() => setIsTeacherModalOpen(false)}
-        footer={[
-          <Button key="cancel" onClick={() => setIsTeacherModalOpen(false)}>
-            Hủy
-          </Button>,
-          <Button
-            key="submit"
-            type="primary"
-            loading={teacherSubmitting}
-            onClick={handleCreateTeacherSubmit}
-            className="bg-teal-700 hover:bg-teal-800 text-white font-medium"
-          >
-            Khởi tạo & Kích hoạt
-          </Button>,
-        ]}
-        width={560}
       >
-        <Alert
-          type="info"
-          showIcon
-          className="mb-4 text-xs"
-          message="Quy định Quản trị Velica"
-          description="Tài khoản Giảng viên do Quản trị viên trực tiếp khởi tạo và quản lý. Sau khi tạo, giảng viên có thể dùng email trường và mật khẩu mặc định (Velica@2026) để đăng nhập ngay."
-        />
-
         <Form form={teacherForm} layout="vertical">
           <Form.Item
             name="fullName"
-            label="Họ và tên Giảng viên"
-            rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
+            label={t('pages.users.teacherNameLabel')}
+            rules={[{ required: true, message: t('pages.users.teacherNameReq') }]}
           >
-            <Input placeholder="Vd: TS. Nguyễn Văn An" className="velica-form-input" />
+            <Input placeholder={t('pages.users.teacherNamePlaceholder')} className="velica-form-input" />
           </Form.Item>
 
           <Form.Item
             name="email"
-            label="Email trường chính thức (@velica.edu.vn)"
+            label={t('pages.users.officialEmailLabel')}
             rules={[
-              { required: true, message: 'Vui lòng nhập email trường' },
-              { type: 'email', message: 'Email không hợp lệ' },
+              { required: true, message: t('pages.users.emailReq') },
+              { type: 'email', message: t('pages.users.emailInvalid') },
             ]}
           >
-            <Input placeholder="Vd: an.nguyen@velica.edu.vn" className="velica-form-input" />
+            <Input placeholder={t('pages.users.emailPlaceholder')} className="velica-form-input" />
           </Form.Item>
 
           <div className="row g-2">
             <div className="col-sm-6">
-              <Form.Item name="academicTitle" label="Học vị / Học hàm">
-                <Select className="velica-form-input">
-                  <Select.Option value="Cử nhân">Cử nhân</Select.Option>
-                  <Select.Option value="Thạc sĩ">Thạc sĩ (ThS.)</Select.Option>
-                  <Select.Option value="Tiến sĩ">Tiến sĩ (TS.)</Select.Option>
-                  <Select.Option value="Phó Giáo sư">Phó Giáo sư (PGS.TS)</Select.Option>
-                  <Select.Option value="Giáo sư">Giáo sư (GS.TS)</Select.Option>
-                </Select>
+              <Form.Item name="academicTitle" label={t('pages.users.academicTitleLabel')}>
+                <Select
+                  className="velica-form-input"
+                  options={ACADEMIC_TITLES_CATALOG.map((item) => ({
+                    value: item.value,
+                    label: t(item.labelKey),
+                  }))}
+                />
               </Form.Item>
             </div>
             <div className="col-sm-6">
-              <Form.Item name="phoneNumber" label="Số điện thoại liên lạc">
-                <Input placeholder="Vd: 0912345678" className="velica-form-input" />
+              <Form.Item name="phoneNumber" label={t('pages.users.phoneLabel')}>
+                <Input placeholder={t('pages.users.phonePlaceholder')} className="velica-form-input" />
               </Form.Item>
             </div>
           </div>
 
-          <Form.Item name="department" label="Khoa / Viện / Bộ môn trực thuộc">
-            <Input placeholder="Vd: Khoa Công Nghệ Phần Mềm • Bộ môn KTPM" className="velica-form-input" />
+          <Form.Item name="department" label={t('pages.users.deptFullLabel')}>
+            <Input placeholder={t('pages.users.deptDetailPlaceholder')} className="velica-form-input" />
           </Form.Item>
         </Form>
-      </Modal>
+      </Drawer>
 
       {/* Modal: Reject Student Account with Required Reason */}
       <Modal
         title={
-          <div className="d-flex items-center gap-2 text-rose-600">
-            <XCircle size={20} />
-            <span className="font-bold text-slate-800">Từ chối Phê duyệt Tài khoản Sinh viên</span>
-          </div>
+          <span className="font-bold text-primary-color">{t('pages.users.rejectModalTitle')}</span>
         }
         open={rejectModalOpen}
         onCancel={() => setRejectModalOpen(false)}
+        centered
         footer={[
           <Button key="cancel" onClick={() => setRejectModalOpen(false)}>
-            Hủy
+            {t('common.cancel')}
           </Button>,
           <Button
             key="submit"
@@ -788,7 +933,7 @@ export const UserManagement: React.FC = () => {
             loading={rejecting}
             onClick={handleConfirmReject}
           >
-            Xác nhận Từ chối
+            {t('pages.users.confirmRejectBtn')}
           </Button>,
         ]}
         width={540}
@@ -796,7 +941,7 @@ export const UserManagement: React.FC = () => {
         {userToReject && (
           <div className="mb-3 p-3 bg-slate-50 rounded border border-slate-200 text-xs">
             <div>
-              <strong>Sinh viên:</strong> {userToReject.fullName}
+              <strong>{t('pages.users.studentLabel')}</strong> {userToReject.fullName}
             </div>
             <div>
               <strong>Email:</strong> {userToReject.email}
@@ -805,28 +950,31 @@ export const UserManagement: React.FC = () => {
         )}
 
         <Paragraph className="text-xs text-slate-600 mb-2">
-          Vui lòng nhập lý do từ chối cụ thể. Lý do này sẽ được hiển thị cho sinh viên khi họ cố gắng đăng nhập, giúp họ nắm rõ nguyên nhân và cách liên hệ khắc phục:
+          {t('pages.users.rejectPrompt')}
         </Paragraph>
 
         {/* Quick Reason Chips */}
         <div className="mb-2 d-flex flex-wrap gap-1">
-          {COMMON_REJECT_REASONS.map((r, idx) => (
-            <button
-              key={idx}
-              type="button"
-              className="text-2xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded transition-colors text-left"
-              onClick={() => setRejectionReasonText(r)}
-            >
-              + {r}
-            </button>
-          ))}
+          {SYSTEM_REJECTION_REASON_PRESETS.map((preset) => {
+            const label = t(preset.labelKey);
+            return (
+              <button
+                key={preset.value}
+                type="button"
+                className="text-2xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded transition-colors text-left"
+                onClick={() => setRejectionReasonText(label)}
+              >
+                + {label}
+              </button>
+            );
+          })}
         </div>
 
         <TextArea
           rows={4}
           value={rejectionReasonText}
           onChange={(e) => setRejectionReasonText(e.target.value)}
-          placeholder="Nhập lý do từ chối chi tiết..."
+          placeholder={t('pages.users.rejectReasonPlaceholder')}
           className="velica-form-input"
         />
       </Modal>
@@ -834,16 +982,14 @@ export const UserManagement: React.FC = () => {
       {/* Modal: Suspend Account with Reason */}
       <Modal
         title={
-          <div className="d-flex items-center gap-2 text-amber-600">
-            <AlertTriangle size={20} />
-            <span className="font-bold text-slate-800">Tạm khóa Tài khoản Người dùng</span>
-          </div>
+          <span className="font-bold text-primary-color">{t('pages.users.suspendModalTitle')}</span>
         }
         open={suspendModalOpen}
         onCancel={() => setSuspendModalOpen(false)}
+        centered
         footer={[
           <Button key="cancel" onClick={() => setSuspendModalOpen(false)}>
-            Hủy
+            {t('common.cancel')}
           </Button>,
           <Button
             key="submit"
@@ -852,7 +998,7 @@ export const UserManagement: React.FC = () => {
             loading={suspending}
             onClick={handleConfirmSuspend}
           >
-            Xác nhận Khóa tài khoản
+            {t('pages.users.confirmSuspendBtn')}
           </Button>,
         ]}
         width={540}
@@ -860,7 +1006,7 @@ export const UserManagement: React.FC = () => {
         {userToSuspend && (
           <div className="mb-3 p-3 bg-slate-50 rounded border border-slate-200 text-xs">
             <div>
-              <strong>Người dùng:</strong> {userToSuspend.fullName} ({ROLE_LABELS[userToSuspend.role]})
+              <strong>{t('pages.users.userLabel')}</strong> {userToSuspend.fullName} ({t(`roles.${userToSuspend.role}`)})
             </div>
             <div>
               <strong>Email:</strong> {userToSuspend.email}
@@ -869,27 +1015,30 @@ export const UserManagement: React.FC = () => {
         )}
 
         <Paragraph className="text-xs text-slate-600 mb-2">
-          Nhập lý do tạm khóa để thông báo tới người dùng và lưu vào nhật ký kiểm toán hệ thống:
+          {t('pages.users.suspendPrompt')}
         </Paragraph>
 
         <div className="mb-2 d-flex flex-wrap gap-1">
-          {COMMON_SUSPEND_REASONS.map((r, idx) => (
-            <button
-              key={idx}
-              type="button"
-              className="text-2xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded transition-colors text-left"
-              onClick={() => setSuspendReasonText(r)}
-            >
-              + {r}
-            </button>
-          ))}
+          {SYSTEM_SUSPEND_REASON_PRESETS.map((preset) => {
+            const label = t(preset.labelKey);
+            return (
+              <button
+                key={preset.value}
+                type="button"
+                className="text-2xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded transition-colors text-left"
+                onClick={() => setSuspendReasonText(label)}
+              >
+                + {label}
+              </button>
+            );
+          })}
         </div>
 
         <TextArea
           rows={3}
           value={suspendReasonText}
           onChange={(e) => setSuspendReasonText(e.target.value)}
-          placeholder="Nhập lý do tạm khóa..."
+          placeholder={t('pages.users.lockReasonPlaceholder')}
           className="velica-form-input"
         />
       </Modal>
@@ -897,22 +1046,20 @@ export const UserManagement: React.FC = () => {
       {/* Modal: View Rejection / Suspension Reason */}
       <Modal
         title={
-          <div className="d-flex items-center gap-2">
-            <Info className="text-teal-700" size={20} />
-            <span className="font-bold text-slate-800">Chi tiết Trạng thái Tài khoản</span>
-          </div>
+          <span className="font-bold text-primary-color">{t('pages.users.reasonModalTitle')}</span>
         }
         open={viewReasonModalOpen}
         onCancel={() => setViewReasonModalOpen(false)}
+        centered
         footer={[
           <Button key="close" onClick={() => setViewReasonModalOpen(false)}>
-            Đóng
+            {t('common.close')}
           </Button>,
           selectedUserForReason && selectedUserForReason.approvalStatus !== 'APPROVED' && (
             <Button
               key="reapprove"
               type="primary"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="velica-btn-publish"
               onClick={async () => {
                 if (selectedUserForReason) {
                   await handleApprove(selectedUserForReason);
@@ -920,7 +1067,7 @@ export const UserManagement: React.FC = () => {
                 }
               }}
             >
-              Phê duyệt / Kích hoạt lại
+              {t('pages.users.reapproveActivateBtn')}
             </Button>
           ),
         ]}
@@ -930,16 +1077,16 @@ export const UserManagement: React.FC = () => {
           <div className="space-y-3">
             <div className="p-3 bg-slate-50 rounded border border-slate-200 text-xs">
               <div className="mb-1">
-                <strong>Họ và tên:</strong> {selectedUserForReason.fullName}
+                <strong>{t('pages.users.fullNameSummaryLabel')}</strong> {selectedUserForReason.fullName}
               </div>
               <div className="mb-1">
                 <strong>Email:</strong> {selectedUserForReason.email}
               </div>
               <div className="mb-1">
-                <strong>Vai trò:</strong> {ROLE_LABELS[selectedUserForReason.role]}
+                <strong>{t('pages.users.roleSummaryLabel')}</strong> {t(`roles.${selectedUserForReason.role}`)}
               </div>
               <div>
-                <strong>Trạng thái:</strong>{' '}
+                <strong>{t('pages.users.statusSummaryLabel')}</strong>{' '}
                 <Tag
                   color={
                     selectedUserForReason.approvalStatus === 'REJECTED'
@@ -956,102 +1103,132 @@ export const UserManagement: React.FC = () => {
 
             <div className="p-3 bg-amber-50 rounded border border-amber-200">
               <div className="text-xs font-semibold text-amber-900 mb-1">
-                Lý do từ chối / Tạm khóa đã thông báo:
+                {t('pages.users.reasonBoxTitle')}
               </div>
               <p className="text-xs text-amber-800 mb-0 font-medium leading-relaxed">
-                {selectedUserForReason.rejectionReason || 'Chưa cập nhật lý do cụ thể.'}
+                {selectedUserForReason.rejectionReason || t('pages.users.noReasonProvided')}
               </p>
             </div>
           </div>
         )}
       </Modal>
 
-      {/* Standard Create / Edit User Drawer */}
+      {/* Standard Create / Edit User Slide-Over Drawer */}
       <Drawer
-        title={editingUser ? 'Chỉnh sửa tài khoản người dùng' : 'Tạo tài khoản người dùng mới'}
+        title={editingUser ? t('pages.users.editModalTitle') : t('pages.users.createModalTitle')}
         open={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
+        maskClosable={false}
         width={500}
-        extra={
-          <Space>
+        footer={
+          <div className="d-flex justify-end gap-2">
             <Button onClick={() => setIsDrawerOpen(false)} className="velica-btn-action">
-              Hủy
+              {t('common.cancel')}
             </Button>
             <Button
               type="primary"
               onClick={handleFormSubmit}
               className="velica-btn-primary"
             >
-              {editingUser ? 'Lưu thay đổi' : 'Tạo tài khoản'}
+              {editingUser ? t('common.save') : t('pages.users.createAccountBtn')}
             </Button>
-          </Space>
+          </div>
         }
       >
         <Form form={form} layout="vertical">
           <Form.Item
             name="fullName"
-            label="Họ và tên"
-            rules={[{ required: true, message: 'Nhập họ và tên' }]}
+            label={t('pages.users.fullNameLabel')}
+            rules={[{ required: true, message: t('pages.users.fullNameShortReq') }]}
           >
-            <Input placeholder="Vd: Nguyễn Văn A" className="velica-form-input" />
+            <Input placeholder={t('pages.users.fullNamePlaceholder')} className="velica-form-input" />
           </Form.Item>
 
           <Form.Item
             name="username"
-            label="Tên đăng nhập"
-            rules={[{ required: true, message: 'Nhập username' }]}
+            label={t('pages.users.usernameLabel')}
+            rules={[{ required: true, message: t('pages.users.usernameReq') }]}
           >
-            <Input placeholder="Vd: gv_nguyen" className="velica-form-input" />
+            <Input placeholder={t('pages.users.usernamePlaceholder')} className="velica-form-input" />
           </Form.Item>
 
           <Form.Item
             name="email"
-            label="Email trường"
+            label={t('pages.users.schoolEmailLabel')}
             rules={[
-              { required: true, message: 'Nhập email' },
-              { type: 'email', message: 'Email không hợp lệ' },
+              { required: true, message: t('pages.users.schoolEmailShortReq') },
+              { type: 'email', message: t('pages.users.emailInvalid') },
             ]}
           >
-            <Input placeholder="Vd: an.nguyen@velica.edu.vn" className="velica-form-input" />
+            <Input placeholder={t('pages.users.emailPlaceholder')} className="velica-form-input" />
           </Form.Item>
 
           <Form.Item
             name="role"
-            label="Vai trò"
+            label={t('pages.users.roleLabel')}
             rules={[{ required: true }]}
           >
-            <Select className="velica-form-input">
-              <Select.Option value={ROLE.ADMIN}>Administrator</Select.Option>
-              <Select.Option value={ROLE.TEACHER}>Giảng viên</Select.Option>
-              <Select.Option value={ROLE.STUDENT}>Sinh viên</Select.Option>
-            </Select>
+            <Select
+              className="velica-form-input"
+              disabled={Boolean(editingUser)}
+              options={ROLE_CATALOG.map((r) => ({ value: r.value, label: t(r.labelKey) }))}
+            />
           </Form.Item>
 
           <Form.Item
             name="approvalStatus"
-            label="Trạng thái phê duyệt"
+            label={t('pages.users.approvalStatusLabel')}
           >
-            <Select className="velica-form-input">
-              <Select.Option value="APPROVED">Đã duyệt (APPROVED)</Select.Option>
-              <Select.Option value="PENDING">Chờ duyệt (PENDING)</Select.Option>
-              <Select.Option value="REJECTED">Bị từ chối (REJECTED)</Select.Option>
-              <Select.Option value="SUSPENDED">Tạm khóa (SUSPENDED)</Select.Option>
-            </Select>
+            <Select
+              className="velica-form-input"
+              options={ACCOUNT_APPROVAL_STATUS_CATALOG.map((item) => ({
+                value: item.value,
+                label: t(item.labelKey),
+              }))}
+            />
           </Form.Item>
 
-          <Form.Item name="department" label="Khoa / Viện / Bộ môn">
-            <Input placeholder="Vd: Khoa Công Nghệ Phần Mềm" className="velica-form-input" />
+          <Form.Item name="department" label={t('pages.users.deptLabel')}>
+            <Input placeholder={t('pages.users.deptPlaceholder')} className="velica-form-input" />
           </Form.Item>
 
-          <Form.Item name="phoneNumber" label="Số điện thoại liên lạc">
-            <Input placeholder="Vd: 0912345678" className="velica-form-input" />
+          <Form.Item name="phoneNumber" label={t('pages.users.phoneLabel')}>
+            <Input placeholder={t('pages.users.phonePlaceholder')} className="velica-form-input" />
           </Form.Item>
 
-          <Form.Item name="rejectionReason" label="Ghi chú lý do (nếu từ chối hoặc tạm khóa)">
-            <TextArea rows={2} placeholder="Lý do hiển thị cho người dùng..." className="velica-form-input" />
+          <Form.Item name="rejectionReason" label={t('pages.users.rejectionReasonLabel')}>
+            <TextArea rows={2} placeholder={t('pages.users.statusReasonPlaceholder')} className="velica-form-input" />
           </Form.Item>
         </Form>
       </Drawer>
+
+      {/* UC96: Import Teachers CSV Drawer */}
+      <ImportTeachersDrawer
+        open={importTeachersOpen}
+        onClose={() => setImportTeachersOpen(false)}
+        existingUsers={users}
+        onImported={loadData}
+      />
+
+      {/* UC101: Permanent Delete Archived Account Modal */}
+      <Modal
+        title={t('admin.permanentDeleteUser')}
+        open={Boolean(permDeleteUser)}
+        onCancel={() => setPermDeleteUser(null)}
+        onOk={handleConfirmPermanentDelete}
+        centered
+        okText={t('common.delete')}
+        cancelText={t('common.cancel')}
+        okButtonProps={{ danger: true }}
+      >
+        <Alert type="error" showIcon message={t('admin.permanentDeleteConfirm')} className="mb-3 text-xs" />
+        <Input.TextArea
+          rows={3}
+          value={permDeleteReason}
+          onChange={(e) => setPermDeleteReason(e.target.value)}
+          placeholder={t('common.reason')}
+        />
+      </Modal>
     </div>
   );
 };
