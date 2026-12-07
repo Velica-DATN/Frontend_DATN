@@ -63,9 +63,7 @@ import {
   Copy,
   Tv,
   CheckCircle,
-  MoreVertical,
   History,
-  FileCheck,
   UploadCloud,
   MessageSquare,
   RefreshCw,
@@ -783,96 +781,6 @@ export const ClassDetail: React.FC = () => {
       width: 125,
       render: (status: string) => <StatusBadge status={status} size="sm" />,
     },
-    {
-      title: t('pages.teacherClassDetail.colMainActions'),
-      key: 'action',
-      width: 245,
-      fixed: 'right' as const,
-      align: 'right' as const,
-      render: (_: unknown, record: Assessment) => {
-        const moreMenuItems = {
-          items: [
-            {
-              key: 'preview',
-              icon: <Eye size={14} />,
-              label: t('pages.teacherClassDetail.ctxViewAsm'),
-              onClick: () => setPreviewAsm(record),
-            },
-            {
-              key: 'edit',
-              icon: <Edit size={14} />,
-              label: t('pages.teacherClassDetail.ctxEditWizard'),
-              onClick: () => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER_EDIT.replace(':id', record.id)),
-            },
-            {
-              key: 'grading',
-              icon: <FileCheck size={14} />,
-              label: t('pages.teacherClassDetail.ctxGradingQueue'),
-              onClick: () => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', record.id)),
-            },
-            {
-              key: 'appeals',
-              icon: <FileCheck size={14} />,
-              label: t('pages.teacherClassDetail.ctxAppeals'),
-              onClick: () => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', record.id)),
-            },
-            {
-              key: 'analysis',
-              icon: <TrendingUp size={14} />,
-              label: t('pages.teacherClassDetail.ctxPsychometrics'),
-              onClick: () =>
-                navigate(
-                  `/teacher/classes/${record.classId || currentClass?.id || 'cls-101'}?tab=analytics&subView=PSYCHOMETRICS&assessmentId=${record.id}`
-                ),
-            },
-            { type: 'divider' as const },
-            {
-              key: 'delete',
-              danger: true,
-              icon: <Trash2 size={14} />,
-              label: t('pages.teacherClassDetail.ctxDeleteAsm'),
-              onClick: () => handleDeleteAssessment(record.id),
-            },
-          ],
-        };
-
-        return (
-          <Space size={6}>
-            {record.status === ASSESSMENT_STATUS.DRAFT ? (
-              <Button
-                type="primary"
-                size="small"
-                className="velica-btn-publish"
-                onClick={() => handlePublishAssessment(record)}
-              >
-                {t('pages.teacherClassDetail.publishBtn')}
-              </Button>
-            ) : (
-              <Button
-                type="default"
-                size="small"
-                onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_MONITOR.replace(':id', record.id))}
-              >
-                {t('pages.teacherClassDetail.monitorBtn')}
-              </Button>
-            )}
-
-            <Button
-              type="text"
-              size="small"
-              className="text-success-color font-medium"
-              onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', record.id))}
-            >
-              {t('pages.teacherClassDetail.resultsShortBtn')}
-            </Button>
-
-            <Dropdown menu={moreMenuItems} trigger={['click']}>
-              <Button type="text" size="small" icon={<MoreVertical size={16} />} />
-            </Dropdown>
-          </Space>
-        );
-      },
-    },
   ];
 
   // Table Columns: Question Item Statistics (#17, #18)
@@ -1347,21 +1255,27 @@ export const ClassDetail: React.FC = () => {
                             ),
                         },
                         {
+                          key: 'appeals',
+                          label: t('pages.teacherClassDetail.ctxAppeals'),
+                          onClick: () =>
+                            navigate(
+                              ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', record.id)
+                            ),
+                        },
+                        {
+                          key: 'analysis',
+                          label: t('pages.teacherClassDetail.ctxPsychometrics'),
+                          onClick: () =>
+                            navigate(
+                              `/teacher/classes/${record.classId || currentClass?.id || 'cls-101'}?tab=analytics&subView=PSYCHOMETRICS&assessmentId=${record.id}`
+                            ),
+                        },
+                        {
                           key: 'delete',
                           label: t('pages.teacherClassDetail.ctxDeleteAsm'),
                           danger: true,
                           dividerBefore: true,
-                          onClick: () => {
-                            Modal.confirm({
-                              centered: true,
-                              title: t('pages.teacherClassDetail.deleteAsmTitle'),
-                              content: t('pages.teacherClassDetail.deleteAsmConfirmDesc', { title: record.title }),
-                              okText: t('common.delete'),
-                              cancelText: t('common.cancel'),
-                              okButtonProps: { danger: true },
-                              onOk: () => handleDeleteAssessment(record.id),
-                            });
-                          },
+                          onClick: () => handleDeleteAssessment(record.id),
                         },
                       ]}
                       pagination={{
@@ -1372,7 +1286,6 @@ export const ClassDetail: React.FC = () => {
                       }}
                       loading={loading}
                       tableLayout="auto"
-                      scroll={{ x: 'max-content' }}
                     />
                   </div>
                 </Card>
