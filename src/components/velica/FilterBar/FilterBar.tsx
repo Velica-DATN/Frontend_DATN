@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Input, Button } from 'antd';
 import { Search, X } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 
 interface FilterBarProps {
   placeholder?: string;
@@ -12,15 +11,13 @@ interface FilterBarProps {
 }
 
 export const FilterBar: React.FC<FilterBarProps> = ({
-  placeholder,
+  placeholder = 'Tìm kiếm...',
   onSearchChange,
   children,
   onClearFilters,
   hasActiveFilters = false,
 }) => {
-  const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
-  const resolvedPlaceholder = placeholder ?? t('common.search');
 
   // 300ms debounce
   useEffect(() => {
@@ -42,7 +39,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       <div className="velica-filterbar-left">
         <div className="velica-filterbar-search-wrap">
           <Input
-            placeholder={resolvedPlaceholder}
+            placeholder={placeholder}
             prefix={<Search size={16} className="text-brand-color" />}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -60,7 +57,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           icon={<X size={14} />}
           className="velica-filterbar-clear-btn"
         >
-          {t('components.filterBar.clearFilters')}
+          Xóa bộ lọc
         </Button>
       )}
     </div>

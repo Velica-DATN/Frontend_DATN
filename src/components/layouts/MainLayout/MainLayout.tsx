@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   Layout,
@@ -14,7 +14,6 @@ import {
   message,
   Segmented,
   Popover,
-  Spin,
 } from 'antd';
 import {
   LayoutDashboard,
@@ -30,7 +29,6 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   ClipboardList,
   Sparkles,
   RotateCcw,
@@ -38,19 +36,11 @@ import {
   Menu as MenuIcon,
   Search,
   AlertTriangle,
-  Bell,
-  Globe,
-  Wrench,
 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import { TFunction } from 'i18next';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { ROLE, UserRole } from '../../../constants/roleConstants';
-import { ROLE_CATALOG } from '../../../constants/catalogConstants';
-import { setAppLanguage, AppLanguage } from '../../../i18n';
+import { ROLE, UserRole, ROLE_LABELS } from '../../../constants/roleConstants';
 import { mockService } from '../../../api/mocks/mockService';
 import { GlobalSearchModal } from '../../velica/GlobalSearch/GlobalSearchModal';
-import { NotificationCenterDrawer } from '../../velica/Notifications/NotificationCenterDrawer';
 import { ErrorBoundary } from '../../ErrorBoundary';
 import logoImg from '../../../assets/logo.png';
 
@@ -64,33 +54,33 @@ export interface NavItemConfig {
   children?: { key: string; label: string; to: string }[];
 }
 
-export const getNavConfig = (activeRole: UserRole, t: TFunction): NavItemConfig[] => {
+export const getNavConfig = (activeRole: UserRole): NavItemConfig[] => {
   if (activeRole === ROLE.ADMIN) {
     return [
       {
         key: ROUTE_PATHS.ADMIN.DASHBOARD,
-        title: t('nav.adminDashboard'),
+        title: 'Tổng quan hệ thống',
         icon: <LayoutDashboard size={18} />,
         defaultPath: ROUTE_PATHS.ADMIN.DASHBOARD,
       },
       {
         key: 'sub-admin-users',
-        title: t('nav.adminUsersGroup'),
+        title: 'Người dùng & Vai trò',
         icon: <Users size={18} />,
         defaultPath: ROUTE_PATHS.ADMIN.USERS,
         children: [
-          { key: ROUTE_PATHS.ADMIN.USERS, label: t('nav.adminUsers'), to: ROUTE_PATHS.ADMIN.USERS },
-          { key: ROUTE_PATHS.ADMIN.ROLES, label: t('nav.adminRoles'), to: ROUTE_PATHS.ADMIN.ROLES },
+          { key: ROUTE_PATHS.ADMIN.USERS, label: 'Quản lý người dùng', to: ROUTE_PATHS.ADMIN.USERS },
+          { key: ROUTE_PATHS.ADMIN.ROLES, label: 'Quản lý vai trò (Roles)', to: ROUTE_PATHS.ADMIN.ROLES },
         ],
       },
       {
         key: 'sub-admin-ops',
-        title: t('nav.adminOpsGroup'),
+        title: 'Vận hành hệ thống',
         icon: <Settings size={18} />,
         defaultPath: ROUTE_PATHS.ADMIN.MAINTENANCE,
         children: [
-          { key: ROUTE_PATHS.ADMIN.MAINTENANCE, label: t('nav.adminMaintenance'), to: ROUTE_PATHS.ADMIN.MAINTENANCE },
-          { key: ROUTE_PATHS.ADMIN.AUDIT_LOGS, label: t('nav.adminAuditLogs'), to: ROUTE_PATHS.ADMIN.AUDIT_LOGS },
+          { key: ROUTE_PATHS.ADMIN.MAINTENANCE, label: 'Chế độ bảo trì', to: ROUTE_PATHS.ADMIN.MAINTENANCE },
+          { key: ROUTE_PATHS.ADMIN.AUDIT_LOGS, label: 'Nhật ký & Thanh tra điểm', to: ROUTE_PATHS.ADMIN.AUDIT_LOGS },
         ],
       },
     ];
@@ -100,35 +90,34 @@ export const getNavConfig = (activeRole: UserRole, t: TFunction): NavItemConfig[
     return [
       {
         key: 'sub-teacher-academics',
-        title: t('nav.teacherAcademicsGroup'),
+        title: 'Giảng dạy & Lớp học',
         icon: <GraduationCap size={18} />,
         defaultPath: ROUTE_PATHS.TEACHER.CLASSES,
         children: [
-          { key: ROUTE_PATHS.TEACHER.CLASSES, label: t('nav.teacherClasses'), to: ROUTE_PATHS.TEACHER.CLASSES },
-          { key: ROUTE_PATHS.TEACHER.SYLLABUS, label: t('nav.teacherSyllabus'), to: ROUTE_PATHS.TEACHER.SYLLABUS },
-          { key: ROUTE_PATHS.TEACHER.LESSONS, label: t('nav.teacherLessons'), to: ROUTE_PATHS.TEACHER.LESSONS },
+          { key: ROUTE_PATHS.TEACHER.CLASSES, label: 'Quản lý lớp học', to: ROUTE_PATHS.TEACHER.CLASSES },
+          { key: ROUTE_PATHS.TEACHER.SYLLABUS, label: 'Đề cương môn học (Syllabus)', to: ROUTE_PATHS.TEACHER.SYLLABUS },
+          { key: ROUTE_PATHS.TEACHER.LESSONS, label: 'Chủ đề theo Đề cương', to: ROUTE_PATHS.TEACHER.LESSONS },
         ],
       },
       {
         key: 'sub-teacher-bank',
-        title: t('nav.teacherBankGroup'),
+        title: 'Ngân hàng Khảo thí',
         icon: <ClipboardList size={18} />,
         defaultPath: ROUTE_PATHS.TEACHER.QUESTION_BANK,
         children: [
-          { key: ROUTE_PATHS.TEACHER.QUESTION_BANK, label: t('nav.teacherQuestionBank'), to: ROUTE_PATHS.TEACHER.QUESTION_BANK },
-          { key: ROUTE_PATHS.TEACHER.QUESTION_LEVELS, label: t('nav.teacherQuestionLevels'), to: ROUTE_PATHS.TEACHER.QUESTION_LEVELS },
-          { key: ROUTE_PATHS.TEACHER.RUBRICS, label: t('nav.teacherRubrics'), to: ROUTE_PATHS.TEACHER.RUBRICS },
+          { key: ROUTE_PATHS.TEACHER.QUESTION_BANK, label: 'Ngân hàng câu hỏi', to: ROUTE_PATHS.TEACHER.QUESTION_BANK },
+          { key: ROUTE_PATHS.TEACHER.RUBRICS, label: 'Tiêu chí Rubric tự luận', to: ROUTE_PATHS.TEACHER.RUBRICS },
         ],
       },
       {
         key: 'sub-teacher-exams',
-        title: t('nav.teacherExamsGroup'),
+        title: 'Kỳ thi & Chấm bài',
         icon: <FileCheck2 size={18} />,
         defaultPath: ROUTE_PATHS.TEACHER.ASSESSMENTS,
         children: [
-          { key: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: t('nav.teacherAssessments'), to: ROUTE_PATHS.TEACHER.ASSESSMENTS },
-          { key: ROUTE_PATHS.TEACHER.GRADING_QUEUE, label: t('nav.teacherGradingQueue'), to: ROUTE_PATHS.TEACHER.GRADING_QUEUE },
-          { key: ROUTE_PATHS.TEACHER.GRADE_APPEALS, label: t('nav.teacherGradeAppeals'), to: ROUTE_PATHS.TEACHER.GRADE_APPEALS },
+          { key: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi & Đánh giá', to: ROUTE_PATHS.TEACHER.ASSESSMENTS },
+          { key: ROUTE_PATHS.TEACHER.GRADING_QUEUE, label: 'Hàng đợi chấm tự luận', to: ROUTE_PATHS.TEACHER.GRADING_QUEUE },
+          { key: ROUTE_PATHS.TEACHER.GRADE_APPEALS, label: 'Xử lý đơn phúc khảo', to: ROUTE_PATHS.TEACHER.GRADE_APPEALS },
         ],
       },
     ];
@@ -138,25 +127,19 @@ export const getNavConfig = (activeRole: UserRole, t: TFunction): NavItemConfig[
   return [
     {
       key: ROUTE_PATHS.STUDENT.CLASSES,
-      title: t('nav.studentClasses'),
+      title: 'Lớp học phần của tôi',
       icon: <GraduationCap size={18} />,
       defaultPath: ROUTE_PATHS.STUDENT.CLASSES,
     },
     {
-      key: ROUTE_PATHS.STUDENT.SYLLABUS,
-      title: t('nav.studentSyllabus'),
-      icon: <BookOpen size={18} />,
-      defaultPath: ROUTE_PATHS.STUDENT.SYLLABUS,
-    },
-    {
       key: ROUTE_PATHS.STUDENT.ASSESSMENTS,
-      title: t('nav.studentAssessments'),
+      title: 'Bài thi & Kiểm tra',
       icon: <FileCheck2 size={18} />,
       defaultPath: ROUTE_PATHS.STUDENT.ASSESSMENTS,
     },
     {
       key: ROUTE_PATHS.STUDENT.GRADE_REVIEWS,
-      title: t('nav.studentGradeReviews'),
+      title: 'Đơn phúc khảo điểm',
       icon: <FileText size={18} />,
       defaultPath: ROUTE_PATHS.STUDENT.GRADE_REVIEWS,
     },
@@ -166,7 +149,6 @@ export const getNavConfig = (activeRole: UserRole, t: TFunction): NavItemConfig[
 
 
 export const MainLayout: React.FC = () => {
-  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -189,9 +171,6 @@ export const MainLayout: React.FC = () => {
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [activeRole, setActiveRole] = useState<UserRole>(mockService.getCurrentRole());
-  const [notifDrawerOpen, setNotifDrawerOpen] = useState(false);
-  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
-  const isMaintenanceMode = mockService.isMaintenanceMode();
 
   // Global Command Palette Search State
   const [searchOpen, setSearchOpen] = useState(false);
@@ -221,43 +200,41 @@ export const MainLayout: React.FC = () => {
 
     // Prevent privilege escalation across route prefixes
     if (p.startsWith('/admin') && role !== ROLE.ADMIN) {
-      message.error(t('nav.noPermissionAdmin'));
+      message.error('Bạn không có quyền truy cập vào phân hệ Quản trị viên!');
       navigate(role === ROLE.TEACHER ? ROUTE_PATHS.TEACHER.CLASSES : ROUTE_PATHS.STUDENT.CLASSES, { replace: true });
     } else if (p.startsWith('/teacher') && role === ROLE.STUDENT) {
-      message.error(t('nav.noPermissionTeacher'));
+      message.error('Sinh viên không có quyền truy cập vào phân hệ Quản lý Giảng viên!');
       navigate(ROUTE_PATHS.STUDENT.CLASSES, { replace: true });
     }
-  }, [location.pathname, activeRole, navigate, t]);
+  }, [location.pathname, activeRole, navigate]);
 
   const pageInfo = useMemo(() => {
     const p = location.pathname;
-    if (p.includes('/admin/users')) return { title: t('nav.adminUsers') };
-    if (p.includes('/admin/roles')) return { title: t('nav.adminRoles') };
-    if (p.includes('/admin/audit-logs')) return { title: t('nav.adminAuditLogs') };
-    if (p.includes('/admin/maintenance')) return { title: t('nav.adminMaintenance') };
-    if (p.includes('/admin/dashboard')) return { title: t('nav.adminDashboard') };
-    if (p.includes('/teacher/classes')) return { title: t('nav.teacherClasses') };
-    if (p.includes('/teacher/syllabus') || p.includes('/teacher/syllabi')) return { title: t('nav.teacherSyllabus') };
-    if (p.includes('/teacher/lessons')) return { title: t('nav.teacherLessons') };
-    if (p.includes('/teacher/question-levels')) return { title: t('nav.teacherQuestionLevels') };
-    if (p.includes('/teacher/question-bank')) return { title: t('nav.teacherQuestionBank') };
-    if (p.includes('/teacher/assessments')) return { title: t('nav.teacherAssessments') };
-    if (p.includes('/teacher/rubrics')) return { title: t('nav.teacherRubrics') };
-    if (p.includes('/teacher/grading') || p.includes('/submissions/')) return { title: t('nav.teacherGradingQueue') };
-    if (p.includes('/teacher/appeals')) return { title: t('nav.teacherGradeAppeals') };
-    if (p.includes('/student/classes')) return { title: t('nav.studentClasses') };
-    if (p.includes('/student/syllabus')) return { title: t('nav.studentSyllabus') };
-    if (p.includes('/student/assessments') || p.includes('/student/results')) return { title: t('nav.studentAssessments') };
-    if (p.includes('/student/grade-reviews')) return { title: t('nav.studentGradeReviews') };
-    if (p.includes('/profile/personal-info')) return { title: t('nav.profileInfo') };
-    if (p.includes('/profile/security-settings')) return { title: t('nav.profileSecurity') };
-    return { title: t('common.appName') };
-  }, [location.pathname, t]);
+    if (p.includes('/admin/users')) return { title: 'Quản lý Người dùng', count: '1,240' };
+    if (p.includes('/admin/roles')) return { title: 'Quản lý Vai trò (Roles)', count: 'Roles' };
+    if (p.includes('/admin/stats')) return { title: 'Thống kê Toàn trường', count: '2026' };
+    if (p.includes('/admin/audit-logs')) return { title: 'Nhật ký & Thanh tra Điểm số', count: 'Audit' };
+    if (p.includes('/admin/maintenance')) return { title: 'Chế độ Bảo trì', count: 'Live' };
+    if (p.includes('/admin/dashboard')) return { title: 'Tổng quan Hệ thống', count: 'Admin' };
+    if (p.includes('/teacher/classes')) return { title: 'Quản lý Lớp học', count: '6 lớp' };
+    if (p.includes('/teacher/syllabus')) return { title: 'Đề cương Môn học', count: '4 đề cương' };
+    if (p.includes('/teacher/lessons')) return { title: 'Chủ đề theo CLO', count: '24 chủ đề' };
+    if (p.includes('/teacher/question-bank')) return { title: 'Ngân hàng Câu hỏi', count: '162 câu' };
+    if (p.includes('/teacher/assessments')) return { title: 'Đề thi & Đánh giá', count: '112 đề' };
+    if (p.includes('/teacher/rubrics')) return { title: 'Rubric Tự luận', count: '8 chuẩn' };
+    if (p.includes('/teacher/dashboard')) return { title: 'Bảng điều khiển Giảng viên', count: 'HK1' };
+    if (p.includes('/student/classes')) return { title: 'Lớp học của tôi', count: '5 lớp' };
+    if (p.includes('/student/assessments')) return { title: 'Kỳ thi & Đánh giá', count: '3 đề' };
+    if (p.includes('/student/results')) return { title: 'Kết quả Học tập', count: 'GPA 3.65' };
+    if (p.includes('/student/grade-reviews')) return { title: 'Lịch sử Phúc khảo', count: '1 đơn' };
+    if (p.includes('/student/dashboard')) return { title: 'Góc học tập Sinh viên', count: 'Live' };
+    return { title: 'Velica Assessment', count: ROLE_LABELS[activeRole] };
+  }, [location.pathname, activeRole]);
 
   const handleRoleChange = (newRole: UserRole) => {
     mockService.setCurrentRole(newRole);
     setActiveRole(newRole);
-    message.success(t('nav.switchRoleToast', { role: t(`roles.${newRole}`) }));
+    message.success(`Đã chuyển sang góc nhìn: ${ROLE_LABELS[newRole]}`);
     if (newRole === ROLE.ADMIN) {
       navigate(ROUTE_PATHS.ADMIN.DASHBOARD);
     } else if (newRole === ROLE.TEACHER) {
@@ -269,13 +246,13 @@ export const MainLayout: React.FC = () => {
 
   const handleResetData = () => {
     Modal.confirm({
-      title: t('nav.resetSampleData'),
-      content: t('nav.resetSampleDesc'),
-      okText: t('common.restore'),
-      cancelText: t('common.cancel'),
+      title: 'Khôi phục dữ liệu mẫu?',
+      content: 'Tất cả các thay đổi mock data (thêm/sửa/xóa bài thi, điểm số, câu hỏi) sẽ được khôi phục về trạng thái ban đầu.',
+      okText: 'Khôi phục',
+      cancelText: 'Hủy',
       onOk: () => {
         mockService.resetAllData();
-        message.success(t('nav.resetSampleSuccess'));
+        message.success('Đã khôi phục dữ liệu mẫu thành công!');
         window.location.reload();
       },
     });
@@ -307,14 +284,12 @@ const getOpenKeysForPath = (p: string): string[] => {
     if (p.startsWith('/teacher/classes')) return [ROUTE_PATHS.TEACHER.CLASSES];
     if (p.startsWith('/teacher/syllabus') || p.startsWith('/teacher/syllabi')) return [ROUTE_PATHS.TEACHER.SYLLABUS];
     if (p.startsWith('/teacher/lessons')) return [ROUTE_PATHS.TEACHER.LESSONS];
-    if (p.startsWith('/teacher/question-levels')) return [ROUTE_PATHS.TEACHER.QUESTION_LEVELS];
     if (p.startsWith('/teacher/question-bank')) return [ROUTE_PATHS.TEACHER.QUESTION_BANK];
     if (p.startsWith('/teacher/rubrics')) return [ROUTE_PATHS.TEACHER.RUBRICS];
     if (p.includes('/grading') || p.includes('/submissions/')) return [ROUTE_PATHS.TEACHER.GRADING_QUEUE];
     if (p.includes('/appeals')) return [ROUTE_PATHS.TEACHER.GRADE_APPEALS];
     if (p.startsWith('/teacher/assessments')) return [ROUTE_PATHS.TEACHER.ASSESSMENTS];
     if (p.startsWith('/student/classes')) return [ROUTE_PATHS.STUDENT.CLASSES];
-    if (p.startsWith('/student/syllabus')) return [ROUTE_PATHS.STUDENT.SYLLABUS];
     if (p.startsWith('/student/assessments') || p.startsWith('/student/results')) return [ROUTE_PATHS.STUDENT.ASSESSMENTS];
     if (p.startsWith('/student/grade-reviews')) return [ROUTE_PATHS.STUDENT.GRADE_REVIEWS];
     if (p.startsWith('/admin/users')) return [ROUTE_PATHS.ADMIN.USERS];
@@ -336,7 +311,7 @@ const getOpenKeysForPath = (p: string): string[] => {
     }
   }, [location.pathname, collapsed]);
 
-  const navConfig = useMemo(() => getNavConfig(activeRole, t), [activeRole, t]);
+  const navConfig = useMemo(() => getNavConfig(activeRole), [activeRole]);
 
   const menuItems = useMemo(() => {
     return navConfig.map((group) => {
@@ -388,26 +363,26 @@ const getOpenKeysForPath = (p: string): string[] => {
         {
           key: 'profile',
           icon: <UserCheck size={16} />,
-          label: <Link to={ROUTE_PATHS.PROFILE.PERSONAL_INFO}>{t('nav.profileInfo')}</Link>,
+          label: <Link to={ROUTE_PATHS.PROFILE.PERSONAL_INFO}>Thông tin cá nhân</Link>,
         },
         {
           key: 'security',
           icon: <ShieldCheck size={16} />,
-          label: <Link to={ROUTE_PATHS.PROFILE.SECURITY}>{t('nav.profileSecurity')}</Link>,
+          label: <Link to={ROUTE_PATHS.PROFILE.SECURITY}>Bảo mật & Mật khẩu</Link>,
         },
         { type: 'divider' as const },
         {
           key: 'logout',
           icon: <LogOut size={16} className="text-danger-color" />,
-          label: <span className="text-danger-color">{t('nav.logout')}</span>,
+          label: <span className="text-danger-color">Đăng xuất</span>,
           onClick: () => {
-            message.info(t('auth.logoutSuccess'));
+            message.info('Đã đăng xuất tài khoản.');
             navigate(ROUTE_PATHS.AUTH.LOGIN);
           },
         },
       ],
     }),
-    [currentUser.fullName, currentUser.email, navigate, t]
+    [currentUser.fullName, currentUser.email, navigate]
   );
 
   const sidebarContent = (
@@ -416,7 +391,7 @@ const getOpenKeysForPath = (p: string): string[] => {
       <div
         role="button"
         tabIndex={0}
-        aria-label={t('components.mainLayout.homeAria')}
+        aria-label="Về trang chủ Velica"
         className="velica-sider-header cursor-pointer"
         onClick={() =>
           navigate(
@@ -465,12 +440,9 @@ const getOpenKeysForPath = (p: string): string[] => {
           selectedKeys={getSelectedKeys()}
           openKeys={openKeys}
           onOpenChange={(keys) => setOpenKeys(keys)}
-          onClick={({ key, domEvent }) => {
+          onClick={({ key }) => {
             if (key && !key.startsWith('sub-')) {
-              const target = domEvent.target as HTMLElement | null;
-              if (!target?.closest('a')) {
-                navigate(key);
-              }
+              navigate(key);
               setMobileDrawerOpen(false);
             }
           }}
@@ -496,7 +468,7 @@ const getOpenKeysForPath = (p: string): string[] => {
           } catch {}
         }}
         trigger={null}
-        width={256}
+        width={220}
         collapsedWidth={64}
         theme="light"
         className="velica-sider-desktop"
@@ -615,17 +587,9 @@ const getOpenKeysForPath = (p: string): string[] => {
               <Menu
                 mode="inline"
                 theme="light"
-                selectedKeys={getSelectedKeys()}
+                selectedKeys={[location.pathname]}
                 openKeys={openKeys}
                 onOpenChange={(keys) => setOpenKeys(keys)}
-                onClick={({ key, domEvent }) => {
-                  if (key && !key.startsWith('sub-')) {
-                    const target = domEvent.target as HTMLElement | null;
-                    if (!target?.closest('a')) {
-                      navigate(key);
-                    }
-                  }
-                }}
                 items={menuItems}
                 className="velica-sidebar-menu"
               />
@@ -645,9 +609,9 @@ const getOpenKeysForPath = (p: string): string[] => {
                 )
               }
               className="velica-sider-toggle-btn"
-              title={collapsed ? t('nav.expandMenu') : t('nav.collapseMenu')}
+              title={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
             >
-              {!collapsed && t('nav.collapseMenu')}
+              {!collapsed && 'Thu gọn menu'}
             </Button>
           </div>
         </div>
@@ -659,7 +623,7 @@ const getOpenKeysForPath = (p: string): string[] => {
         closable={false}
         onClose={() => setMobileDrawerOpen(false)}
         open={mobileDrawerOpen}
-        width={256}
+        width={240}
         styles={{ body: { padding: 0 } }}
       >
         {sidebarContent}
@@ -667,88 +631,55 @@ const getOpenKeysForPath = (p: string): string[] => {
 
       {/* Main App Layout */}
       <Layout className="velica-layout-main">
-        {/* Top Header - K12Online Clean White Topbar */}
+        {/* Top Header - Modern SaaS Navbar */}
         <Header className="velica-top-header">
-          {/* Left: Mobile Toggle + Page Title + Quick Search Pill */}
+          {/* Left: Mobile Toggle + Page Title + Count Pill */}
           <div className="velica-header-start">
             <Button
               type="text"
               className="d-lg-none velica-header-toggle-btn"
-              icon={<MenuIcon size={20} />}
+              icon={<MenuIcon size={20} className="text-brand-color" />}
               onClick={() => setMobileDrawerOpen(true)}
             />
 
             <span className="velica-header-page-title">
               {pageInfo.title}
             </span>
-
-            <span className="velica-header-divider d-none d-xl-inline-block" />
-
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="velica-header-search-trigger"
-            >
-              <span className="d-inline-flex items-center gap-2">
-                <Search size={14} />
-                <span>{t('common.search')}...</span>
-              </span>
-              <span className="velica-header-search-trigger-kbd">
-                Ctrl+K
-              </span>
-            </button>
           </div>
 
-          {/* Right: Language Switcher + Role Switcher + Notifications + Reset + K12 Profile Pill */}
-          <div className="velica-header-end">
-            <Segmented
-              size="small"
-              value={i18n.language === 'en' ? 'en' : 'vi'}
-              onChange={(val) => setAppLanguage(val as AppLanguage)}
-              options={[
-                { label: 'VI', value: 'vi' },
-                { label: 'EN', value: 'en' },
-              ]}
-            />
 
+
+          {/* Right: Quick Role Switcher (Segmented) + Reset + Profile */}
+          <div className="velica-header-end">
             <Segmented
               size="small"
               value={activeRole}
               onChange={(val) => handleRoleChange(val as UserRole)}
-              options={ROLE_CATALOG.map((r) => ({
-                label: t(r.labelKey),
-                value: r.value,
-              }))}
+              options={[
+                { label: 'Giảng viên', value: ROLE.TEACHER },
+                { label: 'Sinh viên', value: ROLE.STUDENT },
+                { label: 'Admin', value: ROLE.ADMIN },
+              ]}
             />
-
-            <Tooltip title={t('notifications.title')}>
-              <Badge count={unreadNotifCount} size="small" offset={[-3, 3]}>
-                <Button
-                  type="text"
-                  onClick={() => setNotifDrawerOpen(true)}
-                  icon={<Bell size={16} />}
-                  className="velica-header-icon-btn"
-                  aria-label={t('notifications.title')}
-                />
-              </Badge>
-            </Tooltip>
-
-            <Tooltip title={t('nav.resetSampleData')}>
+            {/* Reset Data Button */}
+            <Tooltip title="Khôi phục dữ liệu mẫu ban đầu">
               <Button
                 type="text"
+                size="small"
                 onClick={handleResetData}
                 icon={<RotateCcw size={15} />}
                 className="velica-header-reset-btn"
-                aria-label={t('nav.resetSampleData')}
-              />
+              >
+                <span className="d-none d-xl-inline ms-1">Reset</span>
+              </Button>
             </Tooltip>
 
-            {/* Profile Dropdown Pill */}
+            {/* Profile Dropdown */}
             <Dropdown menu={userMenu} placement="bottomRight" trigger={['click']}>
               <div
                 role="button"
                 tabIndex={0}
-                aria-label={t('header.accountAria', { name: currentUser.fullName })}
+                aria-label={`Tài khoản: ${currentUser.fullName}`}
                 className="velica-header-user-btn"
                 title={currentUser.fullName}
                 onKeyDown={(e) => {
@@ -758,18 +689,12 @@ const getOpenKeysForPath = (p: string): string[] => {
                   }
                 }}
               >
-                <Avatar size={28} className="velica-header-avatar">
+                <Avatar className="velica-header-avatar">
                   {currentUser.fullName.split(' ').pop()?.[0] || 'U'}
                 </Avatar>
-                <div className="velica-header-user-meta">
-                  <span className="velica-header-user-name">
-                    {currentUser.fullName}
-                  </span>
-                  <span className="velica-header-user-role">
-                    {t(`roles.${activeRole}`)}
-                  </span>
-                </div>
-                <ChevronDown size={14} className="text-muted-color d-none d-md-inline" />
+                <span className="velica-header-user-name">
+                  {currentUser.fullName}
+                </span>
               </div>
             </Dropdown>
           </div>
@@ -777,42 +702,9 @@ const getOpenKeysForPath = (p: string): string[] => {
 
         {/* Content canvas - Responsive padding */}
         <Content className="velica-layout-content">
-          {isMaintenanceMode && activeRole !== ROLE.ADMIN ? (
-            <div className="d-flex items-center justify-center py-5" style={{ minHeight: '60vh' }}>
-              <div className="p-5 bg-white border rounded-4 shadow-sm text-center" style={{ maxWidth: 520 }}>
-                <div className="mb-3 d-inline-flex p-3 rounded-circle bg-rose-50 text-rose-600">
-                  <Wrench size={32} />
-                </div>
-                <h3 className="font-bold text-dark mb-2">{t('maintenance.bannerTitle')}</h3>
-                <p className="text-secondary-color text-sm mb-4">{t('maintenance.bannerDesc')}</p>
-                <Button
-                  type="primary"
-                  onClick={() => navigate(ROUTE_PATHS.AUTH.LOGIN)}
-                  className="velica-btn-primary"
-                >
-                  {t('maintenance.backToLogin')}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <ErrorBoundary resetKey={location.pathname}>
-              <Suspense
-                fallback={
-                  <div
-                    className="d-flex items-center justify-center w-full p-5"
-                    style={{ minHeight: '50vh' }}
-                    role="status"
-                    aria-live="polite"
-                    aria-label={t('common.loading')}
-                  >
-                    <Spin size="large" />
-                  </div>
-                }
-              >
-                <Outlet />
-              </Suspense>
-            </ErrorBoundary>
-          )}
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </Content>
       </Layout>
 
@@ -821,13 +713,6 @@ const getOpenKeysForPath = (p: string): string[] => {
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         activeRole={activeRole}
-      />
-
-      {/* Personal Notifications Drawer (UC09, UC10, UC-NTF-01) */}
-      <NotificationCenterDrawer
-        open={notifDrawerOpen}
-        onClose={() => setNotifDrawerOpen(false)}
-        onUnreadCountChange={setUnreadNotifCount}
       />
     </Layout>
   );

@@ -10,11 +10,9 @@ import {
   Tag,
   Divider,
 } from 'antd';
-import { Send, FileText } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { ShieldAlert, Send, FileCheck2, HelpCircle, FileText, CheckCircle2 } from 'lucide-react';
 import { mockService } from '../../../api/mocks/mockService';
 import { Submission, GradeAppeal } from '../../../interfaces/velica.interfaces';
-import { notifySuccess, notifyError } from '../../../utils/notify';
 
 const { Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -33,7 +31,6 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
   preselectedAssessmentId,
   onSuccess,
 }) => {
-  const { t, i18n } = useTranslation();
   const [form] = Form.useForm();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [selectedSubId, setSelectedSubId] = useState<string | undefined>(preselectedAssessmentId);
@@ -80,31 +77,11 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
 
       const trimmedReason = values.reason?.trim() || '';
       if (trimmedReason.length < 10) {
-        message.error(t('components.gradeAppealModal.minReasonError'));
+        message.error('Vui lòng nêu rõ lý do phúc khảo bài thi (tối thiểu 10 ký tự, không chứa toàn khoảng trắng)!');
         return;
       }
 
       setSubmitting(true);
-
-      // UC77: Check if classroom gradebook is locked
-      const classId = activeSubmission.classId || 'cls-101';
-      const gbConfig = await mockService.getGradebookConfig(classId);
-      if (gbConfig.isLocked) {
-        message.error(t('gradebook.lockedBanner'));
-        setSubmitting(false);
-        return;
-      }
-
-      // UC77: Check 72-hour submission window from official publication
-      const asm = await mockService.getAssessmentById(activeSubmission.assessmentId);
-      if (asm?.officialPublishedAt) {
-        const diffHours = (Date.now() - new Date(asm.officialPublishedAt).getTime()) / (1000 * 60 * 60);
-        if (diffHours > 72) {
-          message.error(t('components.gradeAppealModal.expired72hError'));
-          setSubmitting(false);
-          return;
-        }
-      }
 
       // Business Rule: Check for duplicate pending appeal on the same submission
       const existingAppeals = await mockService.getAppeals();
@@ -113,7 +90,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
       );
 
       if (hasPendingAppeal) {
-        notifyError(t('components.gradeAppealModal.duplicatePendingError'));
+        message.error('Bài thi này hiện đã có một đơn phúc khảo đang chờ Giảng viên xử lý! Vui lòng chờ kết quả phản hồi.');
         setSubmitting(false);
         return;
       }
@@ -131,30 +108,32 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
         reason: trimmedReason,
       });
 
-      notifySuccess(t('components.gradeAppealModal.submitSuccess'));
+      message.success('Đã gửi đơn đề nghị phúc khảo bài thi thành công tới Giảng viên!');
       setSubmitting(false);
       onClose();
       if (onSuccess) {
         onSuccess(newAppeal);
       }
-    } catch (err) {
+    } catch {
       setSubmitting(false);
-      if (err && typeof err === 'object' && 'errorFields' in err) return;
-      notifyError(err, t('components.gradeAppealModal.submitError'));
     }
   };
 
   return (
     <Modal
-      title={<span className="font-bold text-base">{t('components.gradeAppealModal.modalTitle')}</span>}
+      title={
+        <div className="d-flex items-center gap-2">
+          <ShieldAlert size={18} className="text-brand-color" />
+          <span className="font-bold text-base">Gửi Đơn Đề nghị Phúc khảo Bài thi</span>
+        </div>
+      }
       open={open}
       onCancel={onClose}
-      centered
       destroyOnClose
       width={580}
       footer={[
         <Button key="cancel" onClick={onClose}>
-          {t('components.gradeAppealModal.cancelBtn')}
+          Hủy bỏ
         </Button>,
         <Button
           key="submit"
@@ -164,23 +143,24 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
           onClick={handleSubmit}
           className="velica-btn-primary"
         >
-          {t('components.gradeAppealModal.submitBtn')}
+          Nộp đơn phúc khảo
         </Button>,
       ]}
     >
       <div className="py-2">
         <Paragraph className="text-xs text-muted-color mb-3">
-          {t('components.gradeAppealModal.intro')}
+          Sinh viên nộp đơn đề nghị phúc khảo để giảng viên xem lại toàn bộ bài làm trong kỳ thi và thực hiện chấm lại điểm số, ghi nhận xét nếu có sai sót.
         </Paragraph>
 
         <Form form={form} layout="vertical">
+          {/* 1. Chọn bài thi cần phúc khảo */}
           <Form.Item
             name="submissionId"
-            label={<span className="font-semibold text-xs">{t('components.gradeAppealModal.selectLabel')}</span>}
-            rules={[{ required: true, message: t('components.gradeAppealModal.selectRequired') }]}
+            label={<span className="font-semibold text-xs">Bài thi đề nghị phúc khảo:</span>}
+            rules={[{ required: true, message: 'Vui lòng chọn bài thi cần phúc khảo' }]}
           >
             <Select
-              placeholder={t('components.gradeAppealModal.selectPlaceholder')}
+              placeholder="Chọn bài thi đã hoàn thành..."
               loading={loading}
               onChange={(subId) => {
                 setSelectedSubId(subId);
@@ -190,7 +170,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
                 label: (
                   <div className="d-flex items-center justify-between">
                     <span className="font-medium">{sub.assessmentTitle}</span>
-                    <span className="text-xs text-muted-color">({sub.score ?? '—'}/{sub.maxScore}{t('common.pointsUnit')})</span>
+                    <span className="text-xs text-muted-color">({sub.score ?? '—'}/{sub.maxScore}đ)</span>
                   </div>
                 ),
               }))}
@@ -209,31 +189,32 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
 
               <div className="d-flex items-center justify-between pt-2 border-top text-xs flex-wrap gap-2">
                 <div>
-                  <span className="text-muted-color">{t('components.gradeAppealModal.scoreLabel')} </span>
+                  <span className="text-muted-color">Điểm bài thi: </span>
                   <strong className="text-brand-color fs-15">
-                    {activeSubmission.score ?? 0} / {activeSubmission.maxScore} {t('common.pointsUnit')}
+                    {activeSubmission.score ?? 0} / {activeSubmission.maxScore} đ
                   </strong>
                 </div>
                 {activeSubmission.submittedAt && (
                   <div className="text-muted-color text-2xs">
-                    {t('components.gradeAppealModal.submittedAt')} {new Date(activeSubmission.submittedAt).toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')}
+                    Nộp bài: {new Date(activeSubmission.submittedAt).toLocaleString('vi-VN')}
                   </div>
                 )}
               </div>
             </div>
           )}
 
+          {/* 2. Nội dung đơn phúc khảo */}
           <Form.Item
             name="reason"
-            label={<span className="font-semibold text-xs">{t('components.gradeAppealModal.reasonLabel')}</span>}
+            label={<span className="font-semibold text-xs">Nội dung đơn phúc khảo:</span>}
             rules={[
-              { required: true, message: t('components.gradeAppealModal.reasonRequired') },
-              { min: 10, message: t('components.gradeAppealModal.reasonMin') },
+              { required: true, message: 'Vui lòng nhập nội dung đơn phúc khảo' },
+              { min: 10, message: 'Nội dung phải từ 10 ký tự trở lên' },
             ]}
           >
             <TextArea
               rows={5}
-              placeholder={t('components.gradeAppealModal.reasonPlaceholder')}
+              placeholder="Nhập nội dung đơn đề nghị phúc khảo bài thi gửi cho giảng viên xem xét và chấm lại..."
             />
           </Form.Item>
         </Form>

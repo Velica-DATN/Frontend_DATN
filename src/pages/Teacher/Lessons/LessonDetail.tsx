@@ -1,19 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card, Typography, Button, Space, Tag, Popconfirm, Divider, Tooltip, Modal } from 'antd';
-import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
+import { Card, Typography, Button, Space, Tag, Table, Popconfirm, message, Divider, Tooltip } from 'antd';
 import { ArrowLeft, Trash2, HelpCircle, BookOpen, ExternalLink } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
 import { Lesson, Question } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
-import { notifySuccess, notifyError } from '../../../utils/notify';
 
 const { Title, Text, Paragraph } = Typography;
 
 export const LessonDetail: React.FC = () => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [lesson, setLesson] = useState<Lesson | null>(null);
@@ -39,18 +35,14 @@ export const LessonDetail: React.FC = () => {
 
   // Backlog Domain 2 Item 20: Remove Question from Lesson
   const handleRemoveQuestion = async (qId: string) => {
-    try {
-      await mockService.updateQuestion(qId, { lessonId: undefined, lessonTitle: undefined });
-      notifySuccess(t('pages.lessonDetail.removeSuccess'));
-      loadData();
-    } catch (err) {
-      notifyError(err, t('pages.lessonDetail.removeErr'));
-    }
+    await mockService.updateQuestion(qId, { lessonId: undefined, lessonTitle: undefined });
+    message.success('Đã gỡ câu hỏi khỏi bài giảng này thành công!');
+    loadData();
   };
 
   const questionColumns = [
     {
-      title: t('common.stt'),
+      title: 'STT',
       key: 'stt',
       width: 65,
       align: 'center' as const,
@@ -61,7 +53,7 @@ export const LessonDetail: React.FC = () => {
       ),
     },
     {
-      title: t('pages.lessonDetail.colContent'),
+      title: 'Nội dung câu hỏi',
       dataIndex: 'content',
       key: 'content',
       render: (content: string, record: Question) => (
@@ -71,54 +63,53 @@ export const LessonDetail: React.FC = () => {
           </Tooltip>
           {record.options && (
             <div className="velica-cell-desc text-xs text-muted-color">
-              {t('pages.lessonDetail.optionsCount', { count: record.options.length })}
+              {record.options.length} phương án lựa chọn
             </div>
           )}
         </div>
       ),
     },
     {
-      title: t('pages.lessonDetail.colType'),
+      title: 'Loại câu',
       dataIndex: 'type',
       key: 'type',
       width: 120,
       render: (type: string) => (
         <Tag color={type === QUESTION_TYPE.MCQ ? 'blue' : 'default'} className="velica-tag-pill m-0">
-          {type === QUESTION_TYPE.MCQ ? t('pages.lessonDetail.typeMcq') : t('pages.lessonDetail.typeEssay')}
+          {type === QUESTION_TYPE.MCQ ? 'Trắc nghiệm' : 'Tự luận'}
         </Tag>
       ),
     },
     {
-      title: t('pages.lessonDetail.colLevel'),
+      title: 'Mức độ',
       dataIndex: 'difficulty',
       key: 'difficulty',
       width: 100,
       render: (diff: string) => <Tag color="cyan" className="m-0">{diff}</Tag>,
     },
     {
-      title: t('pages.lessonDetail.colPoints'),
+      title: 'Điểm',
       dataIndex: 'points',
       key: 'points',
       width: 80,
-      align: 'center' as const,
-      render: (points: number) => <span>{points} {t('common.pointsUnit')}</span>,
+      render: (points: number) => <span>{points} đ</span>,
     },
     {
-      title: t('common.actions'),
+      title: 'Thao tác',
       key: 'action',
       width: 140,
       align: 'right' as const,
       render: (_: unknown, record: Question) => (
         <Popconfirm
-          title={t('pages.lessonDetail.removeConfirmTitle')}
-          description={t('pages.lessonDetail.removeConfirmDesc')}
+          title="Xác nhận gỡ câu hỏi này khỏi bài giảng?"
+          description="Câu hỏi vẫn được lưu giữ an toàn trong Ngân hàng câu hỏi chung."
           onConfirm={() => handleRemoveQuestion(record.id)}
-          okText={t('pages.lessonDetail.removeOk')}
-          cancelText={t('common.cancel')}
+          okText="Gỡ bỏ"
+          cancelText="Hủy"
           okButtonProps={{ danger: true }}
         >
-          <Button type="text" danger size="small">
-            {t('pages.lessonDetail.removeBtn')}
+          <Button type="text" danger size="small" icon={<Trash2 size={15} />}>
+            Gỡ khỏi bài
           </Button>
         </Popconfirm>
       ),
@@ -140,28 +131,28 @@ export const LessonDetail: React.FC = () => {
           }
           className="velica-back-btn"
         >
-          {t('pages.lessonDetail.backBtn')}
+          Quay lại danh mục Chủ đề theo Đề cương
         </Button>
       </div>
 
       {/* Category Header */}
       <Card
         bordered
-        className="velica-card mb-4"
+        className="velica-card mb-4 border shadow-xs"
       >
         <div className="d-flex justify-between items-start flex-wrap gap-3">
           <div className="flex-1">
             <Space size={8} className="mb-2 flex-wrap">
-              <Tag color="indigo" className="rounded-2 font-medium">{t('pages.lessonDetail.topicIndexTag', { index: lesson?.orderIndex || 1 })}</Tag>
+              <Tag color="indigo" className="rounded-2 font-medium">Chủ đề #{lesson?.orderIndex}</Tag>
               {lesson?.syllabusId && (
                 <Tag
                   color="geekblue"
-                  className="rounded-2 font-medium cursor-pointer"
+                  className="rounded-2 font-medium cursor-pointer hover:opacity-85 d-inline-flex items-center gap-1"
                   onClick={() =>
                     navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', lesson.syllabusId))
                   }
                 >
-                  {t('pages.lessonDetail.syllabusTag')}: {lesson?.syllabusName || t('pages.lessonDetail.viewSyllabusBtn')} ↗
+                  <BookOpen size={12} /> Đề cương: {lesson?.syllabusName || 'Xem đề cương'} ↗
                 </Tag>
               )}
               {(lesson?.cloIds && lesson.cloIds.length > 0 ? lesson.cloIds : ['CLO1']).map((clo) => (
@@ -173,11 +164,9 @@ export const LessonDetail: React.FC = () => {
             <Title level={4} className="velica-page-title mb-1">
               {lesson?.title}
             </Title>
-            {lesson?.description ? (
-              <Paragraph type="secondary" className="velica-page-desc mb-0">
-                {lesson.description}
-              </Paragraph>
-            ) : null}
+            <Paragraph type="secondary" className="velica-page-desc mb-0">
+              {lesson?.description || 'Phân loại chủ đề kiến thức theo chuẩn đầu ra CLO của đề cương.'}
+            </Paragraph>
           </div>
 
           {lesson?.syllabusId && (
@@ -188,9 +177,18 @@ export const LessonDetail: React.FC = () => {
               }
               className="velica-btn-action text-xs"
             >
-              {t('pages.lessonDetail.viewSyllabusBtn')}
+              Xem toàn văn Đề cương ↗
             </Button>
           )}
+        </div>
+
+        <div className="p-3 bg-light border rounded-2 text-xs text-secondary-color mt-3">
+          <strong className="text-primary-color">Liên kết Đề cương & Khảo thí:</strong> Chủ đề này thuộc Đề cương môn học{' '}
+          <strong className="text-primary-color">{lesson?.syllabusName}</strong>, trực tiếp phụ trách các chuẩn đầu ra{' '}
+          <strong className="text-primary-color">
+            {(lesson?.cloIds && lesson.cloIds.length > 0 ? lesson.cloIds : ['CLO1']).join(', ')}
+          </strong>{' '}
+          và chứa {questions.length} câu hỏi trong Ngân hàng khảo thí phục vụ giảng dạy và tạo ma trận đề thi.
         </div>
       </Card>
 
@@ -199,7 +197,7 @@ export const LessonDetail: React.FC = () => {
         title={
           <div className="d-flex items-center justify-between">
             <span className="font-bold text-sm text-primary-color">
-              {t('pages.lessonDetail.questionsCardTitle', { count: questions.length })}
+              Câu hỏi trong Ngân hàng thuộc chủ đề này ({questions.length} câu)
             </span>
             <Button
               type="primary"
@@ -207,7 +205,7 @@ export const LessonDetail: React.FC = () => {
               onClick={() => navigate(ROUTE_PATHS.TEACHER.QUESTION_BANK)}
               className="velica-btn-primary"
             >
-              {t('pages.lessonDetail.manageQBankBtn')}
+              + Quản lý Ngân hàng câu hỏi
             </Button>
           </div>
         }
@@ -220,30 +218,12 @@ export const LessonDetail: React.FC = () => {
             columns={questionColumns}
             rowKey="id"
             loading={loading}
-            rowContextMenu={(record) => [
-              {
-                key: 'remove',
-                label: t('pages.lessonDetail.ctxRemove'),
-                danger: true,
-                onClick: () => {
-                  Modal.confirm({
-                    centered: true,
-                    title: t('pages.lessonDetail.removeConfirmTitle'),
-                    content: t('pages.lessonDetail.removeConfirmDesc'),
-                    okText: t('pages.lessonDetail.removeOk'),
-                    cancelText: t('common.cancel'),
-                    okButtonProps: { danger: true },
-                    onOk: () => handleRemoveQuestion(record.id),
-                  });
-                },
-              },
-            ]}
             pagination={{
               current: page,
               pageSize,
               showSizeChanger: true,
               pageSizeOptions: ['8', '15', '25', '50'],
-              showTotal: (total, range) => t('pages.lessonDetail.showingFooter', { start: range[0], end: range[1], total }),
+              showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} câu hỏi`,
               onChange: (p, ps) => {
                 setPage(p);
                 setPageSize(ps);

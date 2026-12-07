@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Card,
   Button,
@@ -12,6 +12,7 @@ import {
   Tabs,
   Popconfirm,
   Tooltip,
+  Divider,
   Row,
   Col,
   Alert,
@@ -22,19 +23,20 @@ import {
   Plus,
   Trash2,
   Wand2,
+  Award,
+  Eye,
+  Sliders,
+  CheckCircle2,
+  HelpCircle,
 } from 'lucide-react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
-import { RubricLevel } from '../../../interfaces/velica.interfaces';
+import { Rubric, RubricCriteria, RubricLevel } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { RubricMatrixTable } from '../../../components/velica/RubricMatrixTable/RubricMatrixTable';
-import { notifySuccess, notifyError } from '../../../utils/notify';
 
-const { Title, Paragraph } = Typography;
+const { Title, Text, Paragraph } = Typography;
 
 export const RubricEditorPage: React.FC = () => {
-  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isEditMode = Boolean(id && id !== 'create');
@@ -43,35 +45,15 @@ export const RubricEditorPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'editor' | 'preview'>('editor');
-  const initializedKeyRef = useRef<string | null>(null);
-  const CREATE_DRAFT_KEY = 'velica_rubric_create_draft';
+  const [rubricData, setRubricData] = useState<Rubric | null>(null);
 
   // Watch form values for live matrix preview
   const watchedValues = Form.useWatch([], form);
 
   useEffect(() => {
-    const routeKey = isEditMode && id ? `edit:${id}` : 'create';
-    if (initializedKeyRef.current === routeKey) {
-      return;
-    }
-    initializedKeyRef.current = routeKey;
-
     if (isEditMode && id) {
       loadRubric(id);
     } else {
-      try {
-        const savedDraft = sessionStorage.getItem(CREATE_DRAFT_KEY);
-        if (savedDraft) {
-          const parsed = JSON.parse(savedDraft);
-          if (parsed && typeof parsed === 'object') {
-            form.setFieldsValue(parsed);
-            return;
-          }
-        }
-      } catch {
-        // ignore malformed draft
-      }
-
       // Default initial values for new rubric
       form.setFieldsValue({
         title: '',
@@ -79,63 +61,63 @@ export const RubricEditorPage: React.FC = () => {
         criteria: [
           {
             id: `crit-${Date.now()}-1`,
-            title: t('pages.rubricEditor.defaultCrit1Title'),
+            title: 'Phân tích & Hiểu yêu cầu bài toán (Problem Analysis)',
             maxPoints: 4,
             levels: [
               {
                 id: 'lvl-1',
-                label: t('pages.rubricEditor.lvlExcellent'),
+                label: 'Xuất sắc (100%)',
                 score: 4,
-                description: t('pages.rubricEditor.defaultCrit1Desc1'),
+                description: 'Phân tích toàn diện, chính xác và chuyên sâu mọi yêu cầu; giải pháp tối ưu và sáng tạo.',
               },
               {
                 id: 'lvl-2',
-                label: t('pages.rubricEditor.lvlGood'),
+                label: 'Khá (75%)',
                 score: 3,
-                description: t('pages.rubricEditor.defaultCrit1Desc2'),
+                description: 'Phân tích đúng các yêu cầu chính, lập luận logic, chỉ có thiếu sót nhỏ không đáng kể.',
               },
               {
                 id: 'lvl-3',
-                label: t('pages.rubricEditor.lvlAverage'),
+                label: 'Trung bình (50%)',
                 score: 2,
-                description: t('pages.rubricEditor.defaultCrit1Desc3'),
+                description: 'Hiểu vấn đề cơ bản nhưng giải pháp còn sơ sài hoặc còn nhầm lẫn.',
               },
               {
                 id: 'lvl-4',
-                label: t('pages.rubricEditor.lvlNeedsWork'),
+                label: 'Cần cố gắng (25%)',
                 score: 1,
-                description: t('pages.rubricEditor.defaultCrit1Desc4'),
+                description: 'Chưa đạt yêu cầu tối thiểu hoặc phân tích sai lệch hướng tiếp cận.',
               },
             ],
           },
           {
             id: `crit-${Date.now()}-2`,
-            title: t('pages.rubricEditor.defaultCrit2Title'),
+            title: 'Chất lượng giải pháp & Kỹ thuật triển khai (Technical Quality)',
             maxPoints: 4,
             levels: [
               {
                 id: 'lvl-2-1',
-                label: t('pages.rubricEditor.lvlExcellent'),
+                label: 'Xuất sắc (100%)',
                 score: 4,
-                description: t('pages.rubricEditor.defaultCrit2Desc1'),
+                description: 'Kiến trúc chuẩn chỉ, mã nguồn sạch sẽ, tuân thủ đúng Design Patterns và nguyên lý kỹ thuật.',
               },
               {
                 id: 'lvl-2-2',
-                label: t('pages.rubricEditor.lvlGood'),
+                label: 'Khá (75%)',
                 score: 3,
-                description: t('pages.rubricEditor.defaultCrit2Desc2'),
+                description: 'Triển khai tốt, đúng quy chuẩn chung, xử lý ngoại lệ ổn định.',
               },
               {
                 id: 'lvl-2-3',
-                label: t('pages.rubricEditor.lvlAverage'),
+                label: 'Trung bình (50%)',
                 score: 2,
-                description: t('pages.rubricEditor.defaultCrit2Desc3'),
+                description: 'Chạy được tính năng chính nhưng cấu trúc chưa tối ưu hoặc còn mã dư thừa.',
               },
               {
                 id: 'lvl-2-4',
-                label: t('pages.rubricEditor.lvlNeedsWork'),
+                label: 'Cần cố gắng (25%)',
                 score: 1,
-                description: t('pages.rubricEditor.defaultCrit2Desc4'),
+                description: 'Mã nguồn lộn xộn, không tuân thủ quy ước hoặc xảy ra nhiều lỗi logic.',
               },
             ],
           },
@@ -148,13 +130,14 @@ export const RubricEditorPage: React.FC = () => {
     setLoading(true);
     const data = await mockService.getRubricById(rubricId);
     if (data) {
+      setRubricData(data);
       const normalizedCriteria = (data.criteria || []).map((crit) => ({
         ...crit,
         levels: crit.levels && crit.levels.length > 0 ? crit.levels : [
-          { id: 'l1', label: t('pages.rubricEditor.lvlExcellent'), score: crit.maxPoints, description: t('pages.rubricEditor.normDesc1') },
-          { id: 'l2', label: t('pages.rubricEditor.lvlGood'), score: Number((crit.maxPoints * 0.75).toFixed(1)), description: t('pages.rubricEditor.normDesc2') },
-          { id: 'l3', label: t('pages.rubricEditor.lvlAverage'), score: Number((crit.maxPoints * 0.5).toFixed(1)), description: t('pages.rubricEditor.normDesc3') },
-          { id: 'l4', label: t('pages.rubricEditor.lvlNeedsWork'), score: Number((crit.maxPoints * 0.25).toFixed(1)), description: t('pages.rubricEditor.normDesc4') },
+          { id: 'l1', label: 'Xuất sắc (100%)', score: crit.maxPoints, description: 'Đáp ứng toàn diện yêu cầu.' },
+          { id: 'l2', label: 'Khá (75%)', score: Number((crit.maxPoints * 0.75).toFixed(1)), description: 'Đáp ứng tốt các yêu cầu chính.' },
+          { id: 'l3', label: 'Trung bình (50%)', score: Number((crit.maxPoints * 0.5).toFixed(1)), description: 'Đáp ứng mức cơ bản.' },
+          { id: 'l4', label: 'Cần cố gắng (25%)', score: Number((crit.maxPoints * 0.25).toFixed(1)), description: 'Chưa đạt yêu cầu.' },
         ],
       }));
 
@@ -163,7 +146,7 @@ export const RubricEditorPage: React.FC = () => {
         criteria: normalizedCriteria,
       });
     } else {
-      message.error(t('pages.rubricEditor.notFoundErr'));
+      message.error('Không tìm thấy Rubric!');
       navigate(ROUTE_PATHS.TEACHER.RUBRICS);
     }
     setLoading(false);
@@ -177,32 +160,32 @@ export const RubricEditorPage: React.FC = () => {
     const standardLevels: RubricLevel[] = [
       {
         id: `lvl-${Date.now()}-1`,
-        label: t('pages.rubricEditor.lvlExcellent'),
+        label: 'Xuất sắc (100%)',
         score: max,
-        description: t('pages.rubricEditor.quickDesc1'),
+        description: 'Đáp ứng toàn diện, chính xác và chuyên sâu tất cả các yêu cầu; giải pháp tối ưu và sạch sẽ.',
       },
       {
         id: `lvl-${Date.now()}-2`,
-        label: t('pages.rubricEditor.lvlGood'),
+        label: 'Khá (75%)',
         score: Number((max * 0.75).toFixed(1)),
-        description: t('pages.rubricEditor.quickDesc2'),
+        description: 'Đáp ứng tốt các yêu cầu trọng tâm, lập luận rõ ràng, còn thiếu sót nhỏ không đáng kể.',
       },
       {
         id: `lvl-${Date.now()}-3`,
-        label: t('pages.rubricEditor.lvlAverage'),
+        label: 'Trung bình (50%)',
         score: Number((max * 0.5).toFixed(1)),
-        description: t('pages.rubricEditor.quickDesc3'),
+        description: 'Đạt yêu cầu cơ bản nhưng giải pháp còn sơ sài hoặc có nhầm lẫn.',
       },
       {
         id: `lvl-${Date.now()}-4`,
-        label: t('pages.rubricEditor.lvlNeedsWork'),
+        label: 'Cần cố gắng (25%)',
         score: Number((max * 0.25).toFixed(1)),
-        description: t('pages.rubricEditor.quickDesc4'),
+        description: 'Chưa đạt yêu cầu tối thiểu hoặc giải pháp sai lệch nhiều so với mục tiêu đề bài.',
       },
     ];
 
     form.setFieldValue(['criteria', cIdx, 'levels'], standardLevels);
-    message.success(t('pages.rubricEditor.quickFillSuccess', { index: cIdx + 1 }));
+    message.success(`Đã tự động tính và điền 4 mức điểm chuẩn cho Tiêu chí #${cIdx + 1}!`);
   };
 
   const [searchParams] = useSearchParams();
@@ -211,13 +194,6 @@ export const RubricEditorPage: React.FC = () => {
   const isFromAssessment = source === 'assessment_builder' || Boolean(returnUrl);
 
   const handleCancelBack = () => {
-    if (!isEditMode) {
-      try {
-        sessionStorage.removeItem(CREATE_DRAFT_KEY);
-      } catch {
-        // ignore
-      }
-    }
     if (returnUrl) {
       const sep = returnUrl.includes('?') ? '&' : '?';
       navigate(`${returnUrl}${sep}cancelledRubric=true`, { replace: true });
@@ -231,14 +207,14 @@ export const RubricEditorPage: React.FC = () => {
       const values = await form.validateFields();
 
       if (!values.criteria || values.criteria.length === 0) {
-        message.error(t('pages.rubricEditor.minCriteriaErr'));
+        message.error('Thang Rubric phải có ít nhất 1 tiêu chí đánh giá!');
         return;
       }
 
       for (let i = 0; i < values.criteria.length; i++) {
         const crit = values.criteria[i];
         if (!crit.levels || crit.levels.length < 2) {
-          message.error(t('pages.rubricEditor.minLevelsErr', { index: i + 1, title: crit.name || crit.title || t('pages.rubricEditor.defaultCriterionWord') }));
+          message.error(`Tiêu chí #${i + 1} ("${crit.name || crit.title || 'Tiêu chí'}") phải có ít nhất 2 mức đánh giá!`);
           return;
         }
       }
@@ -247,7 +223,7 @@ export const RubricEditorPage: React.FC = () => {
 
       if (isEditMode && id) {
         await mockService.updateRubric(id, values);
-        notifySuccess(t('pages.rubricEditor.updateSuccess'));
+        message.success('Cập nhật Rubric thành công!');
         if (returnUrl) {
           const sep = returnUrl.includes('?') ? '&' : '?';
           navigate(`${returnUrl}${sep}appliedRubricId=${id}`, { replace: true });
@@ -256,15 +232,10 @@ export const RubricEditorPage: React.FC = () => {
         }
       } else {
         const created = await mockService.createRubric(values);
-        try {
-          sessionStorage.removeItem(CREATE_DRAFT_KEY);
-        } catch {
-          // ignore
-        }
-        notifySuccess(t('pages.rubricEditor.createSuccess'));
+        message.success('Tạo Rubric mới thành công!');
         if (returnUrl) {
           message.loading({
-            content: t('pages.rubricEditor.returningToast'),
+            content: 'Đang tự động quay lại đề thi và gắn Rubric vừa tạo...',
             key: 'rubric_return',
             duration: 1.5,
           });
@@ -274,18 +245,8 @@ export const RubricEditorPage: React.FC = () => {
           navigate(`/teacher/rubrics/${created.id}`);
         }
       }
-    } catch (err: any) {
-      if (err && typeof err === 'object' && 'errorFields' in err && Array.isArray(err.errorFields) && err.errorFields.length > 0) {
-        const firstErr = err.errorFields[0];
-        message.error(firstErr?.errors?.[0] || t('pages.rubricEditor.checkRequiredErr'));
-        try {
-          form.scrollToField(firstErr.name, { behavior: 'smooth', block: 'center', focus: true });
-        } catch {
-          // ignore scroll fallback
-        }
-      } else {
-        notifyError(err, t('pages.rubricEditor.saveErr'));
-      }
+    } catch {
+      message.error('Vui lòng kiểm tra lại các trường thông tin bắt buộc.');
     } finally {
       setSaving(false);
     }
@@ -300,41 +261,42 @@ export const RubricEditorPage: React.FC = () => {
 
   return (
     <div className="animate-fade-in" style={{ maxWidth: 1200, margin: '0 auto', paddingBottom: 60 }}>
-      <div className="velica-back-nav-bar">
-        <Button
-          type="text"
-          icon={<ArrowLeft size={14} />}
-          onClick={handleCancelBack}
-          className="velica-back-btn"
-        >
-          {t('common.back')}
-        </Button>
-        <Button
-          type="primary"
-          icon={<Save size={15} />}
-          loading={saving}
-          onClick={handleSave}
-          className="velica-btn-primary"
-        >
-          {isEditMode ? t('pages.rubricEditor.saveEditBtn') : t('pages.rubricEditor.saveCreateBtn')}
-        </Button>
-      </div>
+      {/* Top Navigation & Actions Bar */}
+      <div className="d-flex items-center justify-between flex-wrap gap-3 mb-4">
+        <Space size="middle">
+          <Button
+            icon={<ArrowLeft size={16} />}
+            onClick={handleCancelBack}
+          >
+            Quay lại
+          </Button>
+          <div>
+            <div className="d-flex items-center gap-2">
+              <Award size={20} className="text-brand-color" />
+              <Title level={4} className="m-0">
+                {isEditMode ? 'Chỉnh sửa Rubric Chấm Tự Luận' : 'Tạo Rubric Chấm Tự Luận Mới'}
+              </Title>
+            </div>
+            <Text className="text-muted-color text-xs">
+              Thiết kế ma trận tiêu chí đánh giá chuẩn hóa cho bài tập lớn, đồ án và câu hỏi tự luận.
+            </Text>
+          </div>
+        </Space>
 
-      <div className="velica-page-header">
-        <div className="velica-page-header-start">
-          <h2 className="velica-page-title">
-            {isEditMode ? t('pages.rubricEditor.editTitle') : t('pages.rubricEditor.createTitle')}
-          </h2>
-        </div>
-
-        <div className="velica-page-header-actions">
-          <Tag color="blue" className="text-xs font-semibold py-1 px-2.5 m-0">
-            {currentCriteria.length} {t('pages.rubricEditor.criteriaCountUnit')}
+        <Space size="middle">
+          <Tag color="geekblue" className="text-sm font-semibold py-1 px-3 m-0">
+            Tổng điểm tối đa: {totalMaxPoints} điểm
           </Tag>
-          <Tag color="geekblue" className="text-xs font-bold py-1 px-2.5 m-0">
-            {t('pages.rubricEditor.maxScoreTag', { points: totalMaxPoints })}
-          </Tag>
-        </div>
+          <Button
+            type="primary"
+            icon={<Save size={16} />}
+            loading={saving}
+            onClick={handleSave}
+            className="velica-btn-primary"
+          >
+            {isEditMode ? 'Lưu thay đổi' : 'Tạo & Lưu Rubric'}
+          </Button>
+        </Space>
       </div>
 
       {/* Informative banner when redirected from Assessment Builder */}
@@ -342,17 +304,17 @@ export const RubricEditorPage: React.FC = () => {
         <Alert
           type="info"
           showIcon
-          className="mb-3 rounded-3 border-primary"
+          className="mb-4 rounded-3 border-primary"
           message={
             <div className="d-flex items-center justify-between flex-wrap gap-2">
               <div>
-                <strong>{t('pages.rubricEditor.fromAssessmentTitle')}</strong>
+                <strong>Ngữ cảnh: Bạn đang tạo Rubric cho Đề thi.</strong>
                 <div className="text-xs text-secondary-color mt-0.5">
-                  {t('pages.rubricEditor.fromAssessmentDescPrefix')} <strong>"{t('pages.rubricEditor.saveCreateBtn')}"</strong>{t('pages.rubricEditor.fromAssessmentDescSuffix')}
+                  Sau khi bấm <strong>"Tạo & Lưu Rubric"</strong>, hệ thống sẽ tự động đưa bạn quay trở lại đề thi và gắn Rubric này vào câu hỏi tự luận đang soạn dở.
                 </div>
               </div>
               <Button size="small" onClick={handleCancelBack}>
-                {t('pages.rubricEditor.returnExamNowBtn')}
+                Quay lại đề thi ngay
               </Button>
             </div>
           }
@@ -364,309 +326,228 @@ export const RubricEditorPage: React.FC = () => {
         activeKey={activeTab}
         onChange={(k) => setActiveTab(k as 'editor' | 'preview')}
         type="card"
-        className="velica-detail-tabs"
+        className="velica-tabs-card"
         items={[
           {
             key: 'editor',
-            label: t('pages.rubricEditor.tabEditor'),
+            label: (
+              <span className="d-flex items-center gap-1.5">
+                <Sliders size={15} />
+                <span>Thiết lập Tiêu chí (Editor)</span>
+              </span>
+            ),
             children: (
-              <Form
-                form={form}
-                layout="vertical"
-                disabled={loading}
-                scrollToFirstError={{ behavior: 'smooth', block: 'center', focus: true }}
-                onValuesChange={(_, allValues) => {
-                  if (!isEditMode) {
-                    try {
-                      sessionStorage.setItem(CREATE_DRAFT_KEY, JSON.stringify(allValues));
-                    } catch {
-                      // ignore quota errors
-                    }
-                  }
-                }}
-              >
+              <Form form={form} layout="vertical" disabled={loading}>
                 {/* General Information Card */}
-                <Card
-                  className="velica-card mb-4"
-                  title={<span className="font-bold text-sm">{t('pages.rubricEditor.section1Title')}</span>}
-                >
-                  <Form.Item
-                    name="title"
-                    label={<span className="text-xs font-semibold">{t('pages.rubricEditor.titleLabel')}</span>}
-                    rules={[{ required: true, message: t('pages.rubricEditor.titleReq') }]}
-                    className="mb-3"
-                  >
-                    <Input
-                      placeholder={t('pages.rubricEditor.titlePlaceholder')}
-                      className="font-semibold"
-                    />
-                  </Form.Item>
+                <Card className="velica-card-spec mb-4" title="1. Thông tin chung về Rubric">
+                  <Row gutter={16}>
+                    <Col xs={24} md={16}>
+                      <Form.Item
+                        name="title"
+                        label="Tên thang tiêu chí Rubric"
+                        rules={[{ required: true, message: 'Vui lòng nhập tên Rubric' }]}
+                      >
+                        <Input
+                          placeholder="Ví dụ: Rubric Chấm Đồ Án Cuối Kỳ - Kiến Trúc Microservices"
+                          size="large"
+                          className="font-semibold"
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={8}>
+                      <div className="bg-light p-3 rounded-2 border h-100 d-flex flex-col justify-center">
+                        <div className="text-xs text-muted-color mb-1">Số lượng tiêu chí hiện có</div>
+                        <div className="d-flex items-baseline gap-2">
+                          <span className="fs-4 font-bold text-primary-color">{currentCriteria.length}</span>
+                          <span className="text-xs text-muted-color">tiêu chí đánh giá</span>
+                        </div>
+                      </div>
+                    </Col>
+                  </Row>
 
                   <Form.Item
                     name="description"
-                    label={<span className="text-xs font-semibold">{t('pages.rubricEditor.descLabel')}</span>}
-                    rules={[{ required: true, message: t('pages.rubricEditor.descReq') }]}
+                    label="Mục đích & Hướng dẫn sử dụng Rubric"
+                    rules={[{ required: true, message: 'Vui lòng nhập mô tả' }]}
                     className="mb-0"
                   >
                     <Input.TextArea
                       rows={2}
-                      placeholder={t('pages.rubricEditor.descPlaceholder')}
+                      placeholder="Mô tả phạm vi áp dụng, quy tắc chấm điểm và hướng dẫn cho giảng viên chấm..."
                     />
                   </Form.Item>
                 </Card>
 
-                {/* Criteria & Performance Levels Section */}
-                <div className="mb-3 d-flex items-center justify-between flex-wrap gap-2">
-                  <span className="font-bold text-sm text-primary-color">
-                    {t('pages.rubricEditor.section2Title')}
-                  </span>
+                {/* Criteria & Performance Levels List */}
+                <div className="mb-3 d-flex items-center justify-between">
+                  <div>
+                    <Title level={5} className="m-0 text-primary-color">
+                      2. Danh sách Tiêu chí Đánh giá & Các Mức độ Thành thạo (Performance Levels)
+                    </Title>
+                    <Text className="text-muted-color text-xs">
+                      Mỗi tiêu chí có thể thiết lập nhiều mức điểm từ Xuất sắc đến Cần cố gắng kèm mô tả hành vi chi tiết.
+                    </Text>
+                  </div>
                 </div>
 
                 <Form.List name="criteria">
                   {(criteriaFields, { add: addCriterion, remove: removeCriterion }) => (
-                    <div className="d-flex flex-col gap-3">
-                      {criteriaFields.map(({ key: cKey, name: cName, ...restCField }, cIdx) => {
-                        const critItem = currentCriteria[cName];
-                        return (
-                          <Card
-                            key={cKey}
-                            className="velica-card"
-                            title={
-                              <div className="d-flex items-center justify-between flex-wrap gap-2">
-                                <div className="d-flex items-center gap-2 flex-wrap">
-                                  <span className="badge bg-primary text-white text-xs font-bold">
-                                    #{cIdx + 1}
-                                  </span>
-                                  <span className="font-bold text-sm text-primary-color">
-                                    {critItem?.title ||
-                                      t('pages.rubricEditor.criterionNumberFallback', {
-                                        index: cIdx + 1,
-                                      })}
-                                  </span>
-                                  <Tag color="blue" className="text-xs font-bold m-0">
-                                    {critItem?.maxPoints ?? 0} {t('common.pointsUnit')}
-                                  </Tag>
-                                </div>
+                    <div className="d-flex flex-col gap-4">
+                      {criteriaFields.map(({ key: cKey, name: cName, ...restCField }, cIdx) => (
+                        <Card
+                          key={cKey}
+                          className="velica-card-spec shadow-sm"
+                          title={
+                            <div className="d-flex items-center justify-between flex-wrap gap-2 py-1">
+                              <Space size="middle">
+                                <span className="badge bg-primary text-white text-xs">
+                                  Tiêu chí #{cIdx + 1}
+                                </span>
+                                <span className="font-bold text-sm text-primary-color">
+                                  {form.getFieldValue(['criteria', cName, 'title']) || `Tiêu chí số ${cIdx + 1}`}
+                                </span>
+                              </Space>
 
-                                <Space size={6}>
-                                  <Tooltip title={t('pages.rubricEditor.quickFillTooltip')}>
-                                    <Button
-                                      size="small"
-                                      icon={<Wand2 size={13} className="text-brand-color" />}
-                                      onClick={() => handleQuickFillStandardLevels(cName)}
-                                    >
-                                      {t('pages.rubricEditor.quickFillBtn')}
+                              <Space size="small">
+                                <Tooltip title="Tự động tính và điền 4 mức điểm 100%, 75%, 50%, 25% dựa trên điểm tối đa">
+                                  <Button
+                                    size="small"
+                                    icon={<Wand2 size={14} className="text-brand-color" />}
+                                    onClick={() => handleQuickFillStandardLevels(cName)}
+                                  >
+                                    Điền nhanh 4 mức chuẩn
+                                  </Button>
+                                </Tooltip>
+                                {criteriaFields.length > 1 && (
+                                  <Popconfirm
+                                    title="Xóa tiêu chí này?"
+                                    onConfirm={() => removeCriterion(cName)}
+                                    okText="Xóa"
+                                    cancelText="Hủy"
+                                    okButtonProps={{ danger: true }}
+                                  >
+                                    <Button size="small" type="text" danger icon={<Trash2 size={14} />}>
+                                      Xóa tiêu chí
                                     </Button>
-                                  </Tooltip>
-                                  {criteriaFields.length > 1 && (
-                                    <Popconfirm
-                                      title={t('pages.rubricEditor.deleteCriterionConfirm')}
-                                      onConfirm={() => removeCriterion(cName)}
-                                      okText={t('common.delete')}
-                                      cancelText={t('common.cancel')}
-                                      okButtonProps={{ danger: true }}
-                                    >
-                                      <Button size="small" type="text" danger icon={<Trash2 size={14} />}>
-                                        {t('pages.rubricEditor.deleteCriterionBtn')}
-                                      </Button>
-                                    </Popconfirm>
-                                  )}
-                                </Space>
-                              </div>
-                            }
-                          >
-                            <Row gutter={[12, 8]}>
-                              <Col xs={24} md={18}>
-                                <Form.Item
-                                  {...restCField}
-                                  name={[cName, 'title']}
-                                  label={
-                                    <span className="text-xs font-semibold">
-                                      {t('pages.rubricEditor.criterionNameLabel')}
-                                    </span>
-                                  }
-                                  rules={[
-                                    {
-                                      required: true,
-                                      message: t('pages.rubricEditor.criterionNameReq'),
-                                    },
-                                  ]}
-                                  className="mb-3"
-                                >
-                                  <Input placeholder={t('pages.rubricEditor.criterionPlaceholder')} />
-                                </Form.Item>
-                              </Col>
-                              <Col xs={24} md={6}>
-                                <Form.Item
-                                  {...restCField}
-                                  name={[cName, 'maxPoints']}
-                                  label={
-                                    <span className="text-xs font-semibold">
-                                      {t('pages.rubricEditor.criterionMaxLabel')}
-                                    </span>
-                                  }
-                                  rules={[
-                                    {
-                                      required: true,
-                                      message: t('pages.rubricEditor.criterionMaxReq'),
-                                    },
-                                  ]}
-                                  className="mb-3"
-                                >
-                                  <InputNumber
-                                    min={0.5}
-                                    max={100}
-                                    step={0.5}
-                                    addonAfter={t('common.pointsUnit')}
-                                    className="w-100 font-bold"
-                                  />
-                                </Form.Item>
-                              </Col>
-                            </Row>
-
-                            {/* Nested Levels Table-Grid */}
-                            <div
-                              style={{
-                                borderTop: '1px dashed #cbd5e1',
-                                paddingTop: 12,
-                              }}
-                            >
-                              <div className="text-xs font-semibold text-primary-color mb-2">
-                                {t('pages.rubricEditor.levelsHeading')}
-                              </div>
-
-                              <Row
-                                gutter={[10, 8]}
-                                className="d-none d-md-flex px-2 py-1.5 mb-2 rounded text-2xs font-semibold text-secondary-color"
-                                style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}
-                              >
-                                <Col md={6}>{t('pages.rubricEditor.levelHeaderLabel')}</Col>
-                                <Col md={4}>{t('pages.rubricEditor.levelScoreLabel')}</Col>
-                                <Col md={13}>{t('pages.rubricEditor.levelDescLabel')}</Col>
-                                <Col md={1} />
-                              </Row>
-
-                              <Form.List name={[cName, 'levels']}>
-                                {(levelFields, { add: addLevel, remove: removeLevel }) => (
-                                  <div className="d-flex flex-col gap-2">
-                                    {levelFields.map(({ key: lKey, name: lName, ...restLField }, lIdx) => (
-                                      <div
-                                        key={lKey}
-                                        className="p-2.5 bg-light rounded-2 border"
-                                      >
-                                        <Row gutter={[10, 8]} align="top">
-                                          <Col xs={24} md={6}>
-                                            <div className="d-flex items-center gap-2">
-                                              <span
-                                                className="badge bg-white text-primary-color border text-2xs font-bold"
-                                                style={{ flexShrink: 0 }}
-                                              >
-                                                #{lIdx + 1}
-                                              </span>
-                                              <Form.Item
-                                                {...restLField}
-                                                name={[lName, 'label']}
-                                                rules={[
-                                                  {
-                                                    required: true,
-                                                    message: t('pages.rubricEditor.levelLabelReq'),
-                                                  },
-                                                ]}
-                                                className="mb-0"
-                                                style={{ flex: 1 }}
-                                              >
-                                                <Input
-                                                  placeholder={t(
-                                                    'pages.rubricEditor.levelLabelPlaceholder'
-                                                  )}
-                                                />
-                                              </Form.Item>
-                                            </div>
-                                          </Col>
-
-                                          <Col xs={16} md={4}>
-                                            <Form.Item
-                                              {...restLField}
-                                              name={[lName, 'score']}
-                                              rules={[
-                                                {
-                                                  required: true,
-                                                  message: t('pages.rubricEditor.levelScoreReq'),
-                                                },
-                                              ]}
-                                              className="mb-0"
-                                            >
-                                              <InputNumber
-                                                min={0}
-                                                max={100}
-                                                step={0.25}
-                                                addonAfter={t('common.pointsUnit')}
-                                                className="w-100 font-semibold"
-                                              />
-                                            </Form.Item>
-                                          </Col>
-
-                                          <Col xs={20} md={13}>
-                                            <Form.Item
-                                              {...restLField}
-                                              name={[lName, 'description']}
-                                              rules={[
-                                                {
-                                                  required: true,
-                                                  message: t('pages.rubricEditor.levelDescReq'),
-                                                },
-                                              ]}
-                                              className="mb-0"
-                                            >
-                                              <Input.TextArea
-                                                autoSize={{ minRows: 1, maxRows: 3 }}
-                                                placeholder={t(
-                                                  'pages.rubricEditor.levelDescPlaceholder'
-                                                )}
-                                              />
-                                            </Form.Item>
-                                          </Col>
-
-                                          <Col xs={4} md={1} className="d-flex justify-end">
-                                            {levelFields.length > 1 && (
-                                              <Tooltip title={t('pages.rubricEditor.deleteLevelBtn')}>
-                                                <Button
-                                                  type="text"
-                                                  danger
-                                                  size="small"
-                                                  icon={<Trash2 size={14} />}
-                                                  onClick={() => removeLevel(lName)}
-                                                />
-                                              </Tooltip>
-                                            )}
-                                          </Col>
-                                        </Row>
-                                      </div>
-                                    ))}
-
-                                    <Button
-                                      type="dashed"
-                                      size="small"
-                                      icon={<Plus size={14} />}
-                                      onClick={() =>
-                                        addLevel({
-                                          id: `lvl-${Date.now()}`,
-                                          label: t('pages.rubricEditor.newLevelDefault'),
-                                          score: 0,
-                                          description: '',
-                                        })
-                                      }
-                                      className="w-100 mt-1"
-                                    >
-                                      {t('pages.rubricEditor.addLevelBtn')}
-                                    </Button>
-                                  </div>
+                                  </Popconfirm>
                                 )}
-                              </Form.List>
+                              </Space>
                             </div>
-                          </Card>
-                        );
-                      })}
+                          }
+                        >
+                          <Row gutter={16}>
+                            <Col xs={24} md={18}>
+                              <Form.Item
+                                {...restCField}
+                                name={[cName, 'title']}
+                                label="Tên tiêu chí đánh giá"
+                                rules={[{ required: true, message: 'Nhập tên tiêu chí' }]}
+                              >
+                                <Input placeholder="Ví dụ: Thiết kế cơ sở dữ liệu & Tối ưu hóa truy vấn" />
+                              </Form.Item>
+                            </Col>
+                            <Col xs={24} md={6}>
+                              <Form.Item
+                                {...restCField}
+                                name={[cName, 'maxPoints']}
+                                label="Điểm tối đa của tiêu chí"
+                                rules={[{ required: true, message: 'Nhập điểm tối đa' }]}
+                              >
+                                <InputNumber min={0.5} max={100} step={0.5} className="w-100" />
+                              </Form.Item>
+                            </Col>
+                          </Row>
+
+                          <Divider className="my-2" />
+
+                          {/* Nested Levels List for this Criterion */}
+                          <div className="mb-2 d-flex items-center justify-between">
+                            <Text strong className="text-xs text-primary-color">
+                              Các mức điểm đạt được (Levels):
+                            </Text>
+                          </div>
+
+                          <Form.List name={[cName, 'levels']}>
+                            {(levelFields, { add: addLevel, remove: removeLevel }) => (
+                              <div className="d-flex flex-col gap-2">
+                                {levelFields.map(({ key: lKey, name: lName, ...restLField }, lIdx) => (
+                                  <div
+                                    key={lKey}
+                                    className="p-3 bg-light rounded-2 border d-flex flex-col gap-2"
+                                  >
+                                    <Row gutter={12} align="middle">
+                                      <Col xs={24} sm={10}>
+                                        <Form.Item
+                                          {...restLField}
+                                          name={[lName, 'label']}
+                                          label={`Mức #${lIdx + 1} - Nhãn`}
+                                          rules={[{ required: true, message: 'Nhập nhãn mức điểm' }]}
+                                          className="mb-0"
+                                        >
+                                          <Input placeholder="Ví dụ: Xuất sắc (100%), Đạt (75%),..." />
+                                        </Form.Item>
+                                      </Col>
+                                      <Col xs={24} sm={6}>
+                                        <Form.Item
+                                          {...restLField}
+                                          name={[lName, 'score']}
+                                          label="Điểm đạt"
+                                          rules={[{ required: true, message: 'Nhập điểm' }]}
+                                          className="mb-0"
+                                        >
+                                          <InputNumber min={0} max={100} step={0.25} className="w-100" />
+                                        </Form.Item>
+                                      </Col>
+                                      <Col xs={24} sm={8} className="d-flex justify-end pt-3">
+                                        {levelFields.length > 1 && (
+                                          <Button
+                                            type="text"
+                                            danger
+                                            size="small"
+                                            icon={<Trash2 size={14} />}
+                                            onClick={() => removeLevel(lName)}
+                                          >
+                                            Xóa mức
+                                          </Button>
+                                        )}
+                                      </Col>
+                                    </Row>
+
+                                    <Form.Item
+                                      {...restLField}
+                                      name={[lName, 'description']}
+                                      label="Mô tả chi tiết tiêu chuẩn đạt được ở mức này"
+                                      rules={[{ required: true, message: 'Nhập mô tả mức điểm' }]}
+                                      className="mb-0"
+                                    >
+                                      <Input.TextArea
+                                        rows={2}
+                                        placeholder="Mô tả hành vi, chuẩn sản phẩm hoặc biểu hiện của sinh viên để nhận mức điểm này..."
+                                      />
+                                    </Form.Item>
+                                  </div>
+                                ))}
+
+                                <Button
+                                  type="dashed"
+                                  icon={<Plus size={14} />}
+                                  onClick={() =>
+                                    addLevel({
+                                      id: `lvl-${Date.now()}`,
+                                      label: 'Mức mới',
+                                      score: 0,
+                                      description: '',
+                                    })
+                                  }
+                                  className="w-100 mt-2"
+                                >
+                                  + Thêm mức điểm cho tiêu chí này
+                                </Button>
+                              </div>
+                            )}
+                          </Form.List>
+                        </Card>
+                      ))}
 
                       <Button
                         type="dashed"
@@ -678,16 +559,16 @@ export const RubricEditorPage: React.FC = () => {
                             title: '',
                             maxPoints: 4,
                             levels: [
-                              { id: 'l1', label: t('pages.rubricEditor.lvlExcellent'), score: 4, description: '' },
-                              { id: 'l2', label: t('pages.rubricEditor.lvlGood'), score: 3, description: '' },
-                              { id: 'l3', label: t('pages.rubricEditor.lvlAverage'), score: 2, description: '' },
-                              { id: 'l4', label: t('pages.rubricEditor.lvlNeedsWork'), score: 1, description: '' },
+                              { id: 'l1', label: 'Xuất sắc (100%)', score: 4, description: '' },
+                              { id: 'l2', label: 'Khá (75%)', score: 3, description: '' },
+                              { id: 'l3', label: 'Trung bình (50%)', score: 2, description: '' },
+                              { id: 'l4', label: 'Cần cố gắng (25%)', score: 1, description: '' },
                             ],
                           })
                         }
-                        className="mt-1"
+                        className="p-3"
                       >
-                        {t('pages.rubricEditor.addCriterionBtn')}
+                        + Thêm Tiêu chí Đánh giá mới
                       </Button>
                     </div>
                   )}
@@ -697,29 +578,66 @@ export const RubricEditorPage: React.FC = () => {
           },
           {
             key: 'preview',
-            label: t('pages.rubricEditor.tabPreview'),
+            label: (
+              <span className="d-flex items-center gap-1.5">
+                <Eye size={15} />
+                <span>Xem trước Ma trận (Matrix Preview)</span>
+              </span>
+            ),
             children: (
-              <Card className="velica-card">
-                <div className="mb-3 d-flex items-start justify-between flex-wrap gap-3">
-                  <div>
-                    <Title level={4} className="text-primary-color mb-1">
-                      {watchedValues?.title || t('pages.rubricEditor.previewNoTitle')}
-                    </Title>
-                    <Paragraph className="text-muted-color text-xs mb-0">
-                      {watchedValues?.description || t('pages.rubricEditor.previewNoDesc')}
-                    </Paragraph>
-                  </div>
-                  <div className="d-flex items-center gap-2">
-                    <Tag color="blue" className="font-semibold m-0">
-                      {currentCriteria.length} {t('pages.rubricEditor.criteriaCountUnit')}
-                    </Tag>
-                    <Tag color="geekblue" className="font-bold m-0">
-                      {t('pages.rubricEditor.previewTotalPoints', { points: totalMaxPoints })}
-                    </Tag>
-                  </div>
+              <Card className="velica-card-spec">
+                <div className="mb-4">
+                  <Title level={4} className="text-primary-color mb-1">
+                    {watchedValues?.title || 'Tiêu đề Rubric chưa nhập'}
+                  </Title>
+                  <Paragraph className="text-muted-color text-xs mb-3">
+                    {watchedValues?.description || 'Chưa có mô tả cho Rubric.'}
+                  </Paragraph>
+                  <Tag color="geekblue" className="font-semibold">
+                    Tổng điểm: {totalMaxPoints} điểm
+                  </Tag>
                 </div>
 
-                <RubricMatrixTable criteria={currentCriteria} />
+                <div className="table-responsive">
+                  <table className="table table-bordered align-middle text-xs">
+                    <thead className="table-light">
+                      <tr>
+                        <th style={{ width: '22%', minWidth: 200 }}>Tiêu chí đánh giá</th>
+                        <th style={{ width: '10%', minWidth: 90 }}>Điểm tối đa</th>
+                        <th style={{ minWidth: 450 }}>Các mức độ đánh giá chi tiết (Performance Levels)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {currentCriteria.map((crit: RubricCriteria, idx: number) => (
+                        <tr key={idx}>
+                          <td className="font-bold text-primary-color">
+                            {crit?.title || `Tiêu chí #${idx + 1}`}
+                          </td>
+                          <td className="text-center font-bold text-brand-color">
+                            {crit?.maxPoints || 0}đ
+                          </td>
+                          <td>
+                            <div className="d-flex gap-2 flex-wrap">
+                              {crit?.levels?.map((lvl: RubricLevel, lIdx: number) => (
+                                <div
+                                  key={lIdx}
+                                  className="p-2 border rounded-2 bg-light flex-1"
+                                  style={{ minWidth: 150 }}
+                                >
+                                  <div className="d-flex justify-between items-center mb-1">
+                                    <span className="font-bold text-xs text-primary-color">{lvl?.label}</span>
+                                    <span className="badge bg-primary text-white text-xs">{lvl?.score}đ</span>
+                                  </div>
+                                  <div className="text-xs text-muted-color">{lvl?.description}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </Card>
             ),
           },

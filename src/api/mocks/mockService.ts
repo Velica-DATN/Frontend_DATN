@@ -14,12 +14,6 @@ import {
   INITIAL_NOTIFICATIONS,
   INITIAL_AUDIT_LOGS,
   INITIAL_GRADE_AUDITS,
-  INITIAL_SESSION_NOTES,
-  INITIAL_CLASS_POSTS,
-  INITIAL_CLASS_POLLS,
-  INITIAL_GRADEBOOK_CONFIGS,
-  INITIAL_SYSTEM_ROLES,
-  INITIAL_MONITOR_TELEMETRY,
 } from './data/mockData';
 import {
   User,
@@ -40,14 +34,6 @@ import {
   AssessmentSession,
   GradeAuditLog,
   GradeModificationType,
-  ExamSessionNote,
-  ClassroomPost,
-  ClassroomPoll,
-  ClassroomGradebookConfig,
-  GradeAggregationRule,
-  SystemRoleItem,
-  StudentMonitorRecord,
-  DemoAccountPreset,
 } from '../../interfaces/velica.interfaces';
 import { ROLE, UserRole } from '../../constants/roleConstants';
 import {
@@ -172,15 +158,8 @@ let appealsStore: GradeAppeal[] = (() => {
   const extras = (stored || []).filter((a) => !initIds.has(a.id));
   return [...merged, ...extras];
 })();
-let notificationsStore: SystemNotification[] = mergeWithInitial('notifications', INITIAL_NOTIFICATIONS);
+let notificationsStore: SystemNotification[] = getStored('notifications', INITIAL_NOTIFICATIONS);
 let auditLogsStore: AuditLogItem[] = getStored('audit_logs', INITIAL_AUDIT_LOGS);
-let sessionNotesStore: ExamSessionNote[] = mergeWithInitial('session_notes', INITIAL_SESSION_NOTES);
-let classPostsStore: ClassroomPost[] = mergeWithInitial('class_posts', INITIAL_CLASS_POSTS);
-let classPollsStore: ClassroomPoll[] = mergeWithInitial('class_polls', INITIAL_CLASS_POLLS);
-let gradebookConfigsStore: Record<string, ClassroomGradebookConfig> = getStored(
-  'gradebook_configs',
-  INITIAL_GRADEBOOK_CONFIGS
-);
 let gradeAuditsStore: GradeAuditLog[] = (() => {
   const stored = getStored<GradeAuditLog[]>('grade_audits', INITIAL_GRADE_AUDITS);
   const storedMap = new Map((stored || []).map((a) => [a.id, a]));
@@ -193,17 +172,6 @@ let gradeAuditsStore: GradeAuditLog[] = (() => {
   return [...merged, ...extras];
 })();
 let maintenanceMode: boolean = getStored('maintenance', false);
-let rolesStore: SystemRoleItem[] = (() => {
-  const stored = getStored<SystemRoleItem[]>('system_roles_data', INITIAL_SYSTEM_ROLES);
-  return (stored || INITIAL_SYSTEM_ROLES).filter(
-    (r) =>
-      r.id !== 'r-ta' &&
-      r.id !== 'r-examiner' &&
-      r.code !== 'TA' &&
-      r.code !== 'EXAMINER' &&
-      r.code !== 'STAFF'
-  );
-})();
 
 // Active User Store
 let currentRole: UserRole = getStored('active_role', ROLE.TEACHER);
@@ -502,39 +470,6 @@ export const mockService = {
   getCurrentUser: (): User => {
     return usersStore.find((u) => u.role === currentRole) || usersStore[0];
   },
-  getDemoPresets: (): Record<UserRole, DemoAccountPreset> => {
-    const teacher = usersStore.find((u) => u.role === ROLE.TEACHER) || usersStore[0];
-    const student = usersStore.find((u) => u.role === ROLE.STUDENT) || usersStore[0];
-    const admin = usersStore.find((u) => u.role === ROLE.ADMIN) || usersStore[0];
-    return {
-      [ROLE.TEACHER]: {
-        role: ROLE.TEACHER,
-        name: teacher.fullName,
-        email: teacher.email,
-        subtitleKey: 'pages.auth.teacherSubtitle',
-      },
-      [ROLE.STUDENT]: {
-        role: ROLE.STUDENT,
-        name: student.fullName,
-        email: student.email,
-        subtitleKey: 'pages.auth.studentSubtitle',
-      },
-      [ROLE.ADMIN]: {
-        role: ROLE.ADMIN,
-        name: admin.fullName,
-        email: admin.email,
-        subtitleKey: 'pages.auth.adminSubtitle',
-      },
-    };
-  },
-  getCurrentSessionInfo: () => {
-    const user = usersStore.find((u) => u.role === currentRole) || usersStore[0];
-    const ipMatch = user?.lastLogin?.match(/IP:\s*([\d.]+)/);
-    return {
-      deviceId: `VELICA-${(user?.username || 'CLIENT').toUpperCase()}`,
-      ipAddress: ipMatch?.[1] || '127.0.0.1',
-    };
-  },
 
   // Maintenance
   isMaintenanceMode: () => maintenanceMode,
@@ -658,97 +593,6 @@ export const mockService = {
     setStored('users', usersStore);
     return true;
   },
-  // UC100: Archive / Restore user account preserving history
-  archiveUser: async (id: string, isArchived: boolean) => {
-    await mockDelay();
-    usersStore = usersStore.map((u) =>
-      u.id === id
-        ? {
-            ...u,
-            isArchived,
-            archivedAt: isArchived ? new Date().toISOString() : undefined,
-            isActive: isArchived ? false : true,
-          }
-        : u
-    );
-    setStored('users', usersStore);
-    mockService.addAuditLog({
-      action: isArchived ? 'ARCHIVE_USER' : 'RESTORE_USER',
-      entityType: 'USER',
-      entityId: id,
-      details: `${isArchived ? 'Lưu trữ' : 'Khôi phục'} tài khoản người dùng ID ${id}.`,
-    });
-    return usersStore.find((u) => u.id === id) || null;
-  },
-  // UC101: Permanently delete archived, never-activated, zero-business-data non-Admin user
-  permanentlyDeleteUser: async (id: string, reason: string) => {
-    await mockDelay();
-    const target = usersStore.find((u) => u.id === id);
-    if (!target) throw new Error('Không tìm thấy tài khoản.');
-    if (target.role === ROLE.ADMIN) {
-      throw new Error('Không được phép xóa vĩnh viễn tài khoản Quản trị viên.');
-    }
-    if (!target.isArchived) {
-      throw new Error('Chỉ có thể xóa vĩnh viễn tài khoản đã được lưu trữ trước đó.');
-    }
-    if (target.hasActivated || target.lastLogin) {
-      throw new Error('Tài khoản đã từng kích hoạt/đăng nhập. Vui lòng giữ trạng thái Lưu trữ để bảo toàn lịch sử.');
-    }
-    const hasMemberData = membersStore.some((m) => m.userId === id || m.email === target.email);
-    const hasSubmissions = submissionsStore.some((s) => s.studentId === id);
-    if (target.hasBusinessData || hasMemberData || hasSubmissions) {
-      throw new Error('Tài khoản đã phát sinh dữ liệu học tập/khảo thí, không đủ điều kiện xóa vĩnh viễn.');
-    }
-    usersStore = usersStore.filter((u) => u.id !== id);
-    setStored('users', usersStore);
-    mockService.addAuditLog({
-      action: 'PERMANENT_DELETE_USER',
-      entityType: 'USER',
-      entityId: id,
-      details: `Xóa vĩnh viễn tài khoản nhầm "${target.email}". Lý do: ${reason}`,
-    });
-    return true;
-  },
-  // UC96: Batch import Teacher accounts from CSV (all-or-nothing)
-  batchImportTeachers: async (
-    rows: Array<{ fullName: string; email: string; department?: string; academicTitle?: string; phoneNumber?: string }>
-  ) => {
-    await mockDelay();
-    const created: User[] = [];
-    for (const row of rows) {
-      const normalizedEmail = row.email.trim().toLowerCase();
-      if (mockService.checkEmailExists(normalizedEmail)) {
-        throw new Error(`Email "${normalizedEmail}" đã tồn tại trong hệ thống.`);
-      }
-      const newTeacher: User = {
-        id: `user-teacher-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
-        username: normalizedEmail.split('@')[0],
-        fullName: row.fullName.trim(),
-        email: normalizedEmail,
-        role: ROLE.TEACHER,
-        department: row.department?.trim() || 'Khoa Công Nghệ Phần Mềm',
-        academicTitle: row.academicTitle?.trim() || 'Giảng viên',
-        phoneNumber: row.phoneNumber?.trim(),
-        approvalStatus: 'APPROVED',
-        isEmailVerified: false,
-        hasActivated: false,
-        hasBusinessData: false,
-        isActive: true,
-        status: 'Chờ kích hoạt qua email',
-        createdAt: new Date().toISOString(),
-      };
-      created.push(newTeacher);
-    }
-    usersStore = [...created, ...usersStore];
-    setStored('users', usersStore);
-    mockService.addAuditLog({
-      action: 'BATCH_IMPORT_TEACHERS',
-      entityType: 'USER',
-      entityId: 'batch',
-      details: `Nhập hàng loạt ${created.length} tài khoản Giảng viên từ file CSV.`,
-    });
-    return created;
-  },
 
   // Classes
   getClasses: async () => {
@@ -801,102 +645,6 @@ export const mockService = {
     );
     setStored('classes', classesStore);
     return true;
-  },
-  // UC19: Regenerate Join Code invalidating previous code
-  regenerateJoinCode: async (classId: string) => {
-    await mockDelay();
-    const newCode = `VLC-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-    classesStore = classesStore.map((c) =>
-      c.id === classId ? { ...c, joinCode: newCode } : c
-    );
-    setStored('classes', classesStore);
-    mockService.addAuditLog({
-      action: 'REGENERATE_JOIN_CODE',
-      entityType: 'CLASSROOM',
-      entityId: classId,
-      details: `Cấp lại mã ghi danh mới "${newCode}" cho lớp ${classId} (vô hiệu hóa mã cũ).`,
-    });
-    return newCode;
-  },
-  // UC20: Enroll in Classroom by Join Code
-  enrollByJoinCode: async (joinCode: string, user: User) => {
-    await mockDelay();
-    const cleanCode = joinCode.trim().toUpperCase();
-    const targetClass = classesStore.find(
-      (c) => (c.joinCode?.toUpperCase() === cleanCode || c.code.toUpperCase() === cleanCode)
-    );
-    if (!targetClass) {
-      throw new Error('Mã ghi danh không chính xác hoặc không tồn tại trên hệ thống.');
-    }
-    if (targetClass.isDeleted) {
-      throw new Error(`Lớp học "${targetClass.name}" đã đóng/lưu trữ, không nhận ghi danh mới.`);
-    }
-    const alreadyInClass = membersStore.some(
-      (m) =>
-        !m.isDeleted &&
-        (m.userId === user.id || m.email.toLowerCase() === user.email.toLowerCase())
-    );
-    if (alreadyInClass && targetClass.id === 'cls-101') {
-      throw new Error(`Bạn đã là thành viên của lớp "${targetClass.name}" rồi.`);
-    }
-    await mockService.addClassMember({
-      userId: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      role: 'STUDENT',
-      isBanned: false,
-      isGlobalBanned: false,
-      isDeleted: false,
-      submissionCount: 0,
-    });
-    classesStore = classesStore.map((c) =>
-      c.id === targetClass.id ? { ...c, memberCount: (c.memberCount || 0) + 1 } : c
-    );
-    setStored('classes', classesStore);
-    return targetClass;
-  },
-  // UC24: Batch Import Classroom Roster from CSV/Excel
-  importClassMembers: async (
-    classId: string,
-    validRows: Array<{ fullName: string; email: string }>
-  ) => {
-    await mockDelay();
-    const added: ClassMember[] = [];
-    for (const row of validRows) {
-      const exists = membersStore.some(
-        (m) => m.email.toLowerCase() === row.email.toLowerCase() && !m.isDeleted
-      );
-      if (exists) continue;
-      const existingUser = usersStore.find(
-        (u) => u.email.toLowerCase() === row.email.toLowerCase()
-      );
-      const newMember: ClassMember = {
-        id: `mem-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
-        userId: existingUser?.id || `user-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        fullName: existingUser?.fullName || row.fullName,
-        email: row.email.toLowerCase(),
-        role: 'STUDENT',
-        joinedAt: new Date().toISOString().split('T')[0],
-        isBanned: false,
-        isGlobalBanned: false,
-        isDeleted: false,
-        submissionCount: 0,
-      };
-      membersStore.push(newMember);
-      added.push(newMember);
-    }
-    setStored('members', membersStore);
-    classesStore = classesStore.map((c) =>
-      c.id === classId ? { ...c, memberCount: (c.memberCount || 0) + added.length } : c
-    );
-    setStored('classes', classesStore);
-    mockService.addAuditLog({
-      action: 'IMPORT_CLASS_ROSTER',
-      entityType: 'CLASSROOM',
-      entityId: classId,
-      details: `Nhập danh sách ghi danh hàng loạt ${added.length} sinh viên vào lớp ${classId}.`,
-    });
-    return added;
   },
 
   // Class Members
@@ -1141,51 +889,9 @@ export const mockService = {
   },
   deleteQuestion: async (id: string) => {
     await mockDelay();
-    const usedInPublished = assessmentsStore.some(
-      (a) => a.status === ASSESSMENT_STATUS.PUBLISHED && a.questionIds?.includes(id)
-    );
-    if (usedInPublished) {
-      throw new Error('Câu hỏi đang nằm trong đề thi đã xuất bản. Hãy dùng chức năng "Ẩn khỏi đề mới" để giữ nguyên phiên bản đề đã chốt.');
-    }
     questionsStore = questionsStore.filter((q) => q.id !== id);
     setStored('questions', questionsStore);
     return true;
-  },
-  // UC39: Toggle Hide/Show Question for new exams
-  toggleQuestionVisibility: async (id: string) => {
-    await mockDelay();
-    let updated: Question | null = null;
-    questionsStore = questionsStore.map((q) => {
-      if (q.id === id) {
-        updated = { ...q, isHidden: !q.isHidden, updatedAt: new Date().toISOString() };
-        return updated;
-      }
-      return q;
-    });
-    setStored('questions', questionsStore);
-    return updated;
-  },
-  // UC38: Batch Import Questions (all-or-nothing)
-  batchImportQuestions: async (
-    items: Array<Omit<Question, 'id' | 'createdAt' | 'updatedAt'>>
-  ) => {
-    await mockDelay();
-    const now = new Date().toISOString();
-    const created: Question[] = items.map((item, idx) => ({
-      ...item,
-      id: `q-imp-${Date.now()}-${idx}`,
-      createdAt: now,
-      updatedAt: now,
-    }));
-    questionsStore = [...created, ...questionsStore];
-    setStored('questions', questionsStore);
-    mockService.addAuditLog({
-      action: 'BATCH_IMPORT_QUESTIONS',
-      entityType: 'QUESTION_BANK',
-      entityId: 'batch',
-      details: `Nhập hàng loạt ${created.length} câu hỏi vào Ngân hàng câu hỏi.`,
-    });
-    return created;
   },
 
   // Secure Exam Questions for Taking (Sanitizes & strips isCorrect/rubrics to prevent FE cheating)
@@ -1260,84 +966,6 @@ export const mockService = {
     assessmentsStore = assessmentsStore.filter((a) => a.id !== id);
     setStored('assessments', assessmentsStore);
     return true;
-  },
-  // UC50: Duplicate Assessment as Draft
-  duplicateAssessment: async (id: string) => {
-    await mockDelay();
-    const source = assessmentsStore.find((a) => a.id === id);
-    if (!source) throw new Error('Không tìm thấy đề thi nguồn.');
-    const copy: Assessment = {
-      ...source,
-      id: `asm-${Date.now()}`,
-      title: `${source.title} (Bản sao)`,
-      status: ASSESSMENT_STATUS.DRAFT,
-      isOfficialGradesPublished: false,
-      officialPublishedAt: undefined,
-      startTime: null,
-      endTime: null,
-      createdAt: new Date().toISOString(),
-    };
-    assessmentsStore.unshift(copy);
-    setStored('assessments', assessmentsStore);
-    mockService.addAuditLog({
-      action: 'DUPLICATE_ASSESSMENT',
-      entityType: 'ASSESSMENT',
-      entityId: copy.id,
-      details: `Nhân bản đề thi "${source.title}" thành bản nháp mới "${copy.title}".`,
-    });
-    return copy;
-  },
-  // UC49: Difficulty Suggestion based on class's prior official exam results
-  getAssessmentDifficultySuggestion: async (classId: string) => {
-    await mockDelay();
-    const classAsms = assessmentsStore.filter((a) => a.classId === classId);
-    const classAsmIds = new Set(classAsms.map((a) => a.id));
-    const gradedSubs = submissionsStore.filter(
-      (s) => (classAsmIds.has(s.assessmentId) || s.classId === classId) && s.score !== null
-    );
-    if (gradedSubs.length === 0) {
-      return null;
-    }
-    const avg =
-      gradedSubs.reduce((sum, s) => sum + (s.score || 0), 0) / gradedSubs.length;
-    const ratios =
-      avg >= 8.0
-        ? { EASY: 15, MEDIUM: 35, HARD: 35, VERY_HARD: 15 }
-        : avg >= 6.5
-        ? { EASY: 25, MEDIUM: 40, HARD: 25, VERY_HARD: 10 }
-        : { EASY: 40, MEDIUM: 35, HARD: 20, VERY_HARD: 5 };
-    return {
-      sampleSize: gradedSubs.length,
-      averageScore: Number(avg.toFixed(2)),
-      ratios,
-    };
-  },
-  // UC73: Publish Official Exam Grades
-  publishOfficialGrades: async (assessmentId: string) => {
-    await mockDelay();
-    const pendingSubs = submissionsStore.filter(
-      (s) =>
-        s.assessmentId === assessmentId &&
-        s.gradingStatus !== GRADING_STATUS.GRADED &&
-        s.gradingStatus !== GRADING_STATUS.AUTO_GRADED
-    );
-    if (pendingSubs.length > 0) {
-      throw new Error(`Vẫn còn ${pendingSubs.length} bài thi chưa chấm hoàn tất. Vui lòng chấm xong trước khi công bố điểm chính thức.`);
-    }
-    const now = new Date().toISOString();
-    assessmentsStore = assessmentsStore.map((a) =>
-      a.id === assessmentId
-        ? { ...a, isOfficialGradesPublished: true, officialPublishedAt: now }
-        : a
-    );
-    setStored('assessments', assessmentsStore);
-    mockService.addAuditLog({
-      action: 'PUBLISH_OFFICIAL_GRADES',
-      entityType: 'ASSESSMENT',
-      entityId: assessmentId,
-      details: `Công bố điểm chính thức cho bài đánh giá ${assessmentId}.`,
-    });
-    return assessmentsStore.find((a) => a.id === assessmentId) || null;
   },
 
   // Writing Rubrics
@@ -1796,7 +1424,7 @@ export const mockService = {
     return [...INITIAL_QUESTION_STATS];
   },
 
-  // Notifications (UC09, UC10, UC-NTF-01)
+  // Notifications
   getNotifications: async () => {
     await mockDelay();
     return [...notificationsStore];
@@ -1805,345 +1433,12 @@ export const mockService = {
     await mockDelay();
     const newNotif: SystemNotification = {
       ...notif,
-      readByUserIds: [],
       id: `notif-${Date.now()}`,
       createdAt: new Date().toISOString(),
     };
     notificationsStore.unshift(newNotif);
     setStored('notifications', notificationsStore);
     return newNotif;
-  },
-  markNotificationRead: async (notifId: string, userId: string) => {
-    await mockDelay();
-    notificationsStore = notificationsStore.map((n) => {
-      if (n.id === notifId) {
-        const readSet = new Set(n.readByUserIds || []);
-        readSet.add(userId);
-        return { ...n, readByUserIds: Array.from(readSet) };
-      }
-      return n;
-    });
-    setStored('notifications', notificationsStore);
-    return true;
-  },
-  markAllNotificationsRead: async (userId: string) => {
-    await mockDelay();
-    notificationsStore = notificationsStore.map((n) => {
-      const readSet = new Set(n.readByUserIds || []);
-      readSet.add(userId);
-      return { ...n, readByUserIds: Array.from(readSet) };
-    });
-    setStored('notifications', notificationsStore);
-    return true;
-  },
-
-  // Exam Session Operational Notes (UC66-UC69)
-  getExamSessionNotes: async (assessmentId: string) => {
-    await mockDelay();
-    return sessionNotesStore.filter((n) => n.assessmentId === assessmentId);
-  },
-  createExamSessionNote: async (note: Omit<ExamSessionNote, 'id' | 'createdAt'>) => {
-    await mockDelay();
-    const created: ExamSessionNote = {
-      ...note,
-      id: `note-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-    };
-    sessionNotesStore.unshift(created);
-    setStored('session_notes', sessionNotesStore);
-    return created;
-  },
-  updateExamSessionNote: async (id: string, updates: Partial<ExamSessionNote>) => {
-    await mockDelay();
-    sessionNotesStore = sessionNotesStore.map((n) =>
-      n.id === id ? { ...n, ...updates, updatedAt: new Date().toISOString() } : n
-    );
-    setStored('session_notes', sessionNotesStore);
-    return sessionNotesStore.find((n) => n.id === id) || null;
-  },
-  deleteExamSessionNote: async (id: string) => {
-    await mockDelay();
-    sessionNotesStore = sessionNotesStore.filter((n) => n.id !== id);
-    setStored('session_notes', sessionNotesStore);
-    return true;
-  },
-
-  // Classroom Gradebook Config: Mapping, Visibility, Lock/Unlock (UC80-UC87)
-  getGradebookConfig: async (classId: string): Promise<ClassroomGradebookConfig> => {
-    await mockDelay();
-    const existing = gradebookConfigsStore[classId];
-    if (existing) return existing;
-    return {
-      classId,
-      isLocked: false,
-      columnVisibility: { FINAL: 'PRIVATE' },
-      mappings: {},
-    };
-  },
-  saveGradebookConfig: async (classId: string, config: ClassroomGradebookConfig) => {
-    await mockDelay();
-    gradebookConfigsStore[classId] = config;
-    setStored('gradebook_configs', gradebookConfigsStore);
-    return config;
-  },
-  mapAssessmentsToGradeItem: async (
-    classId: string,
-    itemKey: string,
-    itemName: string,
-    assessmentIds: string[],
-    rule: GradeAggregationRule
-  ) => {
-    await mockDelay();
-    const current = gradebookConfigsStore[classId] || {
-      classId,
-      isLocked: false,
-      columnVisibility: { FINAL: 'PRIVATE' },
-      mappings: {},
-    };
-    if (current.isLocked) {
-      throw new Error('Sổ điểm đã khóa, không thể thay đổi ánh xạ bài đánh giá.');
-    }
-    const nextConfig: ClassroomGradebookConfig = {
-      ...current,
-      mappings: {
-        ...current.mappings,
-        [itemKey]: { assessmentIds, rule },
-      },
-    };
-    gradebookConfigsStore[classId] = nextConfig;
-    setStored('gradebook_configs', gradebookConfigsStore);
-    mockService.addAuditLog({
-      action: 'MAP_GRADEBOOK_ITEM',
-      entityType: 'GRADEBOOK',
-      entityId: classId,
-      details: `Ánh xạ ${assessmentIds.length} bài đánh giá vào cột "${itemName}" với quy tắc ${rule}.`,
-    });
-    return nextConfig;
-  },
-  setGradebookVisibility: async (
-    classId: string,
-    columnKey: string,
-    columnName: string,
-    visibility: 'PUBLIC' | 'PRIVATE'
-  ) => {
-    await mockDelay();
-    const current = gradebookConfigsStore[classId] || {
-      classId,
-      isLocked: false,
-      columnVisibility: { FINAL: 'PRIVATE' },
-      mappings: {},
-    };
-    if (columnKey === 'FINAL' && visibility === 'PUBLIC' && !current.isLocked) {
-      throw new Error('Chỉ được công khai Điểm Tổng kết sau khi đã Khóa sổ điểm (UC82).');
-    }
-    const nextConfig: ClassroomGradebookConfig = {
-      ...current,
-      columnVisibility: {
-        ...current.columnVisibility,
-        [columnKey]: visibility,
-      },
-    };
-    gradebookConfigsStore[classId] = nextConfig;
-    setStored('gradebook_configs', gradebookConfigsStore);
-    mockService.addAuditLog({
-      action: 'SET_GRADEBOOK_VISIBILITY',
-      entityType: 'GRADEBOOK',
-      entityId: classId,
-      details: `Chuyển chế độ hiển thị cột "${columnName}" sang ${visibility}.`,
-    });
-    return nextConfig;
-  },
-  lockGradebook: async (classId: string) => {
-    await mockDelay();
-    const classAsms = assessmentsStore.filter((a) => a.classId === classId).map((a) => a.id);
-    const pendingAppeals = appealsStore.filter(
-      (a) => a.status === APPEAL_STATUS.PENDING && (classAsms.includes(a.assessmentId) || classId === 'cls-101')
-    );
-    if (pendingAppeals.length > 0) {
-      throw new Error(`Không thể khóa sổ khi vẫn còn ${pendingAppeals.length} đơn phúc khảo đang chờ xử lý!`);
-    }
-    const currentUser = mockService.getCurrentUser();
-    const current = gradebookConfigsStore[classId] || {
-      classId,
-      isLocked: false,
-      columnVisibility: { FINAL: 'PRIVATE' },
-      mappings: {},
-    };
-    const nextConfig: ClassroomGradebookConfig = {
-      ...current,
-      isLocked: true,
-      lockedAt: new Date().toISOString(),
-      lockedBy: currentUser.fullName,
-    };
-    gradebookConfigsStore[classId] = nextConfig;
-    setStored('gradebook_configs', gradebookConfigsStore);
-    mockService.addAuditLog({
-      action: 'LOCK_GRADEBOOK',
-      entityType: 'GRADEBOOK',
-      entityId: classId,
-      details: `Khóa sổ điểm chính thức lớp ${classId} bởi ${currentUser.fullName}.`,
-    });
-    return nextConfig;
-  },
-  unlockGradebook: async (classId: string, reason: string) => {
-    await mockDelay();
-    if (!reason || !reason.trim()) {
-      throw new Error('Vui lòng nhập lý do mở khóa sổ điểm.');
-    }
-    const currentUser = mockService.getCurrentUser();
-    const current = gradebookConfigsStore[classId] || {
-      classId,
-      isLocked: true,
-      columnVisibility: { FINAL: 'PRIVATE' },
-      mappings: {},
-    };
-    const nextConfig: ClassroomGradebookConfig = {
-      ...current,
-      isLocked: false,
-      unlockReason: reason.trim(),
-      columnVisibility: {
-        ...current.columnVisibility,
-        FINAL: 'PRIVATE', // UC86: Unlocking resets Final Grade to Private
-      },
-    };
-    gradebookConfigsStore[classId] = nextConfig;
-    setStored('gradebook_configs', gradebookConfigsStore);
-    mockService.addAuditLog({
-      action: 'UNLOCK_GRADEBOOK',
-      entityType: 'GRADEBOOK',
-      entityId: classId,
-      details: `Mở khóa sổ điểm lớp ${classId} bởi ${currentUser.fullName}. Lý do: ${reason.trim()}. Tổng kết tự động chuyển về Private.`,
-    });
-    return nextConfig;
-  },
-
-  // Classroom Posts, Comments & Polls (Backlog sheet: POST-02..08, POLL-01..06, CLS-S15..18)
-  getClassPosts: async (classId: string) => {
-    await mockDelay();
-    return classPostsStore.filter((p) => p.classId === classId);
-  },
-  createClassPost: async (classId: string, title: string, content: string) => {
-    await mockDelay();
-    const user = mockService.getCurrentUser();
-    const post: ClassroomPost = {
-      id: `post-${Date.now()}`,
-      classId,
-      authorId: user.id,
-      authorName: user.fullName,
-      authorRole: user.role,
-      title,
-      content,
-      createdAt: new Date().toISOString(),
-      comments: [],
-    };
-    classPostsStore.unshift(post);
-    setStored('class_posts', classPostsStore);
-    return post;
-  },
-  updateClassPost: async (postId: string, title: string, content: string) => {
-    await mockDelay();
-    classPostsStore = classPostsStore.map((p) =>
-      p.id === postId ? { ...p, title, content, updatedAt: new Date().toISOString() } : p
-    );
-    setStored('class_posts', classPostsStore);
-    return true;
-  },
-  deleteClassPost: async (postId: string) => {
-    await mockDelay();
-    classPostsStore = classPostsStore.filter((p) => p.id !== postId);
-    setStored('class_posts', classPostsStore);
-    return true;
-  },
-  addPostComment: async (postId: string, content: string) => {
-    await mockDelay();
-    const user = mockService.getCurrentUser();
-    const comment = {
-      id: `cmt-${Date.now()}`,
-      postId,
-      authorId: user.id,
-      authorName: user.fullName,
-      authorRole: user.role,
-      content,
-      createdAt: new Date().toISOString(),
-    };
-    classPostsStore = classPostsStore.map((p) =>
-      p.id === postId ? { ...p, comments: [...p.comments, comment] } : p
-    );
-    setStored('class_posts', classPostsStore);
-    return comment;
-  },
-  updatePostComment: async (postId: string, commentId: string, content: string) => {
-    await mockDelay();
-    classPostsStore = classPostsStore.map((p) =>
-      p.id === postId
-        ? {
-            ...p,
-            comments: p.comments.map((c) =>
-              c.id === commentId ? { ...c, content, updatedAt: new Date().toISOString() } : c
-            ),
-          }
-        : p
-    );
-    setStored('class_posts', classPostsStore);
-    return true;
-  },
-  deletePostComment: async (postId: string, commentId: string) => {
-    await mockDelay();
-    classPostsStore = classPostsStore.map((p) =>
-      p.id === postId
-        ? { ...p, comments: p.comments.filter((c) => c.id !== commentId) }
-        : p
-    );
-    setStored('class_posts', classPostsStore);
-    return true;
-  },
-  getClassPolls: async (classId: string) => {
-    await mockDelay();
-    return classPollsStore.filter((p) => p.classId === classId);
-  },
-  createClassPoll: async (classId: string, question: string, optionTexts: string[]) => {
-    await mockDelay();
-    const user = mockService.getCurrentUser();
-    const poll: ClassroomPoll = {
-      id: `poll-${Date.now()}`,
-      classId,
-      question,
-      options: optionTexts.map((txt, idx) => ({
-        id: `popt-${Date.now()}-${idx}`,
-        text: txt,
-        voterIds: [],
-      })),
-      createdBy: user.fullName,
-      createdAt: new Date().toISOString(),
-    };
-    classPollsStore.unshift(poll);
-    setStored('class_polls', classPollsStore);
-    return poll;
-  },
-  deleteClassPoll: async (pollId: string) => {
-    await mockDelay();
-    classPollsStore = classPollsStore.filter((p) => p.id !== pollId);
-    setStored('class_polls', classPollsStore);
-    return true;
-  },
-  voteClassPoll: async (pollId: string, optionId: string) => {
-    await mockDelay();
-    const user = mockService.getCurrentUser();
-    classPollsStore = classPollsStore.map((p) => {
-      if (p.id !== pollId) return p;
-      return {
-        ...p,
-        options: p.options.map((opt) => {
-          const filteredVoters = opt.voterIds.filter((uid) => uid !== user.id);
-          if (opt.id === optionId) {
-            return { ...opt, voterIds: [...filteredVoters, user.id] };
-          }
-          return { ...opt, voterIds: filteredVoters };
-        }),
-      };
-    });
-    setStored('class_polls', classPollsStore);
-    return true;
   },
 
   // Audit Logs
@@ -2169,111 +1464,8 @@ export const mockService = {
     setStored('audit_logs', auditLogsStore);
   },
 
-  // System Roles
-  getRoles: async (): Promise<SystemRoleItem[]> => {
-    await mockDelay();
-    return rolesStore.map((r) => ({
-      ...r,
-      userCount: usersStore.filter((u) => !u.isArchived && u.role === r.code).length,
-    }));
-  },
-  createRole: async (role: Omit<SystemRoleItem, 'id' | 'userCount' | 'createdAt'>): Promise<SystemRoleItem> => {
-    await mockDelay();
-    const newRole: SystemRoleItem = {
-      ...role,
-      id: `role-${Date.now()}`,
-      userCount: 0,
-      createdAt: new Date().toISOString().split('T')[0],
-    };
-    rolesStore = [...rolesStore, newRole];
-    setStored('system_roles_data', rolesStore);
-    return newRole;
-  },
-  updateRole: async (id: string, updates: Partial<SystemRoleItem>): Promise<SystemRoleItem | null> => {
-    await mockDelay();
-    let updatedItem: SystemRoleItem | null = null;
-    rolesStore = rolesStore.map((r) => {
-      if (r.id !== id) return r;
-      updatedItem = {
-        ...r,
-        ...updates,
-        code: r.isSystem ? r.code : updates.code || r.code,
-      };
-      return updatedItem;
-    });
-    setStored('system_roles_data', rolesStore);
-    return updatedItem;
-  },
-  deleteRole: async (id: string) => {
-    await mockDelay();
-    rolesStore = rolesStore.filter((r) => r.id !== id);
-    setStored('system_roles_data', rolesStore);
-    return true;
-  },
-
-  // Live Monitor Candidates derived from ClassMembers, Submissions & Telemetry Seed
-  getMonitorCandidates: async (assessmentId: string): Promise<StudentMonitorRecord[]> => {
-    await mockDelay();
-    const asm = assessmentsStore.find((a) => a.id === assessmentId) || assessmentsStore[0];
-    if (!asm) return [];
-    const totalQuestions = asm.totalQuestions || asm.questionIds?.length || 6;
-    const defaultTimeLimit = asm.timeLimitMinutes || 45;
-    const classStudents = membersStore.filter(
-      (m) => m.role === ROLE.STUDENT && !m.isDeleted && !m.isBanned
-    );
-    const asmSubs = submissionsStore.filter((s) => s.assessmentId === asm.id);
-
-    return classStudents.map((member) => {
-      const matchedSub = asmSubs.find(
-        (s) => s.studentId === member.userId || s.studentName === member.fullName
-      );
-      if (matchedSub) {
-        return {
-          id: member.userId,
-          studentName: member.fullName,
-          studentEmail: member.email,
-          status: 'SUBMITTED',
-          answeredCount: Math.min(totalQuestions, matchedSub.answers?.length || totalQuestions),
-          totalQuestions,
-          connection: 'ONLINE',
-          lastActivity: matchedSub.submittedAt.slice(11, 19),
-          timeRemainingMinutes: 0,
-          violations: [],
-        };
-      }
-      const telemetry = INITIAL_MONITOR_TELEMETRY[member.userId];
-      if (telemetry) {
-        return {
-          id: member.userId,
-          studentName: member.fullName,
-          studentEmail: member.email,
-          status: telemetry.status,
-          answeredCount: Math.min(totalQuestions, telemetry.answeredCount),
-          totalQuestions,
-          connection: telemetry.connection,
-          lastActivity: telemetry.lastActivity,
-          timeRemainingMinutes: telemetry.timeRemainingMinutes,
-          violations: [...telemetry.violations],
-        };
-      }
-      return {
-        id: member.userId,
-        studentName: member.fullName,
-        studentEmail: member.email,
-        status: 'NOT_STARTED',
-        answeredCount: 0,
-        totalQuestions,
-        connection: 'ONLINE',
-        lastActivity: '—',
-        timeRemainingMinutes: defaultTimeLimit,
-        violations: [],
-      };
-    });
-  },
-
   // Reset to original data
   resetAllData: () => {
-    localStorage.removeItem('velica_mock_system_roles_data');
     localStorage.removeItem('velica_mock_users');
     localStorage.removeItem('velica_mock_classes');
     localStorage.removeItem('velica_mock_members');
@@ -2289,10 +1481,6 @@ export const mockService = {
     localStorage.removeItem('velica_mock_audit_logs');
     localStorage.removeItem('velica_mock_grade_audits');
     localStorage.removeItem('velica_mock_maintenance');
-    localStorage.removeItem('velica_mock_session_notes');
-    localStorage.removeItem('velica_mock_class_posts');
-    localStorage.removeItem('velica_mock_class_polls');
-    localStorage.removeItem('velica_mock_gradebook_configs');
 
     usersStore = [...INITIAL_USERS];
     classesStore = [...INITIAL_CLASSES];
@@ -2308,11 +1496,6 @@ export const mockService = {
     notificationsStore = [...INITIAL_NOTIFICATIONS];
     auditLogsStore = [...INITIAL_AUDIT_LOGS];
     gradeAuditsStore = [...INITIAL_GRADE_AUDITS];
-    sessionNotesStore = [...INITIAL_SESSION_NOTES];
-    classPostsStore = [...INITIAL_CLASS_POSTS];
-    classPollsStore = [...INITIAL_CLASS_POLLS];
-    gradebookConfigsStore = { ...INITIAL_GRADEBOOK_CONFIGS };
-    rolesStore = [...INITIAL_SYSTEM_ROLES];
     otpStore.clear();
     maintenanceMode = false;
   },

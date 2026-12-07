@@ -7,20 +7,17 @@ import {
   Typography,
   Row,
   Col,
+  Alert,
   message,
   Tag,
 } from 'antd';
-import { Lock, Mail } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Lock, Mail, ShieldCheck, KeyRound } from 'lucide-react';
 import { mockService } from '../../api/mocks/mockService';
 import { User } from '../../interfaces/velica.interfaces';
-import { notifySuccess, notifyError } from '../../utils/notify';
-import { PageBackBar } from '../../components/velica/PageBackBar/PageBackBar';
 
 const { Title, Text } = Typography;
 
 export const SecuritySettings: React.FC = () => {
-  const { t } = useTranslation();
   const [form] = Form.useForm();
   const [currentUser] = useState<User>(() => mockService.getCurrentUser());
   const [loading, setLoading] = useState(false);
@@ -45,7 +42,7 @@ export const SecuritySettings: React.FC = () => {
       const newPwd = form.getFieldValue('newPassword');
 
       if (currentPwd && newPwd && currentPwd === newPwd) {
-        message.error(t('pages.security.samePasswordError'));
+        message.error('Mật khẩu mới không được trùng với mật khẩu hiện tại!');
         return;
       }
 
@@ -54,14 +51,14 @@ export const SecuritySettings: React.FC = () => {
       setOtpLoading(false);
       setOtpSent(true);
       setCountdown(60);
-      notifySuccess(t('pages.security.otpSentSuccess', { email: currentUser.email }));
+      message.success(`Mã OTP xác thực bảo mật đã được gửi đến email ${currentUser.email}`);
       message.info({
-        content: t('pages.security.otpInboxMock', { code: res.otpCode }),
+        content: `[Email Bảo Mật] Mã xác thực đổi mật khẩu của bạn là: ${res.otpCode} (Hiệu lực: 5 phút)`,
         duration: 8,
       });
     } catch (err: any) {
       setOtpLoading(false);
-      notifyError(err, t('pages.security.fillPasswordBeforeOtp'));
+      message.error(err.message || 'Vui lòng điền đầy đủ và chính xác các trường mật khẩu trước khi gửi mã OTP.');
     }
   };
 
@@ -70,7 +67,7 @@ export const SecuritySettings: React.FC = () => {
     try {
       const values = await form.validateFields();
       if (!values.otp || !/^\d{6}$/.test(values.otp.trim())) {
-        notifyError(t('pages.security.invalidOtp6Error'));
+        message.error('Vui lòng nhập chính xác mã OTP gồm 6 chữ số được gửi về email trường!');
         return;
       }
 
@@ -82,113 +79,131 @@ export const SecuritySettings: React.FC = () => {
         values.otp.trim()
       );
       setLoading(false);
-      notifySuccess(t('pages.security.changeSuccess'));
+      message.success('Đổi mật khẩu thành công! Email thông báo bảo mật đã được gửi về hòm thư của bạn.');
       form.resetFields();
       setOtpSent(false);
       setCountdown(0);
     } catch (err: any) {
       setLoading(false);
-      if (err && typeof err === 'object' && 'errorFields' in err) return;
-      notifyError(err, t('pages.security.changeError'));
+      message.error(err.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại thông tin.');
     }
   };
 
   return (
     <div className="velica-security-wrapper animate-fade-in pb-5">
-      <PageBackBar />
-
       {/* Page Header */}
-      <div className="velica-page-header">
-        <div className="velica-page-header-start">
-          <Title level={4} className="velica-page-title m-0">
-            {t('pages.security.title')}
-          </Title>
-        </div>
+      <div className="mb-4">
+        <Title level={4} className="velica-page-title m-0">
+          Bảo Mật & An Toàn Tài Khoản
+        </Title>
+        <Text type="secondary" className="velica-page-desc">
+          Quản lý mật khẩu đăng nhập tài khoản học thuật và quy trình xác thực qua email trường.
+        </Text>
       </div>
 
       <Row gutter={[24, 24]}>
         <Col xs={24} md={20} lg={16} xl={14}>
           {/* Card: Change Password with Email Verification */}
           <Card bordered className="velica-profile-card">
-            <div className="velica-profile-card-header mb-4">
-              <span className="fw-bold text-dark fs-6">{t('pages.security.cardTitle')}</span>
-              <Tag color="blue" className="text-xs m-0">
-                {t('pages.security.emailProtectedTag')}
+            <div className="velica-profile-card-header">
+              <div className="d-flex items-center gap-2">
+                <div className="p-2 rounded-2 bg-light text-brand-color">
+                  <KeyRound size={20} />
+                </div>
+                <div>
+                  <span className="fw-bold text-dark fs-6 d-block">Đổi Mật Khẩu Đăng Nhập</span>
+                  <div className="text-xs text-muted-color">Xác thực mã OTP gửi về Email trường</div>
+                </div>
+              </div>
+              <Tag color="blue" className="text-xs">
+                Bảo vệ qua Email
               </Tag>
             </div>
 
+            <Alert
+              message="Chính sách bảo mật: Mật khẩu tối thiểu 8 ký tự (gồm chữ hoa, chữ thường và chữ số). Yêu cầu xác thực OTP gửi về email trường để bảo vệ tài khoản khảo thí."
+              type="info"
+              showIcon
+              icon={<ShieldCheck size={18} />}
+              className="mb-4 rounded-3 text-xs"
+            />
+
             <Form form={form} layout="vertical" onFinish={handleConfirmChangePassword}>
+              {/* Hàng 1: Mật khẩu hiện tại */}
               <Form.Item
                 name="currentPassword"
-                label={t('pages.security.currentPwdLabel')}
-                rules={[{ required: true, message: t('pages.security.currentPwdRequired') }]}
+                label="Mật khẩu hiện tại"
+                rules={[{ required: true, message: 'Vui lòng nhập mật khẩu hiện tại' }]}
               >
                 <Input.Password
-                  placeholder={t('pages.security.currentPasswordPlaceholder')}
+                  placeholder="Nhập mật khẩu cũ của bạn..."
                   className="velica-profile-input"
                   prefix={<Lock size={15} className="text-muted-color me-1" />}
                 />
               </Form.Item>
 
+              {/* Hàng 2: Mật khẩu mới */}
               <Form.Item
                 name="newPassword"
-                label={t('pages.security.newPwdLabel')}
+                label="Mật khẩu mới"
                 rules={[
-                  { required: true, message: t('pages.security.newPwdRequired') },
-                  { min: 8, message: t('pages.security.newPwdMin') },
+                  { required: true, message: 'Vui lòng nhập mật khẩu mới' },
+                  { min: 8, message: 'Mật khẩu phải chứa ít nhất 8 ký tự' },
                   {
                     pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-                    message: t('pages.security.newPwdPattern'),
+                    message: 'Mật khẩu phải chứa cả chữ hoa, chữ thường và ít nhất một chữ số',
                   },
                 ]}
               >
                 <Input.Password
-                  placeholder={t('pages.security.newPasswordPlaceholder')}
+                  placeholder="Nhập mật khẩu mới (tối thiểu 8 ký tự)..."
                   className="velica-profile-input"
                   prefix={<Lock size={15} className="text-muted-color me-1" />}
                 />
               </Form.Item>
 
+              {/* Hàng 3: Xác nhận mật khẩu mới */}
               <Form.Item
                 name="confirmNewPassword"
-                label={t('pages.security.confirmPwdLabel')}
+                label="Xác nhận mật khẩu mới"
                 dependencies={['newPassword']}
                 rules={[
-                  { required: true, message: t('pages.security.confirmPwdRequired') },
+                  { required: true, message: 'Vui lòng xác nhận mật khẩu mới' },
                   ({ getFieldValue }) => ({
                     validator(_, value) {
                       if (!value || getFieldValue('newPassword') === value) {
                         return Promise.resolve();
                       }
-                      return Promise.reject(new Error(t('pages.security.pwdMismatch')));
+                      return Promise.reject(new Error('Mật khẩu xác nhận không khớp!'));
                     },
                   }),
                 ]}
               >
                 <Input.Password
-                  placeholder={t('pages.security.confirmPasswordPlaceholder')}
+                  placeholder="Nhập lại mật khẩu mới để xác nhận..."
                   className="velica-profile-input"
                   prefix={<Lock size={15} className="text-muted-color me-1" />}
                 />
               </Form.Item>
 
+              {/* Hàng 4: Mã xác thực OTP */}
               <Form.Item
                 name="otp"
-                label={t('pages.security.otpLabel')}
+                label="Mã xác thực OTP qua Email trường"
                 extra={
                   <div className="text-xs text-muted-color mt-1">
-                    {t('pages.security.otpExtraPrefix')} <span className="font-mono text-dark fw-semibold">{currentUser.email}</span>
+                    Mã xác nhận gồm 6 chữ số sẽ được gửi về: <span className="font-mono text-dark fw-semibold">{currentUser.email}</span>
                   </div>
                 }
                 rules={[
-                  { required: true, message: t('pages.security.otpRequired') },
-                  { pattern: /^\d{6}$/, message: t('pages.security.otpPattern') },
+                  { required: true, message: 'Vui lòng nhập mã OTP xác thực' },
+                  { pattern: /^\d{6}$/, message: 'Mã OTP phải gồm đúng 6 chữ số' },
                 ]}
               >
                 <Row gutter={10}>
                   <Col flex="1">
                     <Input
-                      placeholder={t('pages.security.otpPlaceholder')}
+                      placeholder="Nhập 6 chữ số OTP từ email..."
                       maxLength={6}
                       className="velica-profile-input font-mono fw-semibold"
                       style={{ letterSpacing: '1px' }}
@@ -204,12 +219,13 @@ export const SecuritySettings: React.FC = () => {
                       className={!otpSent ? 'velica-btn-primary' : ''}
                       style={{ minWidth: '130px', height: '36px' }}
                     >
-                      {countdown > 0 ? t('pages.security.resendAfter', { sec: countdown }) : otpSent ? t('pages.security.resendCodeBtn') : t('pages.security.getOtpBtn')}
+                      {countdown > 0 ? `Gửi lại sau (${countdown}s)` : otpSent ? 'Gửi lại mã' : 'Nhận mã OTP'}
                     </Button>
                   </Col>
                 </Row>
               </Form.Item>
 
+              {/* Nút Hoàn tất */}
               <div className="pt-2 text-end">
                 <Button
                   type="primary"
@@ -219,7 +235,7 @@ export const SecuritySettings: React.FC = () => {
                   size="large"
                   style={{ minWidth: '190px' }}
                 >
-                  {t('pages.security.submitBtn')}
+                  Cập nhật mật khẩu mới
                 </Button>
               </div>
             </Form>

@@ -3,12 +3,12 @@ import {
   Card,
   Typography,
   Tag,
+  Table,
   Button,
   Descriptions,
   Space,
   Empty,
 } from 'antd';
-import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import {
   BookOpen,
   Target,
@@ -29,7 +29,6 @@ import {
 } from '../../../interfaces/velica.interfaces';
 import { mockService } from '../../../api/mocks/mockService';
 import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
 const { Text } = Typography;
@@ -48,7 +47,6 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   editable = false,
   onChangeSyllabus,
 }) => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const [currentSyllabus, setCurrentSyllabus] = useState<Syllabus | null>(syllabus);
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -71,7 +69,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   if (!currentSyllabus) {
     return (
       <Card className="velica-card text-center py-5">
-        <Text type="secondary">{t('components.syllabusView.notFound')}</Text>
+        <Text type="secondary">Chưa tìm thấy dữ liệu đề cương chi tiết cho học phần này.</Text>
       </Card>
     );
   }
@@ -85,7 +83,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   // CLO Table Columns (FLM Style)
   const cloColumns = [
     {
-      title: t('common.stt'),
+      title: 'STT',
       dataIndex: 'index',
       key: 'index',
       width: 60,
@@ -95,7 +93,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       ),
     },
     {
-      title: t('components.syllabusView.cloCodeCol'),
+      title: 'Mã CLO',
       dataIndex: 'code',
       key: 'code',
       width: 120,
@@ -106,7 +104,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       ),
     },
     {
-      title: t('components.syllabusView.cloDescCol'),
+      title: 'Mô tả Chuẩn đầu ra Học phần (CLO Description)',
       dataIndex: 'description',
       key: 'description',
       render: (desc: string) => (
@@ -120,7 +118,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   // Assessment Scheme Columns (FLM Style)
   const assessmentColumns = [
     {
-      title: t('common.stt'),
+      title: 'STT',
       dataIndex: 'no',
       key: 'no',
       width: 55,
@@ -130,7 +128,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       ),
     },
     {
-      title: t('components.syllabusView.categoryCol'),
+      title: 'Hạng mục Đánh giá (Category)',
       dataIndex: 'category',
       key: 'category',
       ellipsis: true,
@@ -141,7 +139,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       ),
     },
     {
-      title: t('components.syllabusView.typeCol'),
+      title: 'Phân loại',
       dataIndex: 'type',
       key: 'type',
       width: 110,
@@ -150,12 +148,12 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           color={type === 'Final exam' ? 'volcano' : 'blue'}
           className="text-xs font-semibold m-0"
         >
-          {type === 'Final exam' ? t('components.syllabusView.finalType') : t('components.syllabusView.ongoingType')}
+          {type === 'Final exam' ? 'Thi Cuối Kỳ' : 'Quá trình'}
         </Tag>
       ),
     },
     {
-      title: t('components.syllabusView.weightCol'),
+      title: 'Trọng số',
       dataIndex: 'weight',
       key: 'weight',
       width: 95,
@@ -167,7 +165,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       ),
     },
     {
-      title: t('components.syllabusView.cloCol'),
+      title: 'Chuẩn CLO',
       dataIndex: 'clo',
       key: 'clo',
       width: 150,
@@ -194,19 +192,19 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       },
     },
     {
-      title: t('components.syllabusView.formatCol'),
+      title: 'Hình thức đánh giá',
       dataIndex: 'questionType',
       key: 'questionType',
       width: 170,
       ellipsis: true,
       render: (qType?: string) => (
         <Tag color="geekblue" className="text-xs font-medium m-0 text-truncate" style={{ maxWidth: 160 }}>
-          {qType || t('components.syllabusView.defaultFormat')}
+          {qType || 'Tự luận / Đồ án'}
         </Tag>
       ),
     },
     {
-      title: t('components.syllabusView.durationCol'),
+      title: 'Thời lượng',
       dataIndex: 'duration',
       key: 'duration',
       width: 105,
@@ -215,7 +213,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       ),
     },
     {
-      title: t('components.syllabusView.criteriaCol'),
+      title: 'Điều kiện đạt',
       dataIndex: 'completionCriteria',
       key: 'completionCriteria',
       width: 110,
@@ -227,7 +225,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       ),
     },
     {
-      title: t('components.syllabusView.guideCol'),
+      title: 'Hướng dẫn chấm / Rubric',
       dataIndex: 'gradingGuide',
       key: 'gradingGuide',
       ellipsis: true,
@@ -239,7 +237,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
               : 'text-secondary-color'
           }`}
         >
-          {guide || t('components.syllabusView.defaultGuide')}
+          {guide || 'Theo quy chế khảo thí'}
         </span>
       ),
     },
@@ -248,19 +246,19 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   // Topics & Lessons Table Columns
   const lessonColumns = [
     {
-      title: t('components.syllabusView.orderCol'),
+      title: 'Thứ tự',
       dataIndex: 'orderIndex',
       key: 'orderIndex',
       width: 85,
       align: 'center' as const,
-      render: (_: number, record: Lesson, i: number) => (
+      render: (idx: number, record: Lesson, i: number) => (
         <Tag color="geekblue" className="font-semibold text-xs m-0">
-          {t('components.syllabusView.lessonPrefix', { num: record.orderIndex || i + 1 })}
+          Bài {record.orderIndex || i + 1}
         </Tag>
       ),
     },
     {
-      title: t('components.syllabusView.topicCol'),
+      title: 'Tên Chủ đề & Nội dung Trọng tâm',
       dataIndex: 'title',
       key: 'title',
       render: (title: string, record: Lesson) => (
@@ -282,7 +280,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       ),
     },
     {
-      title: t('components.syllabusView.cloCol'),
+      title: 'Chuẩn CLO',
       dataIndex: 'cloIds',
       key: 'cloIds',
       width: 150,
@@ -300,19 +298,19 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       },
     },
     {
-      title: t('components.syllabusView.qBankCol'),
+      title: 'Ngân hàng câu hỏi',
       dataIndex: 'questionCount',
       key: 'questionCount',
       width: 150,
       align: 'center' as const,
       render: (count: number) => (
         <Tag color="purple" className="text-xs font-medium m-0 px-2 py-0.5">
-          {t('components.syllabusView.qCount', { count: count || 0 })}
+          {count || 0} câu hỏi
         </Tag>
       ),
     },
     {
-      title: t('common.actions'),
+      title: 'Thao tác',
       key: 'action',
       width: 150,
       align: 'right' as const,
@@ -326,7 +324,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           }
           className="text-xs font-semibold p-0"
         >
-          {t('components.syllabusView.viewQBtn')}
+          Xem câu hỏi
         </Button>
       ),
     },
@@ -334,25 +332,28 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
 
   return (
     <div className="velica-syllabus-view">
+      {/* =====================================================================
+          Header Card with Academic Metadata
+          ===================================================================== */}
       <Card className="velica-card mb-4 border shadow-xs">
         <div className="d-flex justify-between items-start flex-wrap gap-3">
           <div className="flex-1">
             <div className="d-flex items-center gap-2 flex-wrap mb-2">
               <span className="font-bold text-brand-color text-xs uppercase tracking-wider">
-                {t('components.syllabusView.headerEyebrow')}
+                Đề cương Học phần (Syllabus Chi tiết)
               </span>
               <Tag color="geekblue" className="font-bold text-xs m-0">
-                {t('components.syllabusView.codeTag', { code: currentSyllabus.code })}
+                Mã: {currentSyllabus.code}
               </Tag>
               <Tag color="cyan" className="font-semibold text-xs m-0">
-                {t('components.syllabusView.scaleTag', { scale: currentSyllabus.scoringScale || 10 })}
+                Thang điểm {currentSyllabus.scoringScale || 10}
               </Tag>
               <Tag color="green" className="font-semibold text-xs m-0">
-                {t('components.syllabusView.passMarkTag', { mark: currentSyllabus.minAvgMarkToPass || 4.0 })}
+                Chuẩn đạt: ≥ {currentSyllabus.minAvgMarkToPass || 4.0}đ
               </Tag>
               {classData && (
                 <Tag color="purple" className="font-semibold text-xs m-0">
-                  {t('components.syllabusView.classTag', { name: classData.code || classData.name })}
+                  Lớp: {classData.code || classData.name}
                 </Tag>
               )}
             </div>
@@ -368,7 +369,8 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
             )}
 
             <p className="text-xs text-secondary-color mb-0 leading-relaxed max-w-840">
-              {currentSyllabus.description || t('components.syllabusView.defaultDesc')}
+              {currentSyllabus.description ||
+                'Học phần cung cấp kiến thức nền tảng và nâng cao, các bài thực hành và dự án thực chiến bám sát chuẩn đầu ra.'}
             </p>
           </div>
 
@@ -382,7 +384,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
                     onClick={onChangeSyllabus}
                     className="velica-btn-action text-xs"
                   >
-                    {t('components.syllabusView.changeSyllabusBtn')}
+                    Đổi đề cương gắn kết
                   </Button>
                 )}
                 <Button
@@ -395,7 +397,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
                   }
                   className="velica-btn-primary text-xs"
                 >
-                  {t('components.syllabusView.editSyllabusBtn')}
+                  Chỉnh sửa Đề cương
                 </Button>
               </>
             )}
@@ -403,12 +405,18 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
         </div>
       </Card>
 
+      {/* =====================================================================
+          Section 1: Thông tin Chung Học phần (FLM Academic Specification Table)
+          ===================================================================== */}
       <Card
         className="velica-card mb-4 border shadow-xs"
         title={
-          <span className="font-bold text-sm text-primary-color">
-            {t('components.syllabusView.sec1Title')}
-          </span>
+          <div className="d-flex items-center gap-2">
+            <BookOpen size={17} className="text-brand-color" />
+            <span className="font-bold text-sm text-primary-color">
+              1. Thông tin Chung Học phần (General Information)
+            </span>
+          </div>
         }
       >
         <Descriptions
@@ -417,83 +425,91 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           column={{ xs: 1, sm: 2, md: 2 }}
           className="velica-flm-descriptions"
         >
-          <Descriptions.Item label={t('components.syllabusView.sec1Code')}>
+          <Descriptions.Item label="Mã học phần (Course Code)">
             <span className="font-mono font-bold text-primary-color">
               {currentSyllabus.code}
             </span>
           </Descriptions.Item>
 
-          <Descriptions.Item label={t('components.syllabusView.sec1Degree')}>
+          <Descriptions.Item label="Trình độ đào tạo (Degree Level)">
             <span className="font-medium">
-              {currentSyllabus.degreeLevel || t('components.syllabusView.defaultDegree')}
+              {currentSyllabus.degreeLevel || 'Đại học (Bachelor)'}
             </span>
           </Descriptions.Item>
 
-          <Descriptions.Item label={t('components.syllabusView.sec1NameVi')}>
+          <Descriptions.Item label="Tên học phần (Tiếng Việt)">
             <strong className="text-primary-color">{currentSyllabus.name}</strong>
           </Descriptions.Item>
 
-          <Descriptions.Item label={t('components.syllabusView.sec1NameEn')}>
+          <Descriptions.Item label="Tên tiếng Anh (English Name)">
             <span className="italic text-secondary-color">
               {currentSyllabus.courseNameEnglish || '—'}
             </span>
           </Descriptions.Item>
 
-          <Descriptions.Item label={t('components.syllabusView.sec1Scale')}>
-            <span>{t('components.syllabusView.scaleLabel', { scale: currentSyllabus.scoringScale || 10 })}</span>
+          <Descriptions.Item label="Thang điểm đánh giá">
+            <span>Thang {currentSyllabus.scoringScale || 10} điểm</span>
           </Descriptions.Item>
 
-          <Descriptions.Item label={t('components.syllabusView.sec1MinPass')}>
+          <Descriptions.Item label="Chuẩn điểm đạt tối thiểu (Min Pass Mark)">
             <span className="font-semibold text-success-color">
-              ≥ {currentSyllabus.minAvgMarkToPass || 4.0} / {currentSyllabus.scoringScale || 10} {t('common.pointsUnit')}
+              ≥ {currentSyllabus.minAvgMarkToPass || 4.0} / {currentSyllabus.scoringScale || 10} điểm
             </span>
           </Descriptions.Item>
 
-          <Descriptions.Item label={t('components.syllabusView.sec1Prereq')}>
+          <Descriptions.Item label="Học phần tiên quyết (Prerequisite)">
             {currentSyllabus.preRequisite ? (
               <Tag color="volcano" className="font-mono font-bold text-xs m-0">
                 {currentSyllabus.preRequisite}
               </Tag>
             ) : (
-              <span className="text-secondary-color">{t('components.syllabusView.noPrereq')}</span>
+              <span className="text-secondary-color">Không yêu cầu (Tự do)</span>
             )}
           </Descriptions.Item>
 
-          <Descriptions.Item label={t('components.syllabusView.sec1Time')}>
+          <Descriptions.Item label="Phân bổ thời gian (Time Allocation)">
             <span className="text-xs font-medium">
-              {currentSyllabus.timeAllocation || t('components.syllabusView.defaultTime')}
+              {currentSyllabus.timeAllocation || '150 giờ (45h liên hệ trên lớp + 105h tự học)'}
             </span>
           </Descriptions.Item>
 
           <Descriptions.Item
-            label={t('components.syllabusView.sec1Method')}
+            label="Phương pháp giảng dạy & học tập"
             span={2}
           >
             <span className="text-xs">
-              {currentSyllabus.learningTeachingMethod || t('components.syllabusView.defaultMethod')}
+              {currentSyllabus.learningTeachingMethod ||
+                'Kiến tạo xã hội, thuyết giảng kết hợp bài tập thực chiến, phản biện và làm việc nhóm.'}
             </span>
           </Descriptions.Item>
 
           <Descriptions.Item
-            label={t('components.syllabusView.sec1Desc')}
+            label="Mô tả mục tiêu môn học (Course Description)"
             span={2}
           >
             <p className="text-xs text-secondary-color mb-0 leading-relaxed">
-              {currentSyllabus.description || t('components.syllabusView.defaultCourseDesc')}
+              {currentSyllabus.description ||
+                'Chương trình trang bị nền tảng lý thuyết vững chắc cùng kỹ năng thực hành chuyên sâu theo chuẩn đầu ra ngành công nghệ.'}
             </p>
           </Descriptions.Item>
         </Descriptions>
       </Card>
 
+      {/* =====================================================================
+          Section 2: Chuẩn đầu ra môn học (CLO - Course Learning Objectives)
+          ===================================================================== */}
       <Card
         className="velica-card mb-4 border shadow-xs"
         title={
           <div className="d-flex items-center justify-between flex-wrap gap-2">
-            <span className="font-bold text-sm text-primary-color">
-              {t('components.syllabusView.sec2Title')}
-            </span>
+            <div className="d-flex items-center gap-2">
+              <Target size={17} className="text-brand-color" />
+              <span className="font-bold text-sm text-primary-color">
+                2. Chuẩn đầu ra môn học (Course Learning Objectives - CLO)
+              </span>
+            </div>
             <Tag color="blue" className="font-semibold text-xs m-0">
-              {t('components.syllabusView.cloCountTag', { count: currentSyllabus.learningObjectives?.length || 0 })}
+              {currentSyllabus.learningObjectives?.length || 0} chuẩn CLO
             </Tag>
           </div>
         }
@@ -509,20 +525,32 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
         />
       </Card>
 
+      {/* =====================================================================
+          Section 3: Cấu trúc & Kế hoạch Đánh giá Học phần (Assessment Scheme)
+          ===================================================================== */}
       <Card
         className="velica-card mb-4 border shadow-xs"
         title={
           <div className="d-flex items-center justify-between flex-wrap gap-2">
-            <span className="font-bold text-sm text-primary-color">
-              {t('components.syllabusView.sec3Title')}
-            </span>
+            <div className="d-flex items-center gap-2">
+              <Award size={17} className="text-brand-color" />
+              <span className="font-bold text-sm text-primary-color">
+                3. Cấu trúc & Điểm thành phần Đánh giá (Assessment Scheme)
+              </span>
+            </div>
             <Tag
               color={Math.round(totalWeight) === 100 ? 'green' : 'warning'}
-              className="font-semibold text-xs m-0"
+              className="font-semibold text-xs m-0 d-inline-flex items-center gap-1"
             >
-              {Math.round(totalWeight) === 100
-                ? t('components.syllabusView.weightOk', { total: totalWeight.toFixed(1) })
-                : t('components.syllabusView.weightWarn', { total: totalWeight.toFixed(1) })}
+              {Math.round(totalWeight) === 100 ? (
+                <>
+                  <CheckCircle2 size={13} /> Tổng: {totalWeight.toFixed(1)}% (Đạt 100%)
+                </>
+              ) : (
+                <>
+                  <AlertTriangle size={13} /> Tổng: {totalWeight.toFixed(1)}% (Chưa đủ 100%)
+                </>
+              )}
             </Tag>
           </div>
         }
@@ -540,7 +568,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
             <Table.Summary.Row style={{ backgroundColor: '#F8FAFC' }}>
               <Table.Summary.Cell index={0} colSpan={3} align="right">
                 <span className="font-bold text-xs uppercase tracking-wider text-primary-color">
-                  {t('components.syllabusView.totalWeightRow')}
+                  Tổng cộng Trọng số Đánh giá (Total Weight)
                 </span>
               </Table.Summary.Cell>
               <Table.Summary.Cell index={1} align="center">
@@ -551,8 +579,8 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
               <Table.Summary.Cell index={2} colSpan={5}>
                 <span className="text-xs text-secondary-color font-medium">
                   {Math.round(totalWeight) === 100
-                    ? t('components.syllabusView.weightOkNote')
-                    : t('components.syllabusView.weightWarnNote')}
+                    ? 'Bao phủ 100% các chuẩn đầu ra (CLO) theo quy chế khảo thí học phần.'
+                    : 'Lưu ý: Tổng trọng số các thành phần chưa bằng đúng 100%.'}
                 </span>
               </Table.Summary.Cell>
             </Table.Summary.Row>
@@ -560,27 +588,34 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
         />
       </Card>
 
+      {/* =====================================================================
+          Section 4: Kế hoạch Giảng dạy & Danh mục Chủ đề Học phần (Course Topics & Lessons)
+          ===================================================================== */}
       <Card
         className="velica-card mb-4 border shadow-xs"
         title={
           <div className="d-flex items-center justify-between flex-wrap gap-2">
-            <span className="font-bold text-sm text-primary-color">
-              {t('components.syllabusView.sec4Title')}
-            </span>
+            <div className="d-flex items-center gap-2">
+              <Layers size={17} className="text-brand-color" />
+              <span className="font-bold text-sm text-primary-color">
+                4. Danh mục Chủ đề & Kế hoạch Bài giảng (Course Topics & Lessons)
+              </span>
+            </div>
             <div className="d-flex items-center gap-2">
               <Tag color="geekblue" className="font-semibold text-xs m-0">
-                {t('components.syllabusView.topicsCountTag', { count: lessons.length })}
+                {lessons.length} chủ đề bài giảng
               </Tag>
               {editable && (
                 <Button
                   size="small"
                   type="primary"
+                  icon={<ExternalLink size={13} />}
                   onClick={() =>
                     navigate(`${ROUTE_PATHS.TEACHER.LESSONS}?syllabusId=${currentSyllabus.id}`)
                   }
                   className="velica-btn-primary text-xs"
                 >
-                  {t('components.syllabusView.manageTopicsBtn')}
+                  Quản lý Chủ đề theo Đề cương ↗
                 </Button>
               )}
             </div>
@@ -588,7 +623,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
         }
       >
         <div className="text-xs text-secondary-color mb-3">
-          {t('components.syllabusView.topicsIntro')}
+          Danh mục các chủ đề bài giảng thuộc đề cương này. Mỗi chủ đề được ánh xạ với Chuẩn đầu ra (CLO) tương ứng và kết nối trực tiếp với Ngân hàng câu hỏi phục vụ giảng dạy và ra đề thi.
         </div>
         <Table
           dataSource={lessons}
@@ -599,22 +634,11 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           size="middle"
           bordered
           className="velica-flm-table"
-          onRowView={(record) =>
-            navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id))
-          }
-          rowContextMenu={(record) => [
-            {
-              key: 'view',
-              label: t('common.viewDetails'),
-              onClick: () =>
-                navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id)),
-            },
-          ]}
           locale={{
             emptyText: (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={t('components.syllabusView.emptyTopics')}
+                description="Chưa có chủ đề bài giảng nào được cấu hình cho đề cương này."
               >
                 {editable && (
                   <Button
@@ -624,7 +648,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
                       navigate(`${ROUTE_PATHS.TEACHER.LESSONS}?syllabusId=${currentSyllabus.id}`)
                     }
                   >
-                    {t('components.syllabusView.addTopicBtn')}
+                    Thêm chủ đề mới cho đề cương
                   </Button>
                 )}
               </Empty>

@@ -189,7 +189,7 @@
 }
 
 .velica-rubric-level-item-selected {
-  box-shadow: 0 0 0 2px var(--velica-primary), 0 2px 8px rgba(11, 99, 206, 0.16);
+  box-shadow: 0 0 0 2px var(--velica-primary), 0 2px 8px rgba(35, 131, 226, 0.12);
   background-color: var(--velica-primary-light);
   border-color: var(--velica-primary);
 }
@@ -260,114 +260,87 @@
 }
 
 /* ==========================================================================
-   Exam Taking Real-time Interface - K12Online Clean Portal Style
+   Exam Taking Real-time Interface
    ========================================================================== */
 .velica-exam-container {
   min-height: 100vh;
-  background-color: var(--velica-bg-page);
+  background-color: var(--velica-bg-base);
   display: flex;
   flex-direction: column;
 }
 
 .velica-exam-header {
-  min-height: 58px;
+  min-height: 56px;
   z-index: 100;
   background-color: var(--velica-bg-surface);
-  border-top: 3px solid #0B63CE;
-  border-bottom: 1px solid #E2E8F0;
+  border-bottom: 1px solid var(--velica-border);
   position: sticky;
   top: 0;
-  box-shadow: 0 2px 8px rgba(15, 41, 74, 0.05);
+  box-shadow: var(--velica-shadow-xs);
 }
 
 .velica-exam-content {
   flex-grow: 1;
   width: 100%;
-  max-width: 1320px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding-bottom: 72px;
+  padding-bottom: 80px;
 }
 
 .velica-exam-card {
-  padding: 24px 28px;
-  min-height: 520px;
+  padding: 28px;
+  min-height: 540px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border-radius: 12px;
-  border: 1px solid #E2E8F0;
-  background: #FFFFFF;
-  box-shadow: 0 2px 6px rgba(15, 41, 74, 0.04);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--velica-border);
+  background: var(--velica-bg-surface);
+  box-shadow: var(--velica-shadow-card);
 }
 
 .velica-exam-meta-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #EEF2F7;
+  border-bottom: 1.5px solid var(--velica-border);
   flex-wrap: wrap;
   gap: 12px;
 }
 
 .velica-exam-prompt {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 600;
-  color: #0F294A;
-  line-height: 1.65;
-  margin-bottom: 20px;
+  color: var(--velica-text-primary);
+  line-height: 1.7;
+  margin-bottom: 24px;
 }
 
 .velica-exam-option-item {
-  padding: 12px 16px;
-  border-radius: 10px;
-  border: 1.5px solid #E2E8F0;
-  background-color: #FFFFFF;
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--velica-border);
+  background-color: var(--velica-bg-subtle);
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 12px;
-  transition: all 140ms ease;
-}
-.velica-exam-option-item:hover {
-  border-color: #93C5FD;
-  background-color: #F8FAFC;
+  transition: all 150ms ease;
 }
 .velica-exam-option-item-selected {
-  border-color: #0B63CE !important;
-  background-color: #EFF6FF !important;
-  box-shadow: 0 0 0 1px rgba(11, 99, 206, 0.12);
-}
-
-.velica-exam-keycap {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background-color: #F1F5F9;
-  color: #334155;
-  font-size: 12.5px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border: 1px solid #CBD5E1;
-  transition: all 140ms ease;
-}
-
-.velica-exam-keycap-selected {
-  background-color: #0B63CE;
-  border-color: #0B63CE;
-  color: #FFFFFF;
+  border-color: var(--velica-primary) !important;
+  background-color: var(--velica-primary-light) !important;
+  box-shadow: 0 0 0 1px var(--velica-primary), 0 1px 3px rgba(35, 131, 226, 0.12);
 }
 
 .velica-exam-essay-input {
-  border-radius: 10px !important;
+  border-radius: var(--radius-lg) !important;
   font-size: 14px !important;
   line-height: 1.6 !important;
-  padding: 14px 16px !important;
-  border: 1px solid #CBD5E1 !important;
+  padding: 16px !important;
+  border: 1px solid var(--velica-border) !important;
   color: var(--velica-text-primary) !important;
 }
 
@@ -375,88 +348,81 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid #EEF2F7;
-  flex-wrap: wrap;
-  gap: 12px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--velica-border);
 }
 
 .velica-exam-nav-card {
-  padding: 18px 20px;
+  padding: 20px;
   position: sticky;
   top: 76px;
-  border-radius: 12px;
-  border: 1px solid #E2E8F0;
-  background: #FFFFFF;
-  box-shadow: 0 2px 6px rgba(15, 41, 74, 0.04);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--velica-border);
+  background: var(--velica-bg-surface);
+  box-shadow: var(--velica-shadow-card);
 }
 
 .velica-exam-legend-card {
-  padding: 10px 12px;
-  background-color: #F8FAFC;
-  border-radius: 8px;
-  border: 1px solid #E2E8F0;
+  padding: 14px;
+  background-color: var(--velica-bg-subtle);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--velica-border);
   margin-bottom: 16px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 10px;
-  font-size: 11.5px;
-  color: #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--velica-font-2xs);
+  color: var(--velica-text-primary);
   font-weight: 600;
 }
 
 .velica-exam-legend-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
 }
 
 .velica-exam-palette-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
 }
 
 .velica-exam-palette-btn {
-  height: 38px;
-  border-radius: 8px;
-  border: 1.5px solid #CBD5E1;
-  background-color: #FFFFFF;
-  color: #0F294A;
-  font-size: 13px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--velica-border);
+  background-color: var(--velica-bg-subtle);
+  color: var(--velica-text-primary);
+  font-size: var(--velica-font-sm);
   font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  transition: all 140ms ease;
-}
-.velica-exam-palette-btn:hover {
-  border-color: #0B63CE;
-  color: #0B63CE;
+  transition: all 150ms ease;
 }
 
 .velica-exam-palette-btn-current {
-  background-color: #0B63CE !important;
-  border-color: #0B63CE !important;
+  background-color: var(--velica-primary) !important;
+  border-color: var(--velica-primary-hover) !important;
   color: #FFFFFF !important;
-  box-shadow: 0 2px 8px rgba(11, 99, 206, 0.25);
+  box-shadow: 0 1px 3px rgba(35, 131, 226, 0.25);
 }
 
 .velica-exam-palette-btn-flagged {
-  background-color: #FFFBEB !important;
+  background-color: #FEF3C7 !important;
   border-color: #F59E0B !important;
   color: #92400E !important;
 }
 
 .velica-exam-palette-btn-answered {
-  background-color: #ECFDF5 !important;
+  background-color: #DCFCE7 !important;
   border-color: #10B981 !important;
-  color: #065F46 !important;
+  color: #15803D !important;
 }
 
 .velica-exam-flag-dot {
@@ -477,48 +443,23 @@
    Assessment Submission Results
    ========================================================================== */
 .velica-submission-wrapper {
-  max-width: 680px;
-  margin: 0 auto;
+  max-width: 720px;
+  margin: 40px auto;
 }
 
 .velica-submission-card {
-  border-radius: 12px !important;
-  border: 1px solid #E2E8F0 !important;
-  box-shadow: 0 2px 6px rgba(15, 41, 74, 0.04) !important;
+  border-radius: var(--radius-2xl) !important;
+  border: 1px solid var(--velica-border) !important;
+  box-shadow: var(--velica-shadow-card) !important;
   text-align: center;
-}
-
-.velica-submission-card .ant-result {
-  padding: 10px 8px 6px !important;
-}
-
-.velica-submission-card .ant-result-icon {
-  margin-bottom: 12px !important;
-}
-
-.velica-submission-card .ant-result-icon .anticon {
-  font-size: 54px !important;
-}
-
-.velica-submission-card .ant-result-title {
-  font-size: 20px !important;
-  line-height: 1.35 !important;
-}
-
-.velica-submission-card .ant-result-subtitle {
-  font-size: 13px !important;
-  margin-top: 4px !important;
-}
-
-.velica-submission-card .ant-result-extra {
-  margin-top: 16px !important;
+  padding: 24px !important;
 }
 
 .velica-submission-meta-box {
-  background-color: #F8FAFC;
-  border: 1px solid #E2E8F0;
-  padding: 12px 16px;
-  border-radius: 10px;
+  background-color: var(--velica-bg-subtle);
+  border: 1px solid var(--velica-border);
+  padding: 18px;
+  border-radius: var(--radius-lg);
   text-align: left;
 }
 
@@ -597,7 +538,7 @@
 .velica-exam-tf-card-selected {
   border-color: var(--velica-primary) !important;
   background-color: var(--velica-primary-light) !important;
-  box-shadow: 0 0 0 1px var(--velica-primary), 0 2px 8px rgba(11, 99, 206, 0.14);
+  box-shadow: 0 0 0 1px var(--velica-primary), 0 2px 8px rgba(35, 131, 226, 0.14);
 }
 
 .velica-exam-tf-badge {
@@ -635,27 +576,27 @@
 }
 
 .velica-exam-checkbox-item {
-  padding: 12px 16px;
-  border-radius: 10px;
-  border: 1.5px solid #E2E8F0;
-  background-color: #FFFFFF;
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--velica-border);
+  background-color: var(--velica-bg-subtle);
   cursor: pointer;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  transition: all 140ms ease;
+  transition: all 150ms ease;
   user-select: none;
 }
 
 .velica-exam-checkbox-item:hover {
-  background-color: #F8FAFC;
-  border-color: #93C5FD;
+  background-color: var(--velica-bg-surface);
+  border-color: var(--velica-border-strong);
 }
 
 .velica-exam-checkbox-item-selected {
-  border-color: #0B63CE !important;
-  background-color: #EFF6FF !important;
-  box-shadow: 0 0 0 1px rgba(11, 99, 206, 0.12);
+  border-color: var(--velica-primary) !important;
+  background-color: var(--velica-primary-light) !important;
+  box-shadow: 0 0 0 1px var(--velica-primary), 0 1px 4px rgba(35, 131, 226, 0.1);
 }
 
 .velica-exam-essay-toolbar {
@@ -805,13 +746,13 @@
 }
 
 .velica-exam-preview-table th {
-  background-color: #EFF5FC;
-  font-weight: 700;
-  color: #0F294A;
+  background-color: #F8FAFC;
+  font-weight: 600;
+  color: #1E293B;
 }
 
 .velica-exam-preview-table tr:nth-child(even) td {
-  background-color: #F7FAFF;
+  background-color: #F8FAFC;
 }
 
 .velica-exam-rubric-guide-card {

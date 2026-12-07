@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Form, Input, Button, Typography, message, Checkbox, Modal, Alert, Segmented, Divider, List } from 'antd';
+import React, { useState } from 'react';
+import { Form, Input, Button, Typography, message, Checkbox, Modal, Alert } from 'antd';
 import {
   Lock,
   User,
@@ -11,34 +11,48 @@ import {
   Clock,
   XCircle,
   AlertTriangle,
-  Globe,
-  UserPlus,
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { setAppLanguage, AppLanguage } from '../../i18n';
 import { mockService } from '../../api/mocks/mockService';
-import { ROLE, UserRole } from '../../constants/roleConstants';
+import { ROLE, UserRole, ROLE_LABELS } from '../../constants/roleConstants';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
 import { AuthHeroPane } from './components/AuthHeroPane';
 
 const { Title, Paragraph } = Typography;
 
-// Demo role icons (account profiles come dynamically from mockService.getDemoPresets())
-const ROLE_ICON_MAP: Record<UserRole, React.ReactNode> = {
-  [ROLE.TEACHER]: <GraduationCap size={16} />,
-  [ROLE.STUDENT]: <Users size={16} />,
-  [ROLE.ADMIN]: <ShieldCheck size={16} />,
+// Demo account presets
+const ROLE_PRESETS: Record<
+  UserRole,
+  { name: string; email: string; title: string; subtitle: string; icon: React.ReactNode }
+> = {
+  [ROLE.TEACHER]: {
+    name: 'TS. Nguyễn Văn An',
+    email: 'an.nguyen@velica.edu.vn',
+    title: 'Giảng viên',
+    subtitle: 'Khoa Công nghệ Thông tin • Bộ môn KTPM',
+    icon: <GraduationCap size={16} />,
+  },
+  [ROLE.STUDENT]: {
+    name: 'Lê Hoàng Nam',
+    email: 'nam.lh@velica.edu.vn',
+    title: 'Sinh viên',
+    subtitle: 'Sinh viên chính quy • Khoa Công nghệ Thông tin',
+    icon: <Users size={16} />,
+  },
+  [ROLE.ADMIN]: {
+    name: 'ThS. Trần Thị Mai',
+    email: 'mai.tran@velica.edu.vn',
+    title: 'Quản trị viên',
+    subtitle: 'Phòng Khảo thí & Đảm bảo Chất lượng',
+    icon: <ShieldCheck size={16} />,
+  },
 };
 
 export const LoginPage: React.FC = () => {
-  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const rolePresets = useMemo(() => mockService.getDemoPresets(), []);
   const [loading, setLoading] = useState(false);
   const [selectedRole, setSelectedRole] = useState<UserRole>(ROLE.TEACHER);
   const [activeTab, setActiveTab] = useState<'academic' | 'admin'>('academic');
-  const [googleModalOpen, setGoogleModalOpen] = useState(false);
   const [form] = Form.useForm();
 
   // Status Modals
@@ -59,7 +73,7 @@ export const LoginPage: React.FC = () => {
       setActiveTab('academic');
     }
     form.setFieldsValue({
-      username: rolePresets[role].email,
+      username: ROLE_PRESETS[role].email,
       password: 'password123',
     });
   };
@@ -69,13 +83,13 @@ export const LoginPage: React.FC = () => {
     if (tab === 'admin') {
       setSelectedRole(ROLE.ADMIN);
       form.setFieldsValue({
-        username: rolePresets[ROLE.ADMIN].email,
+        username: ROLE_PRESETS[ROLE.ADMIN].email,
         password: 'password123',
       });
     } else {
       setSelectedRole(ROLE.TEACHER);
       form.setFieldsValue({
-        username: rolePresets[ROLE.TEACHER].email,
+        username: ROLE_PRESETS[ROLE.TEACHER].email,
         password: 'password123',
       });
     }
@@ -85,7 +99,7 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
-      message.success(`${t('common.success')}: ${t(`roles.${role}`)}`);
+      message.success(`Đăng nhập thành công với vai trò: ${ROLE_LABELS[role]}!`);
       if (role === ROLE.ADMIN) {
         navigate(ROUTE_PATHS.ADMIN.DASHBOARD);
       } else if (role === ROLE.TEACHER) {
@@ -96,43 +110,8 @@ export const LoginPage: React.FC = () => {
     }, 350);
   };
 
-  // UC03: Sign in with Google Workspace
-  const handleGoogleLoginSelect = async (email: string | null) => {
-    setGoogleModalOpen(false);
-    if (!email) {
-      message.info(t('auth.googleRedirectSignup'));
-      navigate(`${ROUTE_PATHS.AUTH.REGISTER}?google=1&email=tan.student@velica.edu.vn&name=Sinh%20Vien%20Moi`);
-      return;
-    }
-    try {
-      setLoading(true);
-      const res = await mockService.login({ usernameOrEmail: email });
-      setLoading(false);
-      if (res.status === 'PENDING') {
-        setBlockedAccountInfo({ fullName: res.user.fullName, email: res.user.email });
-        setPendingModalVisible(true);
-        return;
-      }
-      if (res.status === 'REJECTED') {
-        setBlockedAccountInfo({ fullName: res.user.fullName, email: res.user.email, reason: res.reason });
-        setRejectedModalVisible(true);
-        return;
-      }
-      if (res.status === 'SUSPENDED') {
-        setBlockedAccountInfo({ fullName: res.user.fullName, email: res.user.email, reason: res.reason });
-        setSuspendedModalVisible(true);
-        return;
-      }
-      message.success(t('auth.googleSuccess'));
-      executeLoginNavigation(res.role);
-    } catch (err: any) {
-      setLoading(false);
-      message.error(err.message || t('common.error'));
-    }
-  };
-
   const handleLogin = async (role: UserRole = selectedRole) => {
-    const userEmail = rolePresets[role].email;
+    const userEmail = ROLE_PRESETS[role].email;
     try {
       setLoading(true);
       const res = await mockService.login({
@@ -149,7 +128,7 @@ export const LoginPage: React.FC = () => {
         setBlockedAccountInfo({
           fullName: res.user.fullName,
           email: res.user.email,
-          reason: res.reason || t('pages.auth.rejectedDefault'),
+          reason: res.reason || 'Thông tin tài khoản không khớp với dữ liệu tuyển sinh.',
         });
         setRejectedModalVisible(true);
         return;
@@ -158,7 +137,7 @@ export const LoginPage: React.FC = () => {
         setBlockedAccountInfo({
           fullName: res.user.fullName,
           email: res.user.email,
-          reason: res.reason || t('pages.auth.suspendedDefault'),
+          reason: res.reason || 'Tài khoản đang bị tạm khóa.',
         });
         setSuspendedModalVisible(true);
         return;
@@ -166,7 +145,7 @@ export const LoginPage: React.FC = () => {
       executeLoginNavigation(res.role);
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || t('pages.auth.loginFailedDefault'));
+      message.error(err.message || 'Đăng nhập không thành công.');
     }
   };
 
@@ -188,7 +167,7 @@ export const LoginPage: React.FC = () => {
         setBlockedAccountInfo({
           fullName: res.user.fullName,
           email: res.user.email,
-          reason: res.reason || t('pages.auth.rejectedDefault'),
+          reason: res.reason || 'Thông tin tài khoản không khớp với dữ liệu tuyển sinh.',
         });
         setRejectedModalVisible(true);
         return;
@@ -197,7 +176,7 @@ export const LoginPage: React.FC = () => {
         setBlockedAccountInfo({
           fullName: res.user.fullName,
           email: res.user.email,
-          reason: res.reason || t('pages.auth.suspendedDefault'),
+          reason: res.reason || 'Tài khoản đang bị tạm khóa.',
         });
         setSuspendedModalVisible(true);
         return;
@@ -205,55 +184,45 @@ export const LoginPage: React.FC = () => {
       executeLoginNavigation(res.role);
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || t('pages.auth.wrongCredsDefault'));
+      message.error(err.message || 'Tài khoản hoặc mật khẩu không chính xác.');
     }
   };
 
   return (
     <div className="velica-auth-page-container">
+      {/* Left Pane: Clean Hero Presentation with Large Logo */}
       <AuthHeroPane
-        description={t('pages.auth.loginHeroDesc')}
+        description="Nền tảng quản lý và tổ chức thi trực tuyến tích hợp, giúp sinh viên và giảng viên kết nối hiệu quả trong lộ trình đánh giá học thuật tại Velica."
       />
 
       {/* Right Pane: Clean White Form Pane */}
       <div className="velica-auth-form-pane">
-        {/* Top Role / Tab Switcher + Language Toggle */}
-        <div className="d-flex items-center justify-between gap-2 mb-2">
-          <div className="velica-auth-tabs-row m-0 flex-1">
-            <button
-              type="button"
-              className={`velica-auth-tab-btn ${activeTab === 'academic' ? 'active' : ''}`}
-              onClick={() => handleTabChange('academic')}
-            >
-              {t('auth.academicTab')}
-            </button>
-            <button
-              type="button"
-              className={`velica-auth-tab-btn ${activeTab === 'admin' ? 'active' : ''}`}
-              onClick={() => handleTabChange('admin')}
-            >
-              {t('auth.adminTab')}
-            </button>
-          </div>
-          <Segmented
-            size="small"
-            value={i18n.language === 'en' ? 'en' : 'vi'}
-            onChange={(val) => setAppLanguage(val as AppLanguage)}
-            options={[
-              { label: 'VI', value: 'vi' },
-              { label: 'EN', value: 'en' },
-            ]}
-          />
+        {/* Top Role / Tab Switcher */}
+        <div className="velica-auth-tabs-row">
+          <button
+            type="button"
+            className={`velica-auth-tab-btn ${activeTab === 'academic' ? 'active' : ''}`}
+            onClick={() => handleTabChange('academic')}
+          >
+            Sinh viên / Giảng viên
+          </button>
+          <button
+            type="button"
+            className={`velica-auth-tab-btn ${activeTab === 'admin' ? 'active' : ''}`}
+            onClick={() => handleTabChange('admin')}
+          >
+            Quản trị viên
+          </button>
         </div>
 
         {/* Form Body Container */}
         <div className="velica-auth-form-content">
           <div className="velica-auth-title-section">
             <Title level={2} className="velica-auth-main-heading">
-              {t('auth.loginHeading')}
+              Đăng nhập hệ thống
             </Title>
             <Paragraph className="velica-auth-main-subheading">
-              {t('auth.loginSubheading')}
+              Chọn vai trò để đăng nhập nhanh hoặc nhập thông tin tài khoản trường:
             </Paragraph>
           </div>
 
@@ -268,8 +237,8 @@ export const LoginPage: React.FC = () => {
                   onClick={() => handleRoleSelect(role)}
                   className={`velica-auth-role-pill-btn ${isSelected ? 'active' : ''}`}
                 >
-                  <span className="velica-auth-role-pill-icon">{ROLE_ICON_MAP[role]}</span>
-                  <span>{t(`roles.${role}`)}</span>
+                  <span className="velica-auth-role-pill-icon">{ROLE_PRESETS[role].icon}</span>
+                  <span>{ROLE_PRESETS[role].title}</span>
                   {isSelected && <Check size={14} className="ms-1 text-teal-600" />}
                 </button>
               );
@@ -278,9 +247,11 @@ export const LoginPage: React.FC = () => {
 
           {/* Current Selected Role Account Preview */}
           <div className="velica-auth-active-account-preview">
-            <div className="velica-auth-preview-badge gap-2">
-              <span className="font-semibold text-slate-800">{rolePresets[selectedRole].name}</span>
-              <span className="text-slate-500 text-xs">{t(rolePresets[selectedRole].subtitleKey)}</span>
+            <div className="velica-auth-preview-badge">
+              <span className="velica-auth-preview-dot" />
+              <span className="font-semibold text-slate-800">{ROLE_PRESETS[selectedRole].name}</span>
+              <span className="text-slate-400">•</span>
+              <span className="text-slate-500 text-xs">{ROLE_PRESETS[selectedRole].subtitle}</span>
             </div>
           </div>
 
@@ -292,46 +263,46 @@ export const LoginPage: React.FC = () => {
             requiredMark={false}
             className="velica-auth-form"
             initialValues={{
-              username: rolePresets[selectedRole].email,
+              username: ROLE_PRESETS[selectedRole].email,
               password: 'password123',
             }}
           >
             <Form.Item
               name="username"
-              label={<span className="velica-form-label">{t('auth.usernameLabel')}</span>}
-              rules={[{ required: true, message: t('auth.usernameLabel') }]}
+              label={<span className="velica-form-label">Tên đăng nhập hoặc Email trường</span>}
+              rules={[{ required: true, message: 'Vui lòng nhập email hoặc tên đăng nhập' }]}
             >
               <Input
                 size="large"
                 prefix={<User size={17} className="text-slate-400 me-2" />}
-                placeholder={t('pages.auth.loginEmailPlaceholder')}
+                placeholder="Vd: an.nguyen@velica.edu.vn"
                 className="velica-auth-input"
               />
             </Form.Item>
 
             <Form.Item
               name="password"
-              label={<span className="velica-form-label">{t('auth.passwordLabel')}</span>}
-              rules={[{ required: true, message: t('auth.passwordLabel') }]}
+              label={<span className="velica-form-label">Mật khẩu</span>}
+              rules={[{ required: true, message: 'Vui lòng nhập mật khẩu' }]}
             >
               <Input.Password
                 size="large"
                 prefix={<Lock size={17} className="text-slate-400 me-2" />}
-                placeholder="••••••••"
+                placeholder="Nhập mật khẩu..."
                 className="velica-auth-input"
               />
             </Form.Item>
 
             <div className="d-flex items-center justify-between mb-3 text-xs">
               <Checkbox defaultChecked className="text-slate-600">
-                {t('auth.rememberMe')}
+                Ghi nhớ đăng nhập
               </Checkbox>
               <button
                 type="button"
                 className="velica-auth-link-btn"
                 onClick={() => navigate(ROUTE_PATHS.AUTH.FORGOT_PASSWORD)}
               >
-                {t('auth.forgotPassword')}
+                Quên mật khẩu?
               </button>
             </div>
 
@@ -345,23 +316,10 @@ export const LoginPage: React.FC = () => {
               icon={<ArrowRight size={17} />}
               className="velica-auth-cta-btn"
             >
-              {t('auth.signInBtn')}
+              Đăng nhập với tài khoản Velica
             </Button>
-
-            <Divider className="my-3 text-xs text-muted-color">{t('pages.auth.orDivider')}</Divider>
-
-            <Button
-              block
-              size="large"
-              icon={<Globe size={16} />}
-              onClick={() => setGoogleModalOpen(true)}
-              className="mb-2"
-            >
-              {t('auth.googleSignInBtn')}
-            </Button>
-
             <div className="velica-auth-btn-caption">
-              {t('auth.sessionPolicyNote')}
+              Cổng đăng nhập học thuật tập trung dành cho toàn bộ giảng viên & sinh viên
             </div>
           </Form>
         </div>
@@ -369,102 +327,59 @@ export const LoginPage: React.FC = () => {
         {/* Bottom Section */}
         <div className="velica-auth-bottom-section">
           <div className="velica-auth-signup-footer">
-            <span className="text-slate-500">{t('auth.noAccount')} </span>
+            <span className="text-slate-500">Chưa có tài khoản sinh viên? </span>
             <Link to={ROUTE_PATHS.AUTH.REGISTER} className="velica-auth-switch-link">
-              {t('auth.registerNow')}
+              Đăng ký ngay
             </Link>
           </div>
         </div>
       </div>
-
-      {/* Google OAuth Account Picker Simulation Modal (UC03) */}
-      <Modal
-        title={t('auth.googleModalTitle')}
-        open={googleModalOpen}
-        onCancel={() => setGoogleModalOpen(false)}
-        centered
-        footer={null}
-      >
-        <Paragraph className="text-xs text-secondary-color mb-3">
-          {t('auth.googleModalDesc')}
-        </Paragraph>
-        <List
-          bordered
-          size="small"
-          dataSource={[
-            { role: ROLE.TEACHER, email: rolePresets[ROLE.TEACHER].email, name: rolePresets[ROLE.TEACHER].name },
-            { role: ROLE.STUDENT, email: rolePresets[ROLE.STUDENT].email, name: rolePresets[ROLE.STUDENT].name },
-            { role: ROLE.ADMIN, email: rolePresets[ROLE.ADMIN].email, name: rolePresets[ROLE.ADMIN].name },
-          ]}
-          renderItem={(item) => (
-            <List.Item
-              className="cursor-pointer hover:bg-slate-50"
-              onClick={() => handleGoogleLoginSelect(item.email)}
-            >
-              <div>
-                <div className="font-semibold text-sm">{item.name}</div>
-                <div className="text-xs text-muted-color">{item.email} ({t(`roles.${item.role}`)})</div>
-              </div>
-              <ArrowRight size={15} className="text-brand-color" />
-            </List.Item>
-          )}
-        />
-        <Button
-          block
-          icon={<UserPlus size={15} />}
-          className="mt-3"
-          onClick={() => handleGoogleLoginSelect(null)}
-        >
-          {t('auth.googleNewStudentOption')}
-        </Button>
-      </Modal>
 
       {/* Modal: PENDING Account Notification */}
       <Modal
         title={
           <div className="d-flex items-center gap-2 text-amber-600">
             <Clock size={20} />
-            <span className="font-bold text-slate-800">{t('pages.auth.pendingModalTitle')}</span>
+            <span className="font-bold text-slate-800">Tài khoản đang Chờ duyệt (PENDING)</span>
           </div>
         }
         open={pendingModalVisible}
         onCancel={() => setPendingModalVisible(false)}
-        centered
         footer={[
           <Button key="close" type="primary" onClick={() => setPendingModalVisible(false)}>
-            {t('pages.auth.understoodBtn')}
+            Tôi đã hiểu
           </Button>,
         ]}
       >
         <div className="py-2 text-xs leading-relaxed text-slate-600 space-y-2">
           <p className="mb-2">
-            {t('pages.auth.greetingPrefix')} <strong>{blockedAccountInfo.fullName}</strong> ({blockedAccountInfo.email}),
+            Chào <strong>{blockedAccountInfo.fullName}</strong> ({blockedAccountInfo.email}),
           </p>
           <Alert
             type="warning"
             showIcon
-            message={t('pages.auth.pendingAlertTitle')}
-            description={t('pages.auth.pendingAlertDesc')}
+            message="Đang chờ Quản trị viên xét duyệt"
+            description="Tài khoản của bạn đã được xác minh email thành công nhưng chưa được Ban Quản trị phê duyệt. Vui lòng quay lại sau khi nhà trường hoàn tất đối soát hồ sơ học tập."
           />
           <p className="text-slate-500 mt-2 mb-0">
-            {t('pages.auth.pendingContactNote')}
+            Nếu cần gấp để tham gia kỳ thi đang diễn ra, bạn có thể liên hệ trực tiếp với Phòng Đào tạo (P.A102) hoặc Hotline Khảo thí.
           </p>
         </div>
       </Modal>
 
+      {/* Modal: REJECTED Account Notification with Reason & Resolution */}
       <Modal
         title={
           <div className="d-flex items-center gap-2 text-rose-600">
             <XCircle size={20} />
-            <span className="font-bold text-slate-800">{t('pages.auth.rejectedModalTitle')}</span>
+            <span className="font-bold text-slate-800">Tài khoản bị Từ chối duyệt (REJECTED)</span>
           </div>
         }
         open={rejectedModalVisible}
         onCancel={() => setRejectedModalVisible(false)}
-        centered
         footer={[
           <Button key="close" onClick={() => setRejectedModalVisible(false)}>
-            {t('common.close')}
+            Đóng
           </Button>,
           <Button
             key="reregister"
@@ -475,19 +390,19 @@ export const LoginPage: React.FC = () => {
               navigate(ROUTE_PATHS.AUTH.REGISTER);
             }}
           >
-            {t('pages.auth.reregisterBtn')}
+            Đăng ký lại
           </Button>,
         ]}
       >
         <div className="py-2 text-xs leading-relaxed text-slate-600 space-y-3">
           <p className="mb-2">
-            {t('pages.auth.greetingPrefix')} <strong>{blockedAccountInfo.fullName}</strong>, {t('pages.auth.rejectedIntroPrefix')}{' '}
-            <strong className="font-mono">{blockedAccountInfo.email}</strong> {t('pages.auth.rejectedIntroSuffix')}
+            Chào <strong>{blockedAccountInfo.fullName}</strong>, yêu cầu đăng ký tài khoản cho email{' '}
+            <strong className="font-mono">{blockedAccountInfo.email}</strong> đã bị Quản trị viên từ chối.
           </p>
 
           <div className="p-3 bg-rose-50 border border-rose-200 rounded-md">
             <div className="font-semibold text-rose-900 mb-1">
-              {t('pages.auth.rejectedReasonTitle')}
+              Lý do từ chối từ Quản trị viên:
             </div>
             <div className="text-rose-800 font-medium">
               "{blockedAccountInfo.reason}"
@@ -496,49 +411,49 @@ export const LoginPage: React.FC = () => {
 
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-md space-y-1">
             <div className="font-semibold text-slate-800">
-              {t('pages.auth.rejectedGuideTitle')}
+              Hướng dẫn xử lý cho Sinh viên:
             </div>
             <div className="text-slate-600">
-              {t('pages.auth.rejectedGuide1')}
+              • Vui lòng kiểm tra lại thông tin họ tên, email trường theo đúng giấy báo nhập học.
             </div>
             <div className="text-slate-600">
-              {t('pages.auth.rejectedGuide2')}
+              • Bạn có thể nhấn <strong>"Đăng ký lại"</strong> để cập nhật thông tin chính xác.
             </div>
             <div className="text-slate-600">
-              {t('pages.auth.rejectedGuide3')}
+              • Hoặc liên hệ Văn phòng Đào tạo (P.A102) nếu cho rằng đây là sự nhầm lẫn.
             </div>
           </div>
         </div>
       </Modal>
 
+      {/* Modal: SUSPENDED Account Notification */}
       <Modal
         title={
           <div className="d-flex items-center gap-2 text-purple-600">
             <AlertTriangle size={20} />
-            <span className="font-bold text-slate-800">{t('pages.auth.suspendedModalTitle')}</span>
+            <span className="font-bold text-slate-800">Tài khoản đang bị Tạm khóa (SUSPENDED)</span>
           </div>
         }
         open={suspendedModalVisible}
         onCancel={() => setSuspendedModalVisible(false)}
-        centered
         footer={[
           <Button key="close" type="primary" onClick={() => setSuspendedModalVisible(false)}>
-            {t('pages.auth.understoodBtn')}
+            Đã hiểu
           </Button>,
         ]}
       >
         <div className="py-2 text-xs leading-relaxed text-slate-600 space-y-3">
           <p className="mb-2">
-            {t('pages.auth.suspendedMsgPrefix')} <strong>{blockedAccountInfo.fullName}</strong> ({blockedAccountInfo.email}) {t('pages.auth.suspendedMsgSuffix')}
+            Tài khoản của <strong>{blockedAccountInfo.fullName}</strong> ({blockedAccountInfo.email}) đang ở trạng thái TẠM KHÓA.
           </p>
 
           <div className="p-3 bg-purple-50 border border-purple-200 rounded-md">
-            <div className="font-semibold text-purple-900 mb-1">{t('pages.auth.suspendedReasonLabel')}</div>
+            <div className="font-semibold text-purple-900 mb-1">Lý do tạm khóa:</div>
             <div className="text-purple-800 font-medium">"{blockedAccountInfo.reason}"</div>
           </div>
 
           <p className="text-slate-500 mb-0">
-            {t('pages.auth.suspendedContactNote')}
+            Vui lòng liên hệ Hội đồng Khảo thí hoặc Quản trị viên hệ thống để thực hiện các thủ tục giải trình và mở khóa tài khoản.
           </p>
         </div>
       </Modal>

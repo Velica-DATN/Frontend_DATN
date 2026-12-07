@@ -15,20 +15,4 @@ export default defineConfig({
     port: 3000,
     open: false,
   },
-  optimizeDeps: {
-    include: [
-      'react',
-      'react-dom/client',
-      'react-router-dom',
-      'antd',
-      '@ant-design/icons',
-      'lucide-react',
-      'recharts',
-      'katex',
-      'dayjs',
-      'i18next',
-      'react-i18next',
-      'react-bootstrap',
-    ],
-  },
 });

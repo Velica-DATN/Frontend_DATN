@@ -15,7 +15,6 @@ import {
   Send,
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
 import { AuthHeroPane } from './components/AuthHeroPane';
 import { mockService } from '../../api/mocks/mockService';
@@ -29,7 +28,6 @@ const MAX_RESEND_ATTEMPTS = 3; // Maximum 3 OTP requests per session
 const MAX_FAILED_ATTEMPTS = 5; // Maximum 5 failed verification attempts
 
 export const ForgotPasswordPage: React.FC = () => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -69,10 +67,10 @@ export const ForgotPasswordPage: React.FC = () => {
         setOtpExpiresIn((prev) => prev - 1);
       }, 1000);
     } else if (otpExpiresIn === 0 && currentStep === 1) {
-      message.warning(t('pages.auth.forgotOtpExpiredWarn'));
+      message.warning('Mã xác thực của bạn đã hết hạn (5 phút). Vui lòng gửi lại yêu cầu mới.');
     }
     return () => clearInterval(timer);
-  }, [currentStep, otpExpiresIn, isLockedByBruteforce, t]);
+  }, [currentStep, otpExpiresIn, isLockedByBruteforce]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -100,27 +98,27 @@ export const ForgotPasswordPage: React.FC = () => {
       setLoading(false);
       setCurrentStep(1);
 
-      message.success(t('pages.auth.resetSentSuccess', { email: inputEmail }));
+      message.success(`Đã gửi mã xác thực đặt lại mật khẩu đến "${inputEmail}".`);
       message.info({
-        content: t('pages.auth.resetOtpMock', { code: res.otpCode }),
+        content: `[Hộp thư Xác thực] Mã OTP đặt lại mật khẩu của bạn là: ${res.otpCode} (Hiệu lực: 5 phút)`,
         duration: 8,
       });
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || t('pages.auth.sendResetErr'));
+      message.error(err.message || 'Không thể gửi yêu cầu đặt lại mật khẩu.');
     }
   };
 
   // Resend OTP & Reset link
   const handleResendOtp = async () => {
     if (isCooldownActive) {
-      message.warning(t('pages.auth.waitCooldown', { sec: cooldown }));
+      message.warning(`Vui lòng đợi thêm ${cooldown} giây trước khi yêu cầu mã mới.`);
       return;
     }
 
     if (resendCount >= MAX_RESEND_ATTEMPTS) {
       message.error(
-        t('pages.auth.limitReachedErr', { max: MAX_RESEND_ATTEMPTS })
+        `Bạn đã sử dụng hết ${MAX_RESEND_ATTEMPTS}/${MAX_RESEND_ATTEMPTS} lần gửi trong phiên này. Vui lòng thử lại sau 15 phút.`
       );
       return;
     }
@@ -139,31 +137,31 @@ export const ForgotPasswordPage: React.FC = () => {
       setFailedAttempts(0);
       setIsLockedByBruteforce(false);
 
-      message.success(t('pages.auth.resendSuccess', { count: nextCount, max: MAX_RESEND_ATTEMPTS }));
+      message.success(`Đã gửi lại mã xác thực mới (${nextCount}/${MAX_RESEND_ATTEMPTS}).`);
       message.info({
-        content: t('pages.auth.resendOtpMock', { code: res.otpCode }),
+        content: `[Hộp thư Xác thực] Mã xác thực mới của bạn là: ${res.otpCode}`,
         duration: 8,
       });
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || t('pages.auth.resendErr'));
+      message.error(err.message || 'Không thể gửi lại mã.');
     }
   };
 
   // Step 2: Verify OTP
   const handleStep2Submit = async () => {
     if (isLockedByBruteforce) {
-      message.error(t('pages.auth.lockedBruteforceErr'));
+      message.error('Mã xác thực đã bị khóa do nhập sai quá nhiều lần. Vui lòng gửi lại yêu cầu.');
       return;
     }
 
     if (otpExpiresIn <= 0) {
-      message.error(t('pages.auth.expired5mErr'));
+      message.error('Mã xác thực đã hết thời hạn hiệu lực (5 phút). Vui lòng nhấn gửi lại.');
       return;
     }
 
     if (!otpValue || otpValue.trim().length < 6) {
-      message.error(t('pages.auth.enterOtp6Err'));
+      message.error('Vui lòng nhập đầy đủ mã xác thực gồm 6 chữ số');
       return;
     }
 
@@ -173,7 +171,7 @@ export const ForgotPasswordPage: React.FC = () => {
       setLoading(false);
       if (res.success && res.resetToken) {
         setResetToken(res.resetToken);
-        message.success(t('pages.auth.verifiedOk'));
+        message.success('Xác thực danh tính thành công! Vui lòng đặt mật khẩu mới.');
         setCurrentStep(2);
       }
     } catch (err: any) {
@@ -183,7 +181,7 @@ export const ForgotPasswordPage: React.FC = () => {
       if (newFailed >= MAX_FAILED_ATTEMPTS) {
         setIsLockedByBruteforce(true);
       }
-      message.error(err.message || t('pages.auth.invalidOtpErr'));
+      message.error(err.message || 'Mã xác thực không hợp lệ.');
     }
   };
 
@@ -195,10 +193,10 @@ export const ForgotPasswordPage: React.FC = () => {
       await mockService.resetPasswordWithToken(emailInput, resetToken, values.newPassword);
       setLoading(false);
       setCurrentStep(3);
-      message.success(t('pages.auth.resetSaveSuccess'));
+      message.success('Mật khẩu mới đã được cập nhật thành công!');
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || t('pages.auth.resetSaveErr'));
+      message.error(err.message || 'Có lỗi xảy ra khi cập nhật mật khẩu mới.');
     }
   };
 
@@ -206,8 +204,8 @@ export const ForgotPasswordPage: React.FC = () => {
     <div className="velica-auth-page-container">
       {/* Left Pane: Consistent Hero Presentation with Big Logo */}
       <AuthHeroPane
-        headline={t('pages.auth.forgotHeroHeadline')}
-        description={t('pages.auth.forgotHeroDesc')}
+        headline="Khôi phục Mật khẩu Tài khoản"
+        description="Gửi liên kết đặt lại mật khẩu an toàn qua email đã xác minh trong hệ thống để bảo vệ danh tính học thuật và dữ liệu khảo thí."
       />
 
       {/* Right Pane: Multi-Step Flow */}
@@ -219,10 +217,10 @@ export const ForgotPasswordPage: React.FC = () => {
             className="d-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-teal-700 transition-colors"
           >
             <ArrowLeft size={16} />
-            <span>{t('pages.auth.backToLogin')}</span>
+            <span>Quay lại Đăng nhập</span>
           </Link>
           <div className="text-xs font-semibold text-slate-400">
-            {t('pages.auth.stepFraction', { step: Math.min(currentStep + 1, 3) })}
+            Bước {Math.min(currentStep + 1, 3)} / 3
           </div>
         </div>
 
@@ -233,9 +231,9 @@ export const ForgotPasswordPage: React.FC = () => {
             size="small"
             className="velica-auth-steps"
             items={[
-              { title: t('pages.auth.stepEmail') },
-              { title: t('pages.auth.stepOtp') },
-              { title: t('pages.auth.stepReset') },
+              { title: 'Nhập Email' },
+              { title: 'Liên kết & OTP' },
+              { title: 'Đặt mật khẩu' },
             ]}
           />
         </div>
@@ -245,10 +243,10 @@ export const ForgotPasswordPage: React.FC = () => {
           <div className="velica-auth-form-content">
             <div className="velica-auth-title-section">
               <Title level={2} className="velica-auth-main-heading">
-                {t('pages.auth.forgotHeading')}
+                Quên mật khẩu?
               </Title>
               <Paragraph className="velica-auth-main-subheading">
-                {t('pages.auth.forgotSub')}
+                Nhập email trường (@velica.edu.vn) đã được xác minh. Hệ thống sẽ gửi liên kết và mã xác thực bảo mật để đặt lại mật khẩu của bạn.
               </Paragraph>
             </div>
 
@@ -259,14 +257,14 @@ export const ForgotPasswordPage: React.FC = () => {
                 className="velica-auth-preset-chip"
                 onClick={() => formStep1.setFieldsValue({ email: 'an.nguyen@velica.edu.vn' })}
               >
-                {t('pages.auth.presetTeacher')}
+                Giảng viên: an.nguyen@velica.edu.vn
               </button>
               <button
                 type="button"
                 className="velica-auth-preset-chip"
                 onClick={() => formStep1.setFieldsValue({ email: 'nam.lh@velica.edu.vn' })}
               >
-                {t('pages.auth.presetStudent')}
+                Sinh viên: nam.lh@velica.edu.vn
               </button>
             </div>
 
@@ -280,16 +278,16 @@ export const ForgotPasswordPage: React.FC = () => {
             >
               <Form.Item
                 name="email"
-                label={<span className="velica-form-label">{t('pages.auth.verifiedEmailLabel')}</span>}
+                label={<span className="velica-form-label">Email trường đã xác minh</span>}
                 rules={[
-                  { required: true, message: t('pages.auth.schoolEmailReq') },
-                  { type: 'email', message: t('pages.auth.schoolEmailFmt') },
+                  { required: true, message: 'Vui lòng nhập email trường' },
+                  { type: 'email', message: 'Email không đúng định dạng' },
                 ]}
               >
                 <Input
                   size="large"
                   prefix={<Mail size={17} className="text-slate-400 me-2" />}
-                  placeholder={t('pages.auth.emailPlaceholder')}
+                  placeholder="Vd: an.nguyen@velica.edu.vn"
                   className="velica-auth-input"
                 />
               </Form.Item>
@@ -303,7 +301,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 icon={<Send size={17} />}
                 className="velica-auth-cta-btn mt-2"
               >
-                {t('pages.auth.sendResetBtn')}
+                Gửi liên kết đặt lại mật khẩu
               </Button>
             </Form>
           </div>
@@ -314,10 +312,10 @@ export const ForgotPasswordPage: React.FC = () => {
           <div className="velica-auth-form-content">
             <div className="velica-auth-title-section">
               <Title level={2} className="velica-auth-main-heading">
-                {t('pages.auth.checkEmailTitle')}
+                Kiểm tra Email của bạn
               </Title>
               <Paragraph className="velica-auth-main-subheading">
-                {t('pages.auth.checkEmailSubPrefix')}{' '}
+                Liên kết và mã xác thực đã được gửi tới{' '}
                 <strong className="text-slate-900 font-mono">{emailInput}</strong>:
               </Paragraph>
             </div>
@@ -326,16 +324,16 @@ export const ForgotPasswordPage: React.FC = () => {
             <div className="p-3 mb-4 rounded-lg bg-teal-50 border border-teal-200 text-xs">
               <div className="d-flex items-center gap-2 font-semibold text-teal-900 mb-1.5">
                 <ShieldCheck size={16} className="text-teal-700" />
-                <span>{t('pages.auth.antiSpoofTitle')}</span>
+                <span>Bảo vệ chống tấn công & giả mạo danh tính</span>
               </div>
               <p className="text-teal-800 m-0 leading-relaxed">
-                {t('pages.auth.antiSpoofDesc')}
+                Mã xác thực 6 chữ số đã được gửi qua kênh bảo mật nội bộ tới hộp thư của bạn. Vui lòng nhập mã để xác thực danh tính trước khi đổi mật khẩu.
               </p>
             </div>
 
             {/* Enter 6-digit OTP */}
             <div className="text-xs text-slate-500 font-semibold mb-2">
-              {t('pages.auth.enter6DigitTitle')}
+              NHẬP MÃ XÁC THỰC 6 CHỮ SỐ TỪ EMAIL:
             </div>
 
             {/* Security Status Bar */}
@@ -343,14 +341,14 @@ export const ForgotPasswordPage: React.FC = () => {
               <div className="d-flex items-center justify-between text-xs">
                 <span className="d-flex items-center gap-1.5 text-slate-600 font-medium">
                   <Clock size={14} className={otpExpiresIn <= 60 ? 'text-amber-500' : 'text-teal-600'} />
-                  <span>{t('pages.auth.linkValidity')}</span>
+                  <span>Hiệu lực liên kết:</span>
                   <strong className={otpExpiresIn <= 60 ? 'text-rose-600 font-mono' : 'text-slate-800 font-mono'}>
                     {formatTime(otpExpiresIn)}
                   </strong>
                 </span>
 
                 <span className="text-xs text-slate-500">
-                  {t('pages.auth.sendAttempts')} <strong className="text-teal-700">{resendCount}/{MAX_RESEND_ATTEMPTS}</strong>
+                  Lần gửi: <strong className="text-teal-700">{resendCount}/{MAX_RESEND_ATTEMPTS}</strong>
                 </span>
               </div>
             </div>
@@ -361,8 +359,8 @@ export const ForgotPasswordPage: React.FC = () => {
                 type="error"
                 showIcon
                 icon={<ShieldAlert size={18} />}
-                message={t('pages.auth.lockedTitle')}
-                description={t('pages.auth.lockedDesc', { max: MAX_FAILED_ATTEMPTS })}
+                message="Mã xác thực đã bị vô hiệu hóa"
+                description={`Bạn đã nhập sai ${MAX_FAILED_ATTEMPTS} lần liên tiếp. Vui lòng bấm "Gửi lại" để nhận mã mới.`}
                 className="mb-3"
               />
             )}
@@ -372,8 +370,8 @@ export const ForgotPasswordPage: React.FC = () => {
                 type="warning"
                 showIcon
                 icon={<AlertTriangle size={18} />}
-                message={t('pages.auth.expiredTitle')}
-                description={t('pages.auth.expiredDesc')}
+                message="Yêu cầu đã hết hạn"
+                description="Liên kết và mã 5 phút đã hết hạn. Vui lòng gửi lại yêu cầu mới."
                 className="mb-3"
               />
             )}
@@ -382,8 +380,8 @@ export const ForgotPasswordPage: React.FC = () => {
               <Alert
                 type="warning"
                 showIcon
-                message={t('pages.auth.wrongCountTitle', { count: failedAttempts, max: MAX_FAILED_ATTEMPTS })}
-                description={t('pages.auth.wrongCountDesc', { remain: MAX_FAILED_ATTEMPTS - failedAttempts })}
+                message={`Nhập sai ${failedAttempts}/${MAX_FAILED_ATTEMPTS} lần`}
+                description={`Còn ${MAX_FAILED_ATTEMPTS - failedAttempts} lần thử trước khi mã bị khóa bảo mật.`}
                 className="mb-3"
               />
             )}
@@ -404,11 +402,11 @@ export const ForgotPasswordPage: React.FC = () => {
               {resendCount >= MAX_RESEND_ATTEMPTS ? (
                 <span className="text-amber-600 font-medium d-flex items-center gap-1">
                   <AlertTriangle size={13} />
-                  <span>{t('pages.auth.outOfResends')}</span>
+                  <span>Đã hết lượt gửi lại (tối đa 3 lần/phiên)</span>
                 </span>
               ) : isCooldownActive ? (
                 <span className="text-slate-500">
-                  {t('pages.auth.resendIn')} <strong className="text-teal-700 font-mono">{cooldown}s</strong>
+                  Gửi lại sau: <strong className="text-teal-700 font-mono">{cooldown}s</strong>
                 </span>
               ) : (
                 <button
@@ -417,7 +415,7 @@ export const ForgotPasswordPage: React.FC = () => {
                   className="d-flex items-center gap-1 font-semibold text-teal-700 hover:underline bg-transparent border-0 p-0 cursor-pointer"
                 >
                   <RefreshCw size={13} />
-                  <span>{t('pages.auth.resendEmailCount', { count: resendCount, max: MAX_RESEND_ATTEMPTS })}</span>
+                  <span>Gửi lại email ({resendCount}/{MAX_RESEND_ATTEMPTS})</span>
                 </button>
               )}
 
@@ -426,7 +424,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 onClick={() => setCurrentStep(0)}
                 className="text-slate-500 hover:text-slate-700 bg-transparent border-0 p-0 cursor-pointer"
               >
-                {t('pages.auth.changeEmailBtn')}
+                Đổi email nhận mã
               </button>
             </div>
 
@@ -440,7 +438,7 @@ export const ForgotPasswordPage: React.FC = () => {
               icon={<ShieldCheck size={17} />}
               className="velica-auth-cta-btn"
             >
-              {t('pages.auth.verifyCodeBtn')}
+              Xác nhận mã bảo mật
             </Button>
           </div>
         )}
@@ -450,10 +448,10 @@ export const ForgotPasswordPage: React.FC = () => {
           <div className="velica-auth-form-content">
             <div className="velica-auth-title-section">
               <Title level={2} className="velica-auth-main-heading">
-                {t('pages.auth.setNewPwdTitle')}
+                Thiết lập mật khẩu mới
               </Title>
               <Paragraph className="velica-auth-main-subheading">
-                {t('pages.auth.setNewPwdSub')}
+                Tạo mật khẩu mới có ít nhất 6 ký tự để bảo vệ tài khoản học thuật của bạn.
               </Paragraph>
             </div>
 
@@ -466,32 +464,32 @@ export const ForgotPasswordPage: React.FC = () => {
             >
               <Form.Item
                 name="newPassword"
-                label={<span className="velica-form-label">{t('pages.auth.newPwdLabel')}</span>}
+                label={<span className="velica-form-label">Mật khẩu mới</span>}
                 rules={[
-                  { required: true, message: t('pages.auth.newPwdReq') },
-                  { min: 6, message: t('pages.auth.newPwdMin6') },
+                  { required: true, message: 'Vui lòng nhập mật khẩu mới' },
+                  { min: 6, message: 'Mật khẩu phải có ít nhất 6 ký tự' },
                 ]}
               >
                 <Input.Password
                   size="large"
                   prefix={<Lock size={17} className="text-slate-400 me-2" />}
-                  placeholder={t('pages.auth.newPasswordPlaceholder')}
+                  placeholder="Nhập mật khẩu mới..."
                   className="velica-auth-input"
                 />
               </Form.Item>
 
               <Form.Item
                 name="confirmNewPassword"
-                label={<span className="velica-form-label">{t('pages.auth.confirmNewPwdLabel')}</span>}
+                label={<span className="velica-form-label">Xác nhận mật khẩu mới</span>}
                 dependencies={['newPassword']}
                 rules={[
-                  { required: true, message: t('pages.auth.confirmNewPwdReq') },
+                  { required: true, message: 'Vui lòng xác nhận mật khẩu mới' },
                   ({ getFieldValue }) => ({
                     validator(_, value) {
                       if (!value || getFieldValue('newPassword') === value) {
                         return Promise.resolve();
                       }
-                      return Promise.reject(new Error(t('pages.auth.pwdMismatch')));
+                      return Promise.reject(new Error('Mật khẩu xác nhận không khớp!'));
                     },
                   }),
                 ]}
@@ -499,7 +497,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 <Input.Password
                   size="large"
                   prefix={<Lock size={17} className="text-slate-400 me-2" />}
-                  placeholder={t('pages.auth.confirmNewPasswordPlaceholder')}
+                  placeholder="Nhập lại mật khẩu mới..."
                   className="velica-auth-input"
                 />
               </Form.Item>
@@ -513,7 +511,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 icon={<KeyRound size={17} />}
                 className="velica-auth-cta-btn mt-2"
               >
-                {t('pages.auth.saveNewPwdBtn')}
+                Lưu mật khẩu mới
               </Button>
             </Form>
           </div>
@@ -527,10 +525,10 @@ export const ForgotPasswordPage: React.FC = () => {
             </div>
 
             <Title level={2} className="velica-auth-main-heading mb-2">
-              {t('pages.auth.resetDoneTitle')}
+              Đổi mật khẩu thành công!
             </Title>
             <Paragraph className="velica-auth-main-subheading mb-4 max-w-sm mx-auto">
-              {t('pages.auth.resetDoneSub')}
+              Mật khẩu tài khoản của bạn đã được cập nhật thành công trên hệ thống Velica. Bạn có thể đăng nhập ngay với mật khẩu mới.
             </Paragraph>
 
             <Button
@@ -541,16 +539,16 @@ export const ForgotPasswordPage: React.FC = () => {
               onClick={() => navigate(ROUTE_PATHS.AUTH.LOGIN)}
               className="velica-auth-cta-btn"
             >
-              {t('pages.auth.loginNowBtn')}
+              Đăng nhập ngay bây giờ
             </Button>
           </div>
         )}
 
         {/* Bottom Switch Link */}
         <div className="velica-auth-signup-footer mt-4">
-          <span className="text-slate-500">{t('pages.auth.rememberPwd')} </span>
+          <span className="text-slate-500">Nhớ mật khẩu của bạn? </span>
           <Link to={ROUTE_PATHS.AUTH.LOGIN} className="velica-auth-switch-link">
-            {t('pages.auth.loginLink')}
+            Đăng nhập
           </Link>
         </div>
       </div>

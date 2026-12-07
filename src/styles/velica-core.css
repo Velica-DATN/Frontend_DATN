@@ -4,38 +4,25 @@
    StatCard Component (Modern Compact Metrics from Reference Image)
    ========================================================================== */
 .velica-stat-card {
-  background: #FFFFFF;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
   border: 1px solid #E2E8F0;
-  border-left: 4px solid #0B63CE;
-  border-radius: 10px;
-  padding: 12px 16px;
-  box-shadow: 0 2px 6px 0 rgba(15, 41, 74, 0.04);
+  border-radius: 12px;
+  padding: 14px 18px;
+  box-shadow: 0 1px 3px 0 rgba(16, 24, 40, 0.05);
   display: flex;
-  flex-direction: row;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
-  min-height: 0;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+  min-height: 86px;
   position: relative;
   overflow: hidden;
 }
 
-.velica-stat-card-green { border-left-color: #16A34A; }
-.velica-stat-card-orange { border-left-color: #F59E0B; }
-.velica-stat-card-purple { border-left-color: #7C3AED; }
-.velica-stat-card-red { border-left-color: #EF4444; }
-
 .velica-stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 18px -3px rgba(11, 99, 206, 0.12);
-  border-color: #BFDBFE;
+  box-shadow: 0 6px 16px -2px rgba(16, 24, 40, 0.08);
+  border-color: #CBD5E1;
 }
-
-.velica-stat-card-green:hover { border-color: #BBF7D0; border-left-color: #16A34A; }
-.velica-stat-card-orange:hover { border-color: #FDE68A; border-left-color: #F59E0B; }
-.velica-stat-card-purple:hover { border-color: #DDD6FE; border-left-color: #7C3AED; }
-.velica-stat-card-red:hover { border-color: #FECACA; border-left-color: #EF4444; }
 
 .velica-stat-card-clickable {
   cursor: pointer;
@@ -44,9 +31,8 @@
 .velica-stat-top {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
-  margin-bottom: 0;
+  justify-content: space-between;
+  margin-bottom: 4px;
 }
 
 .velica-stat-title {
@@ -60,56 +46,30 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background-color: #EBF3FF;
-  color: #0B63CE;
+  background-color: #EFF6FF;
+  color: #2563EB;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--velica-font-sm);
+  font-size: var(--velica-font-md);
   flex-shrink: 0;
-  border: 1px solid #BFDBFE;
-}
-
-.velica-stat-icon-green {
-  background-color: #F0FDF4;
-  color: #16A34A;
-  border-color: #BBF7D0;
-}
-
-.velica-stat-icon-orange {
-  background-color: #FFFBEB;
-  color: #D97706;
-  border-color: #FDE68A;
-}
-
-.velica-stat-icon-purple {
-  background-color: #F5F3FF;
-  color: #7C3AED;
-  border-color: #DDD6FE;
-}
-
-.velica-stat-icon-red {
-  background-color: #FEF2F2;
-  color: #DC2626;
-  border-color: #FECACA;
+  border: 1px solid #DBEAFE;
 }
 
 .velica-stat-body {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
-  margin-top: 0;
-  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .velica-stat-value {
-  font-size: var(--velica-font-lg);
+  font-size: var(--velica-font-xl);
   font-weight: 700;
   color: var(--velica-text-primary);
   line-height: 1.2;
   letter-spacing: -0.02em;
-  white-space: nowrap;
 }
 
 .velica-stat-sparkline {
@@ -150,7 +110,7 @@
 }
 
 /* ==========================================================================
-   FilterBar & Unified K12Online Toolbar Component
+   FilterBar Component
    ========================================================================== */
 .velica-filterbar-container {
   display: flex;
@@ -159,33 +119,11 @@
   justify-content: space-between;
   gap: 10px;
   background-color: var(--velica-bg-surface);
-  padding: 10px 14px;
-  border-radius: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
   border: 1px solid var(--velica-border);
-  box-shadow: 0 2px 6px 0 rgba(15, 41, 74, 0.04);
-  margin-bottom: 16px;
-}
-
-.velica-filter-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background-color: var(--velica-bg-surface);
-  padding: 12px 16px;
-  border-radius: 12px;
-  border: 1px solid var(--velica-border);
-  box-shadow: 0 2px 6px 0 rgba(15, 41, 74, 0.04);
-  margin-bottom: 18px;
-}
-
-.velica-filter-toolbar .velica-filterbar-container {
-  background-color: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  margin-bottom: 0 !important;
+  box-shadow: 0 1px 2px 0 rgba(16, 24, 40, 0.04);
+  margin-bottom: 14px;
 }
 
 .velica-filterbar-left {
@@ -203,21 +141,21 @@
 }
 
 .velica-filterbar-input {
-  border-radius: 8px !important;
-  background-color: #F8FAFC !important;
-  border: 1px solid #CBD5E1 !important;
-  height: 36px !important;
+  border-radius: 6px !important;
+  background-color: #F8F9FA !important;
+  border: 1px solid var(--velica-border) !important;
+  height: 34px !important;
   font-size: 13px !important;
 }
 
 .velica-filterbar-clear-btn {
-  color: #0B63CE !important;
+  color: var(--velica-text-secondary) !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
-  background-color: #EBF3FF !important;
-  border-radius: 8px !important;
-  height: 34px !important;
-  border: 1px solid #BFDBFE !important;
+  background-color: var(--velica-bg-muted) !important;
+  border-radius: var(--radius-md) !important;
+  height: 32px !important;
+  border: none !important;
 }
 
 /* ==========================================================================
@@ -231,8 +169,8 @@
   padding: 48px 24px;
   text-align: center;
   background-color: var(--velica-bg-surface);
-  border-radius: 12px;
-  border: 1.5px dashed #BFDBFE;
+  border-radius: var(--radius-xl);
+  border: 1px dashed var(--velica-border);
   margin: 16px 0;
 }
 

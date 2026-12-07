@@ -1,80 +1,78 @@
-/* Velica Design System Tokens - K12Online EdTech Portal Theme */
+/* Velica Design System Tokens - Modern SaaS Dashboard Aesthetics (Matthew Vogas / Untitled UI style) */
 :root {
-  /* Brand Accent - K12Online Academic Blue (#0B63CE) & Deep Navy (#0F294A) */
-  --velica-primary: #0B63CE;
-  --velica-primary-hover: #0952B0;
-  --velica-primary-active: #073F8A;
-  --velica-primary-light: #EBF3FF;
-  --velica-primary-light-hover: #DCEAFF;
-  --velica-primary-subtle: #EBF3FF;
-  --velica-accent: #1677FF;
-  --velica-accent-glow: rgba(11, 99, 206, 0.16);
-  --velica-edtech-orange: #F97316;
+  /* Brand Accent - Modern Deep Ocean Teal (#176B87) & Navy (#102A43) */
+  --velica-primary: #176B87;
+  --velica-primary-hover: #12566D;
+  --velica-primary-active: #102A43;
+  --velica-primary-light: #EBF4F6;
+  --velica-primary-light-hover: #DFEFF3;
+  --velica-accent: #176B87;
+  --velica-accent-glow: rgba(23, 107, 135, 0.16);
 
   /* Modern Navy & Slate */
-  --velica-navy: #0F294A;
-  --velica-navy-hover: #0A1D36;
-  --velica-charcoal: #1E293B;
-  --velica-charcoal-hover: #0B63CE;
+  --velica-navy: #102A43;
+  --velica-navy-hover: #0D2236;
+  --velica-charcoal: #102A43;
+  --velica-charcoal-hover: #176B87;
 
-  /* Semantic Health & Status Badges */
-  --velica-success: #16A34A;
-  --velica-success-text: #15803D;
-  --velica-success-bg: #F0FDF4;
-  --velica-success-border: #BBF7D0;
+  /* Semantic Health & Status Badges (matching reference Healthy / At Risk / Open pills) */
+  --velica-success: #12B76A;
+  --velica-success-text: #027A48;
+  --velica-success-bg: #ECFDF3;
+  --velica-success-border: #ABEFC6;
 
-  --velica-warning: #F59E0B;
-  --velica-warning-text: #B45309;
-  --velica-warning-bg: #FFFBEB;
-  --velica-warning-border: #FDE68A;
+  --velica-warning: #F79009;
+  --velica-warning-text: #B54708;
+  --velica-warning-bg: #FFFAEB;
+  --velica-warning-border: #FEDF89;
 
-  --velica-error: #EF4444;
-  --velica-error-text: #B91C1C;
-  --velica-error-bg: #FEF2F2;
-  --velica-error-border: #FECACA;
+  --velica-error: #F04438;
+  --velica-error-text: #B42318;
+  --velica-error-bg: #FEF3F2;
+  --velica-error-border: #FECDCA;
 
-  --velica-info: #0B63CE;
-  --velica-info-text: #0952B0;
-  --velica-info-bg: #EFF6FF;
-  --velica-info-border: #BFDBFE;
+  --velica-info: #2E90FA;
+  --velica-info-text: #175CD3;
+  --velica-info-bg: #EFF8FF;
+  --velica-info-border: #B2DDFF;
 
-  /* K12Online Clean Canvas & White Card Surfaces */
-  --velica-bg-page: #F3F6FA;
-  --velica-bg-sidebar: #FFFFFF;
+  /* Modern Clean Canvas & Surfaces (Body matches nav in pure white, sidebar in subtle muted gray) */
+  --velica-bg-page: #FFFFFF;
+  --velica-bg-sidebar: #F8F9FA;
   --velica-bg-surface: #FFFFFF;
   --velica-bg-elevated: #FFFFFF;
-  --velica-bg-subtle: #F8FAFC;
-  --velica-bg-muted: #EFF3F8;
-  --velica-bg-hover: #E6EDF7;
-  --velica-border: #E2E8F0;
-  --velica-border-strong: #CBD5E1;
-  --velica-border-focus: #0B63CE;
+  --velica-bg-subtle: #F8F9FA;
+  --velica-bg-muted: #F2F4F7;
+  --velica-bg-hover: #EAECF0;
+  --velica-border: #EAECF0;
+  --velica-border-strong: #D0D5DD;
+  --velica-border-focus: #176B87;
 
-  /* Text Colors */
-  --velica-text-primary: #0F294A;
-  --velica-text-secondary: #475569;
-  --velica-text-muted: #64748B;
-  --velica-text-disabled: #94A3B8;
+  /* Text Colors - Sleek Dark Slate & Cool Muted */
+  --velica-text-primary: #102A43;
+  --velica-text-secondary: #475467;
+  --velica-text-muted: #667085;
+  --velica-text-disabled: #98A2B3;
   --velica-text-inverse: #FFFFFF;
-  --velica-text-link: #0B63CE;
-  --velica-text-link-hover: #0952B0;
+  --velica-text-link: #176B87;
+  --velica-text-link-hover: #102A43;
 
   /* Assessment Question Status */
-  --velica-answered: #16A34A;
-  --velica-unanswered: #64748B;
-  --velica-current: #0B63CE;
-  --velica-flagged: #F59E0B;
-  --velica-timer-normal: #0F294A;
-  --velica-timer-warning: #F59E0B;
-  --velica-timer-critical: #EF4444;
+  --velica-answered: #12B76A;
+  --velica-unanswered: #667085;
+  --velica-current: #176B87;
+  --velica-flagged: #F79009;
+  --velica-timer-normal: #101828;
+  --velica-timer-warning: #F79009;
+  --velica-timer-critical: #F04438;
 
-  /* K12Online Crisp Portal Shadows */
-  --velica-shadow-xs: 0 1px 2px 0 rgba(15, 41, 74, 0.04);
-  --velica-shadow-sm: 0 2px 6px 0 rgba(15, 41, 74, 0.05);
-  --velica-shadow-md: 0 6px 16px -2px rgba(15, 41, 74, 0.08);
-  --velica-shadow-lg: 0 12px 24px -4px rgba(15, 41, 74, 0.1);
-  --velica-shadow-card: 0 2px 6px 0 rgba(15, 41, 74, 0.04);
-  --velica-shadow-card-hover: 0 8px 20px -2px rgba(11, 99, 206, 0.12);
+  /* Crisp Modern Shadows */
+  --velica-shadow-xs: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
+  --velica-shadow-sm: 0 1px 3px 0 rgba(16, 24, 40, 0.06), 0 1px 2px 0 rgba(16, 24, 40, 0.04);
+  --velica-shadow-md: 0 4px 8px -2px rgba(16, 24, 40, 0.06), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
+  --velica-shadow-lg: 0 12px 16px -4px rgba(16, 24, 40, 0.08), 0 4px 6px -2px rgba(16, 24, 40, 0.03);
+  --velica-shadow-card: 0 1px 2px 0 rgba(16, 24, 40, 0.04);
+  --velica-shadow-card-hover: 0 4px 12px 0 rgba(16, 24, 40, 0.06);
 
   /* Spacing */
   --space-1: 4px;

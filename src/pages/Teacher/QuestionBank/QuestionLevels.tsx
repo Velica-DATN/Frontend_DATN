@@ -1,31 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Table,
   Button,
+  Space,
   Typography,
-  Modal,
   Drawer,
+  Modal,
   Form,
   Input,
   InputNumber,
   Select,
+  message,
+  Popconfirm,
   Tag,
-  Space,
 } from 'antd';
-import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
-import { Plus, ArrowLeft, AlertCircle } from 'lucide-react';
+import { Plus, ArrowLeft, Edit, Trash2, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
-import { notifySuccess, notifyError } from '../../../utils/notify';
 import { QuestionLevel } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { QUESTION_DIFFICULTY } from '../../../constants/assessmentConstants';
-import { QUESTION_DIFFICULTY_CATALOG } from '../../../constants/catalogConstants';
 
 const { Title, Text } = Typography;
 
 export const QuestionLevels: React.FC = () => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const [levels, setLevels] = useState<QuestionLevel[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,16 +66,15 @@ export const QuestionLevels: React.FC = () => {
       const values = await form.validateFields();
       if (editingLevel) {
         await mockService.updateQuestionLevel(editingLevel.id, values);
-        notifySuccess(t('pages.questionLevels.updateSuccess'));
+        message.success('Cập nhật mức độ câu hỏi thành công!');
       } else {
         await mockService.createQuestionLevel(values);
-        notifySuccess(t('pages.questionLevels.createSuccess'));
+        message.success('Tạo mức độ câu hỏi mới thành công!');
       }
       setIsModalOpen(false);
       loadData();
-    } catch (err) {
-      if (err && typeof err === 'object' && 'errorFields' in err) return;
-      notifyError(err, t('pages.questionLevels.saveErr'));
+    } catch {
+      // form error
     }
   };
 
@@ -85,35 +82,35 @@ export const QuestionLevels: React.FC = () => {
   const handleDelete = async (lvl: QuestionLevel) => {
     if (lvl.inUseCount > 0) {
       Modal.error({
-        title: t('pages.questionLevels.cannotDeleteTitle'),
+        title: 'Không thể xóa mức độ câu hỏi!',
         icon: <AlertCircle size={22} color="#DC2626" />,
-        content: t('pages.questionLevels.cannotDeleteDesc', { name: lvl.name, count: lvl.inUseCount }),
-        okText: t('pages.questionLevels.understoodBtn'),
+        content: `Mức độ "${lvl.name}" hiện đang được sử dụng trong ${lvl.inUseCount} câu hỏi trong ngân hàng. Bạn cần điều chỉnh các câu hỏi này sang mức độ khác trước khi xóa.`,
+        okText: 'Đã hiểu',
       });
       return;
     }
 
     try {
       await mockService.deleteQuestionLevel(lvl.id);
-      notifySuccess(t('pages.questionLevels.deleteSuccess'));
+      message.success('Đã xóa mức độ câu hỏi thành công.');
       loadData();
     } catch (err: unknown) {
-      notifyError(err);
+      message.error((err as Error).message);
     }
   };
 
   const columns = [
     {
-      title: t('common.stt'),
+      title: 'STT',
       key: 'stt',
-      width: 58,
+      width: 60,
       align: 'center' as const,
       render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">{idx + 1}</span>
+        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
       ),
     },
     {
-      title: t('pages.questionLevels.colName'),
+      title: 'Tên mức độ',
       dataIndex: 'name',
       key: 'name',
       render: (name: string, record: QuestionLevel) => (
@@ -124,39 +121,48 @@ export const QuestionLevels: React.FC = () => {
       ),
     },
     {
-      title: t('pages.questionLevels.colCode'),
+      title: 'Mã định danh',
       dataIndex: 'levelKey',
       key: 'levelKey',
       render: (key: string) => <Tag color="blue">{key}</Tag>,
     },
     {
-      title: t('pages.questionLevels.colWeight'),
+      title: 'Hệ số trọng số',
       dataIndex: 'weight',
       key: 'weight',
-      align: 'center' as const,
       render: (weight: number) => <span className="velica-cell-weight">x{weight}</span>,
     },
     {
-      title: t('pages.questionLevels.colInUse'),
+      title: 'Số câu hỏi đang dùng',
       dataIndex: 'inUseCount',
       key: 'inUseCount',
-      align: 'center' as const,
       render: (count: number) => (
-        <Tag color={count > 0 ? 'geekblue' : 'default'}>{t('pages.questionLevels.inUseCount', { count })}</Tag>
+        <Tag color={count > 0 ? 'geekblue' : 'default'}>{count} câu hỏi</Tag>
       ),
     },
     {
-      title: t('common.actions'),
+      title: 'Thao tác',
       key: 'action',
       width: 120,
       align: 'right' as const,
       render: (_: unknown, record: QuestionLevel) => (
-        <Button
-          size="small"
-          onClick={() => handleOpenEdit(record)}
-        >
-          {t('common.edit')}
-        </Button>
+        <Space size={4}>
+          <Button
+            type="text"
+            size="small"
+            className="btn-action-icon"
+            icon={<Edit size={16} color="#475569" />}
+            onClick={() => handleOpenEdit(record)}
+          />
+          <Button
+            type="text"
+            size="small"
+            className="btn-action-icon"
+            danger
+            icon={<Trash2 size={16} />}
+            onClick={() => handleDelete(record)}
+          />
+        </Space>
       ),
     },
   ];
@@ -170,24 +176,27 @@ export const QuestionLevels: React.FC = () => {
           onClick={() => navigate(ROUTE_PATHS.TEACHER.QUESTION_BANK)}
           className="velica-back-btn"
         >
-          {t('pages.questionLevels.backBtn')}
-        </Button>
-        <Button
-          type="primary"
-          icon={<Plus size={16} />}
-          onClick={handleOpenCreate}
-          className="velica-btn-primary"
-        >
-          {t('pages.questionLevels.createBtn')}
+          Quay lại Ngân hàng câu hỏi
         </Button>
       </div>
 
       <div className="velica-page-header">
         <div>
           <Title level={4} className="velica-page-title">
-            {t('pages.questionLevels.title')}
+            Quản lý Mức độ Câu hỏi
           </Title>
+          <Text className="velica-page-desc d-block">
+            Thiết lập thang độ khó nhận thức theo thang đo Bloom để tự động hóa tạo đề thi.
+          </Text>
         </div>
+        <Button
+          type="primary"
+          icon={<Plus size={16} />}
+          onClick={handleOpenCreate}
+          className="velica-btn-primary"
+        >
+          Thêm mức độ mới
+        </Button>
       </div>
 
       <div className="velica-table-container">
@@ -196,111 +205,70 @@ export const QuestionLevels: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
-          onRowView={(record) => handleOpenEdit(record)}
-          rowContextMenu={(record) => [
-            {
-              key: 'view',
-              label: t('common.viewDetails'),
-              onClick: () => handleOpenEdit(record),
-            },
-            {
-              key: 'edit',
-              label: t('common.edit'),
-              onClick: () => handleOpenEdit(record),
-            },
-            {
-              key: 'delete',
-              label: t('common.delete'),
-              danger: true,
-              dividerBefore: true,
-              onClick: () => {
-                Modal.confirm({
-                  centered: true,
-                  title: t('common.delete'),
-                  content: t('pages.questionLevels.deleteConfirmDesc', { name: record.name }),
-                  okText: t('common.confirm'),
-                  cancelText: t('common.cancel'),
-                  okButtonProps: { danger: true },
-                  onOk: () => handleDelete(record),
-                });
-              },
-            },
-          ]}
           pagination={{
             pageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => t('pages.questionLevels.showingFooter', { start: range[0], end: range[1], total }),
+            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} mức độ`,
           }}
         />
       </div>
 
-      {/* Create / Edit Slide-Over Drawer */}
+      {/* Create / Edit Drawer */}
       <Drawer
         title={
-          editingLevel ? t('pages.questionLevels.editModalTitle') : t('pages.questionLevels.createModalTitle')
+          <div>
+            <div className="velica-drawer-title">
+              {editingLevel ? 'Chỉnh sửa mức độ câu hỏi' : 'Thêm mức độ câu hỏi mới'}
+            </div>
+            <div className="velica-drawer-subtitle">
+              Phân loại cấp độ Bloom và xác định hệ số trọng số tương ứng.
+            </div>
+          </div>
         }
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        maskClosable={false}
         width={480}
-        footer={
-          <div className="d-flex items-center justify-between w-full">
-            <div>
-              {editingLevel && (
-                <Button
-                  danger
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    handleDelete(editingLevel);
-                  }}
-                >
-                  {t('common.delete')}
-                </Button>
-              )}
-            </div>
-            <Space>
-              <Button onClick={() => setIsModalOpen(false)} className="velica-btn-action">
-                {t('common.cancel')}
-              </Button>
-              <Button
-                type="primary"
-                onClick={handleFormSubmit}
-                className="velica-btn-primary"
-              >
-                {editingLevel ? t('common.save') : t('pages.questionLevels.createSubmitBtn')}
-              </Button>
-            </Space>
-          </div>
+        extra={
+          <Space>
+            <Button onClick={() => setIsModalOpen(false)}>Hủy</Button>
+            <Button
+              type="primary"
+              onClick={handleFormSubmit}
+              className="velica-btn-primary"
+            >
+              {editingLevel ? 'Lưu thay đổi' : 'Tạo mức độ'}
+            </Button>
+          </Space>
         }
       >
         <Form form={form} layout="vertical" className="velica-drawer-form">
           <Form.Item
             name="name"
-            label={t('pages.questionLevels.nameLabel')}
-            rules={[{ required: true, message: t('pages.questionLevels.nameReq') }]}
+            label="Tên mức độ hiển thị"
+            rules={[{ required: true, message: 'Nhập tên mức độ' }]}
           >
-            <Input placeholder={t('pages.questionLevels.namePlaceholder')} />
+            <Input placeholder="Vd: Vận dụng" />
           </Form.Item>
 
           <div className="velica-form-row">
             <Form.Item
               name="levelKey"
-              label={t('pages.questionLevels.codeLabel')}
+              label="Mã phân loại"
               rules={[{ required: true }]}
               className="velica-form-col-flex"
             >
-              <Select
-                options={QUESTION_DIFFICULTY_CATALOG.map((item) => ({
-                  value: item.value,
-                  label: `${item.value} — ${t(item.labelKey)}`,
-                }))}
-              />
+              <Select>
+                <Select.Option value={QUESTION_DIFFICULTY.EASY}>EASY</Select.Option>
+                <Select.Option value={QUESTION_DIFFICULTY.MEDIUM}>MEDIUM</Select.Option>
+                <Select.Option value={QUESTION_DIFFICULTY.HARD}>HARD</Select.Option>
+                <Select.Option value={QUESTION_DIFFICULTY.VERY_HARD}>VERY_HARD</Select.Option>
+              </Select>
             </Form.Item>
 
             <Form.Item
               name="weight"
-              label={t('pages.questionLevels.weightLabel')}
+              label="Hệ số trọng số"
               rules={[{ required: true }]}
               className="velica-form-col-fixed-md"
             >
@@ -308,8 +276,8 @@ export const QuestionLevels: React.FC = () => {
             </Form.Item>
           </div>
 
-          <Form.Item name="description" label={t('pages.questionLevels.descLabel')}>
-            <Input.TextArea rows={3} placeholder={t('pages.questionLevels.descPlaceholder')} />
+          <Form.Item name="description" label="Mô tả tiêu chuẩn mức độ">
+            <Input.TextArea rows={3} placeholder="Mô tả đặc điểm câu hỏi thuộc mức độ này..." />
           </Form.Item>
         </Form>
       </Drawer>

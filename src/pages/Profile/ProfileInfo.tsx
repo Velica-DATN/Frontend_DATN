@@ -16,19 +16,15 @@ import {
   Spin,
 } from 'antd';
 import { Camera, Trash2, UploadCloud } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 import { mockService } from '../../api/mocks/mockService';
 import { ROLE } from '../../constants/roleConstants';
 import { User } from '../../interfaces/velica.interfaces';
-import { notifySuccess, notifyError } from '../../utils/notify';
-import { PageBackBar } from '../../components/velica/PageBackBar/PageBackBar';
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
 const { Option } = Select;
 
 export const ProfileInfo: React.FC = () => {
-  const { t } = useTranslation();
   const [form] = Form.useForm();
   const [currentUser, setCurrentUser] = useState<User>(() => mockService.getCurrentUser());
   const [loading, setLoading] = useState(false);
@@ -65,7 +61,7 @@ export const ProfileInfo: React.FC = () => {
       const values = await form.validateFields();
       const trimmedName = values.fullName?.trim();
       if (!trimmedName) {
-        message.error(t('pages.profile.fullNameRequired'));
+        message.error('Họ và tên không được để trống!');
         return;
       }
 
@@ -86,11 +82,9 @@ export const ProfileInfo: React.FC = () => {
 
       setLoading(false);
       setIsEditing(false);
-      notifySuccess(t('pages.profile.updateSuccess'));
-    } catch (err) {
-      setLoading(false);
-      if (err && typeof err === 'object' && 'errorFields' in err) return;
-      notifyError(err, t('pages.profile.updateError'));
+      message.success('Cập nhật thông tin hồ sơ cá nhân thành công!');
+    } catch {
+      // Form validation error
     }
   };
 
@@ -105,7 +99,7 @@ export const ProfileInfo: React.FC = () => {
       bio: currentUser.bio || '',
     });
     setIsEditing(false);
-    message.info(t('pages.profile.discardedInfo'));
+    message.info('Đã hủy thay đổi.');
   };
 
   // Handle Avatar Image Upload
@@ -114,12 +108,12 @@ export const ProfileInfo: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      message.error(t('pages.profile.invalidImageError'));
+      message.error('Vui lòng chọn tệp định dạng hình ảnh (PNG, JPG, JPEG, WEBP, SVG)!');
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      message.error(t('pages.profile.maxSizeError'));
+      message.error('Dung lượng ảnh đại diện không được vượt quá 5MB!');
       return;
     }
 
@@ -128,19 +122,14 @@ export const ProfileInfo: React.FC = () => {
       const dataUrl = event.target?.result as string;
       if (dataUrl) {
         setAvatarLoading(true);
-        try {
-          const updated = await mockService.updateUser(currentUser.id, {
-            avatarUrl: dataUrl,
-          });
-          if (updated) {
-            setCurrentUser(updated);
-          }
-          notifySuccess(t('pages.profile.avatarSuccess'));
-        } catch (err) {
-          notifyError(err, t('pages.profile.avatarError'));
-        } finally {
-          setAvatarLoading(false);
+        const updated = await mockService.updateUser(currentUser.id, {
+          avatarUrl: dataUrl,
+        });
+        if (updated) {
+          setCurrentUser(updated);
         }
+        setAvatarLoading(false);
+        message.success('Cập nhật ảnh đại diện thành công!');
       }
     };
     reader.readAsDataURL(file);
@@ -149,39 +138,45 @@ export const ProfileInfo: React.FC = () => {
 
   const handleRemoveAvatar = async () => {
     setAvatarLoading(true);
-    try {
-      const updated = await mockService.updateUser(currentUser.id, {
-        avatarUrl: '',
-      });
-      if (updated) {
-        setCurrentUser(updated);
-      }
-      notifySuccess(t('pages.profile.avatarRemovedSuccess'));
-    } catch (err) {
-      notifyError(err, t('pages.profile.avatarRemovedError'));
-    } finally {
-      setAvatarLoading(false);
+    const updated = await mockService.updateUser(currentUser.id, {
+      avatarUrl: '',
+    });
+    if (updated) {
+      setCurrentUser(updated);
     }
+    setAvatarLoading(false);
+    message.info('Đã gỡ ảnh đại diện, chuyển về chữ cái đầu mặc định.');
   };
 
   const role = currentUser.role;
 
   return (
     <div className="velica-profile-wrapper animate-fade-in pb-5">
-      <PageBackBar
-        extra={
-          !isEditing ? (
+      {/* Header Title & Actions */}
+      <div className="mb-4 d-flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <Title level={4} className="velica-page-title m-0">
+            Hồ Sơ Thông Tin Cá Nhân
+          </Title>
+          <Text type="secondary" className="velica-page-desc">
+            Quản lý thông tin liên hệ và hồ sơ cá nhân người dùng.
+          </Text>
+        </div>
+
+        {/* Action Button: Chỉnh sửa vs Lưu / Hủy */}
+        <div>
+          {!isEditing ? (
             <Button
               type="primary"
               onClick={() => setIsEditing(true)}
               className="velica-btn-primary"
             >
-              {t('pages.profile.editBtn')}
+              Chỉnh sửa
             </Button>
           ) : (
             <Space>
               <Button onClick={handleCancelEdit}>
-                {t('pages.profile.cancelEditBtn')}
+                Hủy thay đổi
               </Button>
               <Button
                 type="primary"
@@ -189,18 +184,10 @@ export const ProfileInfo: React.FC = () => {
                 onClick={handleSave}
                 className="velica-btn-primary"
               >
-                {t('pages.profile.saveBtn')}
+                Lưu thay đổi
               </Button>
             </Space>
-          )
-        }
-      />
-
-      <div className="velica-page-header">
-        <div className="velica-page-header-start">
-          <Title level={4} className="velica-page-title m-0">
-            {t('pages.profile.title')}
-          </Title>
+          )}
         </div>
       </div>
 
@@ -236,11 +223,11 @@ export const ProfileInfo: React.FC = () => {
                 height: 28,
                 cursor: 'pointer',
                 transform: 'translate(4px, 4px)',
-                backgroundColor: '#0B63CE',
+                backgroundColor: '#2563EB',
                 transition: 'all 0.2s ease',
               }}
-              title={t('pages.profile.uploadAvatarTooltip')}
-              aria-label={t('pages.profile.uploadAvatarAria')}
+              title="Nhấn để tải ảnh đại diện lên"
+              aria-label="Tải ảnh đại diện lên"
             >
               <Camera size={14} />
             </button>
@@ -252,25 +239,40 @@ export const ProfileInfo: React.FC = () => {
                 {currentUser.fullName}
               </Title>
 
-              {role && (
-                <Tag className={role === ROLE.TEACHER ? 'velica-role-tag-teacher' : role === ROLE.STUDENT ? 'velica-role-tag-student' : 'velica-role-tag-admin'}>
-                  {t(`roles.${role}`)}
+              {/* Role Specific Badges */}
+              {role === ROLE.TEACHER && (
+                <Tag className="velica-role-tag-teacher">
+                  Giảng viên
+                </Tag>
+              )}
+              {role === ROLE.STUDENT && (
+                <Tag className="velica-role-tag-student">
+                  Sinh viên
+                </Tag>
+              )}
+              {role === ROLE.ADMIN && (
+                <Tag className="velica-role-tag-admin">
+                  Administrator
                 </Tag>
               )}
             </div>
 
-            <div className="d-flex items-center gap-3 flex-wrap text-muted-color text-xs mb-1.5">
+            <div className="d-flex items-center gap-2 flex-wrap text-muted-color text-xs mb-1.5">
               <span className="fw-medium font-mono">@{currentUser.username}</span>
+              <span>•</span>
               <span>{currentUser.email}</span>
               {currentUser.status && (
-                <Tag color="success" className="m-0 text-xs">
-                  {currentUser.status}
-                </Tag>
+                <>
+                  <span>•</span>
+                  <Tag color="success" className="m-0 text-xs">
+                    {currentUser.status}
+                  </Tag>
+                </>
               )}
             </div>
 
             <Text type="secondary" className="text-xs">
-              {currentUser.bio || t('pages.profile.defaultBio')}
+              {currentUser.bio || 'Hồ sơ người dùng cá nhân trên hệ thống khảo thí Velica'}
             </Text>
 
             {isEditing && (
@@ -281,7 +283,7 @@ export const ProfileInfo: React.FC = () => {
                   onClick={() => avatarInputRef.current?.click()}
                   className="text-xs"
                 >
-                  {t('pages.profile.uploadNewAvatar')}
+                  Tải ảnh đại diện mới
                 </Button>
                 {currentUser.avatarUrl && (
                   <Button
@@ -292,7 +294,7 @@ export const ProfileInfo: React.FC = () => {
                     onClick={handleRemoveAvatar}
                     className="text-xs p-0 h-auto"
                   >
-                    {t('pages.profile.removeAvatar')}
+                    Gỡ ảnh đại diện
                   </Button>
                 )}
               </div>
@@ -305,35 +307,42 @@ export const ProfileInfo: React.FC = () => {
       <Form form={form} layout="vertical" onFinish={handleSave}>
         <Card bordered className="velica-profile-card">
           <div className="velica-profile-card-header mb-4">
-            <span className="fw-bold text-dark fs-6">{t('pages.profile.personalSectionTitle')}</span>
-            <Tag color={isEditing ? 'processing' : 'default'} className="text-xs m-0">
-              {isEditing ? t('pages.profile.editingTag') : t('pages.profile.viewOnlyTag')}
+            <div>
+              <span className="fw-bold text-dark fs-6">Thông Tin Cá Nhân & Liên Hệ</span>
+              <div className="text-xs text-muted-color">
+                {isEditing ? 'Đang trong chế độ chỉnh sửa thông tin' : 'Nhấn nút "Chỉnh sửa" phía trên để cập nhật'}
+              </div>
+            </div>
+            <Tag color={isEditing ? 'processing' : 'default'} className="text-xs">
+              {isEditing ? 'Đang chỉnh sửa' : 'Chỉ xem'}
             </Tag>
           </div>
 
           <Row gutter={24}>
+            {/* Tên đăng nhập & Email hệ thống (Read-only) */}
             <Col xs={24} sm={12}>
-              <Form.Item label={t('pages.profile.usernameLabel')} name="username">
+              <Form.Item label="Tên đăng nhập (Username)" name="username">
                 <Input disabled className="velica-profile-input velica-profile-input-readonly font-mono" />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12}>
-              <Form.Item label={t('pages.profile.emailLabel')} name="email">
+              <Form.Item label="Email tài khoản hệ thống" name="email">
                 <Input disabled className="velica-profile-input velica-profile-input-readonly font-mono" />
               </Form.Item>
             </Col>
 
+            {/* Các trường thông tin cá nhân có thể chỉnh sửa */}
             <Col xs={24} sm={12}>
               <Form.Item
                 name="fullName"
-                label={t('pages.profile.fullNameLabel')}
-                rules={[{ required: true, message: t('pages.profile.fullNameMsg') }]}
+                label="Họ và tên"
+                rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
               >
                 <Input
                   disabled={!isEditing}
                   className={`velica-profile-input ${!isEditing ? 'velica-profile-input-readonly' : ''}`}
-                  placeholder={t('pages.profile.fullNamePlaceholder')}
+                  placeholder="Nhập họ và tên đầy đủ..."
                 />
               </Form.Item>
             </Col>
@@ -341,16 +350,16 @@ export const ProfileInfo: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="phoneNumber"
-                label={t('pages.profile.phoneLabel')}
+                label="Số điện thoại di động"
                 rules={[
-                  { required: true, message: t('pages.profile.phoneRequiredMsg') },
-                  { pattern: /^(0|84)(3|5|7|8|9)[0-9]{8}$/, message: t('pages.profile.phonePatternMsg') },
+                  { required: true, message: 'Vui lòng nhập số điện thoại' },
+                  { pattern: /^(0|84)(3|5|7|8|9)[0-9]{8}$/, message: 'Số điện thoại Việt Nam không hợp lệ (ví dụ: 0912345678)' },
                 ]}
               >
                 <Input
                   disabled={!isEditing}
                   className={`velica-profile-input ${!isEditing ? 'velica-profile-input-readonly' : ''}`}
-                  placeholder={t('pages.profile.phonePlaceholder')}
+                  placeholder="0912345678"
                 />
               </Form.Item>
             </Col>
@@ -358,33 +367,33 @@ export const ProfileInfo: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="personalEmail"
-                label={t('pages.profile.personalEmailLabel')}
-                rules={[{ type: 'email', message: t('pages.profile.emailInvalidMsg') }]}
+                label="Email cá nhân / dự phòng"
+                rules={[{ type: 'email', message: 'Địa chỉ email không hợp lệ' }]}
               >
                 <Input
                   disabled={!isEditing}
                   className={`velica-profile-input ${!isEditing ? 'velica-profile-input-readonly' : ''}`}
-                  placeholder={t('pages.profile.personalEmailPlaceholder')}
+                  placeholder="vidu@gmail.com"
                 />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={6}>
-              <Form.Item name="gender" label={t('pages.profile.genderLabel')}>
+              <Form.Item name="gender" label="Giới tính">
                 <Select
                   disabled={!isEditing}
                   className="velica-profile-input"
-                  placeholder={t('pages.profile.genderPlaceholder')}
+                  placeholder="Chọn giới tính"
                 >
-                  <Option value="Nam">{t('pages.profile.genderMale')}</Option>
-                  <Option value="Nữ">{t('pages.profile.genderFemale')}</Option>
-                  <Option value="Khác">{t('pages.profile.genderOther')}</Option>
+                  <Option value="Nam">Nam</Option>
+                  <Option value="Nữ">Nữ</Option>
+                  <Option value="Khác">Khác</Option>
                 </Select>
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={6}>
-              <Form.Item name="dob" label={t('pages.profile.dobLabel')}>
+              <Form.Item name="dob" label="Ngày sinh">
                 <Input
                   type="date"
                   disabled={!isEditing}
@@ -396,13 +405,13 @@ export const ProfileInfo: React.FC = () => {
             <Col xs={24}>
               <Form.Item
                 name="bio"
-                label={t('pages.profile.bioLabel')}
+                label="Giới thiệu bản thân / Tiểu sử"
               >
                 <TextArea
                   rows={3}
                   disabled={!isEditing}
                   className={`velica-profile-input ${!isEditing ? 'velica-profile-input-readonly' : ''}`}
-                  placeholder={t('pages.profile.bioPlaceholder')}
+                  placeholder="Giới thiệu ngắn về sở thích, định hướng cá nhân và kỹ năng..."
                 />
               </Form.Item>
             </Col>

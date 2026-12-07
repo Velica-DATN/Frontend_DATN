@@ -1,89 +1,113 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
+  Table,
   Button,
   Space,
+  Typography,
+  Drawer,
+  Form,
+  Input,
   Select,
+  InputNumber,
+  Radio,
+  Checkbox,
   message,
+  Popconfirm,
   Tag,
+  Divider,
   Modal,
   Tooltip,
   Image,
-  Dropdown,
+  Card,
+  Alert,
 } from 'antd';
-import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import type { ColumnsType } from 'antd/es/table';
 import {
   Plus,
   Edit,
+  Trash2,
+  CheckCircle2,
   FileSpreadsheet,
   Download,
   UploadCloud,
   FileText,
   Image as ImageIcon,
   Eye,
-  EyeOff,
-  Sliders,
+  Binary,
+  HelpCircle,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
-import { Question, Lesson, Syllabus } from '../../../interfaces/velica.interfaces';
+import { Question, Lesson } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
-import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import {
-  QUESTION_TYPE_CATALOG,
-  QUESTION_DIFFICULTY_CATALOG,
-} from '../../../constants/catalogConstants';
+  QUESTION_TYPE,
+  QUESTION_DIFFICULTY,
+  QuestionType,
+  QuestionDifficulty,
+} from '../../../constants/assessmentConstants';
 import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
-import { ImportQuestionsDrawer } from './ImportQuestionsDrawer';
-import { QuestionFormDrawer } from './QuestionFormDrawer';
+import { MathFormulaToolbar } from '../../../components/velica/MathRenderer/MathFormulaToolbar';
+
+const { Title, Text, Paragraph } = Typography;
 
 export const QuestionList: React.FC = () => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
-  const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<string | undefined>(undefined);
   const [filterDiff, setFilterDiff] = useState<string | undefined>(undefined);
-  const [filterClo, setFilterClo] = useState<string | undefined>(undefined);
-  const [filterVisibility, setFilterVisibility] = useState<'ALL' | 'VISIBLE' | 'HIDDEN'>('ALL');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isImportOpen, setIsImportOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [previewQuestion, setPreviewQuestion] = useState<Question | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
 
+  const [form] = Form.useForm();
+  const qType = Form.useWatch('type', form);
+  const watchedContent = Form.useWatch('content', form);
+  const watchedImageUrl = Form.useWatch('imageUrl', form);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      message.error('Vui lòng chọn tệp định dạng hình ảnh (PNG, JPG, JPEG, WEBP, SVG)!');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      message.error('Dung lượng hình ảnh không được vượt quá 5MB!');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target?.result as string;
+      if (dataUrl) {
+        form.setFieldValue('imageUrl', dataUrl);
+        message.success('Đã tải hình ảnh sơ đồ thành công!');
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   const loadData = async () => {
     setLoading(true);
-    const [qList, lesList, sylList] = await Promise.all([
+    const [qList, lesList] = await Promise.all([
       mockService.getQuestions({ type: filterType, difficulty: filterDiff }),
       mockService.getLessons(),
-      mockService.getSyllabi(),
     ]);
     setQuestions(qList);
     setLessons(lesList);
-    setSyllabi(sylList);
     setLoading(false);
   };
-
-  // Dynamic CLO catalog extracted from all syllabi
-  const cloCatalog = useMemo(() => {
-    const map = new Map<string, string>();
-    syllabi.forEach((s) => {
-      (s.learningObjectives || []).forEach((clo) => {
-        if (!map.has(clo.code)) {
-          map.set(clo.code, `${clo.code} — ${clo.description}`);
-        }
-      });
-    });
-    return Array.from(map.entries()).map(([code, label]) => ({ code, label }));
-  }, [syllabi]);
 
   useEffect(() => {
     loadData();
@@ -93,92 +117,205 @@ export const QuestionList: React.FC = () => {
 
   const handleOpenCreate = () => {
     setEditingQuestion(null);
+    form.resetFields();
+    form.setFieldsValue({
+      type: QUESTION_TYPE.MCQ,
+      difficulty: QUESTION_DIFFICULTY.MEDIUM,
+      imageUrl: '',
+      content: '',
+      options: [
+        { id: 'opt-1', text: '', isCorrect: true },
+        { id: 'opt-2', text: '', isCorrect: false },
+        { id: 'opt-3', text: '', isCorrect: false },
+        { id: 'opt-4', text: '', isCorrect: false },
+      ],
+    });
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (q: Question) => {
     setEditingQuestion(q);
+    form.setFieldsValue({
+      content: q.content,
+      type: q.type,
+      difficulty: q.difficulty,
+      imageUrl: q.imageUrl || '',
+      lessonId: q.lessonId,
+      explanation: q.explanation,
+      options: q.options || [],
+    });
     setIsModalOpen(true);
   };
 
-  const handleDelete = useCallback(async (id: string) => {
-    try {
-      await mockService.deleteQuestion(id);
-      message.success(t('common.success'));
-      loadData();
-    } catch (err: any) {
-      message.error(err.message || t('common.error'));
+  // Switch type handler to initialize sensible options
+  const handleTypeChange = (newType: QuestionType) => {
+    if (newType === QUESTION_TYPE.TRUE_FALSE) {
+      form.setFieldsValue({
+        options: [
+          { id: 'opt-tf-1', text: 'Đúng (True)', isCorrect: true },
+          { id: 'opt-tf-2', text: 'Sai (False)', isCorrect: false },
+        ],
+      });
+    } else if (newType === QUESTION_TYPE.MCQ || newType === QUESTION_TYPE.MULTI_CHOICE) {
+      const currentOptions = form.getFieldValue('options') || [];
+      if (currentOptions.length < 2) {
+        form.setFieldsValue({
+          options: [
+            { id: `opt-${Date.now()}-1`, text: '', isCorrect: true },
+            { id: `opt-${Date.now()}-2`, text: '', isCorrect: false },
+            { id: `opt-${Date.now()}-3`, text: '', isCorrect: false },
+            { id: `opt-${Date.now()}-4`, text: '', isCorrect: false },
+          ],
+        });
+      } else if (newType === QUESTION_TYPE.MCQ) {
+        // Ensure at most 1 is true
+        let hasTrue = false;
+        const normalized = currentOptions.map((opt: { isCorrect?: boolean }) => {
+          if (opt.isCorrect && !hasTrue) {
+            hasTrue = true;
+            return { ...opt, isCorrect: true };
+          }
+          return { ...opt, isCorrect: false };
+        });
+        if (!hasTrue && normalized.length > 0) {
+          normalized[0].isCorrect = true;
+        }
+        form.setFieldsValue({ options: normalized });
+      }
     }
-  }, [t]);
+  };
 
-  const handleToggleVisibility = useCallback(async (q: Question) => {
-    await mockService.toggleQuestionVisibility(q.id);
-    message.success(t('common.success'));
+  // Insert LaTeX math snippet into content
+  const handleInsertMathSnippet = (latex: string) => {
+    const current = form.getFieldValue('content') || '';
+    form.setFieldValue('content', current ? `${current} ${latex}` : latex);
+    message.success(`Đã chèn công thức ${latex}`);
+  };
+
+  const handleFormSubmit = async () => {
+    try {
+      const values = await form.validateFields();
+
+      // Validate question content
+      if (!values.content || !values.content.trim()) {
+        message.warning('Nội dung câu hỏi không được để trống!');
+        return;
+      }
+
+      // Validate points range
+      if (values.points !== undefined && values.points !== null) {
+        const p = Number(values.points);
+        if (isNaN(p) || p <= 0 || p > 100) {
+          message.warning('Điểm số của câu hỏi phải lớn hơn 0 và tối đa 100 điểm!');
+          return;
+        }
+      }
+
+      const selectedLesson = lessons.find((l) => l.id === values.lessonId);
+
+      // Validate options for MCQ and MULTI_CHOICE
+      if (values.type === QUESTION_TYPE.MCQ) {
+        const opts = values.options || [];
+        if (opts.length < 2) {
+          message.warning('Câu hỏi trắc nghiệm đơn phải có ít nhất 2 phương án lựa chọn.');
+          return;
+        }
+        const emptyIdx = opts.findIndex((o: { text?: string }) => !o.text || !o.text.trim());
+        if (emptyIdx !== -1) {
+          message.warning(`Phương án ${String.fromCharCode(65 + emptyIdx)} chưa có nội dung. Vui lòng điền đầy đủ tất cả phương án!`);
+          return;
+        }
+        const correctCount = opts.filter((o: { isCorrect?: boolean }) => o.isCorrect).length;
+        if (correctCount !== 1) {
+          message.warning('Vui lòng chọn chính xác 1 phương án là đáp án đúng cho câu hỏi trắc nghiệm đơn.');
+          return;
+        }
+      } else if (values.type === QUESTION_TYPE.MULTI_CHOICE) {
+        const opts = values.options || [];
+        if (opts.length < 2) {
+          message.warning('Câu hỏi nhiều lựa chọn phải có ít nhất 2 phương án lựa chọn.');
+          return;
+        }
+        const emptyIdx = opts.findIndex((o: { text?: string }) => !o.text || !o.text.trim());
+        if (emptyIdx !== -1) {
+          message.warning(`Phương án ${String.fromCharCode(65 + emptyIdx)} chưa có nội dung. Vui lòng điền đầy đủ tất cả phương án!`);
+          return;
+        }
+        const correctCount = opts.filter((o: { isCorrect?: boolean }) => o.isCorrect).length;
+        if (correctCount < 1) {
+          message.warning('Vui lòng chọn ít nhất 1 phương án là đáp án đúng cho câu hỏi nhiều lựa chọn.');
+          return;
+        }
+      } else if (values.type === QUESTION_TYPE.TRUE_FALSE) {
+        const opts = values.options || [];
+        const emptyIdx = opts.findIndex((o: { text?: string }) => !o.text || !o.text.trim());
+        if (emptyIdx !== -1) {
+          message.warning('Vui lòng nhập nội dung cho cả 2 lựa chọn Đúng / Sai.');
+          return;
+        }
+        const correctCount = opts.filter((o: { isCorrect?: boolean }) => o.isCorrect).length;
+        if (correctCount !== 1) {
+          message.warning('Vui lòng chọn Đúng hoặc Sai là đáp án chính xác.');
+          return;
+        }
+      }
+
+      if (editingQuestion) {
+        await mockService.updateQuestion(editingQuestion.id, {
+          ...values,
+          content: values.content.trim(),
+          lessonTitle: selectedLesson?.title,
+        });
+        message.success('Cập nhật câu hỏi thành công!');
+      } else {
+        await mockService.createQuestion({
+          ...values,
+          content: values.content.trim(),
+          lessonTitle: selectedLesson?.title,
+        });
+        message.success('Tạo câu hỏi mới thành công!');
+      }
+      setIsModalOpen(false);
+      loadData();
+    } catch {
+      // form error
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    await mockService.deleteQuestion(id);
+    message.success('Đã xóa câu hỏi khỏi ngân hàng.');
     loadData();
-  }, [t]);
+  };
 
-  // UC41: Export Question Bank (CSV & Word .doc)
+  // UC-QST-06: Export Question Bank
   const handleExportQuestions = () => {
     const csvContent =
       '\uFEFF' +
-      'ID,Content,Type,Difficulty,CLO,Lesson,Hidden\n' +
-      filteredQuestions
+      'Mã Câu Hỏi,Nội Dung Câu Hỏi,Loại,Độ Khó,Điểm,Bài Giảng\n' +
+      questions
         .map(
           (q) =>
-            `"${q.id}","${q.content.replace(/"/g, '""')}","${q.type}","${q.difficulty}","${q.cloId || ''}","${q.lessonTitle || ''}","${q.isHidden ? 'HIDDEN' : 'VISIBLE'}"`
+            `"${q.id}","${q.content.replace(/"/g, '""')}","${q.type}","${q.difficulty}","${q.points || 1}","${q.lessonTitle || ''}"`
         )
         .join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `Velica_Question_Bank_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `Velica_Ngan_Hang_Cau_Hoi_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    message.success(t('common.success'));
+    message.success('Đã xuất thành công file danh sách câu hỏi!');
   };
 
-  const handleExportWord = () => {
-    const htmlRows = filteredQuestions
-      .map(
-        (q, idx) =>
-          `<div style="margin-bottom:14px;">
-            <p><b>${idx + 1}. [${q.type} | ${q.difficulty}${q.cloId ? ` | ${q.cloId}` : ''}]</b> ${q.content}</p>
-            ${
-              q.options
-                ? `<ul>${q.options
-                    .map((o, oi) => `<li>${String.fromCharCode(65 + oi)}. ${o.text}${o.isCorrect ? ' <b>(Correct)</b>' : ''}</li>`)
-                    .join('')}</ul>`
-                : ''
-            }
-          </div>`
-      )
-      .join('');
-    const docHtml = `<html><head><meta charset="utf-8"><title>Velica Question Bank</title></head><body><h2>Velica Question Bank (${filteredQuestions.length})</h2>${htmlRows}</body></html>`;
-    const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `Velica_Question_Bank_${new Date().toISOString().slice(0, 10)}.doc`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    message.success(t('common.success'));
-  };
 
   const filteredQuestions = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return questions.filter((q) => {
-      if (query && !q.content.toLowerCase().includes(query)) return false;
-      if (filterClo && q.cloId !== filterClo) return false;
-      if (filterVisibility === 'VISIBLE' && q.isHidden) return false;
-      if (filterVisibility === 'HIDDEN' && !q.isHidden) return false;
-      return true;
-    });
-  }, [questions, search, filterClo, filterVisibility]);
+    if (!query) return questions;
+    return questions.filter((q) => q.content.toLowerCase().includes(query));
+  }, [questions, search]);
 
   const columns: ColumnsType<Question> = useMemo(
     () => [
@@ -194,7 +331,7 @@ export const QuestionList: React.FC = () => {
         ),
       },
       {
-        title: t('pages.questionBank.colContent'),
+        title: 'Nội dung câu hỏi & Sơ đồ',
         dataIndex: 'content',
         key: 'content',
         ellipsis: true,
@@ -207,9 +344,9 @@ export const QuestionList: React.FC = () => {
                   width={36}
                   height={26}
                   className="rounded border object-cover shadow-xs"
-                  fallback="https://placehold.co/100x70?text=Diagram"
+                  fallback="https://placehold.co/100x70?text=Sơ+đồ"
                   preview={{ mask: <ImageIcon size={11} aria-hidden="true" /> }}
-                  alt={t('pages.questionBank.imgAlt')}
+                  alt="Sơ đồ minh họa câu hỏi"
                 />
               </div>
             )}
@@ -218,7 +355,7 @@ export const QuestionList: React.FC = () => {
                 type="button"
                 onClick={() => setPreviewQuestion(record)}
                 className="velica-cell-title text-truncate d-block cursor-pointer hover:text-brand-color bg-transparent border-0 p-0 text-left font-medium w-full"
-                aria-label={t('pages.questionBank.viewAria', { snippet: content.substring(0, 50) })}
+                aria-label={`Xem chi tiết câu hỏi: ${content.substring(0, 50)}...`}
                 title={content}
               >
                 <MathRenderer
@@ -226,20 +363,10 @@ export const QuestionList: React.FC = () => {
                 />
               </button>
               <div className="velica-cell-desc text-truncate mt-0 text-xs">
-                <strong>{record.lessonTitle || t('pages.questionBank.generalLesson')}</strong>
-                {record.cloId && (
-                  <Tag color="geekblue" className="velica-tag-pill text-2xs py-0 px-1 ms-1">
-                    {record.cloId}
-                  </Tag>
-                )}
-                {record.isHidden && (
-                  <Tag color="default" className="velica-tag-pill text-2xs py-0 px-1 ms-1">
-                    {t('questionBank.hiddenTag')}
-                  </Tag>
-                )}
+                Bài giảng: <strong>{record.lessonTitle || 'Kiến thức chung'}</strong>
                 {record.imageUrl && (
                   <Tag color="cyan" className="velica-tag-pill text-2xs py-0 px-1 ms-1">
-                    {t('pages.questionBank.diagramTag')}
+                    Sơ đồ
                   </Tag>
                 )}
               </div>
@@ -248,187 +375,156 @@ export const QuestionList: React.FC = () => {
         ),
       },
       {
-        title: t('pages.questionBank.colType'),
+        title: 'Loại câu',
         dataIndex: 'type',
         key: 'type',
         width: 145,
         render: (type: string) => {
           if (type === QUESTION_TYPE.MCQ) {
-            return <Tag color="blue" className="velica-tag-pill font-medium">{t('categories.questionTypes.MCQ')}</Tag>;
+            return <Tag color="blue" className="velica-tag-pill font-medium">Trắc nghiệm đơn</Tag>;
           }
           if (type === QUESTION_TYPE.MULTI_CHOICE) {
-            return <Tag color="purple" className="velica-tag-pill font-medium">{t('categories.questionTypes.MULTI_CHOICE')}</Tag>;
+            return <Tag color="purple" className="velica-tag-pill font-medium">Nhiều lựa chọn</Tag>;
           }
           if (type === QUESTION_TYPE.TRUE_FALSE) {
-            return <Tag color="cyan" className="velica-tag-pill font-medium">{t('categories.questionTypes.TRUE_FALSE')}</Tag>;
+            return <Tag color="cyan" className="velica-tag-pill font-medium">Đúng / Sai</Tag>;
           }
-          return <Tag color="orange" className="velica-tag-pill font-medium">{t('categories.questionTypes.ESSAY')}</Tag>;
+          return <Tag color="orange" className="velica-tag-pill font-medium">Tự luận</Tag>;
         },
       },
       {
-        title: t('pages.questionBank.colBloom'),
+        title: 'Thang đo Bloom',
         dataIndex: 'difficulty',
         key: 'difficulty',
         width: 130,
         render: (diff: string) => {
-          const colors: Record<string, string> = {
-            EASY: 'green',
-            MEDIUM: 'blue',
-            HARD: 'orange',
-            VERY_HARD: 'red',
+          const labels: Record<string, { label: string; color: string; desc: string }> = {
+            EASY: { label: 'Nhận biết', color: 'green', desc: 'Ghi nhớ định nghĩa & lý thuyết cơ bản' },
+            MEDIUM: { label: 'Thông hiểu', color: 'blue', desc: 'Giải thích & Phân tích hiện tượng' },
+            HARD: { label: 'Vận dụng', color: 'orange', desc: 'Áp dụng thiết kế & Cài đặt hệ thống' },
+            VERY_HARD: { label: 'Vận dụng cao', color: 'red', desc: 'Đánh giá trade-offs & Tối ưu hóa' },
           };
-          const color = colors[diff] || 'default';
-          const label = colors[diff] ? t(`categories.difficulties.${diff}`) : diff;
-          const desc = colors[diff] ? t(`categories.difficultyDescs.${diff}`) : '';
+          const item = labels[diff] || { label: diff, color: 'default', desc: '' };
           return (
-            <Tooltip title={desc} placement="topLeft">
-              <Tag color={color} className="velica-tag-pill cursor-pointer">
-                {label}
+            <Tooltip title={item.desc} placement="topLeft">
+              <Tag color={item.color} className="velica-tag-pill cursor-pointer">
+                {item.label}
               </Tag>
             </Tooltip>
           );
         },
       },
       {
-        title: t('common.actions'),
+        title: 'Thao tác',
         key: 'action',
-        width: 100,
+        width: 130,
         fixed: 'right' as const,
         align: 'center' as const,
         render: (_: unknown, record: Question) => (
-          <Button
-            size="small"
-            onClick={() => handleOpenEdit(record)}
-            aria-label={`Edit ${record.id}`}
-          >
-            {t('common.edit')}
-          </Button>
+          <Space size={4}>
+            <Tooltip title="Xem chi tiết câu hỏi & đáp án">
+              <Button
+                type="text"
+                className="btn-action-icon"
+                icon={<Eye size={16} className="text-brand-color" aria-hidden="true" />}
+                onClick={() => setPreviewQuestion(record)}
+                aria-label={`Xem chi tiết câu hỏi ${record.id}`}
+              />
+            </Tooltip>
+            <Tooltip title="Chỉnh sửa câu hỏi">
+              <Button
+                type="text"
+                className="btn-action-icon"
+                icon={<Edit size={16} color="#475569" aria-hidden="true" />}
+                onClick={() => handleOpenEdit(record)}
+                aria-label={`Chỉnh sửa câu hỏi ${record.id}`}
+              />
+            </Tooltip>
+            <Popconfirm
+              title="Xác nhận xóa câu hỏi này?"
+              onConfirm={() => handleDelete(record.id)}
+              okText="Xóa"
+              cancelText="Hủy"
+              okButtonProps={{ danger: true }}
+            >
+              <Tooltip title="Xóa câu hỏi">
+                <Button
+                  type="text"
+                  danger
+                  className="btn-action-icon"
+                  icon={<Trash2 size={16} aria-hidden="true" />}
+                  aria-label={`Xóa câu hỏi ${record.id}`}
+                />
+              </Tooltip>
+            </Popconfirm>
+          </Space>
         ),
       },
     ],
-    [t]
+    [handleDelete]
   );
 
   return (
     <div className="animate-fade-in">
-      <PageBackBar
-        fallbackTo={ROUTE_PATHS.TEACHER.LESSONS}
-        extra={
-          <Space wrap>
-            <Button
-              icon={<Sliders size={15} />}
-              onClick={() => navigate(ROUTE_PATHS.TEACHER.QUESTION_LEVELS)}
-            >
-              {t('questionBank.manageLevelsBtn')}
-            </Button>
-            <Button
-              icon={<UploadCloud size={15} />}
-              onClick={() => setIsImportOpen(true)}
-            >
-              {t('questionBank.importBtn')}
-            </Button>
-            <Dropdown
-              menu={{
-                items: [
-                  {
-                    key: 'csv',
-                    icon: <FileSpreadsheet size={14} />,
-                    label: t('questionBank.exportCsvBtn'),
-                    onClick: handleExportQuestions,
-                  },
-                  {
-                    key: 'word',
-                    icon: <FileText size={14} />,
-                    label: t('questionBank.exportWordBtn'),
-                    onClick: handleExportWord,
-                  },
-                ],
-              }}
-            >
-              <Button icon={<Download size={15} />}>
-                {t('common.export')}
-              </Button>
-            </Dropdown>
-            <Button
-              type="primary"
-              icon={<Plus size={16} />}
-              onClick={handleOpenCreate}
-              className="velica-btn-primary"
-            >
-              {t('common.create')}
-            </Button>
-          </Space>
-        }
-      />
-
+      {/* Modern Untitled UI Header */}
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <h1 className="velica-page-title">
-            {t('pages.questionBank.title')}
+            Ngân hàng Câu hỏi & Bộ đề Khảo thí
           </h1>
+          <p className="velica-page-desc">
+            Kho dữ liệu câu hỏi trắc nghiệm đơn, nhiều lựa chọn, Đúng/Sai, tự luận và công thức Toán học (LaTeX/KaTeX).
+          </p>
+        </div>
+
+        <div className="velica-page-header-end">
+          <Button
+            type="primary"
+            icon={<Plus size={16} />}
+            onClick={handleOpenCreate}
+            className="velica-btn-primary"
+          >
+            Thêm câu hỏi mới
+          </Button>
         </div>
       </div>
 
       <FilterBar
-        placeholder={t('common.search')}
+        placeholder="Tìm kiếm nội dung câu hỏi hoặc công thức..."
         onSearchChange={setSearch}
         onClearFilters={() => {
           setFilterType(undefined);
           setFilterDiff(undefined);
-          setFilterClo(undefined);
-          setFilterVisibility('ALL');
         }}
-        hasActiveFilters={Boolean(filterType || filterDiff || filterClo || filterVisibility !== 'ALL')}
+        hasActiveFilters={Boolean(filterType || filterDiff)}
       >
         <Select
           allowClear
-          placeholder={t('common.filter')}
-          style={{ minWidth: 160 }}
+          placeholder="Loại câu hỏi"
+          style={{ minWidth: 170 }}
           value={filterType}
           onChange={setFilterType}
           popupMatchSelectWidth={false}
-          options={QUESTION_TYPE_CATALOG.map((item) => ({
-            value: item.value,
-            label: t(item.labelKey),
-          }))}
-        />
+        >
+          <Select.Option value={QUESTION_TYPE.MCQ}>Trắc nghiệm đơn (Single)</Select.Option>
+          <Select.Option value={QUESTION_TYPE.MULTI_CHOICE}>Nhiều lựa chọn (Multi)</Select.Option>
+          <Select.Option value={QUESTION_TYPE.TRUE_FALSE}>Đúng / Sai (True-False)</Select.Option>
+          <Select.Option value={QUESTION_TYPE.ESSAY}>Tự luận (Essay)</Select.Option>
+        </Select>
 
         <Select
           allowClear
-          placeholder={t('questionBank.manageLevelsBtn')}
-          style={{ minWidth: 170 }}
+          placeholder="Mức độ Bloom"
+          style={{ minWidth: 180 }}
           value={filterDiff}
           onChange={setFilterDiff}
           popupMatchSelectWidth={false}
-          options={QUESTION_DIFFICULTY_CATALOG.map((item) => ({
-            value: item.value,
-            label: t(item.labelKey),
-          }))}
-        />
-
-        <Select
-          allowClear
-          placeholder={t('questionBank.cloFilterPlaceholder')}
-          style={{ minWidth: 140 }}
-          value={filterClo}
-          onChange={setFilterClo}
-          popupMatchSelectWidth={false}
-          options={cloCatalog.map((c) => ({
-            value: c.code,
-            label: c.code,
-          }))}
-        />
-
-        <Select
-          style={{ minWidth: 150 }}
-          value={filterVisibility}
-          onChange={(val) => setFilterVisibility(val)}
-          options={[
-            { value: 'ALL', label: t('common.all') },
-            { value: 'VISIBLE', label: t('questionBank.visibleOnly') },
-            { value: 'HIDDEN', label: t('questionBank.hiddenOnly') },
-          ]}
-        />
+        >
+          <Select.Option value={QUESTION_DIFFICULTY.EASY}>Nhận biết</Select.Option>
+          <Select.Option value={QUESTION_DIFFICULTY.MEDIUM}>Thông hiểu</Select.Option>
+          <Select.Option value={QUESTION_DIFFICULTY.HARD}>Vận dụng</Select.Option>
+          <Select.Option value={QUESTION_DIFFICULTY.VERY_HARD}>Vận dụng cao</Select.Option>
+        </Select>
       </FilterBar>
 
       <div className="velica-table-container">
@@ -437,49 +533,12 @@ export const QuestionList: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
-          onRowView={(record) => setPreviewQuestion(record)}
-          rowContextMenu={(record) => [
-            {
-              key: 'view',
-              label: t('common.viewDetails'),
-              onClick: () => setPreviewQuestion(record),
-            },
-            {
-              key: 'edit',
-              label: t('common.edit'),
-              onClick: () => handleOpenEdit(record),
-            },
-            {
-              key: 'visibility',
-              label: record.isHidden
-                ? t('questionBank.unhideQuestion')
-                : t('questionBank.hideQuestion'),
-              onClick: () => handleToggleVisibility(record),
-            },
-            {
-              key: 'delete',
-              label: t('common.delete'),
-              danger: true,
-              dividerBefore: true,
-              onClick: () => {
-                Modal.confirm({
-                  centered: true,
-                  title: t('common.delete'),
-                  content: t('pages.questionBank.deleteConfirmContent'),
-                  okText: t('common.confirm'),
-                  cancelText: t('common.cancel'),
-                  okButtonProps: { danger: true },
-                  onOk: () => handleDelete(record.id),
-                });
-              },
-            },
-          ]}
           pagination={{
             current: page,
             pageSize: pageSize,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
-            showTotal: (total, range) => t('pages.questionBank.showingFooter', { start: range[0], end: range[1], total }),
+            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} câu hỏi`,
             onChange: (p, ps) => {
               setPage(p);
               setPageSize(ps);
@@ -489,52 +548,538 @@ export const QuestionList: React.FC = () => {
         />
       </div>
 
-      {/* Create / Edit Question Slide-Over Drawer */}
-      <QuestionFormDrawer
-        open={isModalOpen}
-        editingQuestion={editingQuestion}
-        lessons={lessons}
-        cloCatalog={cloCatalog}
-        onClose={() => setIsModalOpen(false)}
-        onSaved={loadData}
-      />
-
-      {/* Full Question Preview Floating Modal */}
-      <Modal
+      {/* Create / Edit Question Slide-over Drawer */}
+      <Drawer
         title={
           <div>
             <div className="velica-drawer-title">
-              {t('pages.questionBank.previewTitle')}
+              {editingQuestion ? 'Chỉnh sửa câu hỏi khảo thí' : 'Tạo câu hỏi mới'}
             </div>
             <div className="velica-drawer-subtitle">
-              {t('pages.questionBank.previewMeta', { id: previewQuestion?.id, lesson: previewQuestion?.lessonTitle || t('pages.questionBank.generalLesson') })}
+              Hỗ trợ Trắc nghiệm đơn, Nhiều đáp án đúng, Đúng/Sai và Công thức Toán học (LaTeX KaTeX).
+            </div>
+          </div>
+        }
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        width={720}
+        extra={
+          <Space>
+            <Button onClick={() => setIsModalOpen(false)}>Hủy</Button>
+            <Button
+              type="primary"
+              onClick={handleFormSubmit}
+              className="velica-btn-primary"
+            >
+              {editingQuestion ? 'Lưu thay đổi' : 'Thêm câu hỏi'}
+            </Button>
+          </Space>
+        }
+      >
+        <Form form={form} layout="vertical" className="velica-drawer-form">
+          <div className="velica-form-row">
+            <Form.Item
+              name="type"
+              label="Loại câu hỏi"
+              rules={[{ required: true }]}
+              className="velica-form-col-flex"
+            >
+              <Select onChange={handleTypeChange} optionLabelProp="label">
+                <Select.Option value={QUESTION_TYPE.MCQ} label="Trắc nghiệm đơn">
+                  <div className="d-flex items-center justify-between py-0.5">
+                    <span className="font-medium text-xs text-primary-color">Trắc nghiệm đơn</span>
+                    <Tag color="blue" className="text-2xs m-0">1 đáp án</Tag>
+                  </div>
+                </Select.Option>
+                <Select.Option value={QUESTION_TYPE.MULTI_CHOICE} label="Nhiều lựa chọn">
+                  <div className="d-flex items-center justify-between py-0.5">
+                    <span className="font-medium text-xs text-primary-color">Nhiều lựa chọn</span>
+                    <Tag color="purple" className="text-2xs m-0">Nhiều đáp án</Tag>
+                  </div>
+                </Select.Option>
+                <Select.Option value={QUESTION_TYPE.TRUE_FALSE} label="Đúng / Sai">
+                  <div className="d-flex items-center justify-between py-0.5">
+                    <span className="font-medium text-xs text-primary-color">Đúng / Sai</span>
+                    <Tag color="cyan" className="text-2xs m-0">True / False</Tag>
+                  </div>
+                </Select.Option>
+                <Select.Option value={QUESTION_TYPE.ESSAY} label="Tự luận học thuật">
+                  <div className="d-flex items-center justify-between py-0.5">
+                    <span className="font-medium text-xs text-primary-color">Tự luận học thuật</span>
+                    <Tag color="orange" className="text-2xs m-0">Chấm Rubric</Tag>
+                  </div>
+                </Select.Option>
+              </Select>
+            </Form.Item>
+
+            <Form.Item
+              name="difficulty"
+              label="Mức độ nhận thức (Thang đo Bloom)"
+              rules={[{ required: true }]}
+              className="velica-form-col-flex"
+            >
+              <Select optionLabelProp="label">
+                <Select.Option value={QUESTION_DIFFICULTY.EASY} label="Nhận biết">
+                  <div className="py-0.5">
+                    <div className="d-flex items-center gap-1.5 mb-0.5">
+                      <Tag color="green" className="text-2xs font-semibold m-0">Nhận biết</Tag>
+                    </div>
+                    <div className="text-2xs text-muted-color">Ghi nhớ định nghĩa & lý thuyết cơ bản</div>
+                  </div>
+                </Select.Option>
+                <Select.Option value={QUESTION_DIFFICULTY.MEDIUM} label="Thông hiểu">
+                  <div className="py-0.5">
+                    <div className="d-flex items-center gap-1.5 mb-0.5">
+                      <Tag color="blue" className="text-2xs font-semibold m-0">Thông hiểu</Tag>
+                    </div>
+                    <div className="text-2xs text-muted-color">Giải thích & phân tích hiện tượng/nguyên lý</div>
+                  </div>
+                </Select.Option>
+                <Select.Option value={QUESTION_DIFFICULTY.HARD} label="Vận dụng">
+                  <div className="py-0.5">
+                    <div className="d-flex items-center gap-1.5 mb-0.5">
+                      <Tag color="orange" className="text-2xs font-semibold m-0">Vận dụng</Tag>
+                    </div>
+                    <div className="text-2xs text-muted-color">Áp dụng thiết kế & bài toán kỹ thuật</div>
+                  </div>
+                </Select.Option>
+                <Select.Option value={QUESTION_DIFFICULTY.VERY_HARD} label="Vận dụng cao">
+                  <div className="py-0.5">
+                    <div className="d-flex items-center gap-1.5 mb-0.5">
+                      <Tag color="red" className="text-2xs font-semibold m-0">Vận dụng cao</Tag>
+                    </div>
+                    <div className="text-2xs text-muted-color">Thiết kế hệ thống phức tạp & tối ưu hóa</div>
+                  </div>
+                </Select.Option>
+              </Select>
+            </Form.Item>
+          </div>
+
+          <Form.Item name="lessonId" label="Gán vào Bài giảng (tùy chọn)">
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="children"
+              placeholder="Chọn bài giảng liên quan trong đề cương..."
+            >
+              {lessons.map((l) => (
+                <Select.Option key={l.id} value={l.id}>
+                  {l.title}
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          {/* Math Formula Toolbar */}
+          <MathFormulaToolbar onInsert={handleInsertMathSnippet} />
+
+          <Form.Item
+            name="content"
+            label="Nội dung đề bài câu hỏi (hỗ trợ nhập công thức $công_thức$)"
+            rules={[{ required: true, message: 'Vui lòng nhập nội dung câu hỏi' }]}
+          >
+            <Input.TextArea
+              rows={3}
+              placeholder="Nhập nội dung đề bài tại đây... (Ví dụ: Cho hàm số $f(x) = \frac{x^2+1}{2x}$, tính đạo hàm tại $x=1$)"
+            />
+          </Form.Item>
+
+          {/* Real-time Math & Content Preview */}
+          {watchedContent && (
+            <div className="p-2.5 bg-light border rounded-2 mb-3">
+              <div className="d-flex items-center gap-1.5 mb-1">
+                <Binary size={13} className="text-brand-color" />
+                <span className="font-bold text-xs text-primary-color">
+                  Xem trước Nội dung & Công thức (Live Preview):
+                </span>
+              </div>
+              <div
+                className="bg-white p-2 rounded-2 border text-sm text-primary-color"
+                style={{ maxHeight: '140px', overflowY: 'auto' }}
+              >
+                <MathRenderer content={watchedContent} />
+              </div>
+            </div>
+          )}
+
+          {/* Image Attachment with Direct Upload */}
+          <div className="mb-3 p-3 bg-light rounded-2 border">
+            <div className="d-flex items-center justify-between flex-wrap gap-2 mb-2">
+              <span className="text-xs font-semibold text-primary-color d-inline-flex items-center gap-1.5">
+                <ImageIcon size={15} className="text-brand-color" />
+                Hình ảnh / Sơ đồ kiến trúc đính kèm (Tùy chọn):
+              </span>
+              <div className="d-flex items-center gap-2">
+                <input
+                  type="file"
+                  ref={imageInputRef}
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={handleImageUpload}
+                />
+                <Button
+                  size="small"
+                  icon={<UploadCloud size={13} />}
+                  onClick={() => imageInputRef.current?.click()}
+                  className="velica-btn-action text-xs"
+                >
+                  Tải ảnh từ máy tính
+                </Button>
+                {watchedImageUrl && (
+                  <Button
+                    size="small"
+                    danger
+                    type="text"
+                    icon={<Trash2 size={13} />}
+                    onClick={() => form.setFieldValue('imageUrl', '')}
+                    className="p-0 h-auto text-xs"
+                  >
+                    Xóa ảnh
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <Form.Item name="imageUrl" noStyle>
+              <Input
+                placeholder="Hoặc dán đường dẫn hình ảnh (URL) / chọn sơ đồ mẫu..."
+                prefix={<ImageIcon size={14} className="text-muted-color" />}
+                allowClear
+                className="mb-2"
+                addonAfter={
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() =>
+                      form.setFieldValue(
+                        'imageUrl',
+                        'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&auto=format&fit=crop&q=80'
+                      )
+                    }
+                  >
+                    Gán ảnh mẫu
+                  </Button>
+                }
+              />
+            </Form.Item>
+
+            {watchedImageUrl && (
+              <div className="mt-2 p-2 bg-white rounded border d-flex items-center gap-3">
+                <Image
+                  src={watchedImageUrl}
+                  alt="Sơ đồ câu hỏi"
+                  style={{ maxHeight: 90, maxWidth: 160, objectFit: 'contain' }}
+                  className="rounded shadow-xs"
+                />
+                <div className="text-xs text-muted-color">
+                  <div className="fw-semibold text-primary-color mb-0.5">Đã gắn hình ảnh đính kèm</div>
+                  <div>Hình ảnh này sẽ hiển thị kèm đề bài để sinh viên quan sát và phân tích khi làm bài thi.</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Options for TRUE_FALSE */}
+          {qType === QUESTION_TYPE.TRUE_FALSE && (
+            <div className="mt-4 p-3 bg-light rounded-2 border">
+              <div className="d-flex items-center gap-2 mb-2">
+                <CheckCircle2 size={16} className="text-brand-color" />
+                <Text strong className="text-xs text-primary-color">
+                  Đáp án Đúng / Sai (Chọn nút tròn cho phương án đúng của câu hỏi):
+                </Text>
+              </div>
+
+              <Form.List name="options">
+                {(fields) => (
+                  <div className="d-flex flex-col gap-2">
+                    {fields.map(({ key, name, ...restField }, idx) => {
+                      const isChecked = form.getFieldValue(['options', name, 'isCorrect']) === true;
+                      return (
+                        <div
+                          key={key}
+                          className={`p-2.5 rounded-2 border d-flex items-center gap-3 ${
+                            isChecked ? 'bg-emerald-50 border-emerald-300' : 'bg-white'
+                          }`}
+                        >
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'isCorrect']}
+                            valuePropName="checked"
+                            noStyle
+                          >
+                            <input
+                              type="radio"
+                              name="tf_correct_radio"
+                              checked={isChecked}
+                              onChange={() => {
+                                const opts = form.getFieldValue('options') || [];
+                                const updated = opts.map((opt: unknown, i: number) => ({
+                                  ...(opt as object),
+                                  isCorrect: i === name,
+                                }));
+                                form.setFieldsValue({ options: updated });
+                              }}
+                              className="velica-mcq-radio"
+                            />
+                          </Form.Item>
+
+                          <span className="font-bold text-xs">
+                            {idx === 0 ? 'Phương án A:' : 'Phương án B:'}
+                          </span>
+
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'text']}
+                            rules={[{ required: true, message: 'Nhập nội dung phương án' }]}
+                            noStyle
+                            className="flex-1"
+                          >
+                            <Input placeholder={idx === 0 ? 'Đúng (True)' : 'Sai (False)'} className="w-100" />
+                          </Form.Item>
+
+                          {isChecked && (
+                            <Tag color="success" className="m-0 font-semibold text-xs">
+                              Đáp án chuẩn
+                            </Tag>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Form.List>
+            </div>
+          )}
+
+          {/* Dynamic Options for MCQ (Single Choice) */}
+          {qType === QUESTION_TYPE.MCQ && (
+            <div className="mt-4">
+              <div className="d-flex justify-between items-center mb-2">
+                <Text strong className="font-semibold text-primary-color text-xs">
+                  Các phương án lựa chọn (Chọn nút tròn cho 1 phương án đúng nhất):
+                </Text>
+              </div>
+
+              <Form.List name="options">
+                {(fields, { add, remove }) => (
+                  <div className="d-flex flex-col gap-2">
+                    {fields.map(({ key, name, ...restField }, idx) => (
+                      <div key={key} className="velica-mcq-option-row d-flex items-center gap-2">
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'isCorrect']}
+                          valuePropName="checked"
+                          noStyle
+                        >
+                          <input
+                            type="radio"
+                            name="correct_option_radio"
+                            checked={form.getFieldValue(['options', name, 'isCorrect']) === true}
+                            onChange={() => {
+                              const opts = form.getFieldValue('options') || [];
+                              const updated = opts.map((opt: unknown, i: number) => ({
+                                ...(opt as object),
+                                isCorrect: i === name,
+                              }));
+                              form.setFieldsValue({ options: updated });
+                            }}
+                            className="velica-mcq-radio"
+                          />
+                        </Form.Item>
+
+                        <span className="velica-mcq-badge">
+                          {String.fromCharCode(65 + idx)}
+                        </span>
+
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'text']}
+                          rules={[{ required: true, message: 'Nhập nội dung phương án' }]}
+                          noStyle
+                          className="flex-1"
+                        >
+                          <Input
+                            placeholder={`Nội dung phương án ${String.fromCharCode(65 + idx)}... (hỗ trợ $công_thức$)`}
+                            className="w-100"
+                          />
+                        </Form.Item>
+
+                        {fields.length > 2 && (
+                          <Button
+                            type="text"
+                            danger
+                            icon={<Trash2 size={15} />}
+                            onClick={() => remove(name)}
+                          />
+                        )}
+                      </div>
+                    ))}
+
+                    <Button
+                      type="dashed"
+                      icon={<Plus size={14} />}
+                      onClick={() =>
+                        add({
+                          id: `opt-${Date.now()}`,
+                          text: '',
+                          isCorrect: false,
+                        })
+                      }
+                      className="mt-1"
+                    >
+                      + Thêm phương án lựa chọn ({String.fromCharCode(65 + fields.length)})
+                    </Button>
+                  </div>
+                )}
+              </Form.List>
+            </div>
+          )}
+
+          {/* Dynamic Options for MULTI_CHOICE (Multiple Choice) */}
+          {qType === QUESTION_TYPE.MULTI_CHOICE && (
+            <div className="mt-4">
+              <Alert
+                type="info"
+                showIcon
+                className="mb-2.5 py-1.5 px-3 text-xs"
+                message="Câu hỏi nhiều lựa chọn: Tích chọn các ô vuông tương ứng với tất cả phương án đúng."
+              />
+
+              <div className="d-flex justify-between items-center mb-2">
+                <Text strong className="font-semibold text-primary-color text-xs">
+                  Các phương án lựa chọn (Tích chọn một hoặc nhiều đáp án đúng):
+                </Text>
+              </div>
+
+              <Form.List name="options">
+                {(fields, { add, remove }) => (
+                  <div className="d-flex flex-col gap-2">
+                    {fields.map(({ key, name, ...restField }, idx) => (
+                      <div key={key} className="velica-mcq-option-row d-flex items-center gap-2">
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'isCorrect']}
+                          valuePropName="checked"
+                          noStyle
+                        >
+                          <Checkbox
+                            checked={form.getFieldValue(['options', name, 'isCorrect']) === true}
+                            onChange={(e) => {
+                              const opts = [...(form.getFieldValue('options') || [])];
+                              if (opts[name]) {
+                                opts[name] = { ...opts[name], isCorrect: e.target.checked };
+                                form.setFieldsValue({ options: opts });
+                              }
+                            }}
+                          />
+                        </Form.Item>
+
+                        <span className="velica-mcq-badge">
+                          {String.fromCharCode(65 + idx)}
+                        </span>
+
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'text']}
+                          rules={[{ required: true, message: 'Nhập nội dung phương án' }]}
+                          noStyle
+                          className="flex-1"
+                        >
+                          <Input
+                            placeholder={`Nội dung phương án ${String.fromCharCode(65 + idx)}... (hỗ trợ $công_thức$)`}
+                            className="w-100"
+                          />
+                        </Form.Item>
+
+                        {fields.length > 2 && (
+                          <Button
+                            type="text"
+                            danger
+                            icon={<Trash2 size={15} />}
+                            onClick={() => remove(name)}
+                          />
+                        )}
+                      </div>
+                    ))}
+
+                    <Button
+                      type="dashed"
+                      icon={<Plus size={14} />}
+                      onClick={() =>
+                        add({
+                          id: `opt-${Date.now()}`,
+                          text: '',
+                          isCorrect: false,
+                        })
+                      }
+                      className="mt-1"
+                    >
+                      + Thêm phương án lựa chọn ({String.fromCharCode(65 + fields.length)})
+                    </Button>
+                  </div>
+                )}
+              </Form.List>
+            </div>
+          )}
+
+          {/* Essay instructions note */}
+          {qType === QUESTION_TYPE.ESSAY && (
+            <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-2">
+              <div className="font-bold text-xs text-amber-900 mb-1">
+                📝 Chế độ Câu hỏi Tự Luận Học Thuật (Essay)
+              </div>
+              <div className="text-xs text-amber-800">
+                Sinh viên sẽ làm bài bằng cách nhập văn bản tự do hoặc nộp file đồ án. Giảng viên có thể thiết lập Thang điểm Rubric tại mục Quản lý Rubric để chấm điểm tiêu chí.
+              </div>
+            </div>
+          )}
+
+          <Form.Item
+            name="explanation"
+            label="Giải thích / Lời giải mẫu chi tiết (hỗ trợ công thức $công_thức$)"
+            className="mt-4"
+          >
+            <Input.TextArea rows={3} placeholder="Giải thích vì sao đáp án này đúng, các bước giải toán học hoặc chứng minh..." />
+          </Form.Item>
+        </Form>
+      </Drawer>
+
+
+
+      {/* Full Question Preview Drawer */}
+      <Drawer
+        title={
+          <div>
+            <div className="velica-drawer-title">
+              Chi tiết Câu hỏi Khảo thí
+            </div>
+            <div className="velica-drawer-subtitle">
+              Mã câu: {previewQuestion?.id} • Bài giảng: {previewQuestion?.lessonTitle || 'Kiến thức chung'}
             </div>
           </div>
         }
         open={Boolean(previewQuestion)}
-        onCancel={() => setPreviewQuestion(null)}
-        centered
-        width={680}
-        footer={[
-          <Button key="close" onClick={() => setPreviewQuestion(null)} className="velica-btn-action">
-            {t('common.close')}
-          </Button>,
-          previewQuestion && (
-            <Button
-              key="edit"
-              type="primary"
-              icon={<Edit size={14} />}
-              onClick={() => {
-                const q = previewQuestion;
-                setPreviewQuestion(null);
-                handleOpenEdit(q);
-              }}
-              className="velica-btn-primary"
-            >
-              {t('common.edit')}
-            </Button>
-          ),
-        ]}
+        onClose={() => setPreviewQuestion(null)}
+        width={600}
+        extra={
+          <Space>
+            {previewQuestion && (
+              <Button
+                type="primary"
+                icon={<Edit size={14} />}
+                onClick={() => {
+                  const q = previewQuestion;
+                  setPreviewQuestion(null);
+                  handleOpenEdit(q);
+                }}
+                className="velica-btn-primary"
+              >
+                Chỉnh sửa
+              </Button>
+            )}
+            <Button onClick={() => setPreviewQuestion(null)}>Đóng</Button>
+          </Space>
+        }
       >
         {previewQuestion && (
           <div>
@@ -551,7 +1096,13 @@ export const QuestionList: React.FC = () => {
                 }
                 className="font-semibold"
               >
-                {t(`categories.questionTypes.${previewQuestion.type}`, { defaultValue: previewQuestion.type })}
+                {previewQuestion.type === QUESTION_TYPE.MCQ
+                  ? 'Trắc nghiệm đơn (Single Choice)'
+                  : previewQuestion.type === QUESTION_TYPE.MULTI_CHOICE
+                  ? 'Nhiều lựa chọn (Multiple Choice)'
+                  : previewQuestion.type === QUESTION_TYPE.TRUE_FALSE
+                  ? 'Đúng / Sai (True / False)'
+                  : 'Tự luận học thuật (Essay)'}
               </Tag>
               <Tag
                 color={
@@ -564,13 +1115,19 @@ export const QuestionList: React.FC = () => {
                     : 'red'
                 }
               >
-                {t(`categories.difficulties.${previewQuestion.difficulty}`, { defaultValue: previewQuestion.difficulty })}
+                {previewQuestion.difficulty === 'EASY'
+                  ? 'Nhận biết'
+                  : previewQuestion.difficulty === 'MEDIUM'
+                  ? 'Thông hiểu'
+                  : previewQuestion.difficulty === 'HARD'
+                  ? 'Vận dụng'
+                  : 'Vận dụng cao'}
               </Tag>
             </div>
 
             {/* Question Content with MathRenderer */}
             <div className="p-3 bg-muted rounded-2 border mb-3">
-              <div className="text-xs text-muted-color font-semibold mb-1">{t('pages.questionBank.previewPromptHeading')}</div>
+              <div className="text-xs text-muted-color font-semibold mb-1">Nội dung câu hỏi:</div>
               <div className="text-sm font-semibold text-primary-color lh-base">
                 <MathRenderer content={previewQuestion.content} />
               </div>
@@ -582,9 +1139,9 @@ export const QuestionList: React.FC = () => {
                 <Image
                   src={previewQuestion.imageUrl}
                   className="rounded max-h-240 object-contain shadow-xs"
-                  fallback="https://placehold.co/400x200?text=Reference"
+                  fallback="https://placehold.co/400x200?text=Sơ+đồ+tham+chiếu"
                 />
-                <div className="text-xs text-muted-color mt-1">{t('pages.questionBank.previewDiagramCaption')}</div>
+                <div className="text-xs text-muted-color mt-1">Đồ hình / Sơ đồ đính kèm câu hỏi</div>
               </div>
             )}
 
@@ -592,7 +1149,7 @@ export const QuestionList: React.FC = () => {
             {previewQuestion.options && previewQuestion.options.length > 0 && (
               <div className="mb-4">
                 <div className="text-xs font-bold text-primary-color mb-2">
-                  {t('pages.questionBank.previewOptionsHeading')}
+                  Danh sách phương án lựa chọn:
                 </div>
                 <div className="d-flex flex-col gap-1.5">
                   {previewQuestion.options.map((opt, i) => {
@@ -649,7 +1206,7 @@ export const QuestionList: React.FC = () => {
                               flexShrink: 0,
                             }}
                           >
-                            {t('pages.questionBank.correctBadge')}
+                            ✓ Đáp án đúng
                           </Tag>
                         )}
                       </div>
@@ -663,7 +1220,7 @@ export const QuestionList: React.FC = () => {
             {previewQuestion.explanation && (
               <div className="p-3 bg-sky-50 border border-sky-200 rounded-2 mb-3">
                 <div className="text-xs text-sky-800 font-bold mb-1">
-                  {t('pages.questionBank.previewExplanationHeading')}
+                  💡 Lời giải thích / Đáp án mẫu chi tiết:
                 </div>
                 <div className="text-xs text-sky-900 lh-base whitespace-pre-wrap">
                   <MathRenderer content={previewQuestion.explanation} />
@@ -672,14 +1229,8 @@ export const QuestionList: React.FC = () => {
             )}
           </div>
         )}
-      </Modal>
+      </Drawer>
 
-      {/* UC38: Batch Import Questions Modal */}
-      <ImportQuestionsDrawer
-        open={isImportOpen}
-        onClose={() => setIsImportOpen(false)}
-        onImported={loadData}
-      />
     </div>
   );
 };

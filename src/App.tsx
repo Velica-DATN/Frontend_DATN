@@ -1,33 +1,26 @@
 import React from 'react';
 import { ConfigProvider } from 'antd';
-import viVN from 'antd/locale/vi_VN';
-import enUS from 'antd/locale/en_US';
-import { useTranslation } from 'react-i18next';
 import { AppRouter } from './router/AppRouter';
 
 export const App: React.FC = () => {
-  const { i18n } = useTranslation();
-  const antdLocale = i18n.language === 'en' ? enUS : viVN;
-
   return (
     <ConfigProvider
-      locale={antdLocale}
       theme={{
         token: {
-          colorPrimary: '#0B63CE',
-          colorPrimaryHover: '#0952B0',
-          colorPrimaryActive: '#073F8A',
-          colorSuccess: '#16A34A',
-          colorWarning: '#F59E0B',
-          colorError: '#EF4444',
-          colorInfo: '#0B63CE',
-          colorTextBase: '#0F294A',
-          colorTextSecondary: '#475569',
-          colorBgLayout: '#F3F6FA',
+          colorPrimary: '#176B87',
+          colorPrimaryHover: '#12566D',
+          colorPrimaryActive: '#102A43',
+          colorSuccess: '#12B76A',
+          colorWarning: '#F79009',
+          colorError: '#F04438',
+          colorInfo: '#2E90FA',
+          colorTextBase: '#102A43',
+          colorTextSecondary: '#475467',
+          colorBgLayout: '#FFFFFF',
           colorBgContainer: '#FFFFFF',
-          colorBorder: '#E2E8F0',
+          colorBorder: '#EAECF0',
           borderRadius: 8,
-          borderRadiusLG: 12,
+          borderRadiusLG: 10,
           borderRadiusSM: 6,
           fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
           fontSize: 14,
@@ -37,37 +30,32 @@ export const App: React.FC = () => {
             controlHeight: 36,
             borderRadius: 8,
             fontWeight: 500,
-            primaryShadow: '0 2px 6px 0 rgba(11, 99, 206, 0.22)',
+            primaryShadow: '0 1px 2px 0 rgba(16, 42, 67, 0.08)',
           },
           Table: {
-            headerBg: '#0B63CE',
-            headerColor: '#FFFFFF',
-            headerSortActiveBg: '#0952B0',
-            headerSortHoverBg: '#0952B0',
-            borderColor: '#E2E8F0',
-            rowHoverBg: '#EBF3FF',
-            borderRadius: 12,
+            headerBg: '#F9FAFB',
+            headerColor: '#475467',
+            borderColor: '#EAECF0',
+            rowHoverBg: '#F9FAFB',
+            borderRadius: 10,
           },
           Card: {
-            borderRadiusLG: 12,
+            borderRadiusLG: 10,
           },
           Menu: {
-            itemBorderRadius: 8,
-            itemHoverBg: '#EBF3FF',
-            itemHoverColor: '#0B63CE',
-            itemActiveBg: '#DBEAFE',
-            itemSelectedBg: '#0B63CE',
-            itemSelectedColor: '#FFFFFF',
-            subMenuItemSelectedColor: '#0B63CE',
+            itemBorderRadius: 6,
+            itemHoverBg: '#F2F4F7',
+            itemSelectedBg: '#EBF4F6',
+            itemSelectedColor: '#176B87',
           },
           Tabs: {
-            itemColor: '#64748B',
-            itemHoverColor: '#0B63CE',
-            itemSelectedColor: '#0B63CE',
-            inkBarColor: '#0B63CE',
+            itemColor: '#667085',
+            itemHoverColor: '#102A43',
+            itemSelectedColor: '#176B87',
+            inkBarColor: '#176B87',
           },
           Tag: {
-            borderRadiusSM: 6,
+            borderRadiusSM: 4,
           },
         },
       }}

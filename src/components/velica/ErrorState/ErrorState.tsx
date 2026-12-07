@@ -1,7 +1,6 @@
 import React from 'react';
 import { Button } from 'antd';
 import { AlertCircle, RefreshCw } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 
 interface ErrorStateProps {
   title?: string;
@@ -10,24 +9,20 @@ interface ErrorStateProps {
 }
 
 export const ErrorState: React.FC<ErrorStateProps> = ({
-  title,
-  message,
+  title = 'Đã xảy ra lỗi',
+  message = 'Không thể tải dữ liệu từ máy chủ. Vui lòng thử lại.',
   onRetry,
 }) => {
-  const { t } = useTranslation();
-  const resolvedTitle = title ?? t('components.errorState.title');
-  const resolvedMsg = message ?? t('components.errorState.message');
-
   return (
     <div className="velica-errorstate-container">
       <div className="velica-errorstate-icon-wrap">
         <AlertCircle size={24} />
       </div>
       <h3 className="velica-errorstate-title">
-        {resolvedTitle}
+        {title}
       </h3>
       <p className={`velica-errorstate-message ${onRetry ? 'velica-errorstate-message-with-retry' : ''}`}>
-        {resolvedMsg}
+        {message}
       </p>
       {onRetry && (
         <Button
@@ -36,7 +31,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
           icon={<RefreshCw size={14} />}
           className="velica-errorstate-retry-btn"
         >
-          {t('components.errorState.retry')}
+          Thử lại
         </Button>
       )}
     </div>

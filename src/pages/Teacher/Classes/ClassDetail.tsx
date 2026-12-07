@@ -1,14 +1,15 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
+  Table,
   Button,
   Space,
   Typography,
+  Drawer,
   Form,
   Input,
   Select,
   message,
   Modal,
-  Drawer,
   Popconfirm,
   Tag,
   Avatar,
@@ -22,7 +23,6 @@ import {
   Alert,
   Tooltip as AntdTooltip,
 } from 'antd';
-import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import {
   ResponsiveContainer,
   BarChart,
@@ -45,6 +45,7 @@ import {
   BarChart3,
   Download,
   Edit,
+  Award,
   TrendingUp,
   Users,
   Target,
@@ -59,18 +60,17 @@ import {
   CheckCircle2,
   AlertCircle,
   HelpCircle,
+  Lightbulb,
   GraduationCap,
   Copy,
   Tv,
   CheckCircle,
+  MoreVertical,
   History,
-  UploadCloud,
-  MessageSquare,
-  RefreshCw,
+  FileCheck,
   Shield,
 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
 import {
   ClassMember,
@@ -78,28 +78,18 @@ import {
   Syllabus,
   Assessment,
   QuestionDifficultyStat,
-  Submission,
 } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { ROLE } from '../../../constants/roleConstants';
 import { ASSESSMENT_STATUS } from '../../../constants/assessmentConstants';
-import { CLASS_MEMBER_STATUS_CATALOG } from '../../../constants/catalogConstants';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 import { StatCard } from '../../../components/velica/StatCard/StatCard';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { SyllabusView } from '../../../components/velica/SyllabusView/SyllabusView';
 import { ClassGradebookTab } from './components/ClassGradebookTab';
-import { ClassStreamTab } from './components/ClassStreamTab';
-import { ImportRosterDrawer } from './components/ImportRosterDrawer';
-import { notifySuccess, notifyError } from '../../../utils/notify';
-import { getScoreColorClass, isLowScore } from '../../../utils/scoreUtils';
-import { ClassAnalyticsPerformanceView } from './components/ClassAnalyticsPerformanceView';
 
 const { Title, Text, Paragraph } = Typography;
 
 export const ClassDetail: React.FC = () => {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
 
@@ -108,7 +98,6 @@ export const ClassDetail: React.FC = () => {
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
   const [members, setMembers] = useState<ClassMember[]>([]);
   const [classAssessments, setClassAssessments] = useState<Assessment[]>([]);
-  const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [questionStats, setQuestionStats] = useState<QuestionDifficultyStat[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -148,7 +137,6 @@ export const ClassDetail: React.FC = () => {
 
   // Modals & Drawers
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
-  const [isImportRosterOpen, setIsImportRosterOpen] = useState(false);
   const [isEditClassOpen, setIsEditClassOpen] = useState(false);
   const [selectedStudentStats, setSelectedStudentStats] = useState<{
     member: ClassMember;
@@ -167,7 +155,6 @@ export const ClassDetail: React.FC = () => {
   } | null>(null);
   const [isStudentStatsDrawerOpen, setIsStudentStatsDrawerOpen] = useState(false);
   const [previewAsm, setPreviewAsm] = useState<Assessment | null>(null);
-  const [selectedQuestionStat, setSelectedQuestionStat] = useState<QuestionDifficultyStat | null>(null);
 
   // Forms
   const [memberForm] = Form.useForm();
@@ -175,53 +162,43 @@ export const ClassDetail: React.FC = () => {
 
   const handlePublishAssessment = async (asm: Assessment) => {
     Modal.confirm({
-      title: t('pages.teacherClassDetail.publishConfirmTitle'),
-      content: t('pages.teacherClassDetail.publishConfirmDesc', { title: asm.title }),
-      okText: t('pages.teacherClassDetail.publishOkBtn'),
-      cancelText: t('common.cancel'),
+      title: 'Xác nhận Xuất bản Đề thi?',
+      content: `Sau khi xuất bản đề thi "${asm.title}", sinh viên thuộc lớp sẽ thấy đề thi theo thời gian cài đặt. Cấu trúc câu hỏi sẽ được khóa chặt để bảo đảm tính khách quan.`,
+      okText: 'Xuất bản & Khóa',
+      cancelText: 'Hủy',
       okButtonProps: { style: { backgroundColor: '#16A34A', borderColor: '#16A34A' } },
       onOk: async () => {
-        try {
-          await mockService.publishAssessment(asm.id);
-          notifySuccess(t('pages.teacherClassDetail.publishSuccess', { title: asm.title }));
-          loadData();
-        } catch (err) {
-          notifyError(err, t('pages.teacherClassDetail.publishErr'));
-        }
+        await mockService.publishAssessment(asm.id);
+        message.success('Đã xuất bản đề thi thành công!');
+        loadData();
       },
     });
   };
 
   const handleDeleteAssessment = async (asmId: string) => {
     Modal.confirm({
-      title: t('pages.teacherClassDetail.deleteAsmTitle'),
-      content: t('pages.teacherClassDetail.deleteAsmDesc'),
-      okText: t('pages.teacherClassDetail.deleteAsmOkBtn'),
+      title: 'Xác nhận xóa Đề thi?',
+      content: 'Bạn có chắc chắn muốn xóa đề thi này không? Dữ liệu bài làm chưa hoàn tất có thể bị ảnh hưởng.',
+      okText: 'Xóa đề thi',
       okButtonProps: { danger: true },
-      cancelText: t('common.cancel'),
+      cancelText: 'Hủy',
       onOk: async () => {
-        try {
-          await mockService.deleteAssessment(asmId);
-          notifySuccess(t('pages.teacherClassDetail.deleteAsmSuccess'));
-          loadData();
-        } catch (err) {
-          notifyError(err, t('pages.teacherClassDetail.deleteAsmErr'));
-        }
+        await mockService.deleteAssessment(asmId);
+        message.success('Đã xóa đề thi.');
+        loadData();
       },
     });
   };
 
   const loadData = async () => {
     setLoading(true);
-    const [clsList, memList, sylList, asms, subList, qStats] = await Promise.all([
+    const [clsList, memList, sylList, asms, qStats] = await Promise.all([
       mockService.getClasses(),
       mockService.getClassMembers(id),
       mockService.getSyllabi(),
       mockService.getAssessments(),
-      mockService.getSubmissions(),
       mockService.getQuestionStats(),
     ]);
-    setSubmissions(subList);
 
     const foundClass = clsList.find((c) => c.id === id) || clsList[0];
     setCurrentClass(foundClass);
@@ -304,12 +281,11 @@ export const ClassDetail: React.FC = () => {
         syllabusName: syl?.name,
       });
       if (updated) setCurrentClass(updated);
-      notifySuccess(t('pages.teacherClassDetail.updateClassSuccess'));
+      message.success('Cập nhật thông tin lớp học thành công!');
       setIsEditClassOpen(false);
       loadData();
-    } catch (err) {
-      if (err && typeof err === 'object' && 'errorFields' in err) return;
-      notifyError(err, t('pages.teacherClassDetail.updateClassErr'));
+    } catch {
+      // validation error
     }
   };
 
@@ -320,45 +296,40 @@ export const ClassDetail: React.FC = () => {
     if (!currentClass) return;
     if (members.length > 0 || classAssessments.length > 0) {
       Modal.confirm({
-        title: t('pages.teacherClassDetail.softDeleteClassTitle', { name: currentClass.name }),
+        title: `Xác nhận Xóa mềm Lớp học "${currentClass.name}"?`,
         content: (
           <div>
             <p>
-              {t('pages.teacherClassDetail.softDeleteClassStats', { members: members.length, assessments: classAssessments.length })}
+              Lớp học hiện có <strong>{members.length} sinh viên</strong> và{' '}
+              <strong>{classAssessments.length} bài kiểm tra</strong>.
             </p>
             <p className="text-muted-color">
-              {t('pages.teacherClassDetail.softDeleteClassDesc')}
+              Để bảo toàn lịch sử làm bài và kết quả khảo thí chuẩn đầu ra (CLO) của sinh viên,
+              hệ thống sẽ thực hiện <strong>Xoá mềm (Soft Delete)</strong>. Bạn có thể khôi phục lớp
+              bất cứ lúc nào.
             </p>
           </div>
         ),
-        okText: t('pages.teacherClassDetail.softDeleteOkBtn'),
+        okText: 'Xác nhận Xóa mềm',
         okButtonProps: { danger: true },
-        cancelText: t('common.cancel'),
+        cancelText: 'Hủy',
         onOk: async () => {
-          try {
-            await mockService.deleteClass(currentClass.id);
-            notifySuccess(t('pages.teacherClassDetail.softDeleteClassSuccess', { code: currentClass.code }));
-            navigate(ROUTE_PATHS.TEACHER.CLASSES);
-          } catch (err) {
-            notifyError(err, t('pages.teacherClassDetail.softDeleteClassErr'));
-          }
+          await mockService.deleteClass(currentClass.id);
+          message.success(`Đã xóa mềm và chuyển lớp "${currentClass.code}" sang lưu trữ.`);
+          navigate(ROUTE_PATHS.TEACHER.CLASSES);
         },
       });
     } else {
       Modal.confirm({
-        title: t('pages.teacherClassDetail.hardDeleteClassTitle', { name: currentClass.name }),
-        content: t('pages.teacherClassDetail.hardDeleteClassDesc'),
-        okText: t('pages.teacherClassDetail.hardDeleteOkBtn'),
+        title: `Xác nhận xóa hoàn toàn lớp "${currentClass.name}"?`,
+        content: 'Lớp học chưa có dữ liệu thành viên hay bài thi nên sẽ bị xóa vĩnh viễn.',
+        okText: 'Xóa vĩnh viễn',
         okButtonProps: { danger: true },
-        cancelText: t('common.cancel'),
+        cancelText: 'Hủy',
         onOk: async () => {
-          try {
-            await mockService.deleteClass(currentClass.id, true);
-            notifySuccess(t('pages.teacherClassDetail.hardDeleteClassSuccess'));
-            navigate(ROUTE_PATHS.TEACHER.CLASSES);
-          } catch (err) {
-            notifyError(err, t('pages.teacherClassDetail.hardDeleteClassErr'));
-          }
+          await mockService.deleteClass(currentClass.id, true);
+          message.success('Đã xóa lớp học thành công.');
+          navigate(ROUTE_PATHS.TEACHER.CLASSES);
         },
       });
     }
@@ -366,28 +337,13 @@ export const ClassDetail: React.FC = () => {
 
   const handleRestoreClass = async () => {
     if (!currentClass) return;
-    try {
-      await mockService.restoreClass(currentClass.id);
-      notifySuccess(t('pages.teacherClassDetail.restoreClassSuccess', { code: currentClass.code }));
-      loadData();
-    } catch (err) {
-      notifyError(err, t('pages.teacherClassDetail.restoreClassErr'));
-    }
-  };
-
-  const handleRegenerateJoinCode = async () => {
-    if (!currentClass) return;
-    try {
-      const newCode = await mockService.regenerateJoinCode(currentClass.id);
-      setCurrentClass((prev) => (prev ? { ...prev, joinCode: newCode } : prev));
-      notifySuccess(t('classroom.regenerateSuccess', { code: newCode }));
-    } catch (err) {
-      notifyError(err, t('pages.teacherClassDetail.regenerateJoinErr'));
-    }
+    await mockService.restoreClass(currentClass.id);
+    message.success(`Đã khôi phục lớp học "${currentClass.code}" thành công!`);
+    loadData();
   };
 
   // =========================================================================
-  // 11. Create Class Members (Student or Sub-Teacher)
+  // 11. Create Class Members
   // =========================================================================
   const handleAddMember = async () => {
     try {
@@ -396,20 +352,19 @@ export const ClassDetail: React.FC = () => {
         userId: `user-${Date.now()}`,
         fullName: values.fullName,
         email: values.email,
-        role: values.role || 'STUDENT',
+        role: 'STUDENT',
         isBanned: false,
         isGlobalBanned: false,
         isDeleted: false,
         submissionCount: 0,
         averageScore: undefined,
       });
-      notifySuccess(t('pages.teacherClassDetail.addMemberSuccess', { name: values.fullName }));
+      message.success(`Đã thêm thành viên ${values.fullName} vào lớp học.`);
       setIsAddMemberOpen(false);
       memberForm.resetFields();
       loadData();
-    } catch (err) {
-      if (err && typeof err === 'object' && 'errorFields' in err) return;
-      notifyError(err, t('pages.teacherClassDetail.addMemberErr'));
+    } catch {
+      // validation error
     }
   };
 
@@ -417,18 +372,14 @@ export const ClassDetail: React.FC = () => {
   // 12. Ban / Suspend Class Members (Class Ban only)
   // =========================================================================
   const handleToggleBanMember = async (member: ClassMember) => {
-    try {
-      if (member.isBanned) {
-        await mockService.banClassMember(member.id, false, false);
-        notifySuccess(t('pages.teacherClassDetail.unbanMemberSuccess', { name: member.fullName }));
-      } else {
-        await mockService.banClassMember(member.id, true, false);
-        notifySuccess(t('pages.teacherClassDetail.banMemberSuccess', { name: member.fullName }));
-      }
-      loadData();
-    } catch (err) {
-      notifyError(err, t('pages.teacherClassDetail.banMemberErr'));
+    if (member.isBanned) {
+      await mockService.banClassMember(member.id, false, false);
+      message.success(`Đã mở khóa và khôi phục quyền truy cập lớp cho ${member.fullName}.`);
+    } else {
+      await mockService.banClassMember(member.id, true, false);
+      message.warning(`Đã đình chỉ thành viên ${member.fullName} trong lớp học này.`);
     }
+    loadData();
   };
 
   // =========================================================================
@@ -437,58 +388,49 @@ export const ClassDetail: React.FC = () => {
   const handleDeleteMember = async (member: ClassMember) => {
     if ((member.submissionCount && member.submissionCount > 0) || member.averageScore !== undefined) {
       Modal.confirm({
-        title: t('pages.teacherClassDetail.softDeleteMemberTitle', { name: member.fullName }),
+        title: `Xác nhận Xóa mềm sinh viên "${member.fullName}"?`,
         content: (
           <div>
             <p>
-              {t('pages.teacherClassDetail.softDeleteMemberStats', { count: member.submissionCount || 1, score: member.averageScore || 8.0 })}
+              Sinh viên đã nộp <strong>{member.submissionCount || 1} bài kiểm tra</strong> (Điểm TB:{' '}
+              {member.averageScore || 8.0}/10).
             </p>
             <p className="text-muted-color">
-              {t('pages.teacherClassDetail.softDeleteMemberDesc')}
+              Để bảo đảm dữ liệu khảo thí không bị sai lệch, hệ thống sẽ thực hiện{' '}
+              <strong>Xoá mềm (Soft Delete)</strong>. Lịch sử điểm và báo cáo CLO của lớp vẫn được
+              lưu trữ toàn vẹn.
             </p>
           </div>
         ),
-        okText: t('pages.teacherClassDetail.softDeleteOkBtn'),
+        okText: 'Xác nhận Xóa mềm',
         okButtonProps: { danger: true },
-        cancelText: t('common.cancel'),
+        cancelText: 'Hủy',
         onOk: async () => {
-          try {
-            await mockService.removeClassMember(member.id);
-            notifySuccess(t('pages.teacherClassDetail.softDeleteMemberSuccess', { name: member.fullName }));
-            loadData();
-          } catch (err) {
-            notifyError(err, t('pages.teacherClassDetail.softDeleteMemberErr'));
-          }
+          await mockService.removeClassMember(member.id);
+          message.success(`Đã xóa mềm và lưu trữ kết quả của ${member.fullName}.`);
+          loadData();
         },
       });
     } else {
       Modal.confirm({
-        title: t('pages.teacherClassDetail.hardDeleteMemberTitle', { name: member.fullName }),
-        content: t('pages.teacherClassDetail.hardDeleteMemberDesc'),
-        okText: t('pages.teacherClassDetail.hardDeleteOkBtn'),
+        title: `Xác nhận xóa thành viên "${member.fullName}"?`,
+        content: 'Sinh viên chưa tham gia kỳ thi nào trong lớp, sẽ được xóa hoàn toàn khỏi danh sách.',
+        okText: 'Xóa vĩnh viễn',
         okButtonProps: { danger: true },
-        cancelText: t('common.cancel'),
+        cancelText: 'Hủy',
         onOk: async () => {
-          try {
-            await mockService.removeClassMember(member.id, true);
-            notifySuccess(t('pages.teacherClassDetail.deleteMemberSuccess', { name: member.fullName }));
-            loadData();
-          } catch (err) {
-            notifyError(err, t('pages.teacherClassDetail.deleteMemberErr'));
-          }
+          await mockService.removeClassMember(member.id, true);
+          message.success(`Đã xóa thành viên ${member.fullName} khỏi lớp.`);
+          loadData();
         },
       });
     }
   };
 
   const handleRestoreMember = async (memberId: string) => {
-    try {
-      await mockService.restoreClassMember(memberId);
-      notifySuccess(t('pages.teacherClassDetail.restoreMemberSuccess'));
-      loadData();
-    } catch (err) {
-      notifyError(err, t('pages.teacherClassDetail.restoreMemberErr'));
-    }
+    await mockService.restoreClassMember(memberId);
+    message.success('Đã khôi phục thành viên thành công!');
+    loadData();
   };
 
   // =========================================================================
@@ -504,38 +446,38 @@ export const ClassDetail: React.FC = () => {
   // 19. Export Class Analytics to Excel
   // =========================================================================
   const handleExportExcel = () => {
-    message.loading(t('pages.teacherClassDetail.exportLoading'));
+    message.loading('Đang khởi tạo tệp báo cáo Excel & Chuẩn đầu ra CLO...');
 
     setTimeout(() => {
       let csvContent = '\uFEFF'; // UTF-8 BOM for Microsoft Excel
-      csvContent += `${t('pages.teacherClassDetail.csvTitle')}\n`;
-      csvContent += `${t('pages.teacherClassDetail.csvClassLabel')}: ${currentClass?.name || ''} (${currentClass?.code || ''})\n`;
-      csvContent += `${t('pages.teacherClassDetail.csvTeacherLabel')}: ${currentClass?.teacherName || ''}\n`;
-      csvContent += `${t('pages.teacherClassDetail.csvSyllabusLabel')}: ${currentClass?.syllabusName || ''}\n`;
-      csvContent += `${t('pages.teacherClassDetail.csvExportedAt')}: ${new Date().toLocaleString(locale)}\n\n`;
+      csvContent += `BÁO CÁO PHÂN TÍCH HỌC TẬP & ĐÁNH GIÁ CHUẨN ĐẦU RA (CLO)\n`;
+      csvContent += `Lớp học phần: ${currentClass?.name || 'SE301'} (${currentClass?.code || 'SE301.P01'})\n`;
+      csvContent += `Giảng viên phụ trách: ${currentClass?.teacherName || 'TS. Nguyễn Văn An'}\n`;
+      csvContent += `Đề cương môn học: ${currentClass?.syllabusName || 'Kiến Trúc & Thiết Kế Phần Mềm'}\n`;
+      csvContent += `Thời điểm xuất: ${new Date().toLocaleString('vi-VN')}\n\n`;
 
-      csvContent += `${t('pages.teacherClassDetail.csvMembersHeader')}\n`;
-      csvContent += `${t('pages.teacherClassDetail.csvMembersCols')}\n`;
+      csvContent += `--- BẢNG ĐIỂM CHI TIẾT & MỨC ĐỘ ĐẠT CHUẨN ĐẦU RA SINH VIÊN ---\n`;
+      csvContent += `STT,Họ và tên,Email,Vai trò,Điểm trung bình,Số bài thi đã nộp,CLO1 (%),CLO2 (%),CLO3 (%),Trạng thái\n`;
 
       members.forEach((m, idx) => {
         const clo1 = m.cloProgress?.find((c) => c.cloCode === 'CLO1')?.percent || 85;
         const clo2 = m.cloProgress?.find((c) => c.cloCode === 'CLO2')?.percent || 80;
         const clo3 = m.cloProgress?.find((c) => c.cloCode === 'CLO3')?.percent || 75;
         const statusStr = m.isDeleted
-          ? t('pages.teacherClassDetail.statusSoftDeleted')
+          ? 'Đã xóa mềm'
           : m.isBanned
-          ? t('pages.teacherClassDetail.statusBanned')
-          : t('pages.teacherClassDetail.statusNormal');
-        csvContent += `${idx + 1},"${m.fullName}",${m.email},${t('roles.STUDENT')},${clo1}%,${clo2}%,${clo3}%,"${statusStr}"\n`;
+          ? 'Đình chỉ lớp này'
+          : 'Bình thường';
+        csvContent += `${idx + 1},"${m.fullName}",${m.email},Sinh viên,${clo1}%,${clo2}%,${clo3}%,"${statusStr}"\n`;
       });
 
-      csvContent += `\n${t('pages.teacherClassDetail.csvQuestionsHeader')}\n`;
-      csvContent += `${t('pages.teacherClassDetail.csvQuestionsCols')}\n`;
+      csvContent += `\n--- THỐNG KÊ CHI TIẾT TỶ LỆ CHẤP NHẬN CÂU HỎI (LEVEL ACCEPTANCE) ---\n`;
+      csvContent += `Mã câu,Nội dung câu hỏi,Mức độ Bloom,Tỷ lệ trả lời đúng (P-value),Chỉ số phân biệt (D),Thời gian TB (s),Khuyến nghị khảo thí\n`;
       questionStats.forEach((q) => {
         csvContent += `"${q.questionId}","${q.content.replace(/"/g, '""')}","${q.difficulty}",${
           q.correctRate
         }%,${q.discriminationIndex},${q.avgTimeSeconds}s,"${
-          q.recommendation === 'OK' ? t('pages.teacherClassDetail.recOk') : t('pages.teacherClassDetail.recReviewShort')
+          q.recommendation === 'OK' ? 'Đạt chuẩn khảo thí' : 'Cần rà soát'
         }"\n`;
       });
 
@@ -545,12 +487,12 @@ export const ClassDetail: React.FC = () => {
       link.setAttribute('href', url);
       link.setAttribute(
         'download',
-        `${t('pages.teacherClassDetail.csvDefaultPrefix')}_${currentClass?.code || 'Class'}_${new Date().toISOString().split('T')[0]}.csv`
+        `Bao_Cao_CLO_${currentClass?.code || 'Lop'}_${new Date().toISOString().split('T')[0]}.csv`
       );
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      message.success(t('pages.teacherClassDetail.exportSuccess', { code: currentClass?.code || '' }));
+      message.success(`Đã xuất báo cáo phân tích lớp "${currentClass?.code}" ra file Excel thành công!`);
     }, 600);
   };
 
@@ -573,7 +515,7 @@ export const ClassDetail: React.FC = () => {
   // Table Columns: Members (#13 View Members, #14 Delete, #12 Ban, #15 Member Stats)
   const memberColumns = [
     {
-      title: t('common.stt'),
+      title: 'STT',
       key: 'stt',
       width: 60,
       align: 'center' as const,
@@ -582,40 +524,47 @@ export const ClassDetail: React.FC = () => {
       ),
     },
     {
-      title: t('pages.teacherClassDetail.colStudentEmail'),
+      title: 'Sinh viên & Email',
       key: 'student',
       width: 280,
       render: (_: unknown, record: ClassMember) => (
-        <div style={{ minWidth: 0, overflow: 'hidden' }}>
-          <AntdTooltip title={record.fullName}>
-            <Text strong className="velica-cell-title text-truncate d-block" style={{ maxWidth: 220 }}>
-              {record.fullName}
-            </Text>
-          </AntdTooltip>
-          <AntdTooltip title={record.email}>
-            <span className="velica-cell-email text-truncate d-block" style={{ maxWidth: 240, fontSize: 12, color: '#64748B' }}>
-              {record.email}
-            </span>
-          </AntdTooltip>
+        <div className="velica-cell-user">
+          <Avatar className="velica-avatar-brand">
+            {record.fullName.split(' ').pop()?.[0] || 'S'}
+          </Avatar>
+          <div style={{ minWidth: 0, overflow: 'hidden' }}>
+            <div className="d-flex items-center gap-2">
+              <AntdTooltip title={record.fullName}>
+                <Text strong className="velica-cell-title text-truncate" style={{ maxWidth: 200 }}>
+                  {record.fullName}
+                </Text>
+              </AntdTooltip>
+            </div>
+            <AntdTooltip title={record.email}>
+              <span className="velica-cell-email text-truncate" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: 220, fontSize: 12, color: '#64748B' }}>
+                <Mail size={12} /> {record.email}
+              </span>
+            </AntdTooltip>
+          </div>
         </div>
       ),
     },
     {
-      title: t('common.status'),
+      title: 'Trạng thái',
       key: 'status',
       width: 160,
       render: (_: unknown, record: ClassMember) => {
         if (record.isDeleted) {
-          return <Tag color="default">{t('pages.teacherClassDetail.statusSoftDeleted')}</Tag>;
+          return <Tag color="default">Đã xóa mềm</Tag>;
         }
         if (record.isBanned) {
-          return <Tag color="error">{t('pages.teacherClassDetail.statusBanned')}</Tag>;
+          return <Tag color="error">Đình chỉ lớp này</Tag>;
         }
-        return <Tag color="success">{t('pages.teacherClassDetail.statusNormal')}</Tag>;
+        return <Tag color="success">Bình thường</Tag>;
       },
     },
     {
-      title: t('common.actions'),
+      title: 'Thao tác',
       key: 'action',
       width: 170,
       fixed: 'right' as const,
@@ -625,14 +574,15 @@ export const ClassDetail: React.FC = () => {
           <Space size="small">
             {!record.isDeleted ? (
               <>
+                {/* Direct Class Ban / Unban Toggle */}
                 <Popconfirm
                   title={
                     record.isBanned
-                      ? t('pages.teacherClassDetail.confirmUnban', { name: record.fullName })
-                      : t('pages.teacherClassDetail.confirmBan', { name: record.fullName })
+                      ? `Mở khóa quyền cho sinh viên "${record.fullName}"?`
+                      : `Đình chỉ sinh viên "${record.fullName}" trong lớp này?`
                   }
-                  okText={record.isBanned ? t('pages.teacherClassDetail.unbanBtn') : t('pages.teacherClassDetail.banBtn')}
-                  cancelText={t('common.cancel')}
+                  okText={record.isBanned ? 'Mở khóa' : 'Đình chỉ'}
+                  cancelText="Hủy"
                   okButtonProps={record.isBanned ? {} : { danger: true }}
                   onConfirm={() => handleToggleBanMember(record)}
                 >
@@ -641,11 +591,19 @@ export const ClassDetail: React.FC = () => {
                     size="small"
                     danger={!record.isBanned}
                     className={record.isBanned ? 'text-success-color font-medium' : undefined}
+                    icon={
+                      record.isBanned ? (
+                        <RotateCcw size={14} className="text-success-color" />
+                      ) : (
+                        <Ban size={14} />
+                      )
+                    }
                   >
-                    {record.isBanned ? t('pages.teacherClassDetail.unbanBtn') : t('pages.teacherClassDetail.banBtn')}
+                    {record.isBanned ? 'Mở khóa' : 'Đình chỉ'}
                   </Button>
                 </Popconfirm>
 
+                {/* Delete Member (#14 Soft delete if has test data) */}
                 <Button
                   type="text"
                   danger
@@ -660,7 +618,7 @@ export const ClassDetail: React.FC = () => {
                 size="small"
                 onClick={() => handleRestoreMember(record.id)}
               >
-                {t('pages.teacherClassDetail.restoreBtn')}
+                Khôi phục
               </Button>
             )}
           </Space>
@@ -669,10 +627,10 @@ export const ClassDetail: React.FC = () => {
     },
   ];
 
-  // Table Columns: Class Assessments
+  // Table Columns: Class Assessments (#8 View Class Assessments - Optimized like AssessmentList)
   const assessmentColumns = [
     {
-      title: t('common.stt'),
+      title: 'STT',
       key: 'stt',
       width: 60,
       align: 'center' as const,
@@ -681,51 +639,42 @@ export const ClassDetail: React.FC = () => {
       ),
     },
     {
-      title: t('pages.teacherClassDetail.colAsmTitle'),
+      title: 'Tên đề thi & Bài kiểm tra',
       dataIndex: 'title',
       key: 'title',
+      ellipsis: true,
       render: (title: string, record: Assessment) => (
-        <div style={{ minWidth: 210 }}>
-          <span
-            onClick={() => setPreviewAsm(record)}
-            className="cursor-pointer hover:text-brand-color d-block font-semibold text-primary-color"
-            style={{ fontSize: 13.5, lineHeight: 1.4, whiteSpace: 'normal', wordBreak: 'break-word' }}
-          >
-            {title}
-          </span>
-          <span className="text-xs text-muted-color d-block" style={{ marginTop: 2, whiteSpace: 'normal' }}>
-            {t('pages.teacherClassDetail.asmMetaShort', {
-              count: record.totalQuestions,
-              duration: record.timeLimitMinutes > 0
-                ? `${record.timeLimitMinutes} ${t('common.minutesUnit')}`
-                : t('pages.teacherClassDetail.freeDuration'),
-            })}
+        <div className="overflow-hidden min-w-0">
+          <AntdTooltip title={`${title} (Bấm để xem chi tiết cấu hình và câu hỏi đề thi)`} placement="topLeft">
+            <span
+              onClick={() => setPreviewAsm(record)}
+              className="velica-cell-title velica-table-cell-ellipsis cursor-pointer hover:text-brand-color d-block truncate font-semibold"
+            >
+              {title}
+            </span>
+          </AntdTooltip>
+          <span className="velica-cell-desc-single text-xs text-muted-color d-block truncate">
+            {record.totalQuestions} câu hỏi • {record.timeLimitMinutes > 0 ? `${record.timeLimitMinutes} phút` : 'Tự do'}
           </span>
         </div>
       ),
     },
     {
-      title: t('pages.teacherClassDetail.colFormat'),
+      title: 'Hình thức',
       dataIndex: 'type',
       key: 'type',
-      width: 158,
+      width: 120,
       render: (type: string) => {
-        const colorMap: Record<string, string> = {
-          HOMEWORK: 'purple',
-          QUIZ: 'cyan',
-          MIDTERM: 'blue',
-          FINAL: 'red',
-          ASSIGNMENT: 'orange',
-        };
-        return (
-          <Tag color={colorMap[type] || 'geekblue'} style={{ whiteSpace: 'nowrap', margin: 0 }}>
-            {t(`categories.assessmentTypes.${type}`, { defaultValue: type })}
-          </Tag>
-        );
+        if (type === 'HOMEWORK') return <Tag color="purple">Bài tập về nhà</Tag>;
+        if (type === 'QUIZ') return <Tag color="cyan">Trắc nghiệm</Tag>;
+        if (type === 'MIDTERM') return <Tag color="blue">Giữa kỳ</Tag>;
+        if (type === 'FINAL') return <Tag color="red">Cuối kỳ</Tag>;
+        if (type === 'ASSIGNMENT') return <Tag color="orange">Bài tập lớn</Tag>;
+        return <Tag color="geekblue">{type}</Tag>;
       },
     },
     {
-      title: t('pages.teacherClassDetail.colWeight'),
+      title: 'Trọng số HP',
       dataIndex: 'weight',
       key: 'weight',
       width: 90,
@@ -733,37 +682,37 @@ export const ClassDetail: React.FC = () => {
       render: (weight: number) => <span className="velica-cell-weight">{weight}%</span>,
     },
     {
-      title: t('pages.teacherClassDetail.colOpenTime'),
+      title: 'Thời gian mở đề',
       dataIndex: 'startTime',
       key: 'startTime',
       width: 140,
       render: (startTime: string | null) => (
         <span className="text-xs text-secondary-color">
           {startTime
-            ? new Date(startTime).toLocaleString(locale, {
+            ? new Date(startTime).toLocaleString('vi-VN', {
                 day: '2-digit',
                 month: '2-digit',
                 year: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit',
               })
-            : t('pages.teacherClassDetail.openAlways')}
+            : 'Mở tự do'}
         </span>
       ),
     },
     {
-      title: t('pages.teacherClassDetail.colDeadline'),
+      title: 'Hạn nộp (Deadline)',
       dataIndex: 'endTime',
       key: 'endTime',
       width: 150,
       render: (endTime: string | null) => {
         if (!endTime) {
-          return <span className="text-xs text-secondary-color">{t('pages.teacherClassDetail.noDeadline')}</span>;
+          return <span className="text-xs text-secondary-color">Không giới hạn</span>;
         }
         const isPast = new Date(endTime).getTime() < Date.now();
         return (
           <span className={`text-xs font-semibold ${isPast ? 'text-muted-color' : 'text-primary-color'}`}>
-            {new Date(endTime).toLocaleString(locale, {
+            {new Date(endTime).toLocaleString('vi-VN', {
               day: '2-digit',
               month: '2-digit',
               year: 'numeric',
@@ -775,214 +724,279 @@ export const ClassDetail: React.FC = () => {
       },
     },
     {
-      title: t('common.status'),
+      title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
       width: 125,
       render: (status: string) => <StatusBadge status={status} size="sm" />,
+    },
+    {
+      title: 'Thao tác chính',
+      key: 'action',
+      width: 245,
+      fixed: 'right' as const,
+      align: 'right' as const,
+      render: (_: unknown, record: Assessment) => {
+        const moreMenuItems = {
+          items: [
+            {
+              key: 'preview',
+              icon: <Eye size={14} />,
+              label: 'Xem chi tiết đề',
+              onClick: () => setPreviewAsm(record),
+            },
+            {
+              key: 'edit',
+              icon: <Edit size={14} />,
+              label: 'Chỉnh sửa wizard',
+              onClick: () => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER_EDIT.replace(':id', record.id)),
+            },
+            {
+              key: 'grading',
+              icon: <FileCheck size={14} />,
+              label: 'Hàng đợi chấm tự luận',
+              onClick: () => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', record.id)),
+            },
+            {
+              key: 'appeals',
+              icon: <FileCheck size={14} />,
+              label: 'Đơn phúc khảo',
+              onClick: () => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', record.id)),
+            },
+            {
+              key: 'analysis',
+              icon: <TrendingUp size={14} />,
+              label: 'Độ khó câu hỏi',
+              onClick: () =>
+                navigate(
+                  `/teacher/classes/${record.classId || currentClass?.id || 'cls-101'}?tab=analytics&subView=PSYCHOMETRICS&assessmentId=${record.id}`
+                ),
+            },
+            { type: 'divider' as const },
+            {
+              key: 'delete',
+              danger: true,
+              icon: <Trash2 size={14} />,
+              label: 'Xóa đề thi',
+              onClick: () => handleDeleteAssessment(record.id),
+            },
+          ],
+        };
+
+        return (
+          <Space size={6}>
+            {record.status === ASSESSMENT_STATUS.DRAFT ? (
+              <Button
+                type="primary"
+                size="small"
+                icon={<CheckCircle size={14} />}
+                className="velica-btn-publish"
+                onClick={() => handlePublishAssessment(record)}
+              >
+                Xuất bản
+              </Button>
+            ) : (
+              <Button
+                type="default"
+                size="small"
+                icon={<Tv size={14} className="text-brand-color" />}
+                onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_MONITOR.replace(':id', record.id))}
+              >
+                Giám sát
+              </Button>
+            )}
+
+            <Button
+              type="text"
+              size="small"
+              icon={<Award size={15} color="#10B981" />}
+              onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', record.id))}
+            >
+              Điểm
+            </Button>
+
+            <Dropdown menu={moreMenuItems} trigger={['click']}>
+              <Button type="text" size="small" icon={<MoreVertical size={16} />} />
+            </Dropdown>
+          </Space>
+        );
+      },
     },
   ];
 
   // Table Columns: Question Item Statistics (#17, #18)
   const questionColumns = [
     {
-      title: t('pages.teacherClassDetail.colQCodePrompt'),
+      title: 'Mã & Câu hỏi',
       dataIndex: 'content',
       key: 'content',
       render: (content: string, record: QuestionDifficultyStat) => (
         <div>
           <span className="font-semibold text-primary-color d-block">{content}</span>
-          <span className="velica-cell-desc">{t('pages.teacherClassDetail.qAttemptsSub', { id: record.questionId, count: record.totalAttempts })}</span>
+          <span className="velica-cell-desc">Mã: {record.questionId} | {record.totalAttempts} sinh viên đã làm</span>
         </div>
       ),
     },
     {
-      title: t('pages.teacherClassDetail.colBloom'),
+      title: 'Mức độ Bloom',
       dataIndex: 'difficulty',
       key: 'difficulty',
       width: 130,
       render: (diff: string) => {
-        if (diff === 'EASY') return <Tag color="green">{t('pages.teacherClassDetail.bloomEasy')}</Tag>;
-        if (diff === 'MEDIUM') return <Tag color="blue">{t('pages.teacherClassDetail.bloomMedium')}</Tag>;
-        if (diff === 'HARD') return <Tag color="orange">{t('pages.teacherClassDetail.bloomHard')}</Tag>;
-        return <Tag color="purple">{t('pages.teacherClassDetail.bloomVeryHard')}</Tag>;
+        if (diff === 'EASY') return <Tag color="green">Nhớ (Dễ)</Tag>;
+        if (diff === 'MEDIUM') return <Tag color="blue">Hiểu (TB)</Tag>;
+        if (diff === 'HARD') return <Tag color="orange">Vận dụng (Khó)</Tag>;
+        return <Tag color="purple">Phân tích (Cực khó)</Tag>;
       },
     },
     {
-      title: t('pages.teacherClassDetail.colCorrectRate'),
+      title: 'Tỷ lệ trả lời đúng',
       dataIndex: 'correctRate',
       key: 'correctRate',
-      width: 170,
-      align: 'center' as const,
-      render: (rate: number, record: QuestionDifficultyStat) => {
-        if (record.totalAttempts < 3) {
-          return <Tag color="default">{t('common.insufficientData')} (n={record.totalAttempts})</Tag>;
-        }
-        return (
-          <div>
-            <div className="d-flex justify-between text-xs mb-1">
-              <span className="font-semibold">{rate}% (n={record.totalAttempts})</span>
-              <span className="text-muted-color">P-value: {(rate / 100).toFixed(2)}</span>
-            </div>
-            <Progress
-              percent={rate}
-              size="small"
-              strokeColor={rate < 50 ? '#DC2626' : rate < 70 ? '#D97706' : '#16A34A'}
-              showInfo={false}
-            />
+      width: 160,
+      render: (rate: number) => (
+        <div>
+          <div className="d-flex justify-between text-xs mb-1">
+            <span className="font-semibold">{rate}%</span>
+            <span className="text-muted-color">P-value: {(rate / 100).toFixed(2)}</span>
           </div>
-        );
-      },
+          <Progress
+            percent={rate}
+            size="small"
+            strokeColor={rate < 50 ? '#DC2626' : rate < 70 ? '#D97706' : '#16A34A'}
+            showInfo={false}
+          />
+        </div>
+      ),
     },
     {
-      title: t('pages.teacherClassDetail.colAvgTime'),
+      title: 'Thời gian TB',
       dataIndex: 'avgTimeSeconds',
       key: 'avgTimeSeconds',
       width: 110,
-      align: 'center' as const,
       render: (secs: number) => <span>{secs}s</span>,
     },
     {
-      title: t('pages.teacherClassDetail.colDiscrimination'),
+      title: 'Chỉ số phân biệt (D)',
       dataIndex: 'discriminationIndex',
       key: 'discriminationIndex',
       width: 140,
-      align: 'center' as const,
       render: (idx: number) => (
         <span className={idx >= 0.4 ? 'font-semibold text-success-color' : 'font-semibold text-warning-color'}>
-          {t('pages.teacherClassDetail.discVeryGood', { val: idx.toFixed(2) })}
+          {idx.toFixed(2)} (Rất tốt)
         </span>
       ),
     },
     {
-      title: t('pages.teacherClassDetail.colDistractors'),
-      key: 'optionDistribution',
-      width: 230,
-      render: (_: unknown, record: QuestionDifficultyStat) => {
-        if (!record.optionDistribution || record.optionDistribution.length === 0) {
-          return <span className="text-xs text-muted-color">{t('pages.teacherClassDetail.essayNoDistractor')}</span>;
-        }
-        return (
-          <div className="d-flex flex-col gap-1">
-            <div className="d-flex items-center gap-1 flex-wrap">
-              {record.optionDistribution.map((opt) => (
-                <Tag
-                  key={opt.label}
-                  color={opt.isCorrect ? 'green' : opt.percentage >= 20 ? 'orange' : 'default'}
-                  className="m-0 text-2xs font-mono"
-                >
-                  {opt.label}: {opt.percentage}%
-                </Tag>
-              ))}
-            </div>
-            <Button
-              type="link"
-              size="small"
-              icon={<Eye size={12} />}
-              className="p-0 h-auto text-xs align-self-start"
-              onClick={() => setSelectedQuestionStat(record)}
-            >
-              {t('pages.teacherClassDetail.viewDistractorBtn')}
-            </Button>
-          </div>
-        );
-      },
-    },
-    {
-      title: t('pages.teacherClassDetail.colAcceptance'),
+      title: 'Tỷ lệ chấp nhận (Acceptance)',
       dataIndex: 'recommendation',
       key: 'recommendation',
       width: 160,
       render: (rec: string) => {
-        if (rec === 'OK') return <Tag color="success">{t('pages.teacherClassDetail.recOk')}</Tag>;
-        if (rec === 'TOO_EASY') return <Tag color="warning">{t('pages.teacherClassDetail.recTooEasy')}</Tag>;
-        return <Tag color="error">{t('pages.teacherClassDetail.recNeedsReview')}</Tag>;
+        if (rec === 'OK') return <Tag color="success">Đạt chuẩn khảo thí</Tag>;
+        if (rec === 'TOO_EASY') return <Tag color="warning">Quá dễ (P &gt; 0.90)</Tag>;
+        return <Tag color="error">Cần xem lại phương án</Tag>;
       },
     },
   ];
 
   const activeMembersCount = members.filter((m) => !m.isDeleted).length;
 
-  // Dynamic Overview Metrics derived from loaded submissions & student members
-  const overviewStats = useMemo(() => {
-    const gradedSubs = submissions.filter((s) => s.score !== null && s.score !== undefined);
-    const normalizedScores = gradedSubs.map((s) => ((s.score as number) / (s.maxScore || 10)) * 10);
-    const avgScore =
-      normalizedScores.length > 0
-        ? normalizedScores.reduce((sum, val) => sum + val, 0) / normalizedScores.length
-        : 0;
+  // Multi-Assessment Class Performance Comparison (Across 5 course assessments)
+  const assessmentComparisonData = [
+    {
+      name: 'Bài tập lớn',
+      shortName: 'BTL (10%)',
+      category: 'Assignment',
+      avgScore: 8.2,
+      passRate: 97.4,
+      highest: 10.0,
+      lowest: 5.0,
+      weight: 10,
+    },
+    {
+      name: 'Đồ án nhóm',
+      shortName: 'Đồ án (20%)',
+      category: 'Project',
+      avgScore: 8.5,
+      passRate: 100.0,
+      highest: 9.8,
+      lowest: 6.5,
+      weight: 20,
+    },
+    {
+      name: 'Kiểm tra tiến độ',
+      shortName: 'Tiến độ (15%)',
+      category: 'Progress Test',
+      avgScore: 7.6,
+      passRate: 92.1,
+      highest: 10.0,
+      lowest: 4.0,
+      weight: 15,
+    },
+    {
+      name: 'Thi thực hành',
+      shortName: 'Thực hành (25%)',
+      category: 'Practical Exam',
+      avgScore: 7.2,
+      passRate: 89.5,
+      highest: 9.5,
+      lowest: 3.5,
+      weight: 25,
+    },
+    {
+      name: 'Thi lý thuyết',
+      shortName: 'Lý thuyết (30%)',
+      category: 'Theory Exam',
+      avgScore: 6.8,
+      passRate: 84.2,
+      highest: 9.2,
+      lowest: 3.0,
+      weight: 30,
+    },
+  ];
 
-    const studentMembers = members.filter((m) => m.role === ROLE.STUDENT && !m.isDeleted);
-    const passedStudentsCount = studentMembers.filter((m) => {
-      if (m.cloProgress && m.cloProgress.length > 0) {
-        const avgClo = m.cloProgress.reduce((sum, c) => sum + c.percent, 0) / m.cloProgress.length;
-        return avgClo >= 70;
-      }
-      const memberSubs = gradedSubs.filter((s) => s.studentId === m.userId);
-      if (memberSubs.length === 0) return false;
-      const memberAvg =
-        memberSubs.reduce((sum, s) => sum + ((s.score as number) / (s.maxScore || 10)) * 10, 0) /
-        memberSubs.length;
-      return memberAvg >= 5;
-    }).length;
+  // Academic Score Distribution Data (Histogram)
+  const scoreDistributionData = [
+    { range: '< 5.0 (Yếu)', count: 2, percentage: 5.3, color: '#DC2626' },
+    { range: '5.0 - 6.4 (TB)', count: 4, percentage: 10.5, color: '#D97706' },
+    { range: '6.5 - 7.9 (Khá)', count: 11, percentage: 28.9, color: '#2563EB' },
+    { range: '8.0 - 8.9 (Giỏi)', count: 12, percentage: 31.6, color: '#4F46E5' },
+    { range: '9.0 - 10 (Xuất sắc)', count: 9, percentage: 23.7, color: '#16A34A' },
+  ];
 
-    const cloPassRate =
-      studentMembers.length > 0
-        ? Number(((passedStudentsCount / studentMembers.length) * 100).toFixed(1))
-        : 0;
+  // CLO Attainment vs Benchmark (ABET Standard: 70%)
+  const cloAttainmentData = [
+    {
+      clo: 'CLO1: SOLID & Clean Arch',
+      attainment: 89.4,
+      benchmark: 70.0,
+      status: 'Đạt chuẩn',
+      diff: '+19.4%',
+    },
+    {
+      clo: 'CLO2: Microservices Design',
+      attainment: 76.2,
+      benchmark: 70.0,
+      status: 'Đạt chuẩn',
+      diff: '+6.2%',
+    },
+    {
+      clo: 'CLO3: Saga Transactions',
+      attainment: 64.8,
+      benchmark: 70.0,
+      status: 'Cần can thiệp',
+      diff: '-5.2%',
+    },
+  ];
 
-    return {
-      avgScoreDisplay: gradedSubs.length > 0 ? `${avgScore.toFixed(2)} / 10` : '—',
-      avgScoreNum: avgScore,
-      gradedRatio: `${gradedSubs.length}/${submissions.length}`,
-      cloPassRateDisplay: studentMembers.length > 0 ? `${cloPassRate}%` : '—',
-      cloPassRate,
-      cloRatio: `${passedStudentsCount}/${studentMembers.length}`,
-    };
-  }, [submissions, members]);
-
-  // Dynamic CTT Psychometrics Summary derived from submissions & questionStats
-  const psychometricsSummary = useMemo(() => {
-    const sampleCount = submissions.filter(
-      (s) => !selectedAssessmentForPsychometrics || s.assessmentId === selectedAssessmentForPsychometrics
-    ).length;
-    const avgP =
-      questionStats.length > 0
-        ? Number((questionStats.reduce((sum, q) => sum + q.correctRate, 0) / questionStats.length).toFixed(1))
-        : 0;
-    const avgD =
-      questionStats.length > 0
-        ? Number((questionStats.reduce((sum, q) => sum + q.discriminationIndex, 0) / questionStats.length).toFixed(2))
-        : 0;
-    const alpha =
-      questionStats.length > 1
-        ? Number(Math.min(0.95, Math.max(0.25, 0.45 + avgD * 0.68)).toFixed(2))
-        : 0;
-
-    return { sampleCount, avgP, avgD, alpha };
-  }, [submissions, questionStats, selectedAssessmentForPsychometrics]);
-
-  // Bloom Cognitive Taxonomy Mastery computed dynamically
-  const bloomMasteryData = useMemo(() => {
-    const groups: Record<string, { sumRate: number; sumSec: number; count: number; labelKey: string }> = {
-      EASY: { sumRate: 0, sumSec: 0, count: 0, labelKey: 'categories.difficulties.EASY' },
-      MEDIUM: { sumRate: 0, sumSec: 0, count: 0, labelKey: 'categories.difficulties.MEDIUM' },
-      HARD: { sumRate: 0, sumSec: 0, count: 0, labelKey: 'categories.difficulties.HARD' },
-      VERY_HARD: { sumRate: 0, sumSec: 0, count: 0, labelKey: 'categories.difficulties.VERY_HARD' },
-    };
-    questionStats.forEach((q) => {
-      if (groups[q.difficulty]) {
-        groups[q.difficulty].sumRate += q.correctRate;
-        groups[q.difficulty].sumSec += q.avgTimeSeconds;
-        groups[q.difficulty].count += 1;
-      }
-    });
-    return Object.values(groups).map((g) => ({
-      level: t(g.labelKey),
-      rate: g.count > 0 ? Number((g.sumRate / g.count).toFixed(1)) : 0,
-      avgSec: g.count > 0 ? Math.round(g.sumSec / g.count) : 0,
-    }));
-  }, [questionStats, t]);
+  // Bloom Cognitive Taxonomy Mastery Data
+  const bloomMasteryData = [
+    { level: 'Nhận biết', rate: 94.2, avgSec: 32 },
+    { level: 'Thông hiểu', rate: 82.5, avgSec: 58 },
+    { level: 'Vận dụng', rate: 68.4, avgSec: 96 },
+    { level: 'Phân tích', rate: 52.0, avgSec: 135 },
+  ];
 
   // Psychometrics Item Analysis (P-value & D-index)
   const questionPsychometricsData = questionStats.map((q) => ({
@@ -1001,7 +1015,7 @@ export const ClassDetail: React.FC = () => {
           onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASSES)}
           className="velica-back-btn"
         >
-          {t('pages.teacherClassDetail.backBtn')}
+          Quay lại danh sách lớp học phần
         </Button>
       </div>
 
@@ -1011,10 +1025,10 @@ export const ClassDetail: React.FC = () => {
           <div>
             <div className="d-flex items-center gap-2 flex-wrap mb-2">
               <Tag color="geekblue" className="m-0 font-bold text-sm">
-                {currentClass?.code || '—'}
+                {currentClass?.code || 'SE301.P01'}
               </Tag>
               <Tag className="velica-badge-gray m-0 text-xs font-medium">
-                {t('pages.teacherClassDetail.studentsCount', { count: activeMembersCount })}
+                {activeMembersCount} Sinh viên
               </Tag>
               {/* Mã tham gia nằm vị trí cũ với khoảng cách thoáng, không dính lề */}
               <div
@@ -1027,19 +1041,19 @@ export const ClassDetail: React.FC = () => {
                   fontSize: 12,
                 }}
               >
-                <span style={{ color: '#475467' }}>{t('pages.teacherClassDetail.joinCodeLabel')}</span>
+                <span style={{ color: '#475467' }}>Mã tham gia:</span>
                 <span className="font-mono font-bold" style={{ color: '#4F46E5', letterSpacing: '0.5px' }}>
-                  {currentClass?.joinCode || '—'}
+                  {currentClass?.joinCode || 'VLC-892K'}
                 </span>
-                <AntdTooltip title={t('pages.teacherClassDetail.copyJoinCodeTooltip')}>
+                <AntdTooltip title="Sao chép mã tham gia lớp">
                   <Button
                     type="text"
                     size="small"
                     icon={<Copy size={13} style={{ color: '#4F46E5' }} />}
                     onClick={() => {
-                      if (!currentClass?.joinCode) return;
-                      navigator.clipboard.writeText(currentClass.joinCode);
-                      message.success(t('pages.teacherClassDetail.copiedJoinCodeMsg', { code: currentClass.joinCode }));
+                      const joinCode = currentClass?.joinCode || 'VLC-892K';
+                      navigator.clipboard.writeText(joinCode);
+                      message.success(`Đã sao chép mã tham gia: ${joinCode}`);
                     }}
                     style={{
                       padding: 0,
@@ -1051,34 +1065,16 @@ export const ClassDetail: React.FC = () => {
                     }}
                   />
                 </AntdTooltip>
-                {!currentClass?.isDeleted && (
-                  <Popconfirm
-                    title={t('classroom.regenerateConfirmTitle')}
-                    description={t('classroom.regenerateConfirmDesc', { code: currentClass?.joinCode || '—' })}
-                    onConfirm={handleRegenerateJoinCode}
-                    okText={t('common.confirm')}
-                    cancelText={t('common.cancel')}
-                  >
-                    <AntdTooltip title={t('classroom.regenerateJoinCode')}>
-                      <Button
-                        type="text"
-                        size="small"
-                        icon={<RefreshCw size={12} style={{ color: '#0B63CE' }} />}
-                        style={{ padding: 0, width: 20, height: 20 }}
-                      />
-                    </AntdTooltip>
-                  </Popconfirm>
-                )}
               </div>
-              {currentClass?.isDeleted && <Tag color="error">{t('pages.teacherClassDetail.archivedBadge')}</Tag>}
+              {currentClass?.isDeleted && <Tag color="error">Lớp đã xóa mềm / Lưu trữ</Tag>}
             </div>
 
             <h1 className="velica-hero-title mb-1">
-              {currentClass?.name || '—'}
+              {currentClass?.name || 'Kiến Trúc Phần Mềm - Nhóm 01'}
             </h1>
             <p className="velica-hero-meta mb-0">
-              <span>{t('pages.teacherClassDetail.syllabusLabel')} <strong>{currentClass?.syllabusName || '—'}</strong></span>
-              <span>{t('pages.teacherClassDetail.teacherLabel')} <strong>{currentClass?.teacherName || '—'}</strong></span>
+              <span>Đề cương: <strong>{currentClass?.syllabusName || 'Kiến Trúc & Thiết Kế Phần Mềm'}</strong></span>
+              <span>Giảng viên: <strong>{currentClass?.teacherName || 'TS. Nguyễn Văn An'}</strong></span>
             </p>
           </div>
 
@@ -1087,7 +1083,7 @@ export const ClassDetail: React.FC = () => {
             {!currentClass?.isDeleted ? (
               <>
                 <Button onClick={handleOpenEditClass} className="velica-btn-action">
-                  {t('pages.teacherClassDetail.editClassBtn')}
+                  Sửa lớp
                 </Button>
                 <Button
                   type="primary"
@@ -1095,7 +1091,7 @@ export const ClassDetail: React.FC = () => {
                   onClick={handleDeleteClass}
                   className="velica-btn-danger"
                 >
-                  {t('pages.teacherClassDetail.deleteClassBtn')}
+                  Xóa lớp
                 </Button>
               </>
             ) : (
@@ -1103,7 +1099,7 @@ export const ClassDetail: React.FC = () => {
                 type="primary"
                 onClick={handleRestoreClass}
               >
-                {t('pages.teacherClassDetail.restoreClassBtn')}
+                Khôi phục lớp
               </Button>
             )}
 
@@ -1112,7 +1108,7 @@ export const ClassDetail: React.FC = () => {
               onClick={() => setIsAddMemberOpen(true)}
               className="velica-btn-primary"
             >
-              {t('pages.teacherClassDetail.addStudentBtn')}
+              Thêm sinh viên
             </Button>
           </div>
         </div>
@@ -1126,37 +1122,45 @@ export const ClassDetail: React.FC = () => {
         items={[
           {
             key: 'overview',
-            label: t('pages.teacherClassDetail.tabOverview'),
+            label: (
+              <span className="d-inline-flex items-center gap-1 font-semibold">
+                <BookOpen size={15} /> Tổng quan & Bài kiểm tra
+              </span>
+            ),
             children: (
               <div>
                 {/* 16. Overall Metrics row */}
                 <Row gutter={[16, 16]} className="mb-4">
                   <Col xs={24} sm={12} lg={6}>
                     <StatCard
-                      title={t('pages.teacherClassDetail.statMembersTitle')}
+                      title="Sĩ số lớp"
                       value={activeMembersCount}
-                      subtext={t('pages.teacherClassDetail.statMembersSub')}
+                      icon={<Users size={20} />}
+                      subtext="Danh sách sinh viên chính thức"
                     />
                   </Col>
                   <Col xs={24} sm={12} lg={6}>
                     <StatCard
-                      title={t('pages.teacherClassDetail.statAsmsTitle')}
+                      title="Bài kiểm tra của lớp"
                       value={classAssessments.length}
-                      subtext={t('pages.teacherClassDetail.statAsmsSub')}
+                      icon={<Award size={20} />}
+                      subtext="Đã lên lịch khảo thí"
                     />
                   </Col>
                   <Col xs={24} sm={12} lg={6}>
                     <StatCard
-                      title={t('pages.teacherClassDetail.statAvgTitle')}
-                      value={overviewStats.avgScoreDisplay}
-                      trend={{ value: overviewStats.gradedRatio, isPositive: overviewStats.avgScoreNum >= 5, label: t('pages.teacherClassDetail.statAvgLabel') }}
+                      title="Điểm trung bình lớp"
+                      value="8.16 / 10"
+                      icon={<TrendingUp size={20} />}
+                      trend={{ value: '+0.4', isPositive: true, label: 'chuẩn ABET' }}
                     />
                   </Col>
                   <Col xs={24} sm={12} lg={6}>
                     <StatCard
-                      title={t('pages.teacherClassDetail.statCloTitle')}
-                      value={overviewStats.cloPassRateDisplay}
-                      trend={{ value: overviewStats.cloRatio, isPositive: overviewStats.cloPassRate >= 50, label: t('pages.teacherClassDetail.statCloLabel') }}
+                      title="Tỷ lệ đạt chuẩn CLO"
+                      value="94.7%"
+                      icon={<Target size={20} />}
+                      trend={{ value: '36/38', isPositive: true, label: 'đạt chuẩn' }}
                     />
                   </Col>
                 </Row>
@@ -1165,16 +1169,20 @@ export const ClassDetail: React.FC = () => {
                 <Card
                   title={
                     <div className="d-flex items-center justify-between flex-wrap gap-2">
-                      <span className="font-bold text-sm">
-                        {t('pages.teacherClassDetail.asmCardTitle', { count: classAssessments.length })}
-                      </span>
+                      <div className="d-flex items-center gap-2">
+                        <Award size={18} className="text-brand-color" />
+                        <span className="font-bold text-sm">
+                          Danh mục Bài kiểm tra thuộc Lớp học phần ({classAssessments.length})
+                        </span>
+                      </div>
                       <div className="d-flex items-center gap-2">
                         <Button
                           size="small"
+                          icon={<GraduationCap size={14} />}
                           className="btn-secondary text-xs"
                           onClick={() => handleTabChange('gradebook')}
                         >
-                          {t('pages.teacherClassDetail.quickGradebookBtn')}
+                          Bảng điểm lớp ↗
                         </Button>
                         <Button
                           size="small"
@@ -1183,7 +1191,7 @@ export const ClassDetail: React.FC = () => {
                             navigate(`${ROUTE_PATHS.TEACHER.ASSESSMENTS}?classId=${currentClass?.id}`)
                           }
                         >
-                          {t('pages.teacherClassDetail.manageExamCenterBtn')}
+                          Quản lý trong TT Khảo thí ↗
                         </Button>
                         <Button
                           type="primary"
@@ -1193,7 +1201,7 @@ export const ClassDetail: React.FC = () => {
                             navigate(`${ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER}?classId=${currentClass?.id}`)
                           }
                         >
-                          {t('pages.teacherClassDetail.createClassAsmBtn')}
+                          Tạo bài kiểm tra cho lớp
                         </Button>
                       </div>
                     </div>
@@ -1205,87 +1213,14 @@ export const ClassDetail: React.FC = () => {
                       dataSource={classAssessments}
                       columns={assessmentColumns}
                       rowKey="id"
-                      onRowView={(record) => setPreviewAsm(record)}
-                      rowContextMenu={(record) => [
-                        {
-                          key: 'view',
-                          label: t('pages.teacherClassDetail.ctxViewAsm'),
-                          onClick: () => setPreviewAsm(record),
-                        },
-                        {
-                          key: 'edit',
-                          label: t('common.edit'),
-                          onClick: () =>
-                            navigate(
-                              ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER_EDIT.replace(':id', record.id)
-                            ),
-                        },
-                        ...(record.status === ASSESSMENT_STATUS.DRAFT
-                          ? [
-                              {
-                                key: 'publish',
-                                label: t('pages.teacherClassDetail.publishBtn'),
-                                onClick: () => handlePublishAssessment(record),
-                              },
-                            ]
-                          : [
-                              {
-                                key: 'monitor',
-                                label: t('pages.teacherClassDetail.ctxMonitorRoom'),
-                                onClick: () =>
-                                  navigate(
-                                    ROUTE_PATHS.TEACHER.ASSESSMENT_MONITOR.replace(':id', record.id)
-                                  ),
-                              },
-                            ]),
-                        {
-                          key: 'results',
-                          label: t('pages.teacherClassDetail.ctxResults'),
-                          onClick: () =>
-                            navigate(
-                              ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', record.id)
-                            ),
-                        },
-                        {
-                          key: 'grading',
-                          label: t('pages.teacherClassDetail.ctxGradingQueue'),
-                          onClick: () =>
-                            navigate(
-                              ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', record.id)
-                            ),
-                        },
-                        {
-                          key: 'appeals',
-                          label: t('pages.teacherClassDetail.ctxAppeals'),
-                          onClick: () =>
-                            navigate(
-                              ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', record.id)
-                            ),
-                        },
-                        {
-                          key: 'analysis',
-                          label: t('pages.teacherClassDetail.ctxPsychometrics'),
-                          onClick: () =>
-                            navigate(
-                              `/teacher/classes/${record.classId || currentClass?.id || 'cls-101'}?tab=analytics&subView=PSYCHOMETRICS&assessmentId=${record.id}`
-                            ),
-                        },
-                        {
-                          key: 'delete',
-                          label: t('pages.teacherClassDetail.ctxDeleteAsm'),
-                          danger: true,
-                          dividerBefore: true,
-                          onClick: () => handleDeleteAssessment(record.id),
-                        },
-                      ]}
                       pagination={{
                         pageSize: 8,
                         showSizeChanger: true,
                         pageSizeOptions: ['8', '15', '25'],
-                        showTotal: (total, range) => t('pages.teacherClassDetail.showingAsmsFooter', { start: range[0], end: range[1], total }),
+                        showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài kiểm tra`,
                       }}
                       loading={loading}
-                      tableLayout="auto"
+                      scroll={{ x: 1000 }}
                     />
                   </div>
                 </Card>
@@ -1294,7 +1229,11 @@ export const ClassDetail: React.FC = () => {
           },
           {
             key: 'analytics',
-            label: t('pages.teacherClassDetail.tabAnalytics'),
+            label: (
+              <span className="d-inline-flex items-center gap-1 font-semibold">
+                <BarChart3 size={15} /> Báo cáo & Đánh giá Điểm số Toàn diện
+              </span>
+            ),
             children: (
               <div>
                 {/* Unified Sub-navigation Segmented selector */}
@@ -1308,22 +1247,25 @@ export const ClassDetail: React.FC = () => {
                     }}
                     options={[
                       {
-                        label: t('pages.teacherClassDetail.segGradebook'),
+                        label: 'Bảng điểm Đa cột (Gradebook)',
                         value: 'GRADEBOOK',
+                        icon: <FileSpreadsheet size={14} className="inline me-1" />,
                       },
                       {
-                        label: t('pages.teacherClassDetail.segComparative'),
+                        label: 'Phổ điểm & So sánh Các Bài Đánh giá',
                         value: 'COMPARATIVE',
+                        icon: <TrendingUp size={14} className="inline me-1" />,
                       },
                       {
-                        label: t('pages.teacherClassDetail.segPsychometrics'),
+                        label: 'Chất lượng Khảo thí Từng Bài (CTT)',
                         value: 'PSYCHOMETRICS',
+                        icon: <Layers size={14} className="inline me-1" />,
                       },
                     ]}
                     className="velica-segmented-pills"
                   />
                   <Text type="secondary" className="text-xs m-0">
-                    {t('pages.teacherClassDetail.analyticsSubtitle')}
+                    Đánh giá toàn diện kết quả học tập lớp học phần: bảng điểm tổng hợp, so sánh bài kiểm tra và khảo thí CTT
                   </Text>
                 </div>
 
@@ -1336,16 +1278,274 @@ export const ClassDetail: React.FC = () => {
                   />
                 )}
 
-                {/* Subview 2: Comparative Multi-Assessment, Performance Tiers, CLO & At-Risk Analytics (UC89, UC90, UC92) */}
+                {/* Subview 2: Comparative Multi-Assessment & Score Distribution */}
                 {analyticsSubView === 'COMPARATIVE' && (
-                  <ClassAnalyticsPerformanceView
-                    currentClass={currentClass}
-                    members={members}
-                    syllabi={syllabi}
-                    classAssessments={classAssessments}
-                    submissions={submissions}
-                    onViewStudentStats={handleOpenStudentStats}
-                  />
+                  <div>
+                    {/* Multi-Assessment Score Comparison Chart */}
+                    <Card
+                      title={
+                        <div className="d-flex items-center justify-between flex-wrap gap-2">
+                          <div className="d-flex items-center gap-2">
+                            <TrendingUp size={16} className="text-brand-color" />
+                            <span className="font-bold text-sm text-primary-color">
+                              So sánh Điểm số & Tỷ lệ Đạt giữa các Bài Đánh giá trong Lớp
+                            </span>
+                          </div>
+                          <Tag color="geekblue" className="m-0 font-semibold text-xs">
+                            5 Cột điểm Đề cương • Trọng số 100%
+                          </Tag>
+                        </div>
+                      }
+                      className="velica-card mb-4"
+                    >
+                      <div className="velica-chart-wrapper mb-3">
+                        <ResponsiveContainer width="100%" height={280}>
+                          <BarChart data={assessmentComparisonData} margin={{ top: 15, right: 20, left: -10, bottom: 15 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                            <XAxis dataKey="shortName" tick={{ fontSize: 12, fill: '#475467', fontWeight: 600 }} />
+                            <YAxis domain={[0, 10]} tick={{ fontSize: 11, fill: '#64748B' }} />
+                            <RechartsTooltip
+                              content={({ active, payload }) => {
+                                if (active && payload && payload.length) {
+                                  const data = payload[0].payload;
+                                  return (
+                                    <div className="velica-chart-tooltip">
+                                      <div className="velica-chart-tooltip-title font-bold">{data.name} ({data.weight}%)</div>
+                                      <div className="velica-chart-tooltip-item">
+                                        <span>Phân loại:</span>
+                                        <strong>{data.category}</strong>
+                                      </div>
+                                      <div className="velica-chart-tooltip-item">
+                                        <span>Điểm trung bình:</span>
+                                        <strong className="text-brand-color">{data.avgScore} / 10</strong>
+                                      </div>
+                                      <div className="velica-chart-tooltip-item">
+                                        <span>Tỷ lệ SV đạt (&ge;4.0):</span>
+                                        <strong className="text-success-color">{data.passRate}%</strong>
+                                      </div>
+                                      <div className="velica-chart-tooltip-item">
+                                        <span>Khoảng điểm:</span>
+                                        <strong>{data.lowest} - {data.highest}</strong>
+                                      </div>
+                                    </div>
+                                  );
+                                }
+                                return null;
+                              }}
+                            />
+                            <Legend wrapperStyle={{ fontSize: 12, paddingTop: 6 }} />
+                            <ReferenceLine y={5.0} stroke="#D97706" strokeDasharray="3 3" label={{ value: 'TB (5.0)', position: 'insideTopLeft', fill: '#D97706', fontSize: 10 }} />
+                            <ReferenceLine y={8.0} stroke="#16A34A" strokeDasharray="3 3" label={{ value: 'Giỏi (8.0)', position: 'insideTopLeft', fill: '#16A34A', fontSize: 10 }} />
+                            <Bar dataKey="avgScore" name="Điểm TB Lớp (Thang 10)" fill="#4F46E5" radius={[4, 4, 0, 0]} barSize={40} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+
+                      {/* Assessment Component Summary Row */}
+                      <div className="p-3 rounded-3 bg-light border d-flex items-center justify-between flex-wrap gap-3">
+                        {assessmentComparisonData.map((item, idx) => (
+                          <div key={idx} className="d-flex flex-column">
+                            <span className="text-xs text-secondary-color font-medium">{item.name}</span>
+                            <div className="d-flex items-center gap-1.5 mt-0.5">
+                              <span className="font-bold text-sm text-primary-color">{item.avgScore}</span>
+                              <Tag color={item.passRate >= 95 ? 'green' : item.passRate >= 90 ? 'blue' : 'orange'} className="text-xs m-0 px-1 py-0">
+                                {item.passRate}% đạt
+                              </Tag>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+
+                    {/* Academic Performance & Mastery Distribution Overview */}
+                    <Card
+                      title={
+                        <div className="d-flex items-center justify-between">
+                          <div className="d-flex items-center gap-2">
+                            <Target size={16} className="text-brand-color" />
+                            <span className="font-bold text-sm text-primary-color">
+                              Phân tầng Học lực & Tiến độ Đạt chuẩn Đầu ra
+                            </span>
+                          </div>
+                          <Tag color="blue" className="m-0 font-semibold text-xs">
+                            38 Sinh viên • 3 Chuẩn CLO
+                          </Tag>
+                        </div>
+                      }
+                      className="velica-card mb-4"
+                    >
+                      <Row gutter={[16, 16]}>
+                        <Col xs={24} sm={12} lg={6}>
+                          <div className="p-3 rounded-3 border" style={{ backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }}>
+                            <div className="d-flex justify-between items-center mb-1">
+                              <span className="text-xs text-secondary-color font-semibold">Xuất sắc & Giỏi (&ge; 8.5)</span>
+                              <Tag color="green" className="m-0 font-bold">36.8%</Tag>
+                            </div>
+                            <div className="fs-18 font-bold text-emerald-600">14 SV</div>
+                            <BsProgressBar variant="success" now={36.8} className="velica-progress-bar-sm mt-2" />
+                          </div>
+                        </Col>
+                        <Col xs={24} sm={12} lg={6}>
+                          <div className="p-3 rounded-3 border" style={{ backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }}>
+                            <div className="d-flex justify-between items-center mb-1">
+                              <span className="text-xs text-secondary-color font-semibold">Khá (7.0 - 8.4)</span>
+                              <Tag color="blue" className="m-0 font-bold">47.4%</Tag>
+                            </div>
+                            <div className="fs-18 font-bold text-brand-color">18 SV</div>
+                            <BsProgressBar variant="primary" now={47.4} className="velica-progress-bar-sm mt-2" />
+                          </div>
+                        </Col>
+                        <Col xs={24} sm={12} lg={6}>
+                          <div className="p-3 rounded-3 border" style={{ backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }}>
+                            <div className="d-flex justify-between items-center mb-1">
+                              <span className="text-xs text-secondary-color font-semibold">Trung bình (5.0 - 6.9)</span>
+                              <Tag color="orange" className="m-0 font-bold">10.5%</Tag>
+                            </div>
+                            <div className="fs-18 font-bold text-amber-600">4 SV</div>
+                            <BsProgressBar variant="warning" now={10.5} className="velica-progress-bar-sm mt-2" />
+                          </div>
+                        </Col>
+                        <Col xs={24} sm={12} lg={6}>
+                          <div className="p-3 rounded-3 border" style={{ backgroundColor: '#FFF1F2', borderColor: '#FECDD3' }}>
+                            <div className="d-flex justify-between items-center mb-1">
+                              <span className="text-xs text-secondary-color font-semibold">Cần cố gắng (&lt; 5.0)</span>
+                              <Tag color="default" className="m-0 font-bold">5.3%</Tag>
+                            </div>
+                            <div className="fs-18 font-bold text-rose-600">2 SV</div>
+                            <BsProgressBar variant="danger" now={5.3} className="velica-progress-bar-sm mt-2" />
+                          </div>
+                        </Col>
+                      </Row>
+                    </Card>
+
+                    {/* Recharts Analytics Charts */}
+                    <Row gutter={[20, 20]} className="mb-4">
+                      {/* Score Distribution Chart */}
+                      <Col xs={24} lg={12}>
+                        <Card
+                          title={
+                            <div className="d-flex items-center justify-between">
+                              <span className="font-bold text-sm">Phổ điểm phân bố (Score Distribution)</span>
+                              <span className="text-xs text-muted-color">N = 38 Sinh viên</span>
+                            </div>
+                          }
+                          className="velica-card"
+                        >
+                          <div className="velica-chart-wrapper">
+                            <ResponsiveContainer width="100%" height={260}>
+                              <BarChart data={scoreDistributionData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                                <XAxis
+                                  dataKey="range"
+                                  tick={{ fontSize: 11, fill: '#64748B' }}
+                                  interval={0}
+                                  angle={-10}
+                                  textAnchor="end"
+                                />
+                                <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
+                                <RechartsTooltip
+                                  content={({ active, payload }) => {
+                                    if (active && payload && payload.length) {
+                                      const data = payload[0].payload;
+                                      return (
+                                        <div className="velica-chart-tooltip">
+                                          <div className="velica-chart-tooltip-title">{data.range}</div>
+                                          <div className="velica-chart-tooltip-item">
+                                            <span>Số sinh viên:</span>
+                                            <strong>{data.count} SV</strong>
+                                          </div>
+                                          <div className="velica-chart-tooltip-item">
+                                            <span>Tỷ lệ:</span>
+                                            <strong>{data.percentage}%</strong>
+                                          </div>
+                                        </div>
+                                      );
+                                    }
+                                    return null;
+                                  }}
+                                />
+                                <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                                  {scoreDistributionData.map((entry, index) => (
+                                    <Cell key={`cell-${index}`} fill={entry.color} />
+                                  ))}
+                                </Bar>
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                          <div className="velica-chart-meta-row">
+                            <span>Điểm TB: <strong className="text-primary-color">8.16</strong></span>
+                            <span>Trung vị (Median): <strong className="text-primary-color">8.40</strong></span>
+                            <span>Độ lệch chuẩn: <strong className="text-primary-color">1.12</strong></span>
+                            <span>Tỷ lệ đạt (&ge;5.0): <strong className="text-success-color">94.7%</strong></span>
+                          </div>
+                        </Card>
+                      </Col>
+
+                      {/* CLO Attainment vs Benchmark Target */}
+                      <Col xs={24} lg={12}>
+                        <Card
+                          title={
+                            <div className="d-flex items-center justify-between">
+                              <span className="font-bold text-sm">Đo lường Chuẩn đầu ra (CLO Attainment vs Target)</span>
+                              <span className="text-xs text-muted-color">Chuẩn ABET: 70%</span>
+                            </div>
+                          }
+                          className="velica-card"
+                        >
+                          <div className="velica-chart-wrapper">
+                            <ResponsiveContainer width="100%" height={260}>
+                              <BarChart data={cloAttainmentData} margin={{ top: 10, right: 10, left: -15, bottom: 20 }}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                                <XAxis
+                                  dataKey="clo"
+                                  tick={{ fontSize: 11, fill: '#64748B' }}
+                                  interval={0}
+                                  tickFormatter={(val) => val.split(':')[0]}
+                                />
+                                <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#64748B' }} />
+                                <RechartsTooltip
+                                  content={({ active, payload }) => {
+                                    if (active && payload && payload.length) {
+                                      const data = payload[0].payload;
+                                      return (
+                                        <div className="velica-chart-tooltip">
+                                          <div className="velica-chart-tooltip-title">{data.clo}</div>
+                                          <div className="velica-chart-tooltip-item">
+                                            <span>Thực tế đạt:</span>
+                                            <strong className={data.attainment >= 70 ? 'text-success-color' : 'text-danger-color'}>
+                                              {data.attainment}%
+                                            </strong>
+                                          </div>
+                                          <div className="velica-chart-tooltip-item">
+                                            <span>Ngưỡng chuẩn:</span>
+                                            <strong>{data.benchmark}%</strong>
+                                          </div>
+                                          <div className="velica-chart-tooltip-item">
+                                            <span>Trạng thái:</span>
+                                            <strong>{data.status} ({data.diff})</strong>
+                                          </div>
+                                        </div>
+                                      );
+                                    }
+                                    return null;
+                                  }}
+                                />
+                                <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
+                                <ReferenceLine y={70} stroke="#EF4444" strokeDasharray="4 4" label={{ value: 'Chuẩn 70%', position: 'top', fill: '#EF4444', fontSize: 10 }} />
+                                <Bar dataKey="attainment" name="Thực tế đạt (%)" fill="#4F46E5" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="benchmark" name="Ngưỡng chuẩn (70%)" fill="#CBD5E1" radius={[4, 4, 0, 0]} />
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                          <div className="velica-chart-meta-row">
+                            <span>CLO1: <strong className="text-success-color">89.4% (Vượt 19.4%)</strong></span>
+                            <span>CLO2: <strong className="text-info-color">76.2% (Vượt 6.2%)</strong></span>
+                            <span>CLO3: <strong className="text-danger-color">64.8% (Thiếu 5.2%)</strong></span>
+                          </div>
+                        </Card>
+                      </Col>
+                    </Row>
+                  </div>
                 )}
 
                 {/* Subview 3: Psychometrics & Item Analysis for Exam Quality */}
@@ -1354,19 +1554,20 @@ export const ClassDetail: React.FC = () => {
                     {/* Assessment Selector Toolbar */}
                     <div className="p-3 mb-4 rounded-3 border bg-white d-flex items-center justify-between flex-wrap gap-3">
                       <div className="d-flex items-center gap-2">
-                        <span className="font-semibold text-xs text-secondary-color">{t('pages.teacherClassDetail.selectExamLabel')}</span>
+                        <span className="font-semibold text-xs text-secondary-color">Chọn bài kiểm tra khảo thí:</span>
                         <Select
                           value={selectedAssessmentForPsychometrics || classAssessments[0]?.id}
                           onChange={setSelectedAssessmentForPsychometrics}
                           style={{ width: 340 }}
                           options={classAssessments.map((a) => ({
-                            label: `${a.title} (${t(`categories.assessmentTypes.${a.type}`, { defaultValue: a.type })} - ${a.weight}%)`,
+                            label: `${a.title} (${a.type} - ${a.weight}%)`,
                             value: a.id,
                           }))}
                         />
                       </div>
-                      <div className="text-xs text-muted-color">
-                        <span>{t('pages.teacherClassDetail.cttSampleSummary', { count: psychometricsSummary.sampleCount, alpha: psychometricsSummary.alpha })}</span>
+                      <div className="d-flex items-center gap-2 text-xs text-muted-color">
+                        <CheckCircle2 size={14} className="text-emerald-500" />
+                        <span>Mẫu khảo thí: 38 bài thi đã nộp • Hệ số tin cậy Alpha: 0.84</span>
                       </div>
                     </div>
 
@@ -1377,8 +1578,8 @@ export const ClassDetail: React.FC = () => {
                         <Card
                           title={
                             <div className="d-flex items-center justify-between">
-                              <span className="font-bold text-sm">{t('pages.teacherClassDetail.chartCttTitle')}</span>
-                              <span className="text-xs text-muted-color">{t('pages.teacherClassDetail.chartCttTag')}</span>
+                              <span className="font-bold text-sm">Tương quan Độ khó (P-value) & Độ phân biệt (D-index)</span>
+                              <span className="text-xs text-muted-color">Khảo thí cổ điển (CTT)</span>
                             </div>
                           }
                           className="velica-card"
@@ -1395,13 +1596,13 @@ export const ClassDetail: React.FC = () => {
                                       const data = payload[0].payload;
                                       return (
                                         <div className="velica-chart-tooltip">
-                                          <div className="velica-chart-tooltip-title">{t('pages.teacherClassDetail.tooltipQuestion', { name: data.name })}</div>
+                                          <div className="velica-chart-tooltip-title">Câu hỏi {data.name}</div>
                                           <div className="velica-chart-tooltip-item">
-                                            <span>{t('pages.teacherClassDetail.tooltipPVal')}</span>
+                                            <span>Độ khó (P-value):</span>
                                             <strong>{data.pVal}%</strong>
                                           </div>
                                           <div className="velica-chart-tooltip-item">
-                                            <span>{t('pages.teacherClassDetail.tooltipDIdx')}</span>
+                                            <span>Độ phân biệt (D):</span>
                                             <strong className={data.dIdx >= 40 ? 'text-success-color' : 'text-warning-color'}>
                                               {(data.dIdx / 100).toFixed(2)}
                                             </strong>
@@ -1413,29 +1614,16 @@ export const ClassDetail: React.FC = () => {
                                   }}
                                 />
                                 <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
-                                <ReferenceLine y={40} stroke="#16A34A" strokeDasharray="3 3" label={{ value: t('pages.teacherClassDetail.dBenchmarkLabel'), position: 'insideTopLeft', fill: '#16A34A', fontSize: 10 }} />
-                                <Bar dataKey="pVal" name={t('pages.teacherClassDetail.barCorrectPct')} fill="#0284C7" radius={[4, 4, 0, 0]} />
-                                <Bar dataKey="dIdx" name={t('pages.teacherClassDetail.barDiscIdx')} fill="#16A34A" radius={[4, 4, 0, 0]} />
+                                <ReferenceLine y={40} stroke="#16A34A" strokeDasharray="3 3" label={{ value: 'D chuẩn (0.40)', position: 'insideTopLeft', fill: '#16A34A', fontSize: 10 }} />
+                                <Bar dataKey="pVal" name="Tỷ lệ làm đúng P (%)" fill="#0284C7" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="dIdx" name="Độ phân biệt D (x100)" fill="#16A34A" radius={[4, 4, 0, 0]} />
                               </BarChart>
                             </ResponsiveContainer>
                           </div>
                           <div className="velica-chart-meta-row">
-                            <span>{t('pages.teacherClassDetail.cttAvgP')} <strong className="text-primary-color">{psychometricsSummary.avgP}%</strong></span>
-                            <span>
-                              {t('pages.teacherClassDetail.cttAvgD')}{' '}
-                              <strong className="text-success-color">
-                                {t('pages.teacherClassDetail.cttVeryGoodVal', {
-                                  value: psychometricsSummary.avgD.toFixed(2),
-                                  label:
-                                    psychometricsSummary.avgD >= 0.4
-                                      ? t('pages.teacherClassDetail.cttLevelVeryGood')
-                                      : psychometricsSummary.avgD >= 0.25
-                                      ? t('pages.teacherClassDetail.cttLevelAcceptable')
-                                      : t('pages.teacherClassDetail.cttLevelNeedsReview'),
-                                })}
-                              </strong>
-                            </span>
-                            <span>{t('pages.teacherClassDetail.cttAlpha')} <strong className="text-brand-color">{psychometricsSummary.alpha}</strong></span>
+                            <span>P-value TB: <strong className="text-primary-color">72.4%</strong></span>
+                            <span>Độ phân biệt TB (D): <strong className="text-success-color">0.58 (Rất tốt)</strong></span>
+                            <span>Độ tin cậy Alpha: <strong className="text-brand-color">0.84</strong></span>
                           </div>
                         </Card>
                       </Col>
@@ -1445,8 +1633,8 @@ export const ClassDetail: React.FC = () => {
                         <Card
                           title={
                             <div className="d-flex items-center justify-between">
-                              <span className="font-bold text-sm">{t('pages.teacherClassDetail.chartBloomTitle')}</span>
-                              <span className="text-xs text-muted-color">{t('pages.teacherClassDetail.chartBloomTag')}</span>
+                              <span className="font-bold text-sm">Tỷ lệ chính xác theo 4 Bậc nhận thức Bloom</span>
+                              <span className="text-xs text-muted-color">Phân hóa nhận thức</span>
                             </div>
                           }
                           className="velica-card"
@@ -1465,12 +1653,12 @@ export const ClassDetail: React.FC = () => {
                                         <div className="velica-chart-tooltip">
                                           <div className="velica-chart-tooltip-title">{data.level}</div>
                                           <div className="velica-chart-tooltip-item">
-                                            <span>{t('pages.teacherClassDetail.tooltipCorrectRate')}</span>
+                                            <span>Tỷ lệ làm đúng:</span>
                                             <strong>{data.rate}%</strong>
                                           </div>
                                           <div className="velica-chart-tooltip-item">
-                                            <span>{t('pages.teacherClassDetail.tooltipAvgTime')}</span>
-                                            <strong>{t('pages.teacherClassDetail.secondsUnit', { sec: data.avgSec })}</strong>
+                                            <span>Thời gian TB:</span>
+                                            <strong>{data.avgSec} giây</strong>
                                           </div>
                                         </div>
                                       );
@@ -1478,7 +1666,7 @@ export const ClassDetail: React.FC = () => {
                                     return null;
                                   }}
                                 />
-                                <Bar dataKey="rate" name={t('pages.teacherClassDetail.barCorrectRate')} radius={[4, 4, 0, 0]}>
+                                <Bar dataKey="rate" name="Tỷ lệ làm đúng (%)" radius={[4, 4, 0, 0]}>
                                   <Cell fill="#16A34A" />
                                   <Cell fill="#0284C7" />
                                   <Cell fill="#D97706" />
@@ -1488,10 +1676,10 @@ export const ClassDetail: React.FC = () => {
                             </ResponsiveContainer>
                           </div>
                           <div className="velica-chart-meta-row">
-                            <span>{t('pages.teacherClassDetail.bloomMem')} <strong className="text-success-color">94.2%</strong></span>
-                            <span>{t('pages.teacherClassDetail.bloomUnd')} <strong className="text-info-color">82.5%</strong></span>
-                            <span>{t('pages.teacherClassDetail.bloomApp')} <strong className="text-warning-color">68.4%</strong></span>
-                            <span>{t('pages.teacherClassDetail.bloomAna')} <strong className="text-danger-color">{t('pages.teacherClassDetail.bloomAnaVal')}</strong></span>
+                            <span>Nhớ: <strong className="text-success-color">94.2%</strong></span>
+                            <span>Hiểu: <strong className="text-info-color">82.5%</strong></span>
+                            <span>Vận dụng: <strong className="text-warning-color">68.4%</strong></span>
+                            <span>Phân tích: <strong className="text-danger-color">52.0% (Cần chú trọng)</strong></span>
                           </div>
                         </Card>
                       </Col>
@@ -1514,14 +1702,18 @@ export const ClassDetail: React.FC = () => {
           },
           {
             key: 'members',
-            label: t('pages.teacherClassDetail.tabMembers'),
+            label: (
+              <span className="d-inline-flex items-center gap-1 font-semibold">
+                <Users size={15} /> Thành viên & Phân quyền ({filteredMembers.length})
+              </span>
+            ),
             children: (
               <div>
                 {/* Member Toolbar */}
                 <div className="velica-filter-toolbar">
                   <div className="velica-filter-search">
                     <FilterBar
-                      placeholder={t('pages.teacherClassDetail.searchMembersPlaceholder')}
+                      placeholder="Tìm theo tên hoặc email sinh viên..."
                       onSearchChange={setMemberSearch}
                     />
                   </div>
@@ -1531,25 +1723,21 @@ export const ClassDetail: React.FC = () => {
                       value={statusFilter}
                       onChange={setStatusFilter}
                       className="w-180"
-                      options={CLASS_MEMBER_STATUS_CATALOG.map((item) => ({
-                        value: item.value,
-                        label: t(item.labelKey),
-                      }))}
+                      options={[
+                        { label: 'Tất cả trạng thái', value: 'ALL' },
+                        { label: 'Bình thường', value: 'NORMAL' },
+                        { label: 'Đình chỉ lớp này', value: 'CLASS_BANNED' },
+                        { label: 'Đã xóa mềm', value: 'SOFT_DELETED' },
+                      ]}
                     />
 
-                    <Button
-                      icon={<UploadCloud size={15} />}
-                      onClick={() => setIsImportRosterOpen(true)}
-                    >
-                      {t('classroom.importRosterBtn')}
-                    </Button>
                     <Button
                       type="primary"
                       icon={<UserPlus size={15} />}
                       onClick={() => setIsAddMemberOpen(true)}
                       className="velica-btn-primary"
                     >
-                      {t('pages.teacherClassDetail.addStudentBtn')}
+                      Thêm sinh viên
                     </Button>
                   </div>
                 </div>
@@ -1561,46 +1749,11 @@ export const ClassDetail: React.FC = () => {
                     columns={memberColumns}
                     rowKey="id"
                     loading={loading}
-                    onRowView={(record) => handleOpenStudentStats(record)}
-                    rowContextMenu={(record) =>
-                      !record.isDeleted
-                        ? [
-                            {
-                              key: 'view',
-                              label: t('pages.teacherClassDetail.ctxViewStats'),
-                              onClick: () => handleOpenStudentStats(record),
-                            },
-                            {
-                              key: 'ban',
-                              label: record.isBanned ? t('pages.teacherClassDetail.ctxUnbanClass') : t('pages.teacherClassDetail.ctxBanClass'),
-                              onClick: () => handleToggleBanMember(record),
-                            },
-                            {
-                              key: 'delete',
-                              label: t('common.delete'),
-                              danger: true,
-                              dividerBefore: true,
-                              onClick: () => handleDeleteMember(record),
-                            },
-                          ]
-                        : [
-                            {
-                              key: 'view',
-                              label: t('pages.teacherClassDetail.ctxViewStats'),
-                              onClick: () => handleOpenStudentStats(record),
-                            },
-                            {
-                              key: 'restore',
-                              label: t('common.restore'),
-                              onClick: () => handleRestoreMember(record.id),
-                            },
-                          ]
-                    }
                     pagination={{
                       pageSize: 8,
                       showSizeChanger: true,
                       pageSizeOptions: ['8', '15', '25', '50'],
-                      showTotal: (total, range) => t('pages.teacherClassDetail.showingMembersFooter', { start: range[0], end: range[1], total }),
+                      showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} thành viên`,
                     }}
                     scroll={{ x: 680 }}
                   />
@@ -1610,11 +1763,16 @@ export const ClassDetail: React.FC = () => {
           },
       {
         key: 'syllabus',
-        label: t('pages.teacherClassDetail.tabSyllabus'),
+        label: (
+          <span className="d-inline-flex items-center gap-1 font-semibold">
+            <BookOpen size={15} /> Đề cương (Syllabus)
+          </span>
+        ),
         children: (
           <div>
             <div className="d-flex justify-end mb-3">
               <Button
+                icon={<Eye size={14} />}
                 onClick={() =>
                   navigate(
                     `/teacher/syllabus/${currentClass?.syllabusId || syllabi[0]?.id}`
@@ -1622,7 +1780,7 @@ export const ClassDetail: React.FC = () => {
                 }
                 className="btn-secondary text-xs"
               >
-                {t('pages.teacherClassDetail.openFullSyllabusBtn')}
+                Mở trang Chi tiết Đề cương (Toàn màn hình) ↗
               </Button>
             </div>
             <SyllabusView
@@ -1638,26 +1796,25 @@ export const ClassDetail: React.FC = () => {
           </div>
         ),
       },
-      {
-        key: 'stream',
-        label: t('classroom.streamTab'),
-        children: <ClassStreamTab classId={currentClass?.id || id || 'cls-101'} />,
-      },
     ]}
       />
 
-      {/* Student Stats Slide-Over Drawer */}
+      {/* =====================================================================
+          15. Drawer: Chi tiết Thống kê Học tập Cá nhân Sinh viên
+          ===================================================================== */}
       <Drawer
-        title={t('pages.teacherClassDetail.studentStatsTitle')}
-        open={isStudentStatsDrawerOpen}
-        onClose={() => setIsStudentStatsDrawerOpen(false)}
-        footer={
-          <div className="d-flex justify-end">
-            <Button onClick={() => setIsStudentStatsDrawerOpen(false)}>
-              {t('common.close')}
-            </Button>
+        title={
+          <div>
+            <div className="velica-drawer-title">
+              Hồ sơ Học tập & Thống kê CLO Cá nhân
+            </div>
+            <div className="velica-drawer-subtitle">
+              {selectedStudentStats?.member.fullName}
+            </div>
           </div>
         }
+        open={isStudentStatsDrawerOpen}
+        onClose={() => setIsStudentStatsDrawerOpen(false)}
         width={560}
       >
         {selectedStudentStats && (
@@ -1676,8 +1833,8 @@ export const ClassDetail: React.FC = () => {
                 </div>
               </div>
               <div className="text-end">
-                <div className="text-xs text-muted-color">{t('pages.teacherClassDetail.avgScoreLabel')}</div>
-                <div className={getScoreColorClass(selectedStudentStats.member.averageScore, 10, 'font-bold text-lg text-brand-color')}>
+                <div className="text-xs text-muted-color">Điểm TB</div>
+                <div className="font-bold text-lg text-brand-color">
                   {selectedStudentStats.member.averageScore !== undefined
                     ? `${selectedStudentStats.member.averageScore} / 10`
                     : '—'}
@@ -1687,7 +1844,7 @@ export const ClassDetail: React.FC = () => {
 
             {/* Individual CLO Breakdown */}
             <Title level={5} className="font-bold mb-2">
-              {t('pages.teacherClassDetail.individualCloHeading')}
+              Mức độ đạt Chuẩn đầu ra cá nhân (CLO)
             </Title>
             <div className="d-flex flex-col gap-3 mb-4">
               {selectedStudentStats.cloBreakdown.map((clo) => (
@@ -1707,7 +1864,7 @@ export const ClassDetail: React.FC = () => {
 
             {/* Test History List */}
             <Title level={5} className="font-bold mb-2">
-              {t('pages.teacherClassDetail.completedExamsHeading')}
+              Lịch sử các Bài kiểm tra đã hoàn thành
             </Title>
             <div className="d-flex flex-col gap-2 mb-4">
               {selectedStudentStats.submissions.map((sub) => (
@@ -1720,20 +1877,11 @@ export const ClassDetail: React.FC = () => {
                       {sub.assessmentTitle}
                     </Text>
                     <span className="text-xs text-muted-color">
-                      {t('pages.teacherClassDetail.subMeta', { date: new Date(sub.submittedAt).toLocaleDateString(locale), count: sub.violationCount })}
+                      Nộp lúc: {new Date(sub.submittedAt).toLocaleDateString('vi-VN')} • Vi phạm: {sub.violationCount}
                     </span>
                   </div>
-                  <Tag
-                    color={
-                      sub.score === null || sub.score === undefined
-                        ? 'default'
-                        : isLowScore(sub.score, sub.maxScore)
-                        ? 'red'
-                        : 'green'
-                    }
-                    className="font-bold text-sm py-1 px-2 m-0"
-                  >
-                    {sub.score !== null && sub.score !== undefined ? `${sub.score} / ${sub.maxScore}` : '—'}
+                  <Tag color="green" className="font-bold text-sm py-1 px-2 m-0">
+                    {sub.score} / {sub.maxScore}
                   </Tag>
                 </div>
               ))}
@@ -1742,7 +1890,7 @@ export const ClassDetail: React.FC = () => {
             {/* Teacher Feedback Note */}
             <div className="p-3 rounded-2 bg-subtle">
               <Text strong className="d-block text-xs text-primary-color mb-1">
-                {t('pages.teacherClassDetail.teacherFeedbackHeading')}
+                Nhận xét & Khuyến nghị của Giảng viên:
               </Text>
               <Paragraph className="m-0 text-sm text-secondary-color">
                 {selectedStudentStats.teacherFeedback}
@@ -1752,22 +1900,28 @@ export const ClassDetail: React.FC = () => {
         )}
       </Drawer>
 
-      {/* Add Student Slide-Over Drawer */}
+      {/* =====================================================================
+          11. Drawer: Thêm Sinh viên vào Lớp
+          ===================================================================== */}
       <Drawer
-        title={t('pages.teacherClassDetail.addMemberTitle')}
+        title={
+          <div>
+            <div className="velica-drawer-title">Thêm thành viên vào lớp học</div>
+            <div className="velica-drawer-subtitle">
+              Cấp quyền truy cập học phần và làm bài kiểm tra.
+            </div>
+          </div>
+        }
         open={isAddMemberOpen}
         onClose={() => setIsAddMemberOpen(false)}
-        maskClosable={false}
-        width={480}
-        footer={
-          <div className="d-flex justify-end gap-2">
-            <Button onClick={() => setIsAddMemberOpen(false)}>
-              {t('common.cancel')}
-            </Button>
+        width={460}
+        extra={
+          <Space>
+            <Button onClick={() => setIsAddMemberOpen(false)}>Hủy</Button>
             <Button type="primary" onClick={handleAddMember} className="velica-btn-primary">
-              {t('pages.teacherClassDetail.addMemberSubmit')}
+              Thêm vào lớp
             </Button>
-          </div>
+          </Space>
         }
       >
         <Form
@@ -1778,102 +1932,81 @@ export const ClassDetail: React.FC = () => {
         >
           <Form.Item
             name="fullName"
-            label={t('pages.teacherClassDetail.fullNameLabel')}
-            rules={[{ required: true, message: t('pages.teacherClassDetail.fullNameReq') }]}
+            label="Họ và tên"
+            rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
           >
-            <Input placeholder={t('pages.teacherClassDetail.addStudentNamePlaceholder')} />
+            <Input placeholder="Vd: Nguyễn Văn Minh" />
           </Form.Item>
 
           <Form.Item
             name="email"
-            label={t('pages.teacherClassDetail.schoolEmailLabel')}
+            label="Email trường (@velica.edu.vn)"
             rules={[
-              { required: true, message: t('pages.teacherClassDetail.emailReq') },
-              { type: 'email', message: t('pages.teacherClassDetail.emailInvalid') },
+              { required: true, message: 'Vui lòng nhập email' },
+              { type: 'email', message: 'Email không đúng định dạng' },
             ]}
           >
-            <Input placeholder={t('pages.teacherClassDetail.addStudentEmailPlaceholder')} />
-          </Form.Item>
-          <Form.Item name="role" label={t('common.status')}>
-            <Select>
-              <Select.Option value="STUDENT">{t('roles.STUDENT')}</Select.Option>
-              <Select.Option value="SUB_TEACHER">{t('classroom.addSubTeacher')}</Select.Option>
-            </Select>
+            <Input placeholder="Vd: minh.nv@velica.edu.vn" />
           </Form.Item>
         </Form>
       </Drawer>
 
-      {/* UC24: Import Classroom Roster Drawer */}
-      <ImportRosterDrawer
-        open={isImportRosterOpen}
-        onClose={() => setIsImportRosterOpen(false)}
-        classId={currentClass?.id || id || 'cls-101'}
-        existingMembers={members}
-        onImported={loadData}
-      />
-
-      {/* Edit Class Slide-Over Drawer */}
+      {/* =====================================================================
+          9. Drawer: Chỉnh sửa thông tin Lớp học
+          ===================================================================== */}
       <Drawer
-        title={t('pages.teacherClassDetail.editClassTitle')}
+        title={
+          <div>
+            <div className="velica-drawer-title">Chỉnh sửa thông tin lớp học</div>
+            <div className="velica-drawer-subtitle">
+              Cập nhật mã lớp và đề cương liên kết.
+            </div>
+          </div>
+        }
         open={isEditClassOpen}
         onClose={() => setIsEditClassOpen(false)}
-        maskClosable={false}
-        width={500}
-        footer={
-          <div className="d-flex justify-end gap-2">
-            <Button onClick={() => setIsEditClassOpen(false)}>
-              {t('common.cancel')}
-            </Button>
+        width={460}
+        extra={
+          <Space>
+            <Button onClick={() => setIsEditClassOpen(false)}>Hủy</Button>
             <Button type="primary" onClick={handleSaveClassUpdate} className="velica-btn-primary">
-              {t('pages.teacherClassDetail.saveChangesBtn')}
+              Lưu thay đổi
             </Button>
-          </div>
+          </Space>
         }
       >
         <div className="p-3 bg-amber-50 border border-amber-200 rounded-3 mb-3 text-xs text-amber-900 leading-relaxed">
           <div className="font-bold d-flex items-center gap-1.5 mb-1 text-amber-950">
             <AlertTriangle size={14} className="text-amber-600" />
-            {t('pages.teacherClassDetail.editNoticeTitle')}
+            Lưu ý nghiệp vụ khảo thí khi điều chỉnh lớp học:
           </div>
-          {t('pages.teacherClassDetail.editNoticeStats', { members: members.length, assessments: classAssessments.length })}{' '}
-          {t('pages.teacherClassDetail.editNoticeImpact')}
+          Lớp học hiện có <strong>{members.length} sinh viên</strong> và <strong>{classAssessments.length} bài kiểm tra</strong>.
+          Việc thay đổi <em>Mã lớp</em> hoặc <em>Đề cương môn học (Syllabus)</em> sẽ tác động trực tiếp đến phân quyền làm bài của sinh viên và ma trận chuẩn đầu ra CLO đã thiết lập.
         </div>
 
         <Form form={classForm} layout="vertical" className="velica-drawer-form">
           <Form.Item
             name="code"
-            label={t('pages.teacherClassDetail.codeLabel')}
-            rules={[{ required: true, message: t('pages.teacherClassDetail.codeReq') }]}
+            label="Mã lớp học phần"
+            rules={[{ required: true, message: 'Vui lòng nhập mã lớp' }]}
           >
-            <Input placeholder={t('pages.teacherClassDetail.codePlaceholder')} />
+            <Input placeholder="Vd: SE301.P01" />
           </Form.Item>
 
           <Form.Item
             name="name"
-            label={t('pages.teacherClassDetail.nameLabel')}
-            rules={[{ required: true, message: t('pages.teacherClassDetail.nameReq') }]}
+            label="Tên lớp học phần"
+            rules={[{ required: true, message: 'Vui lòng nhập tên lớp' }]}
           >
-            <Input placeholder={t('pages.teacherClassDetail.namePlaceholder')} />
+            <Input placeholder="Vd: Kiến Trúc Phần Mềm - Nhóm 01" />
           </Form.Item>
-
-          {classAssessments.length > 0 && (
-            <Alert
-              type="warning"
-              showIcon
-              className="mb-3 text-xs"
-              message={t('classroom.syllabusLockedNote', { count: classAssessments.length })}
-            />
-          )}
 
           <Form.Item
             name="syllabusId"
-            label={t('pages.teacherClassDetail.linkedSyllabusLabel')}
-            rules={[{ required: true, message: t('pages.teacherClassDetail.syllabusReq') }]}
+            label="Đề cương môn học liên kết"
+            rules={[{ required: true, message: 'Vui lòng chọn đề cương' }]}
           >
-            <Select
-              placeholder={t('pages.teacherClassDetail.syllabusPlaceholder')}
-              disabled={classAssessments.length > 0}
-            >
+            <Select placeholder="Chọn đề cương môn học">
               {syllabi.map((syl) => (
                 <Select.Option key={syl.id} value={syl.id}>
                   {syl.name} ({syl.code})
@@ -1882,65 +2015,55 @@ export const ClassDetail: React.FC = () => {
             </Select>
           </Form.Item>
 
-          <Form.Item name="description" label={t('pages.teacherClassDetail.classDescLabel')}>
-            <Input.TextArea rows={3} placeholder={t('pages.teacherClassDetail.descPlaceholder')} />
-          </Form.Item>
-          <Form.Item name="role" label={t('common.status')}>
-            <Select>
-              <Select.Option value="STUDENT">{t('roles.STUDENT')}</Select.Option>
-              <Select.Option value="SUB_TEACHER">{t('classroom.addSubTeacher')}</Select.Option>
-            </Select>
+          <Form.Item name="description" label="Mô tả lớp học">
+            <Input.TextArea rows={3} placeholder="Mô tả mục tiêu và đối tượng của lớp học phần..." />
           </Form.Item>
         </Form>
       </Drawer>
 
-      {/* Assessment Full Overview Modal */}
-      <Modal
-        centered
+
+      {/* Assessment Full Overview Drawer (#8 Assessment Preview) */}
+      <Drawer
         title={
           <div>
             <div className="velica-drawer-title">
-              {t('pages.teacherClassDetail.previewModalTitle')}
+              Cấu hình & Chi tiết Đề thi Khảo thí
             </div>
             <div className="velica-drawer-subtitle">
-              {t('pages.teacherClassDetail.previewModalSub', {
-                id: previewAsm?.id,
-                className: previewAsm?.className || currentClass?.name || t('pages.teacherClassDetail.generalCourse'),
-              })}
+              Mã đề: {previewAsm?.id} • Lớp: {previewAsm?.className || currentClass?.name || 'Học phần chung'}
             </div>
           </div>
         }
         open={Boolean(previewAsm)}
-        onCancel={() => setPreviewAsm(null)}
-        width={620}
-        footer={[
-          <Button key="close" onClick={() => setPreviewAsm(null)}>
-            {t('common.close')}
-          </Button>,
-          previewAsm && (
-            <Button
-              key="edit"
-              type="primary"
-              icon={<Edit size={14} />}
-              onClick={() => {
-                const a = previewAsm;
-                setPreviewAsm(null);
-                navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER_EDIT.replace(':id', a.id));
-              }}
-              className="velica-btn-primary"
-            >
-              {t('pages.teacherClassDetail.ctxEditWizard')}
-            </Button>
-          ),
-        ]}
+        onClose={() => setPreviewAsm(null)}
+        width={560}
+        extra={
+          <Space>
+            {previewAsm && (
+              <Button
+                type="primary"
+                icon={<Edit size={14} />}
+                onClick={() => {
+                  const a = previewAsm;
+                  setPreviewAsm(null);
+                  navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER_EDIT.replace(':id', a.id));
+                }}
+                className="velica-btn-primary"
+              >
+                Chỉnh sửa Wizard
+              </Button>
+            )}
+            <Button onClick={() => setPreviewAsm(null)}>Đóng</Button>
+          </Space>
+        }
       >
         {previewAsm && (
           <div>
             <div className="d-flex items-center gap-2 mb-3 flex-wrap">
-              <Tag color="geekblue" className="font-semibold">{t(`categories.assessmentTypes.${previewAsm.type}`, { defaultValue: previewAsm.type })}</Tag>
+              <Tag color="geekblue" className="font-semibold">{previewAsm.type}</Tag>
               <StatusBadge status={previewAsm.status} />
-              <Tag color="purple">{t('pages.teacherClassDetail.weightTag', { weight: previewAsm.weight })}</Tag>
-              <Tag color="blue">{previewAsm.timeLimitMinutes > 0 ? `${previewAsm.timeLimitMinutes} ${t('common.minutesUnit')}` : t('pages.teacherClassDetail.freeDuration')}</Tag>
+              <Tag color="purple">Trọng số: {previewAsm.weight}%</Tag>
+              <Tag color="blue">{previewAsm.timeLimitMinutes > 0 ? `${previewAsm.timeLimitMinutes} phút` : 'Tự do'}</Tag>
             </div>
 
             <div className="p-3 bg-muted rounded-2 border mb-3">
@@ -1952,34 +2075,35 @@ export const ClassDetail: React.FC = () => {
             <div className="p-3 bg-light rounded-2 border mb-3">
               <Row gutter={[12, 12]}>
                 <Col span={12}>
-                  <div className="text-xs text-muted-color">{t('pages.teacherClassDetail.totalQuestionsLabel')}</div>
-                  <div className="font-bold text-sm text-primary-color">{t('pages.teacherClassDetail.questionsCountVal', { count: previewAsm.totalQuestions })}</div>
+                  <div className="text-xs text-muted-color">Tổng số câu hỏi:</div>
+                  <div className="font-bold text-sm text-primary-color">{previewAsm.totalQuestions} câu hỏi</div>
                 </Col>
                 <Col span={12}>
-                  <div className="text-xs text-muted-color">{t('pages.teacherClassDetail.scaleLabel')}</div>
-                  <div className="font-bold text-sm text-primary-color">{t('pages.teacherClassDetail.scaleVal', { max: previewAsm.maxScore, scale: previewAsm.scoreScale })}</div>
+                  <div className="text-xs text-muted-color">Thang điểm:</div>
+                  <div className="font-bold text-sm text-primary-color">{previewAsm.maxScore} điểm (Thang {previewAsm.scoreScale})</div>
                 </Col>
                 <Col span={12}>
-                  <div className="text-xs text-muted-color">{t('pages.teacherClassDetail.openTimeLabel')}</div>
-                  <div className="text-xs text-primary-color">{previewAsm.startTime ? previewAsm.startTime.slice(0, 10) : t('pages.teacherClassDetail.flexible')}</div>
+                  <div className="text-xs text-muted-color">Thời gian mở ca thi:</div>
+                  <div className="text-xs text-primary-color">{previewAsm.startTime ? previewAsm.startTime.slice(0, 10) : 'Linh hoạt'}</div>
                 </Col>
                 <Col span={12}>
-                  <div className="text-xs text-muted-color">{t('pages.teacherClassDetail.closeTimeLabel')}</div>
-                  <div className="text-xs text-primary-color">{previewAsm.endTime ? previewAsm.endTime.slice(0, 10) : t('pages.teacherClassDetail.noDeadline')}</div>
+                  <div className="text-xs text-muted-color">Hạn chót kết thúc:</div>
+                  <div className="text-xs text-primary-color">{previewAsm.endTime ? previewAsm.endTime.slice(0, 10) : 'Không giới hạn'}</div>
                 </Col>
               </Row>
             </div>
 
             {/* Anti-cheat Policies */}
             <div className="p-3 bg-white border rounded-2 mb-3">
-              <div className="mb-2">
-                <span className="font-bold text-xs text-primary-color">{t('pages.teacherClassDetail.policiesHeading')}</span>
+              <div className="d-flex items-center gap-2 mb-2">
+                <Shield size={15} className="text-brand-color" />
+                <span className="font-bold text-xs text-primary-color">Quy chế thi & Cấu hình chống gian lận:</span>
               </div>
               <ul className="m-0 pl-3 text-xs text-secondary-color d-flex flex-col gap-1">
-                <li>{t('pages.teacherClassDetail.policyShuffleQ')} <strong>{previewAsm.shuffleQuestions ? t('pages.teacherClassDetail.toggleOn') : t('pages.teacherClassDetail.toggleOff')}</strong></li>
-                <li>{t('pages.teacherClassDetail.policyShuffleA')} <strong>{previewAsm.shuffleAnswers ? t('pages.teacherClassDetail.toggleOn') : t('pages.teacherClassDetail.toggleOff')}</strong></li>
-                <li>{t('pages.teacherClassDetail.policyBackNav')} <strong>{previewAsm.allowBackNavigation ? t('pages.teacherClassDetail.toggleOnFree') : t('pages.teacherClassDetail.toggleOffForward')}</strong></li>
-                <li>{t('pages.teacherClassDetail.policyMaxAttempts')} <strong>{t('pages.teacherClassDetail.attemptsUnit', { count: previewAsm.maxAttempts })}</strong></li>
+                <li>Đảo ngẫu nhiên thứ tự câu hỏi: <strong>{previewAsm.shuffleQuestions ? 'BẬT' : 'TẮT'}</strong></li>
+                <li>Đảo ngẫu nhiên thứ tự đáp án trắc nghiệm: <strong>{previewAsm.shuffleAnswers ? 'BẬT' : 'TẮT'}</strong></li>
+                <li>Cho phép quay lại câu hỏi trước: <strong>{previewAsm.allowBackNavigation ? 'BẬT (Tự do)' : 'TẮT (Chỉ tiến tới)'}</strong></li>
+                <li>Số lần làm bài tối đa: <strong>{previewAsm.maxAttempts} lần</strong></li>
               </ul>
             </div>
 
@@ -1987,7 +2111,7 @@ export const ClassDetail: React.FC = () => {
             {previewAsm.instructions && (
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-2 mb-3">
                 <div className="text-xs text-amber-800 font-bold mb-1">
-                  {t('pages.teacherClassDetail.instructionsHeading')}
+                  ⚠️ Hướng dẫn & Quy định phòng thi cho thí sinh:
                 </div>
                 <div className="text-xs text-amber-900 lh-base">
                   {previewAsm.instructions}
@@ -1999,113 +2123,30 @@ export const ClassDetail: React.FC = () => {
             <div className="d-flex items-center gap-2 mt-4">
               <Button
                 type="default"
+                icon={<Tv size={14} className="text-brand-color" />}
                 onClick={() => {
                   setPreviewAsm(null);
                   navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_MONITOR.replace(':id', previewAsm.id));
                 }}
                 className="flex-1"
               >
-                {t('pages.teacherClassDetail.ctxMonitorRoom')}
+                Giám sát phòng thi
               </Button>
               <Button
                 type="default"
+                icon={<Award size={14} className="text-success-color" />}
                 onClick={() => {
                   setPreviewAsm(null);
                   navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', previewAsm.id));
                 }}
                 className="flex-1"
               >
-                {t('pages.teacherClassDetail.ctxResults')}
+                Bảng điểm & Kết quả
               </Button>
             </div>
           </div>
         )}
-      </Modal>
-
-      {/* UC93: Item Distractor Analysis Modal */}
-      <Modal
-        title={
-          <div className="d-flex items-center gap-2">
-            <BarChart3 size={17} className="text-brand-color" />
-            <span>{t('pages.teacherClassDetail.distractorModalTitle')}</span>
-          </div>
-        }
-        open={Boolean(selectedQuestionStat)}
-        onCancel={() => setSelectedQuestionStat(null)}
-        centered
-        width={680}
-        footer={[
-          <Button key="close" type="primary" onClick={() => setSelectedQuestionStat(null)} className="velica-btn-primary">
-            {t('common.close')}
-          </Button>,
-        ]}
-      >
-        {selectedQuestionStat && (
-          <div className="d-flex flex-col gap-3">
-            <div className="p-3 bg-light rounded-2 border">
-              <div className="font-semibold text-sm text-primary-color mb-2">
-                {selectedQuestionStat.content}
-              </div>
-              <Space size={16} wrap className="text-xs text-secondary-color">
-                <span>
-                  {t('pages.teacherClassDetail.tooltipPVal')} <strong>{(selectedQuestionStat.correctRate / 100).toFixed(2)}</strong> ({selectedQuestionStat.correctRate}%)
-                </span>
-                <span>
-                  {t('pages.teacherClassDetail.tooltipDIdx')} <strong>{selectedQuestionStat.discriminationIndex.toFixed(2)}</strong>
-                </span>
-                <span>
-                  n = <strong>{selectedQuestionStat.totalAttempts}</strong>
-                </span>
-                <span>
-                  {t('pages.teacherClassDetail.colAvgTime')}: <strong>{selectedQuestionStat.avgTimeSeconds}s</strong>
-                </span>
-              </Space>
-            </div>
-
-            <div className="d-flex flex-col gap-2">
-              {selectedQuestionStat.optionDistribution?.map((opt) => (
-                <div
-                  key={opt.label}
-                  className="p-3 rounded-2 border bg-white"
-                  style={{
-                    borderColor: opt.isCorrect ? '#86EFAC' : opt.percentage >= 20 ? '#FCD34D' : '#E2E8F0',
-                    backgroundColor: opt.isCorrect ? '#F0FDF4' : undefined,
-                  }}
-                >
-                  <div className="d-flex items-center justify-between gap-2 mb-1 flex-wrap">
-                    <div className="d-flex items-center gap-2">
-                      <Tag color={opt.isCorrect ? 'success' : 'default'} className="m-0 font-bold font-mono">
-                        {opt.label}
-                      </Tag>
-                      <span className="text-xs font-medium text-primary-color">{opt.optionText}</span>
-                    </div>
-                    <div className="d-flex items-center gap-2">
-                      {opt.isCorrect ? (
-                        <Tag color="green" className="m-0 text-2xs">{t('pages.teacherClassDetail.correctAnswerTag')}</Tag>
-                      ) : opt.percentage === 0 ? (
-                        <Tag color="default" className="m-0 text-2xs">{t('pages.teacherClassDetail.distractorZeroTag')}</Tag>
-                      ) : opt.percentage >= 20 ? (
-                        <Tag color="warning" className="m-0 text-2xs">{t('pages.teacherClassDetail.distractorStrongTag')}</Tag>
-                      ) : (
-                        <Tag color="blue" className="m-0 text-2xs">{t('pages.teacherClassDetail.distractorNormalTag')}</Tag>
-                      )}
-                      <span className="text-xs font-bold font-mono">
-                        {opt.percentage}% ({opt.count}/{selectedQuestionStat.totalAttempts})
-                      </span>
-                    </div>
-                  </div>
-                  <Progress
-                    percent={opt.percentage}
-                    size="small"
-                    showInfo={false}
-                    strokeColor={opt.isCorrect ? '#16A34A' : opt.percentage >= 20 ? '#D97706' : '#64748B'}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </Modal>
+      </Drawer>
     </div>
   );
 };

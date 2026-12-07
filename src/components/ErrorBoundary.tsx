@@ -1,12 +1,12 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { Result, Button } from 'antd';
+import { Result, Button, Typography, Collapse } from 'antd';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
-import i18n from '../i18n';
+
+const { Text, Paragraph } = Typography;
 
 interface ErrorBoundaryProps {
   children: ReactNode;
   fallback?: ReactNode;
-  resetKey?: string;
 }
 
 interface ErrorBoundaryState {
@@ -21,12 +21,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     error: null,
     errorInfo: null,
   };
-
-  public componentDidUpdate(prevProps: ErrorBoundaryProps) {
-    if (this.state.hasError && this.props.resetKey !== prevProps.resetKey) {
-      this.setState({ hasError: false, error: null, errorInfo: null });
-    }
-  }
 
   public static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
     return { hasError: true, error };
@@ -62,10 +56,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <Result
               status="warning"
               icon={<AlertTriangle size={56} className="text-amber-500" />}
-              title={<span className="fw-bold fs-4">{i18n.t('components.errorBoundary.title')}</span>}
+              title={<span className="fw-bold fs-4">Đã xảy ra sự cố hiển thị</span>}
               subTitle={
                 <span className="text-secondary-color text-sm">
-                  {i18n.t('components.errorBoundary.subtitle')}
+                  Giao diện trang hiện tại gặp sự cố ngoài dự kiến. Các dữ liệu khác của bạn trong hệ thống vẫn an toàn.
                 </span>
               }
               extra={[
@@ -76,13 +70,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                   onClick={this.handleReset}
                   className="velica-btn-primary"
                 >
-                  {i18n.t('components.errorBoundary.retry')}
+                  Thử lại
                 </Button>,
                 <Button key="reload" onClick={this.handleReload}>
-                  {i18n.t('components.errorBoundary.reload')}
+                  Tải lại trang
                 </Button>,
                 <Button key="home" icon={<Home size={15} />} onClick={this.handleGoHome}>
-                  {i18n.t('components.errorBoundary.home')}
+                  Về trang chủ
                 </Button>,
               ]}
             />

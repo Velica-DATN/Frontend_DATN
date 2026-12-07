@@ -195,9 +195,9 @@
 }
 
 .velica-auth-tab-btn.active {
-  color: #0B63CE;
+  color: #176B87;
   font-weight: 700;
-  border-bottom-color: #0B63CE;
+  border-bottom-color: #176B87;
 }
 
 /* Form Body Container */
@@ -258,11 +258,11 @@
 }
 
 .velica-auth-role-pill-btn.active {
-  border-color: #0B63CE;
-  background: #EBF3FF;
-  color: #0B63CE;
+  border-color: #176B87;
+  background: #f0fdfa;
+  color: #176B87;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(11, 99, 206, 0.14);
+  box-shadow: 0 2px 8px rgba(23, 107, 135, 0.12);
 }
 
 .velica-auth-role-pill-icon {
@@ -291,7 +291,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #0B63CE;
+  background: #176B87;
   display: inline-block;
 }
 
@@ -360,13 +360,13 @@
 }
 
 .velica-auth-input:hover {
-  border-color: #0B63CE !important;
+  border-color: #176B87 !important;
 }
 
 .velica-auth-input:focus,
 .velica-auth-input.ant-input-focused {
-  border-color: #0B63CE !important;
-  box-shadow: 0 0 0 3px rgba(11, 99, 206, 0.15) !important;
+  border-color: #176B87 !important;
+  box-shadow: 0 0 0 3px rgba(23, 107, 135, 0.15) !important;
 }
 
 .velica-auth-link-btn {
@@ -375,33 +375,33 @@
   padding: 0;
   font-size: 12px;
   font-weight: 600;
-  color: #0B63CE;
+  color: #176B87;
   cursor: pointer;
   transition: color 0.2s ease;
 }
 
 .velica-auth-link-btn:hover {
-  color: #0952B0;
+  color: #104f64;
   text-decoration: underline;
 }
 
-/* Primary CTA Button (K12Online Academic Blue) */
+/* Primary CTA Button (Styled like reference image button, in Velica Teal) */
 .velica-auth-cta-btn {
   height: 44px !important;
   border-radius: 8px !important;
-  background: linear-gradient(135deg, #0B63CE 0%, #0952B0 100%) !important;
+  background: linear-gradient(135deg, #176B87 0%, #104f64 100%) !important;
   border: none !important;
   color: #ffffff !important;
   font-size: 14.5px !important;
   font-weight: 700 !important;
-  box-shadow: 0 4px 14px rgba(11, 99, 206, 0.3) !important;
+  box-shadow: 0 4px 14px rgba(23, 107, 135, 0.3) !important;
   transition: all 0.25s ease !important;
 }
 
 .velica-auth-cta-btn:hover {
-  background: linear-gradient(135deg, #1677EB 0%, #0B63CE 100%) !important;
+  background: linear-gradient(135deg, #1b7a9b 0%, #176b87 100%) !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(11, 99, 206, 0.4) !important;
+  box-shadow: 0 6px 18px rgba(23, 107, 135, 0.4) !important;
 }
 
 .velica-auth-btn-caption {
@@ -451,13 +451,13 @@
 
 .velica-auth-switch-link {
   font-weight: 700;
-  color: #0B63CE;
+  color: #176B87;
   margin-left: 4px;
   transition: color 0.2s ease;
 }
 
 .velica-auth-switch-link:hover {
-  color: #0952B0;
+  color: #0f172a;
   text-decoration: underline;
 }
 
@@ -465,8 +465,8 @@
    Forgot Password Multi-Step Flow Styles
    -------------------------------------------------------------------------- */
 .velica-auth-steps .ant-steps-item-process .ant-steps-item-icon {
-  background-color: #0B63CE !important;
-  border-color: #0B63CE !important;
+  background-color: #176B87 !important;
+  border-color: #176B87 !important;
 }
 
 .velica-auth-steps .ant-steps-item-finish .ant-steps-item-icon {
@@ -525,8 +525,8 @@
 }
 
 .velica-auth-otp-input input:focus {
-  border-color: #0B63CE !important;
-  box-shadow: 0 0 0 3px rgba(11, 99, 206, 0.15) !important;
+  border-color: #176B87 !important;
+  box-shadow: 0 0 0 3px rgba(23, 107, 135, 0.15) !important;
 }
 
 .velica-auth-success-icon-wrapper {
@@ -618,10 +618,10 @@
 }
 
 .velica-profile-avatar {
-  background: linear-gradient(135deg, var(--velica-primary) 0%, #1677EB 100%) !important;
+  background: linear-gradient(135deg, var(--velica-primary) 0%, #2980b9 100%) !important;
   font-size: 30px !important;
   font-weight: 700 !important;
-  box-shadow: 0 4px 12px rgba(11, 99, 206, 0.25);
+  box-shadow: 0 4px 12px rgba(23, 107, 135, 0.25);
   border: 3px solid #ffffff;
 }
 

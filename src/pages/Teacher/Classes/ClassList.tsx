@@ -1,23 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Table,
   Button,
   Space,
   Typography,
+  Drawer,
   Form,
   Input,
   Select,
+  message,
   Popconfirm,
   Tag,
   Row,
   Col,
   Segmented,
   Modal,
-  Drawer,
   Tooltip,
   Dropdown,
-  message,
 } from 'antd';
-import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import {
   Plus,
   Users,
@@ -32,18 +32,14 @@ import {
   MoreVertical,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
-import { notifySuccess, notifyError } from '../../../utils/notify';
 import { ClassRoom, Syllabus } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
-import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
 
 const { Title, Text } = Typography;
 
 export const ClassList: React.FC = () => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const [classes, setClasses] = useState<ClassRoom[]>([]);
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
@@ -101,7 +97,7 @@ export const ClassList: React.FC = () => {
           ...values,
           syllabusName: syl?.name,
         });
-        notifySuccess(t('pages.teacherClasses.updateSuccess'));
+        message.success('Cập nhật thông tin lớp học thành công!');
       } else {
         await mockService.createClass({
           ...values,
@@ -109,22 +105,12 @@ export const ClassList: React.FC = () => {
           teacherName: currentUser.fullName,
           syllabusName: syl?.name,
         });
-        notifySuccess(t('pages.teacherClasses.createSuccess'));
+        message.success('Tạo lớp học phần mới thành công!');
       }
       setIsModalOpen(false);
       loadData();
-    } catch (err: any) {
-      if (err && typeof err === 'object' && 'errorFields' in err && Array.isArray(err.errorFields) && err.errorFields.length > 0) {
-        const firstErr = err.errorFields[0];
-        message.error(firstErr?.errors?.[0] || t('pages.teacherClasses.saveErr'));
-        try {
-          form.scrollToField(firstErr.name, { behavior: 'smooth', block: 'center', focus: true });
-        } catch {
-          // ignore
-        }
-        return;
-      }
-      notifyError(err, t('pages.teacherClasses.saveErr'));
+    } catch {
+      // validation error
     }
   };
 
@@ -133,56 +119,44 @@ export const ClassList: React.FC = () => {
   const handleDelete = async (cls: ClassRoom) => {
     if (cls.memberCount > 0 || cls.assessmentCount > 0) {
       Modal.confirm({
-        title: t('pages.teacherClasses.softDeleteTitle', { name: cls.name }),
+        title: `Xác nhận Xóa mềm Lớp học "${cls.name}"?`,
         content: (
           <div>
-            <p>{t('pages.teacherClasses.softDeleteStats', { members: cls.memberCount, assessments: cls.assessmentCount })}</p>
+            <p>Lớp học hiện có <strong>{cls.memberCount} sinh viên</strong> và <strong>{cls.assessmentCount} bài kiểm tra</strong>.</p>
             <p className="text-muted-color">
-              {t('pages.teacherClasses.softDeleteDesc')}
+              Để bảo toàn lịch sử làm bài và kết quả chuẩn đầu ra (CLO) của sinh viên, hệ thống sẽ thực hiện <strong>Xoá mềm (Soft Delete)</strong>. Lớp học sẽ được chuyển sang tab "Lớp đã lưu trữ" và có thể khôi phục lại bất kỳ lúc nào.
             </p>
           </div>
         ),
-        okText: t('pages.teacherClasses.softDeleteOk'),
+        okText: 'Xác nhận Xóa mềm',
         okButtonProps: { danger: true },
-        cancelText: t('common.cancel'),
+        cancelText: 'Hủy',
         onOk: async () => {
-          try {
-            await mockService.deleteClass(cls.id);
-            notifySuccess(t('pages.teacherClasses.softDeleteSuccess', { code: cls.code }));
-            loadData();
-          } catch (err) {
-            notifyError(err, t('pages.teacherClasses.softDeleteErr'));
-          }
+          await mockService.deleteClass(cls.id);
+          message.success(`Đã xóa mềm và lưu trữ lớp "${cls.code}" thành công.`);
+          loadData();
         },
       });
     } else {
       Modal.confirm({
-        title: t('pages.teacherClasses.hardDeleteTitle', { name: cls.name }),
-        content: t('pages.teacherClasses.hardDeleteDesc'),
-        okText: t('pages.teacherClasses.hardDeleteOk'),
+        title: `Xác nhận xóa hoàn toàn lớp "${cls.name}"?`,
+        content: 'Lớp học chưa phát sinh dữ liệu khảo thí nên sẽ được xóa vĩnh viễn khỏi hệ thống.',
+        okText: 'Xóa vĩnh viễn',
         okButtonProps: { danger: true },
-        cancelText: t('common.cancel'),
+        cancelText: 'Hủy',
         onOk: async () => {
-          try {
-            await mockService.deleteClass(cls.id, true);
-            notifySuccess(t('pages.teacherClasses.hardDeleteSuccess'));
-            loadData();
-          } catch (err) {
-            notifyError(err, t('pages.teacherClasses.hardDeleteErr'));
-          }
+          await mockService.deleteClass(cls.id, true);
+          message.success('Đã xóa lớp học thành công.');
+          loadData();
         },
       });
     }
   };
 
   const handleRestore = async (cls: ClassRoom) => {
-    try {
-      await mockService.restoreClass(cls.id);
-      notifySuccess(t('pages.teacherClasses.restoreSuccess', { code: cls.code }));
-      loadData();
-    } catch (err) {
-      notifyError(err, t('pages.teacherClasses.restoreErr'));
-    }
+    await mockService.restoreClass(cls.id);
+    message.success(`Đã khôi phục lớp học "${cls.code}" thành công!`);
+    loadData();
   };
 
   const filteredClasses = classes
@@ -195,7 +169,7 @@ export const ClassList: React.FC = () => {
 
   const columns = [
     {
-      title: t('common.stt'),
+      title: 'STT',
       key: 'stt',
       width: 60,
       align: 'center' as const,
@@ -206,19 +180,19 @@ export const ClassList: React.FC = () => {
       ),
     },
     {
-      title: t('pages.teacherClasses.colCode'),
+      title: 'Mã lớp',
       dataIndex: 'code',
       key: 'code',
       width: 120,
       render: (code: string, record: ClassRoom) => (
         <Space>
           <Tag color="geekblue" className="font-semibold">{code}</Tag>
-          {record.isDeleted && <Tag color="error">{t('pages.teacherClasses.softDeletedTag')}</Tag>}
+          {record.isDeleted && <Tag color="error">Đã xóa mềm</Tag>}
         </Space>
       ),
     },
     {
-      title: t('pages.teacherClasses.colName'),
+      title: 'Tên lớp học phần',
       dataIndex: 'name',
       key: 'name',
       ellipsis: true,
@@ -232,27 +206,27 @@ export const ClassList: React.FC = () => {
       ),
     },
     {
-      title: t('pages.teacherClasses.colSyllabus'),
+      title: 'Đề cương môn học',
       dataIndex: 'syllabusName',
       key: 'syllabusName',
       width: 240,
       ellipsis: true,
       render: (name: string) => (
-        <span className="velica-cell-title text-brand-color text-truncate d-block" title={name || t('pages.teacherClasses.unassigned')}>
-          {name || t('pages.teacherClasses.unassigned')}
+        <span className="velica-cell-title text-brand-color text-truncate d-block" title={name || 'Chưa gán'}>
+          {name || 'Chưa gán'}
         </span>
       ),
     },
     {
-      title: t('pages.teacherClasses.colStudents'),
+      title: 'Số sinh viên',
       dataIndex: 'memberCount',
       key: 'memberCount',
       width: 120,
       align: 'center' as const,
-      render: (count: number) => <span>{t('pages.teacherClasses.studentCount', { count })}</span>,
+      render: (count: number) => <span>{count} sinh viên</span>,
     },
     {
-      title: t('pages.teacherClasses.colMainActions'),
+      title: 'Thao tác chính',
       key: 'action',
       width: 235,
       fixed: 'right' as const,
@@ -264,10 +238,20 @@ export const ClassList: React.FC = () => {
               <Button
                 type="primary"
                 size="small"
+                icon={<Users size={14} />}
                 onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id))}
                 className="velica-btn-primary"
               >
-                {t('pages.teacherClasses.enterClass')}
+                Vào lớp
+              </Button>
+              <Button
+                type="text"
+                size="small"
+                icon={<BarChart2 size={14} color="#16A34A" />}
+                onClick={() => navigate(`${ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id)}?tab=analytics`)}
+                className="text-success-color font-medium"
+              >
+                CLO
               </Button>
               <Dropdown
                 menu={{
@@ -275,13 +259,13 @@ export const ClassList: React.FC = () => {
                     {
                       key: 'analytics',
                       icon: <BarChart2 size={14} className="text-success-color" />,
-                      label: t('pages.teacherClasses.analyticsTooltip'),
+                      label: 'Báo cáo & Thống kê CLO',
                       onClick: () => navigate(`${ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id)}?tab=analytics`),
                     },
                     {
                       key: 'edit',
                       icon: <Edit size={14} />,
-                      label: t('pages.teacherClasses.editTooltip'),
+                      label: 'Chỉnh sửa thông tin lớp',
                       onClick: () => handleOpenEdit(record),
                     },
                     { type: 'divider' as const },
@@ -289,7 +273,7 @@ export const ClassList: React.FC = () => {
                       key: 'delete',
                       danger: true,
                       icon: <Trash2 size={14} />,
-                      label: t('pages.teacherClasses.deleteOrArchiveTooltip'),
+                      label: 'Xóa hoặc lưu trữ lớp',
                       onClick: () => handleDelete(record),
                     },
                   ],
@@ -305,7 +289,7 @@ export const ClassList: React.FC = () => {
               size="small"
               onClick={() => handleRestore(record)}
             >
-              {t('pages.teacherClasses.restoreTooltip')}
+              Khôi phục lớp
             </Button>
           )}
         </Space>
@@ -315,25 +299,26 @@ export const ClassList: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
-      <PageBackBar
-        fallbackTo={ROUTE_PATHS.TEACHER.SYLLABUS}
-        extra={
+      {/* Modern Untitled UI Header */}
+      <div className="velica-page-header">
+        <div className="velica-page-header-start">
+          <h2 className="velica-page-title">
+            Không gian Giảng dạy & Quản lý Lớp học phần
+          </h2>
+          <p className="velica-page-desc">
+            Theo dõi tiến độ học tập, đề cương môn học và kết quả khảo thí chuẩn đầu ra (CLO) của toàn bộ lớp học phần.
+          </p>
+        </div>
+
+        <div className="velica-page-header-end">
           <Button
             type="primary"
             icon={<Plus size={16} />}
             onClick={handleOpenCreate}
             className="velica-btn-primary"
           >
-            {t('pages.teacherClasses.createBtn')}
+            Tạo lớp mới
           </Button>
-        }
-      />
-
-      <div className="velica-page-header">
-        <div className="velica-page-header-start">
-          <h2 className="velica-page-title">
-            {t('pages.teacherClasses.title')}
-          </h2>
         </div>
       </div>
 
@@ -341,7 +326,7 @@ export const ClassList: React.FC = () => {
       <div className="velica-filter-toolbar">
         <div className="velica-filter-search">
           <FilterBar
-            placeholder={t('classroom.searchPlaceholder')}
+            placeholder="Tìm theo tên lớp hoặc mã lớp..."
             onSearchChange={setSearch}
           />
         </div>
@@ -352,8 +337,8 @@ export const ClassList: React.FC = () => {
             value={activeTab}
             onChange={(val) => setActiveTab(val as 'active' | 'archived')}
             options={[
-              { label: t('classroom.activeTab'), value: 'active' },
-              { label: t('classroom.archivedTab'), value: 'archived' },
+              { label: `Đang giảng dạy (${classes.filter((c) => !c.isDeleted).length})`, value: 'active' },
+              { label: `Đã lưu trữ (${classes.filter((c) => !!c.isDeleted).length})`, value: 'archived' },
             ]}
           />
           <Segmented
@@ -363,7 +348,7 @@ export const ClassList: React.FC = () => {
               {
                 label: (
                   <span className="d-inline-flex items-center gap-1 font-semibold">
-                    <LayoutGrid size={15} /> {t('classroom.gridView')}
+                    <LayoutGrid size={15} /> Thẻ
                   </span>
                 ),
                 value: 'grid',
@@ -371,7 +356,7 @@ export const ClassList: React.FC = () => {
               {
                 label: (
                   <span className="d-inline-flex items-center gap-1 font-semibold">
-                    <ListIcon size={15} /> {t('classroom.tableView')}
+                    <ListIcon size={15} /> Bảng
                   </span>
                 ),
                 value: 'table',
@@ -381,26 +366,24 @@ export const ClassList: React.FC = () => {
         </div>
       </div>
 
-      {/* View Mode: Card Grid (K12Online Course Tile Style) */}
+      {/* View Mode: Card Grid (Clean Untitled UI SaaS Style) */}
       {viewMode === 'grid' ? (
         <Row gutter={[20, 20]}>
-          {filteredClasses.map((cls, idx) => {
-            const coverVariant = idx % 4 === 0 ? '' : `velica-course-cover-${idx % 4}`;
+          {filteredClasses.map((cls) => {
             return (
               <Col xs={24} md={12} xl={8} key={cls.id}>
                 <div className="velica-course-card">
-                  {/* K12Online Course Card Cover Banner */}
-                  <div className={`velica-course-cover ${coverVariant}`}>
-                    <div className="velica-course-cover-top">
-                      <span className="velica-course-cover-code">{cls.code}</span>
-                      <span className="velica-course-cover-term">{cls.term || t('pages.teacherClasses.defaultTerm')}</span>
-                    </div>
+                  {/* Course Card Top Header */}
+                  <div className="velica-course-header">
+                    <Tag color="blue" className="m-0 font-semibold text-sm">
+                      {cls.code}
+                    </Tag>
                   </div>
 
                   {/* Course Body */}
                   <div className="velica-course-body">
                     <div>
-                      <h3 className="velica-course-name" title={cls.name}>
+                      <h3 className="velica-course-name">
                         {cls.name}
                       </h3>
 
@@ -408,26 +391,29 @@ export const ClassList: React.FC = () => {
                       <div
                         className="velica-course-syllabus-pill cursor-pointer hover-text-brand"
                         onClick={() => navigate(`${ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', cls.id)}?tab=syllabus`)}
-                        title={t('pages.teacherClasses.viewSyllabusTooltip')}
+                        title="Bấm để xem Đề cương (Syllabus) của học phần này"
                       >
+                        <div className="velica-course-syllabus-icon">
+                          <BookOpen size={14} />
+                        </div>
                         <span className="velica-course-syllabus-title">
-                          {cls.syllabusName || t('pages.teacherClasses.noSyllabusLinked')}
+                          {cls.syllabusName || 'Chưa liên kết đề cương'}
                         </span>
                       </div>
 
                       <p className="velica-course-desc">
-                        {cls.description || t('pages.teacherClasses.defaultCardDesc')}
+                        {cls.description || 'Lớp học phần giảng dạy lý thuyết và đồ án thực hành.'}
                       </p>
 
-                      {/* Course Stats */}
+                      {/* Course Stats - Only Students and Exams */}
                       <div className="velica-course-stats-grid">
                         <div>
-                          <div className="velica-course-stat-val">{cls.memberCount ?? 0}</div>
-                          <div className="velica-course-stat-lbl">{t('pages.teacherClasses.studentsLabel')}</div>
+                          <div className="velica-course-stat-val">42</div>
+                          <div className="velica-course-stat-lbl">Sinh viên</div>
                         </div>
                         <div>
-                          <div className="velica-course-stat-val-brand">{cls.assessmentCount ?? 0}</div>
-                          <div className="velica-course-stat-lbl">{t('pages.teacherClasses.assessmentsLabel')}</div>
+                          <div className="velica-course-stat-val-brand">3</div>
+                          <div className="velica-course-stat-lbl">Bài thi</div>
                         </div>
                       </div>
                     </div>
@@ -438,26 +424,27 @@ export const ClassList: React.FC = () => {
                         <>
                           <Button
                             type="primary"
+                            icon={<Users size={15} />}
                             onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', cls.id))}
                             className="velica-btn-primary flex-1"
                           >
-                            {t('pages.teacherClasses.enterClass')}
+                            Vào lớp
                           </Button>
-                          <Tooltip title={t('pages.teacherClasses.analyticsCardTooltip')}>
+                          <Tooltip title="Thống kê chuẩn đầu ra (CLO) & Phân tích phổ điểm">
                             <Button
                               icon={<BarChart2 size={15} />}
                               onClick={() => navigate(`${ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', cls.id)}?tab=analytics`)}
                               className="velica-btn-action"
                             />
                           </Tooltip>
-                          <Tooltip title={t('pages.teacherClasses.editTooltip')}>
+                          <Tooltip title="Chỉnh sửa thông tin lớp">
                             <Button
                               icon={<Edit size={15} />}
                               onClick={() => handleOpenEdit(cls)}
                               className="velica-btn-action"
                             />
                           </Tooltip>
-                          <Tooltip title={t('pages.teacherClasses.softDeleteTooltip')}>
+                          <Tooltip title="Xóa mềm lớp học">
                             <Button
                               icon={<Trash2 size={15} />}
                               danger
@@ -472,7 +459,7 @@ export const ClassList: React.FC = () => {
                           onClick={() => handleRestore(cls)}
                           className="flex-1"
                         >
-                          {t('pages.teacherClasses.restoreTooltip')}
+                          Khôi phục lớp học
                         </Button>
                       )}
                     </div>
@@ -490,59 +477,12 @@ export const ClassList: React.FC = () => {
             columns={columns}
             rowKey="id"
             loading={loading}
-            onRowView={(record) =>
-              navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id))
-            }
-            rowContextMenu={(record) =>
-              !record.isDeleted
-                ? [
-                    {
-                      key: 'view',
-                      label: t('pages.teacherClasses.enterOrViewClass'),
-                      onClick: () =>
-                        navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id)),
-                    },
-                    {
-                      key: 'edit',
-                      label: t('pages.teacherClasses.editTooltip'),
-                      onClick: () => handleOpenEdit(record),
-                    },
-                    {
-                      key: 'analytics',
-                      label: t('pages.teacherClasses.analyticsTooltip'),
-                      onClick: () =>
-                        navigate(
-                          `${ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id)}?tab=analytics`
-                        ),
-                    },
-                    {
-                      key: 'delete',
-                      label: t('pages.teacherClasses.deleteOrArchiveTooltip'),
-                      danger: true,
-                      dividerBefore: true,
-                      onClick: () => handleDelete(record),
-                    },
-                  ]
-                : [
-                    {
-                      key: 'view',
-                      label: t('pages.teacherClasses.viewClassDetails'),
-                      onClick: () =>
-                        navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id)),
-                    },
-                    {
-                      key: 'restore',
-                      label: t('pages.teacherClasses.restoreTooltip'),
-                      onClick: () => handleRestore(record),
-                    },
-                  ]
-            }
             pagination={{
               current: page,
               pageSize: pageSize,
               showSizeChanger: true,
               pageSizeOptions: ['8', '15', '25', '50'],
-              showTotal: (total, range) => t('pages.teacherClasses.showingFooter', { start: range[0], end: range[1], total }),
+              showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} lớp học`,
               onChange: (p, ps) => {
                 setPage(p);
                 setPageSize(ps);
@@ -553,64 +493,68 @@ export const ClassList: React.FC = () => {
         </div>
       )}
 
-      {/* Slide-Over Drawer Create/Edit Class */}
+      {/* Drawer Create/Edit Class */}
       <Drawer
         title={
-          editingClass ? t('pages.teacherClasses.editModalTitle') : t('pages.teacherClasses.createModalTitle')
+          <div>
+            <div className="velica-drawer-title">
+              {editingClass ? 'Chỉnh sửa thông tin lớp' : 'Tạo lớp học phần mới'}
+            </div>
+            <div className="velica-drawer-subtitle">
+              Khai báo mã lớp và gắn kết đề cương môn học đào tạo.
+            </div>
+          </div>
         }
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        maskClosable={false}
-        width={520}
-        footer={
-          <div className="d-flex justify-end gap-2">
-            <Button onClick={() => setIsModalOpen(false)} className="velica-btn-action">
-              {t('common.cancel')}
-            </Button>
+        width={560}
+        extra={
+          <Space>
+            <Button onClick={() => setIsModalOpen(false)}>Hủy</Button>
             <Button
               type="primary"
               onClick={handleFormSubmit}
               className="velica-btn-primary"
             >
-              {editingClass ? t('pages.teacherClasses.saveChangesBtn') : t('pages.teacherClasses.createSubmitBtn')}
+              {editingClass ? 'Lưu thay đổi' : 'Tạo lớp'}
             </Button>
-          </div>
+          </Space>
         }
       >
         {editingClass && (editingClass.memberCount > 0 || editingClass.assessmentCount > 0) && (
           <div className="p-3 bg-amber-50 border border-amber-200 rounded-3 mb-3 text-xs text-amber-900 leading-relaxed">
             <div className="font-bold d-flex items-center gap-1.5 mb-1 text-amber-950">
               <AlertTriangle size={14} className="text-amber-600" />
-              {t('pages.teacherClasses.editBusinessNoteTitle')}
+              Lưu ý nghiệp vụ khảo thí khi điều chỉnh lớp học:
             </div>
-            {t('pages.teacherClasses.editBusinessStats', { members: editingClass.memberCount, assessments: editingClass.assessmentCount })}{' '}
-            {t('pages.teacherClasses.editBusinessImpact')}
+            Lớp học hiện có <strong>{editingClass.memberCount} sinh viên</strong> và <strong>{editingClass.assessmentCount} bài kiểm tra</strong>.
+            Việc đổi Mã lớp hoặc Đề cương môn học (Syllabus) sẽ tác động trực tiếp đến phân quyền làm bài của sinh viên và ma trận chuẩn đầu ra CLO.
           </div>
         )}
 
         <Form form={form} layout="vertical" className="velica-drawer-form">
           <Form.Item
             name="code"
-            label={t('pages.teacherClasses.codeLabel')}
-            rules={[{ required: true, message: t('pages.teacherClasses.codeReq') }]}
+            label="Mã lớp học phần"
+            rules={[{ required: true, message: 'Vui lòng nhập mã lớp (vd: SE301.P01)' }]}
           >
-            <Input placeholder={t('pages.teacherClasses.codePlaceholder')} />
+            <Input placeholder="Vd: SE301.P01" />
           </Form.Item>
 
           <Form.Item
             name="name"
-            label={t('pages.teacherClasses.nameLabel')}
-            rules={[{ required: true, message: t('pages.teacherClasses.nameReq') }]}
+            label="Tên lớp học phần"
+            rules={[{ required: true, message: 'Vui lòng nhập tên lớp' }]}
           >
-            <Input placeholder={t('pages.teacherClasses.namePlaceholder')} />
+            <Input placeholder="Vd: Kiến Trúc Phần Mềm - Nhóm 01" />
           </Form.Item>
 
           <Form.Item
             name="syllabusId"
-            label={t('pages.teacherClasses.syllabusLabel')}
-            rules={[{ required: true, message: t('pages.teacherClasses.syllabusReq') }]}
+            label="Đề cương môn học phụ trách"
+            rules={[{ required: true, message: 'Vui lòng chọn đề cương' }]}
           >
-            <Select placeholder={t('pages.teacherClasses.syllabusPlaceholder')}>
+            <Select placeholder="Chọn đề cương môn học">
               {syllabi.map((s) => (
                 <Select.Option key={s.id} value={s.id}>
                   {s.code} - {s.name}
@@ -619,8 +563,8 @@ export const ClassList: React.FC = () => {
             </Select>
           </Form.Item>
 
-          <Form.Item name="description" label={t('pages.teacherClasses.descLabel')}>
-            <Input.TextArea rows={3} placeholder={t('pages.teacherClasses.descPlaceholder')} />
+          <Form.Item name="description" label="Mô tả / Ghi chú lớp">
+            <Input.TextArea rows={3} placeholder="Mô tả thông tin buổi học, phòng học, ghi chú..." />
           </Form.Item>
         </Form>
       </Drawer>

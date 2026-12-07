@@ -15,12 +15,6 @@ import {
   SystemNotification,
   SubmissionFormat,
   GradeAuditLog,
-  ExamSessionNote,
-  ClassroomPost,
-  ClassroomPoll,
-  ClassroomGradebookConfig,
-  SystemRoleItem,
-  StudentMonitorRecord,
 } from '../../../interfaces/velica.interfaces';
 import { ROLE } from '../../../constants/roleConstants';
 import {
@@ -417,10 +411,6 @@ export const INITIAL_LESSONS: Lesson[] = [
     orderIndex: 1,
     cloIds: ['CLO1', 'CLO2'],
     questionCount: 6,
-    attachments: [
-      { id: 'att-1', name: 'Slide_Bai1_SOLID_CleanArchitecture.pdf', size: '2.4 MB', type: 'PDF', url: '#preview-att-1' },
-      { id: 'att-2', name: 'CleanArch_Code_Template.zip', size: '420 KB', type: 'ZIP', url: '#preview-att-2' },
-    ],
     createdAt: '2026-03-01T08:00:00Z',
   },
   {
@@ -433,9 +423,6 @@ export const INITIAL_LESSONS: Lesson[] = [
     orderIndex: 2,
     cloIds: ['CLO2', 'CLO3'],
     questionCount: 5,
-    attachments: [
-      { id: 'att-3', name: 'Slide_Bai2_Microservices_Patterns.pdf', size: '3.1 MB', type: 'PDF', url: '#preview-att-3' },
-    ],
     createdAt: '2026-03-08T08:00:00Z',
   },
   {
@@ -448,9 +435,6 @@ export const INITIAL_LESSONS: Lesson[] = [
     orderIndex: 3,
     cloIds: ['CLO3', 'CLO4'],
     questionCount: 4,
-    attachments: [
-      { id: 'att-4', name: 'Saga_Orchestration_Diagram.png', size: '860 KB', type: 'IMAGE', url: '#preview-att-4' },
-    ],
     createdAt: '2026-03-15T08:00:00Z',
   },
   {
@@ -463,9 +447,6 @@ export const INITIAL_LESSONS: Lesson[] = [
     orderIndex: 1,
     cloIds: ['CLO1', 'CLO2'],
     questionCount: 5,
-    attachments: [
-      { id: 'att-5', name: 'MST_Kruskal_Prim_Notes.pdf', size: '1.8 MB', type: 'PDF', url: '#preview-att-5' },
-    ],
     createdAt: '2026-03-10T08:00:00Z',
   },
 ];
@@ -1231,30 +1212,6 @@ export const INITIAL_SUBMISSIONS: Submission[] = [
       { questionId: 'q-5', questionContent: '[Tự Luận] Hãy phân tích một ví dụ vi phạm nguyên lý Single Responsibility Principle (SRP)...', questionType: QUESTION_TYPE.ESSAY, studentAnswer: '1. Hiện tượng vi phạm:\nLớp UserManager vừa hash password, vừa lưu database, vừa sinh JWT token.\n\n2. Hướng khắc phục:\nTách thành PasswordEncoderService, UserRepository và TokenProvider theo nguyên lý Single Responsibility.', pointsAwarded: undefined, maxPoints: 6 },
     ],
   },
-  {
-    id: 'sub-4',
-    assessmentId: 'asm-1',
-    assessmentTitle: 'Kiểm Tra Giữa Kỳ — Kiến Trúc Phần Mềm Hiện Đại',
-    classId: 'cls-101',
-    className: 'SE301.P01 - Kiến Trúc Phần Mềm',
-    subjectCode: 'MSS301',
-    studentId: 'user-student-4',
-    studentName: 'Đỗ Hoàng Long',
-    submittedAt: '2026-10-11T10:40:00Z',
-    score: 7.0,
-    maxScore: 10,
-    gradingStatus: GRADING_STATUS.GRADED,
-    isLate: false,
-    violationCount: 0,
-    answers: [
-      { questionId: 'q-1', questionContent: 'Trong nguyên lý SOLID, chữ "D" đại diện cho nguyên tắc nào sau đây?', questionType: QUESTION_TYPE.MCQ, studentAnswer: 'opt-1-2', correctAnswer: 'opt-1-2', pointsAwarded: 1, maxPoints: 1, feedback: 'Chính xác.' },
-      { questionId: 'q-2', questionContent: 'Theo mô hình Clean Architecture, chiều phụ thuộc mã nguồn phải luôn hướng về đâu?', questionType: QUESTION_TYPE.MCQ, studentAnswer: 'opt-2-2', correctAnswer: 'opt-2-2', pointsAwarded: 1.5, maxPoints: 1.5, feedback: 'Chính xác.' },
-      { questionId: 'q-3', questionContent: 'Pattern nào sau đây giải quyết bài toán giao dịch phân tán trên nhiều microservices?', questionType: QUESTION_TYPE.MCQ, studentAnswer: 'opt-3-1', correctAnswer: 'opt-3-1', pointsAwarded: 1.5, maxPoints: 1.5, feedback: 'Chính xác.' },
-      { questionId: 'q-4', questionContent: 'API Gateway có thể đóng vai trò giải quyết tải bằng cách nào?', questionType: QUESTION_TYPE.MCQ, studentAnswer: 'opt-4-2', correctAnswer: 'opt-4-1', pointsAwarded: 0, maxPoints: 1, feedback: 'Chưa đúng — chọn nhầm cơ chế cân bằng tải.' },
-      { questionId: 'q-5', questionContent: '[Tự Luận 1] Hãy phân tích một ví dụ vi phạm nguyên lý Single Responsibility Principle (SRP) trong ứng dụng xử lý thanh toán thương mại điện tử, và đề xuất giải pháp tái cấu trúc theo Clean Architecture.', questionType: QUESTION_TYPE.ESSAY, studentAnswer: 'Trong hệ thống Event Sourcing, khi lượng event tăng lớn cần dùng kỹ thuật Snapshotting để lưu trạng thái định kỳ giúp tăng tốc độ khôi phục aggregate.', pointsAwarded: 1.5, maxPoints: 2.5, feedback: 'Mới nêu khái niệm chung, thiếu phân tích vi phạm SRP cụ thể.' },
-      { questionId: 'q-6', questionContent: '[Tự Luận 2] Trình bày cơ chế xử lý khi một bước trong Saga giao dịch bị lỗi (ví dụ: trừ tiền tài khoản thành công nhưng trừ kho hàng thất bại). Hệ thống sẽ khôi phục dữ liệu như thế nào?', questionType: QUESTION_TYPE.ESSAY, studentAnswer: 'Khi trừ kho thất bại, InventoryService gửi thông báo lỗi để PaymentService hoàn tiền lại cho người mua và hủy đơn hàng.', pointsAwarded: 1.5, maxPoints: 2.5, feedback: 'Ý chính đúng nhưng chưa nêu rõ cơ chế Compensating Transaction và Eventual Consistency.' },
-    ],
-  },
 ];
 
 // Initial Grade Appeals
@@ -1323,207 +1280,19 @@ export const INITIAL_APPEALS: GradeAppeal[] = [
 
 // Initial Question Stats
 export const INITIAL_QUESTION_STATS: QuestionDifficultyStat[] = [
-  {
-    questionId: 'q-1',
-    content: 'Trong nguyên lý SOLID, chữ "D" đại diện cho nguyên tắc nào?',
-    difficulty: QUESTION_DIFFICULTY.EASY,
-    totalAttempts: 45,
-    correctRate: 93.3,
-    avgTimeSeconds: 28,
-    discriminationIndex: 0.42,
-    recommendation: 'OK',
-    optionDistribution: [
-      { label: 'A', optionText: 'Dependency Inversion Principle', count: 42, percentage: 93.3, isCorrect: true },
-      { label: 'B', optionText: 'Data Encapsulation Principle', count: 2, percentage: 4.4, isCorrect: false },
-      { label: 'C', optionText: 'Domain Driven Design', count: 1, percentage: 2.3, isCorrect: false },
-      { label: 'D', optionText: 'Dynamic Proxy Allocation', count: 0, percentage: 0, isCorrect: false },
-    ],
-  },
-  {
-    questionId: 'q-2',
-    content: 'Theo mô hình Clean Architecture, chiều phụ thuộc mã nguồn phải luôn hướng về đâu?',
-    difficulty: QUESTION_DIFFICULTY.MEDIUM,
-    totalAttempts: 45,
-    correctRate: 77.8,
-    avgTimeSeconds: 46,
-    discriminationIndex: 0.58,
-    recommendation: 'OK',
-    optionDistribution: [
-      { label: 'A', optionText: 'Hướng từ tầng ngoài vào tầng trung tâm (Entities)', count: 35, percentage: 77.8, isCorrect: true },
-      { label: 'B', optionText: 'Hướng từ tầng Domain ra tầng Database', count: 6, percentage: 13.3, isCorrect: false },
-      { label: 'C', optionText: 'Phụ thuộc vòng hai chiều giữa UI và Use Case', count: 3, percentage: 6.7, isCorrect: false },
-      { label: 'D', optionText: 'Chỉ phụ thuộc vào thư viện framework', count: 1, percentage: 2.2, isCorrect: false },
-    ],
-  },
-  {
-    questionId: 'q-3',
-    content: 'Pattern nào sau đây giải quyết bài toán giao dịch phân tán trên nhiều microservices?',
-    difficulty: QUESTION_DIFFICULTY.MEDIUM,
-    totalAttempts: 45,
-    correctRate: 64.4,
-    avgTimeSeconds: 52,
-    discriminationIndex: 0.62,
-    recommendation: 'OK',
-    optionDistribution: [
-      { label: 'A', optionText: 'Saga Pattern (Choreography / Orchestration)', count: 29, percentage: 64.4, isCorrect: true },
-      { label: 'B', optionText: 'Circuit Breaker Pattern', count: 10, percentage: 22.2, isCorrect: false },
-      { label: 'C', optionText: 'Bulkhead Pattern', count: 4, percentage: 8.9, isCorrect: false },
-      { label: 'D', optionText: 'Strangler Fig Pattern', count: 2, percentage: 4.5, isCorrect: false },
-    ],
-  },
-  {
-    questionId: 'q-4',
-    content: 'API Gateway có thể đóng vai trò giải quyết tải bằng cách nào?',
-    difficulty: QUESTION_DIFFICULTY.EASY,
-    totalAttempts: 45,
-    correctRate: 88.9,
-    avgTimeSeconds: 31,
-    discriminationIndex: 0.35,
-    recommendation: 'OK',
-    optionDistribution: [
-      { label: 'A', optionText: 'Rate Limiting, Caching và Load Balancing', count: 40, percentage: 88.9, isCorrect: true },
-      { label: 'B', optionText: 'Thay thế hoàn toàn Database Engine', count: 2, percentage: 4.4, isCorrect: false },
-      { label: 'C', optionText: 'Gộp toàn bộ Service thành Monolith', count: 2, percentage: 4.4, isCorrect: false },
-      { label: 'D', optionText: 'Tắt xác thực JWT tại mọi endpoint', count: 1, percentage: 2.3, isCorrect: false },
-    ],
-  },
+  { questionId: 'q-1', content: 'Trong nguyên lý SOLID, chữ "D" đại diện cho nguyên tắc nào?', difficulty: QUESTION_DIFFICULTY.EASY, totalAttempts: 45, correctRate: 93.3, avgTimeSeconds: 28, discriminationIndex: 0.42, recommendation: 'OK' },
+  { questionId: 'q-2', content: 'Theo mô hình Clean Architecture, chiều phụ thuộc mã nguồn phải luôn hướng về đâu?', difficulty: QUESTION_DIFFICULTY.MEDIUM, totalAttempts: 45, correctRate: 77.8, avgTimeSeconds: 46, discriminationIndex: 0.58, recommendation: 'OK' },
+  { questionId: 'q-3', content: 'Pattern nào sau đây giải quyết bài toán giao dịch phân tán trên nhiều microservices?', difficulty: QUESTION_DIFFICULTY.MEDIUM, totalAttempts: 45, correctRate: 64.4, avgTimeSeconds: 52, discriminationIndex: 0.62, recommendation: 'OK' },
+  { questionId: 'q-4', content: 'API Gateway có thể đóng vai trò giải quyết tải bằng cách nào?', difficulty: QUESTION_DIFFICULTY.EASY, totalAttempts: 45, correctRate: 88.9, avgTimeSeconds: 31, discriminationIndex: 0.35, recommendation: 'OK' },
   { questionId: 'q-5', content: '[Tự Luận] Phân tích vi phạm SRP và đề xuất tái cấu trúc Clean Architecture', difficulty: QUESTION_DIFFICULTY.HARD, totalAttempts: 42, correctRate: 52.4, avgTimeSeconds: 420, discriminationIndex: 0.71, recommendation: 'OK' },
   { questionId: 'q-6', content: '[Tự Luận] Trình bày cơ chế Saga Compensating Transactions', difficulty: QUESTION_DIFFICULTY.VERY_HARD, totalAttempts: 38, correctRate: 34.2, avgTimeSeconds: 510, discriminationIndex: 0.78, recommendation: 'OK' },
 ];
 
 // Initial System Notifications
 export const INITIAL_NOTIFICATIONS: SystemNotification[] = [
-  {
-    id: 'notif-1',
-    title: 'Thông Báo Lịch Thi Giữa Kỳ Học Kỳ 1',
-    message: 'Kỳ thi giữa kỳ đợt 1 sẽ diễn ra từ ngày 15/10 đến 25/10. Sinh viên vui lòng kiểm tra kết nối mạng và chuẩn bị trước giờ thi 10 phút.',
-    recipientScope: 'ALL',
-    sentBy: 'Ban Quản Trị Đào Tạo',
-    createdAt: '2026-10-05T09:00:00Z',
-    readByUserIds: [],
-    targetUrl: '/student/assessments',
-  },
-  {
-    id: 'notif-2',
-    title: 'Bảo Trì Máy Chủ Đánh Giá Thường Niên',
-    message: 'Hệ thống thi trực tuyến sẽ tạm dừng nâng cấp 30 phút vào lúc 02:00 sáng ngày 18/10.',
-    recipientScope: 'ALL',
-    sentBy: 'Administrator',
-    createdAt: '2026-10-09T16:00:00Z',
-    readByUserIds: [],
-  },
-  {
-    id: 'notif-3',
-    title: 'Nhắc nhở chấm bài tự luận & xét đơn phúc khảo',
-    message: 'Hiện có bài thi tự luận chờ chấm và đơn phúc khảo mới trong lớp SE301.P01.',
-    recipientScope: 'TEACHERS',
-    sentBy: 'Hệ thống Khảo thí Velica',
-    createdAt: '2026-10-12T08:30:00Z',
-    readByUserIds: [],
-    targetUrl: '/teacher/appeals',
-  },
-  {
-    id: 'notif-4',
-    title: 'Đã công bố điểm thành phần Giữa kỳ SE301.P01',
-    message: 'Giảng viên đã cập nhật điểm thành phần trên Sổ điểm lớp SE301.P01. Sinh viên có thể gửi đơn phúc khảo trong vòng 72 giờ.',
-    recipientScope: 'STUDENTS',
-    sentBy: 'TS. Nguyễn Văn An',
-    createdAt: '2026-10-12T10:15:00Z',
-    readByUserIds: [],
-    targetUrl: '/student/classes/cls-101?tab=gradebook',
-  },
+  { id: 'notif-1', title: 'Thông Báo Lịch Thi Giữa Kỳ Học Kỳ 1', message: 'Kỳ thi giữa kỳ đợt 1 sẽ diễn ra từ ngày 15/10 đến 25/10. Sinh viên vui lòng kiểm tra kết nối mạng và chuẩn bị trước giờ thi 10 phút.', recipientScope: 'ALL', sentBy: 'Ban Quản Trị Đào Tạo', createdAt: '2026-10-05T09:00:00Z' },
+  { id: 'notif-2', title: 'Bảo Trì Máy Chủ Đánh Giá Thường Niên', message: 'Hệ thống thi trực tuyến sẽ tạm dừng nâng cấp 30 phút vào lúc 02:00 sáng ngày 18/10.', recipientScope: 'ALL', sentBy: 'Administrator', createdAt: '2026-10-09T16:00:00Z' },
 ];
-
-// Initial Exam Session Operational Notes (UC66-UC69)
-export const INITIAL_SESSION_NOTES: ExamSessionNote[] = [
-  {
-    id: 'note-1',
-    assessmentId: 'asm-1',
-    content: 'Thí sinh Đặng Quốc Duy báo sự cố sập nguồn laptop ở phút 25, đã hướng dẫn đăng nhập tiếp tục trên thiết bị dự phòng và giữ nguyên thời gian còn lại.',
-    affectedScope: 'Cá nhân: Đặng Quốc Duy (duy.dq@velica.edu.vn)',
-    incidentTime: '2026-10-11T09:36:00Z',
-    createdBy: 'TS. Nguyễn Văn An',
-    createdAt: '2026-10-11T09:38:00Z',
-  },
-  {
-    id: 'note-2',
-    assessmentId: 'asm-1',
-    content: 'Mạng Wi-Fi khu vực giảng đường B2 chập chờn nhẹ trong 2 phút, các client đã tự động sync đáp án offline khi khôi phục kết nối.',
-    affectedScope: 'Nhóm sinh viên phòng thi B2-301',
-    incidentTime: '2026-10-11T09:20:00Z',
-    createdBy: 'TS. Nguyễn Văn An',
-    createdAt: '2026-10-11T09:23:00Z',
-  },
-];
-
-// Initial Classroom Posts & Comments
-export const INITIAL_CLASS_POSTS: ClassroomPost[] = [
-  {
-    id: 'post-1',
-    classId: 'cls-101',
-    authorId: 'user-teacher-1',
-    authorName: 'TS. Nguyễn Văn An',
-    authorRole: ROLE.TEACHER,
-    title: 'Hướng dẫn ôn tập Kiểm tra Giữa kỳ — Kiến trúc Microservices',
-    content: 'Các em chú ý ôn kỹ chương Clean Architecture, Saga Compensating Transactions và cấu hình API Gateway. Đề thi mở từ 08:00 và có câu tự luận chấm theo Rubric.',
-    createdAt: '2026-10-08T08:00:00Z',
-    comments: [
-      {
-        id: 'cmt-1',
-        postId: 'post-1',
-        authorId: 'user-student-1',
-        authorName: 'Lê Hoàng Nam',
-        authorRole: ROLE.STUDENT,
-        content: 'Dạ thầy cho em hỏi bài tự luận có được vẽ sơ đồ kiến trúc đính kèm không ạ?',
-        createdAt: '2026-10-08T09:15:00Z',
-      },
-      {
-        id: 'cmt-2',
-        postId: 'post-1',
-        authorId: 'user-teacher-1',
-        authorName: 'TS. Nguyễn Văn An',
-        authorRole: ROLE.TEACHER,
-        content: 'Có nhé em, hệ thống hỗ trợ nhập văn bản kèm tải tệp sơ đồ minh họa.',
-        createdAt: '2026-10-08T09:30:00Z',
-      },
-    ],
-  },
-];
-
-// Initial Classroom Polls
-export const INITIAL_CLASS_POLLS: ClassroomPoll[] = [
-  {
-    id: 'poll-1',
-    classId: 'cls-101',
-    question: 'Khung giờ bạn thuận tiện nhất cho buổi chữa đề & giải đáp thắc mắc trước kỳ thi Cuối kỳ?',
-    options: [
-      { id: 'popt-1', text: 'Thứ 5, 19:30 - 21:00 (Online)', voterIds: ['user-student-1', 'user-student-2'] },
-      { id: 'popt-2', text: 'Thứ 7, 09:00 - 10:30 (Online)', voterIds: ['user-student-3'] },
-      { id: 'popt-3', text: 'Chủ nhật, 20:00 - 21:30 (Online)', voterIds: [] },
-    ],
-    createdBy: 'TS. Nguyễn Văn An',
-    createdAt: '2026-10-12T10:00:00Z',
-  },
-];
-
-// Initial Gradebook Configurations
-export const INITIAL_GRADEBOOK_CONFIGS: Record<string, ClassroomGradebookConfig> = {
-  'cls-101': {
-    classId: 'cls-101',
-    isLocked: false,
-    columnVisibility: {
-      asm_1: 'PUBLIC',
-      asm_2: 'PUBLIC',
-      asm_3: 'PUBLIC',
-      asm_4: 'PRIVATE',
-      asm_5: 'PRIVATE',
-      FINAL: 'PRIVATE',
-    },
-    mappings: {
-      asm_3: { assessmentIds: ['asm-1', 'asm-2'], rule: 'AVERAGE' },
-    },
-  },
-};
 
 // Initial Audit Logs
 export const INITIAL_AUDIT_LOGS: AuditLogItem[] = [
@@ -1634,102 +1403,4 @@ export const INITIAL_GRADE_AUDITS: GradeAuditLog[] = [
     timestamp: '2026-10-15T08:45:00Z',
   },
 ];
-
-// Initial System Roles
-export const INITIAL_SYSTEM_ROLES: SystemRoleItem[] = [
-  {
-    id: 'r-admin',
-    name: 'Quản trị viên (Admin)',
-    code: ROLE.ADMIN,
-    description: 'Toàn quyền cấu hình tham số hệ thống, quản lý tài khoản người dùng, vận hành và kiểm toán dữ liệu.',
-    userCount: 0,
-    status: 'ACTIVE',
-    isSystem: true,
-    createdAt: '2026-01-01',
-  },
-  {
-    id: 'r-teacher',
-    name: 'Giảng viên (Teacher)',
-    code: ROLE.TEACHER,
-    description: 'Quản lý học phần, ngân hàng câu hỏi, biên soạn đề thi, tổ chức đánh giá, chấm điểm và xử lý phúc khảo.',
-    userCount: 0,
-    status: 'ACTIVE',
-    isSystem: true,
-    createdAt: '2026-01-01',
-  },
-  {
-    id: 'r-student',
-    name: 'Sinh viên (Student)',
-    code: ROLE.STUDENT,
-    description: 'Tham gia lớp học phần, làm bài kiểm tra trực tuyến, theo dõi bảng điểm minh bạch và nộp đơn phúc khảo.',
-    userCount: 0,
-    status: 'ACTIVE',
-    isSystem: true,
-    createdAt: '2026-01-01',
-  },
-];
-
-// Initial Live Monitor Telemetry Seed
-export const INITIAL_MONITOR_TELEMETRY: Record<
-  string,
-  Pick<StudentMonitorRecord, 'status' | 'answeredCount' | 'connection' | 'lastActivity' | 'timeRemainingMinutes' | 'violations'>
-> = {
-  'user-student-2': {
-    status: 'IN_PROGRESS',
-    answeredCount: 5,
-    connection: 'ONLINE',
-    lastActivity: '09:38:42',
-    timeRemainingMinutes: 12,
-    violations: [
-      {
-        id: 'v-concurrent',
-        type: 'CONCURRENT_LOGIN_ATTEMPT',
-        timestamp: '09:34:15',
-        description: 'Phát hiện đăng nhập đồng thời từ thiết bị khác trong khi bài thi đang diễn ra.',
-        deviceInfo: 'Chrome / Windows 11',
-        ipAddress: '118.69.182.10',
-      },
-      {
-        id: 'v-1',
-        type: 'TAB_SWITCH',
-        timestamp: '09:15:22',
-        description: 'Thí sinh chuyển sang tab trình duyệt khác.',
-      },
-    ],
-  },
-  'user-student-3': {
-    status: 'IN_PROGRESS',
-    answeredCount: 3,
-    connection: 'RECONNECTING',
-    lastActivity: '09:37:10',
-    timeRemainingMinutes: 14,
-    violations: [
-      {
-        id: 'v-switch',
-        type: 'DEVICE_TAKEOVER_REQUEST',
-        timestamp: '09:36:00',
-        description: 'Yêu cầu chuyển thiết bị thi mới đang chờ xác nhận.',
-        deviceInfo: 'Edge / macOS',
-        ipAddress: '14.161.22.99',
-      },
-    ],
-  },
-  'user-student-5': {
-    status: 'IN_PROGRESS',
-    answeredCount: 2,
-    connection: 'ONLINE',
-    lastActivity: '09:38:05',
-    timeRemainingMinutes: 18,
-    violations: [
-      {
-        id: 'v-remote',
-        type: 'REMOTE_CONTROL_SUSPECTED',
-        timestamp: '09:28:40',
-        description: 'Cảnh báo nghi vấn phần mềm điều khiển từ xa.',
-        deviceInfo: 'Windows 11 / Remote Desktop',
-        ipAddress: '42.118.89.201',
-      },
-    ],
-  },
-};
 

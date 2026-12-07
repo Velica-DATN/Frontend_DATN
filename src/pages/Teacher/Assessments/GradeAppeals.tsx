@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Table,
   Button,
   Space,
   Typography,
@@ -8,35 +9,32 @@ import {
   Form,
   Input,
   InputNumber,
+  message,
+  Tooltip,
   Select,
-  Tabs,
-  Row,
-  Col,
-  Spin,
-  Empty,
+  Alert,
 } from 'antd';
-import { ActionTable as Table } from '@/components/velica/ActionTable/ActionTable';
 import {
+  ArrowLeft,
   Check,
   ExternalLink,
-  Eye,
+  Award,
+  MessageSquare,
+  FileText,
+  Clock,
+  ShieldCheck,
+  RotateCcw,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { mockService } from '../../../api/mocks/mockService';
-import { notifySuccess, notifyError } from '../../../utils/notify';
-import { isLowScore } from '../../../utils/scoreUtils';
-import { GradeAppeal, Assessment, Submission, Question } from '../../../interfaces/velica.interfaces';
+import { GradeAppeal, Assessment } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { PageBackBar } from '../../../components/velica/PageBackBar/PageBackBar';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
-import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
-import { APPEAL_STATUS, QUESTION_TYPE } from '../../../constants/assessmentConstants';
+import { APPEAL_STATUS } from '../../../constants/assessmentConstants';
 
-const { Text } = Typography;
+const { Text, Paragraph } = Typography;
 
 export const GradeAppeals: React.FC = () => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [appeals, setAppeals] = useState<GradeAppeal[]>([]);
@@ -45,10 +43,6 @@ export const GradeAppeals: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedAppeal, setSelectedAppeal] = useState<GradeAppeal | null>(null);
   const [regradeModalOpen, setRegradeModalOpen] = useState(false);
-  const [activeDrawerTab, setActiveDrawerTab] = useState<'review' | 'submission'>('review');
-  const [appealSubmission, setAppealSubmission] = useState<Submission | null>(null);
-  const [bankQuestions, setBankQuestions] = useState<Question[]>([]);
-  const [loadingSubmission, setLoadingSubmission] = useState(false);
 
   const [form] = Form.useForm();
 
@@ -78,29 +72,13 @@ export const GradeAppeals: React.FC = () => {
     loadData(asmId);
   };
 
-  const handleOpenRegrade = async (
-    appeal: GradeAppeal,
-    initialTab: 'review' | 'submission' = 'review'
-  ) => {
+  const handleOpenRegrade = (appeal: GradeAppeal) => {
     setSelectedAppeal(appeal);
-    setActiveDrawerTab(initialTab);
     form.setFieldsValue({
       newScore: appeal.updatedScore !== undefined ? appeal.updatedScore : appeal.currentScore,
       response: appeal.teacherResponse || '',
     });
     setRegradeModalOpen(true);
-    setLoadingSubmission(true);
-    setAppealSubmission(null);
-    try {
-      const [sub, questions] = await Promise.all([
-        mockService.getSubmissionById(appeal.submissionId),
-        bankQuestions.length > 0 ? Promise.resolve(bankQuestions) : mockService.getQuestions(),
-      ]);
-      setAppealSubmission(sub);
-      if (bankQuestions.length === 0) setBankQuestions(questions);
-    } finally {
-      setLoadingSubmission(false);
-    }
   };
 
   const handleSaveRegrade = async () => {
@@ -111,34 +89,25 @@ export const GradeAppeals: React.FC = () => {
       const trimmedResp = values.response?.trim();
       // Audit trail requirement: When changing student score, explanation is required
       if (values.newScore !== selectedAppeal.currentScore && !trimmedResp) {
-        notifyError(t('pages.gradeAppeals.reasonReqErr'));
-        return;
-      }
-
-      // UC78: Block resolving appeal if classroom gradebook is locked
-      const targetAsm = assessments.find((a) => a.id === selectedAppeal.assessmentId);
-      const gbConfig = await mockService.getGradebookConfig(targetAsm?.classId || 'cls-101');
-      if (gbConfig.isLocked) {
-        notifyError(t('gradebook.lockedBanner'));
+        message.error('Vui lòng nhập nhận xét/căn cứ điều chỉnh điểm khi phúc khảo bài thi theo quy chế khảo thí!');
         return;
       }
 
       await mockService.respondAppeal(
         selectedAppeal.id,
         APPEAL_STATUS.APPROVED,
-        trimmedResp || t('pages.gradeAppeals.defaultApprovedResp'),
+        trimmedResp || 'Giảng viên đã xem lại bài thi và chấm lại điểm số mới.',
         values.newScore
       );
 
-      notifySuccess(
-        t('pages.gradeAppeals.regradeSuccess', { name: selectedAppeal.studentName, score: values.newScore })
+      message.success(
+        `Đã hoàn tất chấm phúc khảo! Điểm mới bài thi của ${selectedAppeal.studentName} là ${values.newScore}đ.`
       );
 
       setRegradeModalOpen(false);
       loadData();
-    } catch (err) {
-      if (err && typeof err === 'object' && 'errorFields' in err) return;
-      notifyError(err, t('pages.gradeAppeals.regradeErr'));
+    } catch {
+      // form validation error
     }
   };
 
@@ -149,15 +118,7 @@ export const GradeAppeals: React.FC = () => {
 
       const trimmedResp = values.response?.trim();
       if (!trimmedResp) {
-        notifyError(t('pages.gradeAppeals.rejectReasonReqErr'));
-        return;
-      }
-
-      // UC78: Block rejecting appeal if classroom gradebook is locked
-      const targetAsm = assessments.find((a) => a.id === selectedAppeal.assessmentId);
-      const gbConfig = await mockService.getGradebookConfig(targetAsm?.classId || 'cls-101');
-      if (gbConfig.isLocked) {
-        notifyError(t('gradebook.lockedBanner'));
+        message.error('Vui lòng nhập lý do từ chối đơn phúc khảo trong ô Nhận xét để gửi thông báo cho sinh viên!');
         return;
       }
 
@@ -168,89 +129,98 @@ export const GradeAppeals: React.FC = () => {
         selectedAppeal.currentScore
       );
 
-      notifySuccess(
-        t('pages.gradeAppeals.rejectSuccess', { name: selectedAppeal.studentName, score: selectedAppeal.currentScore })
+      message.info(
+        `Đã từ chối đơn phúc khảo của ${selectedAppeal.studentName}. Giữ nguyên điểm số ban đầu (${selectedAppeal.currentScore}đ).`
       );
 
       setRegradeModalOpen(false);
       loadData();
-    } catch (err) {
-      notifyError(err, t('pages.gradeAppeals.rejectErr'));
+    } catch {
+      // error
     }
   };
 
   const columns = [
     {
-      title: t('common.stt'),
+      title: 'STT',
       key: 'stt',
-      width: 56,
+      width: 60,
       align: 'center' as const,
       render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">{idx + 1}</span>
+        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
       ),
     },
     {
-      title: t('pages.gradeAppeals.colStudent'),
+      title: 'Sinh viên nộp đơn',
       dataIndex: 'studentName',
       key: 'studentName',
-      width: 185,
+      width: 200,
       render: (name: string, record: GradeAppeal) => (
         <div>
-          <span className="velica-cell-title d-block font-semibold text-slate-900">
+          <span
+            className="velica-cell-title cursor-pointer hover-text-brand d-block"
+            onClick={() => handleOpenRegrade(record)}
+          >
             {name}
           </span>
-          <span className="velica-cell-desc d-block text-xs text-muted-color">
-            {record.createdAt.replace('T', ' ').slice(0, 16)}
+          <span className="velica-cell-desc d-block text-truncate">
+            Thời gian nộp: {record.createdAt.replace('T', ' ').slice(0, 16)}
           </span>
         </div>
       ),
     },
     {
-      title: t('pages.gradeAppeals.colAssessment'),
+      title: 'Bài thi đề nghị phúc khảo',
       dataIndex: 'assessmentTitle',
       key: 'assessmentTitle',
-      width: 220,
+      width: 210,
+      ellipsis: true,
       render: (title: string, record: GradeAppeal) => (
-        <div className="min-w-0">
-          <Text strong className="text-sm text-primary-color d-block" style={{ whiteSpace: 'normal', lineHeight: 1.35 }} title={title}>
+        <div className="overflow-hidden min-w-0" style={{ maxWidth: 200 }}>
+          <Text strong className="text-sm text-primary-color d-block text-truncate" title={title}>
             {title}
           </Text>
-          <span className="text-2xs text-muted-color">{t('pages.gradeAppeals.subIdPrefix')} {record.submissionId}</span>
+          <span className="text-2xs text-muted-color">Mã bài nộp: {record.submissionId}</span>
         </div>
       ),
     },
     {
-      title: t('pages.gradeAppeals.colScore'),
+      title: 'Điểm bài thi',
       key: 'score',
-      width: 115,
-      align: 'center' as const,
-      render: (_: unknown, record: GradeAppeal) => {
-        const hasUpdated =
-          record.updatedScore !== undefined && record.updatedScore !== record.currentScore;
-        const displayScore = hasUpdated ? record.updatedScore : record.currentScore;
-        return (
-          <span
-            className={`text-xs ${
-              isLowScore(displayScore, record.maxPoints)
-                ? 'velica-score-low'
-                : hasUpdated
-                ? 'font-bold text-success-color'
-                : 'font-semibold text-primary-color'
-            }`}
-          >
-            {displayScore} / {record.maxPoints} {t('common.pointsUnit')}
+      width: 140,
+      render: (_: unknown, record: GradeAppeal) => (
+        <div>
+          <span className="font-semibold text-primary-color text-xs">
+            {record.currentScore} / {record.maxPoints} đ
           </span>
-        );
-      },
+          {record.updatedScore !== undefined && record.updatedScore !== record.currentScore && (
+            <div className="d-flex items-center gap-1 mt-0.5">
+              <span className="text-2xs text-muted-color">Chấm lại:</span>
+              <Tag color="green" className="m-0 text-2xs font-bold">
+                {record.updatedScore} đ
+              </Tag>
+            </div>
+          )}
+          {record.status === APPEAL_STATUS.APPROVED && (
+            <div className="mt-1">
+              <Tag color="cyan" className="m-0 text-2xs font-semibold">
+                ✓ Đã đồng bộ sổ điểm
+              </Tag>
+            </div>
+          )}
+        </div>
+      ),
     },
     {
-      title: t('pages.gradeAppeals.colReason'),
+      title: 'Nội dung đơn phúc khảo',
       dataIndex: 'reason',
       key: 'reason',
-      render: (reason: string) => (
+      width: 200,
+      ellipsis: true,
+      render: (reason: string, record: GradeAppeal) => (
         <span
-          className="text-xs text-secondary-color d-block line-clamp-2"
-          style={{ whiteSpace: 'normal', lineHeight: 1.45 }}
+          className="text-xs text-secondary-color velica-table-cell-ellipsis cursor-pointer d-block truncate"
+          onClick={() => handleOpenRegrade(record)}
           title={reason}
         >
           {reason}
@@ -258,59 +228,99 @@ export const GradeAppeals: React.FC = () => {
       ),
     },
     {
-      title: t('common.status'),
+      title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: 115,
-      align: 'center' as const,
+      width: 130,
       render: (status: string) => <StatusBadge status={status} size="sm" />,
     },
     {
-      title: t('pages.gradeAppeals.colFeedback'),
+      title: 'Nhận xét của Giảng viên',
       dataIndex: 'teacherResponse',
       key: 'teacherResponse',
-      width: 185,
-      render: (resp?: string) => (
+      width: 180,
+      ellipsis: true,
+      render: (resp?: string, record?: GradeAppeal) => (
         <span
-          className={`d-block line-clamp-2 text-xs ${
-            resp ? 'velica-score-high font-medium' : 'velica-cell-desc text-muted-color'
+          className={`text-truncate d-block cursor-pointer ${
+            resp ? 'velica-score-high font-medium text-xs' : 'velica-cell-desc text-xs'
           }`}
-          style={{ whiteSpace: 'normal', lineHeight: 1.45 }}
-          title={resp || t('pages.gradeAppeals.noFeedbackYet')}
+          onClick={() => record && handleOpenRegrade(record)}
+          title={resp || 'Chưa có nhận xét...'}
         >
-          {resp || t('pages.gradeAppeals.noFeedbackYet')}
+          {resp || 'Chưa có nhận xét...'}
         </span>
+      ),
+    },
+    {
+      title: 'Thao tác',
+      key: 'action',
+      width: 250,
+      fixed: 'right' as const,
+      align: 'right' as const,
+      render: (_: unknown, record: GradeAppeal) => (
+        <Space size={6}>
+          <Tooltip title="Xem toàn bộ bài làm và các câu trả lời của học sinh">
+            <Button
+              size="small"
+              icon={<ExternalLink size={13} />}
+              onClick={() =>
+                navigate(`/teacher/submissions/${record.submissionId}/grading?appealId=${record.id}`)
+              }
+              className="velica-btn-action"
+            >
+              Xem bài làm
+            </Button>
+          </Tooltip>
+
+          <Button
+            type="primary"
+            size="small"
+            icon={<Award size={13} />}
+            className="velica-btn-primary"
+            onClick={() => handleOpenRegrade(record)}
+          >
+            {record.status === APPEAL_STATUS.PENDING ? 'Chấm phúc khảo' : 'Chấm lại'}
+          </Button>
+        </Space>
       ),
     },
   ];
 
   return (
     <div className="animate-fade-in">
-      <PageBackBar
-        fallbackTo={
-          id
-            ? ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id)
-            : ROUTE_PATHS.TEACHER.ASSESSMENTS
-        }
-        label={Boolean(id) ? t('pages.gradeAppeals.backResultsBtn') : undefined}
-      />
+      {Boolean(id) && (
+        <div className="velica-back-nav-bar">
+          <Button
+            type="text"
+            icon={<ArrowLeft size={14} />}
+            onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id!))}
+            className="velica-back-btn"
+          >
+            Quay lại kết quả đề thi
+          </Button>
+        </div>
+      )}
 
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <h2 className="velica-page-title">
-            {t('pages.gradeAppeals.title')}
+            Xử lý Đơn Đề nghị Phúc khảo
           </h2>
+          <p className="velica-page-desc">
+            Tiếp nhận đơn phúc khảo của sinh viên. Giảng viên trỏ qua xem bài làm của học sinh, bấm chấm phúc khảo và nhập điểm số mới.
+          </p>
         </div>
 
         <div className="velica-page-header-end">
           <div className="d-flex items-center gap-2">
-            <span className="text-xs text-muted-color font-medium">{t('pages.gradeAppeals.filterLabel')}</span>
+            <span className="text-xs text-muted-color font-medium">Lọc theo kỳ thi:</span>
             <Select
               value={selectedAssessmentId}
               onChange={handleAssessmentFilterChange}
               style={{ width: 260 }}
               options={[
-                { value: 'all', label: t('pages.gradeAppeals.allAssessmentsOption') },
+                { value: 'all', label: 'Tất cả bài thi & kỳ thi' },
                 ...assessments.map((a) => ({
                   value: a.id,
                   label: a.title,
@@ -327,47 +337,26 @@ export const GradeAppeals: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
-          onRowView={(record) => handleOpenRegrade(record, 'review')}
-          rowContextMenu={(record) => [
-            {
-              key: 'view',
-              label: t('pages.gradeAppeals.viewSubmissionBtn'),
-              icon: <Eye size={14} />,
-              tone: 'primary',
-              onClick: () => handleOpenRegrade(record, 'submission'),
-            },
-            {
-              key: 'regrade',
-              label: record.status === APPEAL_STATUS.PENDING ? t('pages.gradeAppeals.regradeBtn') : t('pages.gradeAppeals.regradeAgainBtn'),
-              icon: <Check size={14} />,
-              tone: 'edit',
-              onClick: () => handleOpenRegrade(record, 'review'),
-            },
-            {
-              key: 'openGrading',
-              label: t('pages.gradeAppeals.openGradingPageBtn'),
-              icon: <ExternalLink size={14} />,
-              tone: 'info',
-              onClick: () =>
-                navigate(
-                  `/teacher/submissions/${record.submissionId}/grading?appealId=${record.id}`
-                ),
-            },
-          ]}
           pagination={{
             pageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => t('pages.gradeAppeals.showingFooter', { start: range[0], end: range[1], total }),
+            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} đơn phúc khảo`,
           }}
-          tableLayout="auto"
-          scroll={{ x: 920 }}
+          scroll={{ x: 1300 }}
         />
       </div>
 
-      {/* Appeal Regrade Slide-Over Drawer */}
+      {/* Drawer Chấm phúc khảo: mở từ bên phải đồng bộ với hệ thống */}
       <Drawer
-        title={t('pages.gradeAppeals.modalTitle', { name: selectedAppeal?.studentName })}
+        title={
+          <div className="d-flex items-center gap-2">
+            <ShieldCheck size={18} className="text-brand-color" />
+            <span className="font-bold">
+              Chấm Phúc khảo Bài thi — {selectedAppeal?.studentName}
+            </span>
+          </div>
+        }
         open={regradeModalOpen}
         onClose={() => setRegradeModalOpen(false)}
         footer={
@@ -375,6 +364,7 @@ export const GradeAppeals: React.FC = () => {
             <div>
               {selectedAppeal && (
                 <Button
+                  key="view-exam"
                   size="small"
                   icon={<ExternalLink size={13} />}
                   onClick={() => {
@@ -382,313 +372,109 @@ export const GradeAppeals: React.FC = () => {
                     navigate(`/teacher/submissions/${selectedAppeal.submissionId}/grading?appealId=${selectedAppeal.id}`);
                   }}
                 >
-                  {t('pages.gradeAppeals.openGradingPageBtn')}
+                  Xem bài làm
                 </Button>
               )}
             </div>
             <Space>
-              <Button onClick={() => setRegradeModalOpen(false)}>
-                {t('common.close')}
+              <Button key="cancel" onClick={() => setRegradeModalOpen(false)}>
+                Đóng
               </Button>
               <Button
+                key="reject"
                 danger
                 onClick={handleRejectAppeal}
               >
-                {t('pages.gradeAppeals.rejectBtn')}
+                Từ chối
               </Button>
               <Button
+                key="submit"
                 type="primary"
                 icon={<Check size={14} />}
                 onClick={handleSaveRegrade}
                 className="velica-btn-primary"
               >
-                {t('pages.gradeAppeals.approveSaveBtn')}
+                Duyệt & Lưu điểm
               </Button>
             </Space>
           </div>
         }
-        width={760}
+        width={560}
         destroyOnClose
       >
         {selectedAppeal && (
-          <Tabs
-            activeKey={activeDrawerTab}
-            onChange={(key) => setActiveDrawerTab(key as 'review' | 'submission')}
-            items={[
-              {
-                key: 'review',
-                label: t('pages.gradeAppeals.tabReview'),
-                children: (
-                  <div className="py-1 d-flex flex-col gap-3">
-                    <div className="p-3 bg-light border rounded-3">
-                      <div className="d-flex justify-between items-center mb-1 text-xs gap-2">
-                        <span className="text-muted-color">{t('pages.gradeAppeals.modalExamLabel')}</span>
-                        <strong className="text-primary-color">{selectedAppeal.assessmentTitle}</strong>
-                      </div>
-                      <div className="d-flex justify-between items-center text-xs">
-                        <span className="text-muted-color">{t('pages.gradeAppeals.modalCurrentLabel')}</span>
-                        <strong className="text-brand-color fs-15">
-                          {selectedAppeal.currentScore} / {selectedAppeal.maxPoints} {t('common.pointsUnit')}
-                        </strong>
-                      </div>
-                      {selectedAppeal.updatedScore !== undefined && (
-                        <div className="d-flex justify-between items-center text-xs mt-1 pt-1 border-top">
-                          <span className="text-success-color font-bold">{t('pages.gradeAppeals.modalNewLabel')}</span>
-                          <strong className="text-success fs-15">
-                            {selectedAppeal.updatedScore} / {selectedAppeal.maxPoints} {t('common.pointsUnit')}
-                          </strong>
-                        </div>
-                      )}
-                    </div>
+          <div className="py-2 d-flex flex-col gap-3">
+            {/* Đơn chỉ có điểm bài thi, với nội dung thôi */}
+            <div className="p-3 bg-light border rounded-3">
+              <div className="d-flex justify-between items-center mb-1 text-xs">
+                <span className="text-muted-color">Bài thi đề nghị phúc khảo:</span>
+                <strong className="text-primary-color">{selectedAppeal.assessmentTitle}</strong>
+              </div>
+              <div className="d-flex justify-between items-center text-xs">
+                <span className="text-muted-color">Điểm bài thi hiện tại:</span>
+                <strong className="text-brand-color fs-15">
+                  {selectedAppeal.currentScore} / {selectedAppeal.maxPoints} đ
+                </strong>
+              </div>
+              {selectedAppeal.updatedScore !== undefined && (
+                <div className="d-flex justify-between items-center text-xs mt-1 pt-1 border-top">
+                  <span className="text-success-color font-bold">Điểm sau khi chấm lại:</span>
+                  <strong className="text-success fs-15">
+                    {selectedAppeal.updatedScore} / {selectedAppeal.maxPoints} đ
+                  </strong>
+                </div>
+              )}
+            </div>
 
-                    <div className="p-3 bg-white border rounded-3">
-                      <div className="d-flex items-center justify-between mb-1.5 gap-2">
-                        <span className="text-2xs uppercase tracking-wider text-muted-color font-bold">
-                          {t('pages.gradeAppeals.modalReasonHeading')}
-                        </span>
-                        <Button
-                          size="small"
-                          type="link"
-                          icon={<Eye size={13} />}
-                          onClick={() => setActiveDrawerTab('submission')}
-                          className="p-0 text-xs font-semibold h-auto"
-                        >
-                          {t('pages.gradeAppeals.viewSubmissionBtn')}
-                        </Button>
-                      </div>
-                      <div className="text-xs text-primary-color p-2.5 bg-light rounded-2 border lh-base">
-                        {selectedAppeal.reason}
-                      </div>
-                    </div>
+            {/* Nội dung đơn phúc khảo */}
+            <div className="p-3 bg-white border rounded-3">
+              <span className="text-2xs uppercase tracking-wider text-muted-color font-bold d-block mb-1">
+                Nội dung đơn phúc khảo của sinh viên:
+              </span>
+              <div className="text-xs text-primary-color p-2.5 bg-light rounded-2 border lh-base">
+                {selectedAppeal.reason}
+              </div>
+            </div>
 
-                    <Form form={form} layout="vertical" className="mt-1">
-                      <Form.Item
-                        name="newScore"
-                        label={<span className="font-semibold text-xs">{t('pages.gradeAppeals.newScoreLabel', { max: selectedAppeal.maxPoints || 10 })}</span>}
-                        rules={[
-                          { required: true, message: t('pages.gradeAppeals.newScoreReq') },
-                          { type: 'number', min: 0, max: selectedAppeal.maxPoints || 10, message: t('pages.gradeAppeals.newScoreRange', { max: selectedAppeal.maxPoints || 10 }) },
-                        ]}
-                      >
-                        <InputNumber
-                          min={0}
-                          max={selectedAppeal.maxPoints || 10}
-                          step={0.25}
-                          className="w-100"
-                          addonAfter={t('common.pointsUnit')}
-                          autoFocus
-                        />
-                      </Form.Item>
+            <Alert
+              type="info"
+              showIcon
+              className="py-1.5 px-2.5 text-2xs"
+              message={<span className="font-semibold text-xs">Tự động đồng bộ & Lưu vết kiểm toán</span>}
+              description="Khi duyệt và lưu điểm mới, hệ thống tự động cập nhật bảng điểm môn học và lưu vết nhật ký kiểm toán dạng [Phúc khảo] minh bạch cho sinh viên và khoa khảo thí."
+            />
 
-                      <Form.Item
-                        name="response"
-                        label={<span className="font-semibold text-xs">{t('pages.gradeAppeals.responseLabel')}</span>}
-                      >
-                        <Input.TextArea
-                          rows={3}
-                          placeholder={t('pages.gradeAppeals.responsePlaceholder')}
-                        />
-                      </Form.Item>
-                    </Form>
-                  </div>
-                ),
-              },
-              {
-                key: 'submission',
-                label: appealSubmission
-                  ? t('pages.gradeAppeals.tabSubmission', { count: appealSubmission.answers?.length || 0 })
-                  : t('pages.gradeAppeals.tabSubmissionEmpty'),
-                children: loadingSubmission ? (
-                  <div className="text-center py-5">
-                    <Spin />
-                  </div>
-                ) : !appealSubmission ? (
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={t('pages.gradeAppeals.noSubmissionDetailTitle', {
-                      id: selectedAppeal.submissionId,
-                    })}
-                  />
-                ) : (
-                  <div className="py-1 d-flex flex-col gap-3">
-                    {/* Submission Metadata Strip */}
-                    <div className="p-3 bg-light rounded-2 border">
-                      <Row gutter={[12, 8]}>
-                        <Col xs={12} sm={8}>
-                          <div className="text-2xs text-muted-color">
-                            {t('pages.gradeAppeals.submissionMetaSubmitted')}
-                          </div>
-                          <div className="text-xs font-semibold text-primary-color mt-0.5">
-                            {appealSubmission.submittedAt.replace('T', ' ').slice(0, 16)}
-                          </div>
-                        </Col>
-                        <Col xs={12} sm={8}>
-                          <div className="text-2xs text-muted-color">
-                            {t('pages.gradeAppeals.submissionMetaStatus')}
-                          </div>
-                          <div className="mt-0.5">
-                            {appealSubmission.isLate ? (
-                              <Tag color="warning" className="m-0 text-2xs">
-                                {t('pages.assessmentResults.statusLate')}
-                              </Tag>
-                            ) : (
-                              <Tag color="success" className="m-0 text-2xs">
-                                {t('pages.assessmentResults.statusOnTime')}
-                              </Tag>
-                            )}
-                          </div>
-                        </Col>
-                        <Col xs={12} sm={8}>
-                          <div className="text-2xs text-muted-color">
-                            {t('pages.gradeAppeals.submissionMetaViolations')}
-                          </div>
-                          <div className="mt-0.5">
-                            <Tag
-                              color={appealSubmission.violationCount > 0 ? 'error' : 'green'}
-                              className="m-0 text-2xs"
-                            >
-                              {appealSubmission.violationCount > 0
-                                ? t('pages.assessmentResults.tabLeaveCount', {
-                                    count: appealSubmission.violationCount,
-                                  })
-                                : t('pages.assessmentResults.zeroViolations')}
-                            </Tag>
-                          </div>
-                        </Col>
-                      </Row>
-                    </div>
+            {/* Form chấm điểm mới */}
+            <Form form={form} layout="vertical" className="mt-1">
+              <Form.Item
+                name="newScore"
+                label={<span className="font-semibold text-xs">Điểm mới của bài thi (thang 10):</span>}
+                rules={[
+                  { required: true, message: 'Vui lòng nhập điểm mới của bài thi' },
+                  { type: 'number', min: 0, max: selectedAppeal.maxPoints || 10, message: `Điểm phải nằm trong khoảng từ 0 đến ${selectedAppeal.maxPoints || 10}đ` },
+                ]}
+              >
+                <InputNumber
+                  min={0}
+                  max={selectedAppeal.maxPoints || 10}
+                  step={0.25}
+                  className="w-100"
+                  addonAfter="đ"
+                  autoFocus
+                />
+              </Form.Item>
 
-                    {/* Question & Student Answer Cards */}
-                    {appealSubmission.answers?.map((ans, idx) => {
-                      const fullQ = bankQuestions.find((q) => q.id === ans.questionId);
-                      const isEssay = ans.questionType === QUESTION_TYPE.ESSAY;
-                      const options = fullQ?.options || [];
-
-                      return (
-                        <div key={ans.questionId} className="p-3 border rounded-2 bg-white">
-                          <div className="d-flex items-center justify-between flex-wrap gap-2 mb-2">
-                            <div className="d-flex items-center gap-1.5 flex-wrap">
-                              <span className="velica-badge-index">
-                                {t('pages.assessmentResults.qIndex', { num: idx + 1 })}
-                              </span>
-                              <Tag color={isEssay ? 'orange' : 'blue'} className="m-0 text-2xs font-medium">
-                                {t(`categories.questionTypes.${ans.questionType}`, {
-                                  defaultValue: ans.questionType,
-                                })}
-                              </Tag>
-                            </div>
-                            <span className="velica-score-high text-xs font-bold">
-                              {ans.pointsAwarded !== null && ans.pointsAwarded !== undefined
-                                ? `${ans.pointsAwarded} / ${ans.maxPoints} ${t('common.pointsUnit')}`
-                                : t('pages.assessmentResults.pendingRatio', {
-                                    max: ans.maxPoints,
-                                    unit: t('common.pointsUnit'),
-                                  })}
-                            </span>
-                          </div>
-
-                          <div className="text-xs font-semibold text-primary-color mb-2.5 lh-base">
-                            <MathRenderer
-                              content={
-                                ans.questionContent ||
-                                fullQ?.content ||
-                                t('pages.assessmentResults.defaultQContent')
-                              }
-                            />
-                          </div>
-
-                          {!isEssay && options.length > 0 ? (
-                            <div className="d-flex flex-col gap-1.5 mb-2">
-                              {options.map((opt, optIdx) => {
-                                const rawAns =
-                                  typeof ans.studentAnswer === 'string' ? ans.studentAnswer : '';
-                                const selectedIds = rawAns.split(',').filter(Boolean);
-                                const isSelected =
-                                  ans.studentAnswer === opt.id || selectedIds.includes(opt.id);
-                                const isCorrect = Boolean(opt.isCorrect);
-
-                                return (
-                                  <div
-                                    key={opt.id}
-                                    className="p-2 rounded-2 d-flex items-center justify-between gap-2 text-xs"
-                                    style={{
-                                      backgroundColor: isCorrect
-                                        ? '#F0FDF4'
-                                        : isSelected
-                                        ? '#FFF1F2'
-                                        : '#F8FAFC',
-                                      border: isCorrect
-                                        ? '1px solid #86EFAC'
-                                        : isSelected
-                                        ? '1px solid #FDA4AF'
-                                        : '1px solid #E2E8F0',
-                                    }}
-                                  >
-                                    <div className="d-flex items-center gap-2 min-w-0">
-                                      <span className="font-bold text-secondary-color">
-                                        {String.fromCharCode(65 + optIdx)}.
-                                      </span>
-                                      <span className="text-primary-color">
-                                        <MathRenderer content={opt.text} />
-                                      </span>
-                                    </div>
-                                    <div className="d-flex items-center gap-1 shrink-0">
-                                      {isSelected && (
-                                        <Tag
-                                          color={isCorrect ? 'success' : 'error'}
-                                          className="m-0 text-3xs font-semibold"
-                                        >
-                                          {t('pages.gradeAppeals.studentChoiceTag')}
-                                        </Tag>
-                                      )}
-                                      {isCorrect && (
-                                        <Tag color="green" className="m-0 text-3xs font-semibold">
-                                          {t('pages.submissionReview.correctOptTag')}
-                                        </Tag>
-                                      )}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <div className="p-2.5 bg-light border rounded-2 text-xs mb-2">
-                              <div className="text-muted-color font-semibold mb-1">
-                                {t('pages.gradeAppeals.yourAnswerHeading')}
-                              </div>
-                              <div
-                                className="text-primary-color"
-                                style={{
-                                  whiteSpace: 'pre-wrap',
-                                  wordBreak: 'break-word',
-                                  lineHeight: 1.65,
-                                }}
-                              >
-                                {typeof ans.studentAnswer === 'string' && ans.studentAnswer.trim() ? (
-                                  <MathRenderer content={ans.studentAnswer} />
-                                ) : (
-                                  <span className="text-muted-color italic">
-                                    {t('pages.gradeAppeals.unansweredText')}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                          {ans.feedback && (
-                            <div className="p-2 rounded-2 bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                              <strong>{t('pages.assessmentResults.teacherFeedbackPrefix')}</strong>{' '}
-                              {ans.feedback}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ),
-              },
-            ]}
-          />
+              <Form.Item
+                name="response"
+                label={<span className="font-semibold text-xs">Nhận xét của Giảng viên (nếu có):</span>}
+              >
+                <Input.TextArea
+                  rows={3}
+                  placeholder="Nhập nhận xét hoặc lời phê gửi đến sinh viên (nếu có)..."
+                />
+              </Form.Item>
+            </Form>
+          </div>
         )}
       </Drawer>
     </div>
