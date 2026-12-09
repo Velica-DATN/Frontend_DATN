@@ -227,7 +227,7 @@ export const ClassList: React.FC = () => {
         <div className="d-flex items-center gap-2 flex-wrap">
           <Segmented
             value={activeTab}
-            onChange={(value) => { setActiveTab(value); setPage(1); }}
+            onChange={(value) => { setActiveTab(value as 'active' | 'archived'); setPage(1); }}
             options={[
               { label: `Đang giảng dạy (${classes.filter((c) => !c.isDeleted).length})`, value: 'active' },
               { label: `Đã lưu trữ (${classes.filter((c) => !!c.isDeleted).length})`, value: 'archived' },
