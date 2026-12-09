@@ -19,7 +19,7 @@ lerna-debug.log*
 *.sw?
 .agents/
 .gemini/
-
+docs
 # Dependency directories
 node_modules/
 jspm_packages/
