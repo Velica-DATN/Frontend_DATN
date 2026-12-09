@@ -1,0 +1,113 @@
+import { useState } from 'react';
+import { Alert, Button, Modal, Table, Upload, message } from 'antd';
+
+export interface CsvPreviewRow {
+  line: number;
+  label: string;
+  errors: string[];
+  fields: string[];
+}
+
+function parseCsv(text: string) {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let value = '';
+  let quoted = false;
+  const source = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index];
+    if (character === '"') {
+      if (quoted && source[index + 1] === '"') {
+        value += '"';
+        index += 1;
+      } else if (quoted || !value) {
+        quoted = !quoted;
+      } else {
+        throw new Error('Dấu ngoặc kép trong CSV không hợp lệ.');
+      }
+    } else if (!quoted && (character === ',' || character === '\n')) {
+      row.push(value.trim());
+      value = '';
+      if (character === '\n') {
+        rows.push(row);
+        row = [];
+      }
+    } else {
+      value += character;
+    }
+  }
+  if (quoted) throw new Error('CSV còn một trường chưa đóng ngoặc kép.');
+  if (value || row.length) rows.push([...row, value.trim()]);
+  return rows;
+}
+
+interface CsvImportProps {
+  title: string;
+  header: string[];
+  extendedHeader?: string[];
+  preview: (fields: string[][]) => Promise<CsvPreviewRow[]>;
+  confirm: (fields: string[][]) => Promise<number>;
+  onComplete: () => void;
+}
+
+export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onComplete }: CsvImportProps) => {
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<CsvPreviewRow[]>([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const read = async (file: File) => {
+    setBusy(true);
+    setRows([]);
+    setError('');
+    try {
+      const [columns, ...records] = parseCsv(await file.text());
+      const formats = extendedHeader ? [header, extendedHeader] : [header];
+      if (!columns || !formats.some((format) => columns.join(',').toLowerCase() === format.join(',').toLowerCase())) {
+        throw new Error(`Tiêu đề CSV cần là ${header.join(',')}.`);
+      }
+      const result = records.filter((record) => record.some(Boolean));
+      if (!result.length) throw new Error('CSV chưa có dữ liệu.');
+      setRows(await preview(result));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không thể đọc CSV.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const apply = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const count = await confirm(rows.map((row) => row.fields));
+      message.success(`Đã nhập ${count} dòng.`);
+      setOpen(false);
+      onComplete();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không thể xác nhận nhập CSV.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <>
+    <Button onClick={() => { setRows([]); setError(''); setOpen(true); }}>{title}</Button>
+    <Modal width={680} open={open} title={title} onCancel={() => setOpen(false)} onOk={() => void apply()}
+      confirmLoading={busy} okText="Xác nhận nhập" cancelText="Hủy"
+      okButtonProps={{ disabled: !rows.length || rows.some((row) => row.errors.length > 0) }}>
+      <p>Tiêu đề file: <code>{header.join(',')}</code></p>
+      {extendedHeader && <p>Để gắn bài học và CLO: <code>{extendedHeader.join(',')}</code></p>}
+      <Upload accept=".csv,text/csv" showUploadList={false} beforeUpload={(file) => { void read(file); return false; }}>
+        <Button loading={busy}>Chọn CSV</Button>
+      </Upload>
+      {error && <Alert className="mt-2" showIcon type="error" message={error} />}
+      <Table<CsvPreviewRow> className="mt-3" rowKey="line" size="small" dataSource={rows} pagination={{ pageSize: 8 }}
+        locale={{ emptyText: 'Chọn CSV để xem trước.' }} columns={[
+          { title: 'Dòng', dataIndex: 'line' },
+          { title: 'Nội dung', dataIndex: 'label' },
+          { title: 'Kiểm tra', dataIndex: 'errors', render: (errors: string[]) => errors.join(' · ') || 'Hợp lệ' },
+        ]} />
+    </Modal>
+  </>;
+};

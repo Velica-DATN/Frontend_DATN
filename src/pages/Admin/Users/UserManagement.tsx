@@ -33,7 +33,8 @@ import {
   Info,
   GraduationCap,
 } from 'lucide-react';
-import { mockService } from '../../../api/mocks/mockService';
+import { CsvImport } from '../../../components/velica/CsvImport';
+import { userService } from '../../../api/services';
 import { User, AccountStatus } from '../../../interfaces/velica.interfaces';
 import { ROLE, UserRole, ROLE_LABELS } from '../../../constants/roleConstants';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
@@ -89,7 +90,7 @@ export const UserManagement: React.FC = () => {
 
   const loadData = async () => {
     setLoading(true);
-    const data = await mockService.getUsers();
+    const data = await userService.getAll();
     setUsers(data);
     setLoading(false);
   };
@@ -127,13 +128,13 @@ export const UserManagement: React.FC = () => {
       const values = await teacherForm.validateFields();
       const trimmedEmail = values.email?.trim().toLowerCase();
 
-      if (mockService.checkEmailExists(trimmedEmail)) {
+      if (userService.checkEmailExists(trimmedEmail)) {
         message.error(`Email "${trimmedEmail}" đã tồn tại trên hệ thống! Vui lòng chọn email khác.`);
         return;
       }
 
       setTeacherSubmitting(true);
-      await mockService.createTeacher({
+      const result = await userService.createTeacher({
         fullName: values.fullName.trim(),
         email: trimmedEmail,
         department: values.department?.trim(),
@@ -142,7 +143,7 @@ export const UserManagement: React.FC = () => {
       });
       setTeacherSubmitting(false);
       setIsTeacherModalOpen(false);
-      message.success(`Đã tạo thành công tài khoản Giảng viên cho "${values.fullName}"!`);
+      Modal.info({ title: `Đã cấp tài khoản cho ${result.account.fullName}`, content: <code>{result.temporaryPassword}</code> });
       loadData();
     } catch {
       // form error
@@ -185,7 +186,7 @@ export const UserManagement: React.FC = () => {
       const trimmedEmail = values.email?.trim().toLowerCase();
 
       // Check email uniqueness
-      if (mockService.checkEmailExists(trimmedEmail, editingUser?.id)) {
+      if (userService.checkEmailExists(trimmedEmail, editingUser?.id)) {
         message.error(`Email "${trimmedEmail}" đã tồn tại trên hệ thống! Vui lòng chọn email khác.`);
         return;
       }
@@ -218,10 +219,10 @@ export const UserManagement: React.FC = () => {
       };
 
       if (editingUser) {
-        await mockService.updateUser(editingUser.id, payload);
+        await userService.updateUser(editingUser.id, payload);
         message.success('Cập nhật tài khoản người dùng thành công!');
       } else {
-        await mockService.createUser({
+        await userService.createUser({
           ...payload,
           isActive: true,
           approvalStatus: 'APPROVED',
@@ -238,7 +239,7 @@ export const UserManagement: React.FC = () => {
 
   // Quick Approve PENDING User
   const handleApprove = async (user: User) => {
-    await mockService.approveUser(user.id);
+    await userService.approveUser(user.id);
     message.success(`Đã phê duyệt tài khoản sinh viên: ${user.fullName}!`);
     loadData();
   };
@@ -258,7 +259,7 @@ export const UserManagement: React.FC = () => {
     }
 
     setRejecting(true);
-    await mockService.rejectUser(userToReject.id, rejectionReasonText.trim());
+    await userService.rejectUser(userToReject.id, rejectionReasonText.trim());
     setRejecting(false);
     setRejectModalOpen(false);
     message.success(`Đã từ chối duyệt tài khoản cho ${userToReject.fullName} với lý do cụ thể.`);
@@ -280,7 +281,7 @@ export const UserManagement: React.FC = () => {
     }
 
     setSuspending(true);
-    await mockService.suspendUser(userToSuspend.id, suspendReasonText.trim());
+    await userService.suspendUser(userToSuspend.id, suspendReasonText.trim());
     setSuspending(false);
     setSuspendModalOpen(false);
     message.success(`Đã tạm khóa tài khoản của ${userToSuspend.fullName}.`);
@@ -293,23 +294,54 @@ export const UserManagement: React.FC = () => {
     setViewReasonModalOpen(true);
   };
 
-  // Reset User Password
   const handleResetPassword = (user: User) => {
     Modal.confirm({
       title: `Cấp lại mật khẩu cho ${user.fullName}?`,
-      content: `Mật khẩu tạm thời sẽ được đặt là "Velica@2026". Người dùng sẽ được yêu cầu đổi mật khẩu ở lần đăng nhập tiếp theo.`,
-      okText: 'Đặt lại mật khẩu',
+      okText: 'Cấp lại mật khẩu', cancelText: 'Hủy',
+      onOk: async () => {
+        try {
+          const result = await userService.resetCredentials(user.id);
+          Modal.info({ title: 'Đã tiếp nhận yêu cầu khôi phục', content: `Kênh email mô phỏng: ${result.email}.` });
+        } catch (cause) {
+          message.error(cause instanceof Error ? cause.message : 'Không thể cấp lại mật khẩu.');
+          throw cause;
+        }
+      },
+    });
+  };
+
+  const confirmPermanentDeletion = (user: User) => {
+    let reason = '';
+    Modal.confirm({
+      title: `Xóa vĩnh viễn tài khoản ${user.fullName}?`,
+      content: <Input.TextArea aria-label="Lý do xóa tài khoản" placeholder="Nhập lý do xóa" onChange={(event) => { reason = event.target.value; }} />,
+      okText: 'Xóa vĩnh viễn',
       cancelText: 'Hủy',
-      onOk: () => {
-        message.success(`Đã cấp lại mật khẩu mặc định (Velica@2026) cho ${user.fullName}.`);
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          if (!reason.trim()) throw new Error('Cần nhập lý do xóa.');
+          await userService.deleteUnactivated(user.id, reason);
+          message.success('Đã xóa tài khoản chưa từng kích hoạt.');
+          await loadData();
+        } catch (cause) {
+          message.error(cause instanceof Error ? cause.message : 'Không thể xóa tài khoản.');
+          throw cause;
+        }
       },
     });
   };
 
   const handleDelete = async (id: string) => {
-    await mockService.deleteUser(id);
-    message.success('Đã xóa tài khoản khỏi hệ thống.');
-    loadData();
+    const user = users.find((entry) => entry.id === id);
+    if (!user) return;
+    try {
+      await userService.setArchived(id, !user.isArchived);
+      message.success(user.isArchived ? 'Đã khôi phục tài khoản.' : 'Đã lưu trữ tài khoản.');
+      loadData();
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Không thể thay đổi trạng thái tài khoản.');
+    }
   };
 
   const filteredUsers = users.filter((u) => {
@@ -453,11 +485,21 @@ export const UserManagement: React.FC = () => {
       render: (_: unknown, record: User) => {
         const status = record.approvalStatus || 'APPROVED';
 
+        if (record.role === ROLE.ADMIN) return <Tag>Được bảo vệ</Tag>;
+        if (record.isArchived) return (
+          <Space wrap>
+            <Button size="small" onClick={() => void handleDelete(record.id)}>Khôi phục</Button>
+            {record.approvalStatus === 'PENDING' && !record.isEmailVerified &&
+              <Button size="small" danger onClick={() => confirmPermanentDeletion(record)}>Xóa vĩnh viễn</Button>}
+          </Space>
+        );
+
         // PENDING accounts: Prioritize Approve / Reject
         if (status === 'PENDING') {
           return (
-            <Space size={4}>
-              <Tooltip title="Duyệt tài khoản sinh viên">
+            <Space size={4} wrap>
+              <Button size="small" onClick={() => void handleDelete(record.id)}>Lưu trữ</Button>
+              <Tooltip title="Duyệt tài khoản">
                 <Button
                   type="primary"
                   size="small"
@@ -515,14 +557,14 @@ export const UserManagement: React.FC = () => {
                 />
               </Tooltip>
               <Popconfirm
-                title="Xác nhận xóa tài khoản người dùng này?"
+                title={record.isArchived ? "Khôi phục tài khoản này?" : "Lưu trữ tài khoản này?"}
                 onConfirm={() => handleDelete(record.id)}
-                okText="Xóa"
+                okText="Xác nhận"
                 cancelText="Hủy"
                 okButtonProps={{ danger: true }}
               >
-                <Tooltip title="Xóa tài khoản">
-                  <Button type="text" danger className="btn-action-icon" icon={<Trash2 size={16} />} aria-label="Xóa" />
+                <Tooltip title="Lưu trữ / khôi phục tài khoản">
+                  <Button type="text" danger className="btn-action-icon" icon={<Trash2 size={16} />} aria-label={record.isArchived ? "Khôi phục" : "Lưu trữ"} />
                 </Tooltip>
               </Popconfirm>
             </Space>
@@ -560,14 +602,14 @@ export const UserManagement: React.FC = () => {
               />
             </Tooltip>
             <Popconfirm
-              title="Xác nhận xóa tài khoản người dùng này?"
+              title={record.isArchived ? "Khôi phục tài khoản này?" : "Lưu trữ tài khoản này?"}
               onConfirm={() => handleDelete(record.id)}
-              okText="Xóa"
+              okText="Xác nhận"
               cancelText="Hủy"
               okButtonProps={{ danger: true }}
             >
-              <Tooltip title="Xóa tài khoản">
-                <Button type="text" danger className="btn-action-icon" icon={<Trash2 size={16} />} aria-label="Xóa" />
+              <Tooltip title="Lưu trữ / khôi phục tài khoản">
+                <Button type="text" danger className="btn-action-icon" icon={<Trash2 size={16} />} aria-label={record.isArchived ? "Khôi phục" : "Lưu trữ"} />
               </Tooltip>
             </Popconfirm>
           </Space>
@@ -588,6 +630,9 @@ export const UserManagement: React.FC = () => {
           </Text>
         </div>
         <Space size={8}>
+          <CsvImport title="Nhập giảng viên CSV" header={['fullName', 'email']}
+            preview={userService.previewTeacherImport} confirm={userService.confirmTeacherImport}
+            onComplete={() => void loadData()} />
           <Button
             type="primary"
             icon={<GraduationCap size={16} />}
@@ -719,7 +764,7 @@ export const UserManagement: React.FC = () => {
           showIcon
           className="mb-4 text-xs"
           message="Quy định Quản trị Velica"
-          description="Tài khoản Giảng viên do Quản trị viên trực tiếp khởi tạo và quản lý. Sau khi tạo, giảng viên có thể dùng email trường và mật khẩu mặc định (Velica@2026) để đăng nhập ngay."
+          description="Cấp tài khoản giảng viên theo email trường. Dịch vụ mô phỏng cấp mật khẩu riêng cho tài khoản."
         />
 
         <Form form={teacherForm} layout="vertical">

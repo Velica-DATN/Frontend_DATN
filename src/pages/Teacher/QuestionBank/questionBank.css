@@ -1,0 +1,96 @@
+.question-bank .velica-page-header {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.question-bank-filters {
+  flex-wrap: wrap;
+}
+
+.question-bank-cell {
+  min-width: 0;
+}
+
+.question-bank-title.velica-cell-title {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+  width: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.question-bank-title:hover {
+  text-decoration: underline;
+}
+
+.question-bank-cell-meta {
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.question-editor-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+
+.question-editor-grid > * {
+  min-width: 0;
+}
+
+.question-editor-preview {
+  position: sticky;
+  top: 0;
+}
+
+.question-editor-option {
+  align-items: start;
+  background: #fff;
+  border: 1px solid #dce5ec;
+  border-radius: 8px;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px;
+}
+
+.question-editor-option[data-correct] {
+  background: #f0faf4;
+  border-color: #a8d2b8;
+}
+
+.question-editor-option .ant-radio-wrapper,
+.question-editor-option .ant-checkbox-wrapper {
+  margin-inline-end: 0;
+  margin-top: 6px;
+}
+
+.question-editor-option .question-option-key {
+  margin-top: 4px;
+}
+
+.question-editor-option-input {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
+
+@media (max-width: 991px) {
+  .question-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .question-editor-preview {
+    position: static;
+  }
+}

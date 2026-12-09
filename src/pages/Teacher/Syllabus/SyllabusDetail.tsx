@@ -1,46 +1,37 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from 'antd';
-import { ArrowLeft } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { Alert, Button, Empty, Spin } from 'antd';
+import { useParams } from 'react-router-dom';
+import { classService } from '../../../api/services';
 import { Syllabus } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { SyllabusView } from '../../../components/velica/SyllabusView/SyllabusView';
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 
 export const SyllabusDetail: React.FC = () => {
-  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [syllabus, setSyllabus] = useState<Syllabus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      const syl = await mockService.getSyllabusById(id || 'syl-1');
-      setSyllabus(syl);
-      setLoading(false);
-    };
-    fetchData();
-  }, [id]);
+    let active = true;
+    setLoading(true);
+    setError('');
+    void (id ? classService.getSyllabusById(id) : Promise.resolve(null))
+      .then((result) => { if (active) setSyllabus(result); })
+      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Không thể tải đề cương.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [id, retry]);
 
   return (
     <div className="animate-fade-in">
-      <div className="velica-back-nav-bar mb-3">
-        <Button
-          type="text"
-          icon={<ArrowLeft size={14} />}
-          onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS)}
-          className="velica-back-btn"
-        >
-          Quay lại danh mục đề cương
-        </Button>
-      </div>
-
-      <SyllabusView
-        syllabus={syllabus}
-        editable={true}
-        onSyllabusUpdated={(updated) => setSyllabus(updated)}
-      />
+      {!loading && !error && syllabus ? <SyllabusView syllabus={syllabus} editable backTo={ROUTE_PATHS.TEACHER.SYLLABUS} /> : <>
+        <DetailHeading title="Chi tiết đề cương" backTo={ROUTE_PATHS.TEACHER.SYLLABUS} backLabel="Về danh sách đề cương" />
+        {error ? <Alert type="error" showIcon message={error} action={<Button onClick={() => setRetry((key) => key + 1)}>Thử lại</Button>} />
+          : loading ? <Spin aria-label="Đang tải đề cương" /> : <Empty description="Không tìm thấy đề cương." />}
+      </>}
     </div>
   );
 };

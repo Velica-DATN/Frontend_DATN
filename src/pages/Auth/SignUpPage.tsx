@@ -14,7 +14,7 @@ import {
 import { useNavigate, Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
 import { AuthHeroPane } from './components/AuthHeroPane';
-import { mockService } from '../../api/mocks/mockService';
+import { userService } from '../../api/services';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -28,9 +28,11 @@ export const SignUpPage: React.FC = () => {
   const [studentData, setStudentData] = useState<{
     fullName: string;
     email: string;
+    password: string;
   }>({
     fullName: '',
     email: '',
+    password: '',
   });
 
   // OTP Verification state
@@ -55,11 +57,12 @@ export const SignUpPage: React.FC = () => {
       const email = values.email.trim().toLowerCase();
 
       setLoading(true);
-      const res = await mockService.sendRegistrationOtp(email);
+      const res = await userService.sendRegistrationCode(email);
 
       setStudentData({
         fullName: values.fullName.trim(),
-        email: email,
+        email,
+        password: values.password,
       });
 
       setLoading(false);
@@ -85,7 +88,7 @@ export const SignUpPage: React.FC = () => {
     }
     try {
       setLoading(true);
-      const res = await mockService.sendRegistrationOtp(studentData.email);
+      const res = await userService.sendRegistrationCode(studentData.email);
       setLoading(false);
       setOtpCooldown(60);
       setIsCooldownActive(true);
@@ -109,17 +112,18 @@ export const SignUpPage: React.FC = () => {
 
     setLoading(true);
     try {
-      await mockService.verifyRegistrationOtp(studentData.email, otpValue.trim());
+      await userService.verifyRegistrationCode(studentData.email, otpValue.trim());
 
       // Register student with PENDING status
-      await mockService.registerStudent({
+      await userService.registerStudent({
         fullName: studentData.fullName,
         email: studentData.email,
+        password: studentData.password,
       });
 
       setLoading(false);
       setCurrentStep(2);
-      message.success('Xác minh email thành công! Tài khoản đã được chuyển sang trạng thái Chờ duyệt.');
+      message.success('Tài khoản đã được kích hoạt.');
     } catch (err: any) {
       setLoading(false);
       message.error(err.message || 'Mã xác minh không chính xác. Vui lòng kiểm tra lại hộp thư.');
@@ -381,7 +385,7 @@ export const SignUpPage: React.FC = () => {
               </div>
 
               <div className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 mb-2">
-                Trạng thái: CHỜ DUYỆT (PENDING)
+                Đã kích hoạt
               </div>
 
               <Title level={3} className="text-slate-900 mb-2 font-bold">
@@ -390,7 +394,7 @@ export const SignUpPage: React.FC = () => {
 
               <Paragraph className="text-slate-600 text-sm leading-relaxed mb-4">
                 Email <strong className="text-slate-900 font-mono">{studentData.email}</strong> của bạn đã được xác minh thành công.
-                Tài khoản hiện đang được chuyển đến Ban Quản trị nhà trường để đối soát và xét duyệt.
+                Bạn có thể đăng nhập bằng mật khẩu đã đăng ký.
               </Paragraph>
 
               <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-left text-xs mb-4 space-y-1.5">
@@ -398,7 +402,7 @@ export const SignUpPage: React.FC = () => {
                   <strong className="text-slate-700">Sinh viên:</strong> {studentData.fullName}
                 </div>
                 <div className="text-slate-500">
-                  <strong className="text-slate-700">Quy trình:</strong> Admin sẽ duyệt danh sách định kỳ. Bạn sẽ nhận được thông báo qua email khi tài khoản được kích hoạt.
+                  <strong className="text-slate-700">Quy trình:</strong> Đăng nhập để tham gia lớp học bằng mã do giảng viên cung cấp.
                 </div>
               </div>
 

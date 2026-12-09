@@ -21,6 +21,7 @@ export interface User {
   phoneNumber?: string;
   department?: string;
   isActive: boolean;
+  isArchived?: boolean;
   createdAt: string;
   password?: string;
 
@@ -94,6 +95,8 @@ export interface SyllabusSession {
 
 export interface Syllabus {
   id: string;
+  versionOf?: string;
+  revision?: number;
   code: string;
   name: string;
   courseNameEnglish?: string;
@@ -121,6 +124,7 @@ export interface Syllabus {
 
 export interface Lesson {
   id: string;
+  inheritedFromLessonId?: string;
   syllabusId: string;
   syllabusName?: string;
   cloIds?: string[];
@@ -201,14 +205,17 @@ export interface Question {
   lessonId?: string;
   lessonTitle?: string;
   cloId?: string;
+  cloAllocations?: { cloId: string; weightPercent: number }[];
   content: string;
   type: QuestionType;
   difficulty: QuestionDifficulty;
   points?: number; // Optional in question bank; allocated when composing assessment
   options?: QuestionOption[]; // for MCQ
+  fillBlankMatch?: 'EXACT' | 'IGNORE_CASE';
   rubricId?: string; // for Essay
   explanation?: string;
-  imageUrl?: string; // Diagram/Architecture/Chart image attachment
+  imageUrl?: string;
+  imageName?: string;
   // Specific to ESSAY:
   submissionFormat?: SubmissionFormat;
   fileConstraint?: FileConstraintConfig;
@@ -278,6 +285,11 @@ export interface Assessment {
   latePolicy?: LateSubmissionPolicy;
   cloMappings?: CLOMapping[];
   questionIds: string[];
+  questionPoints?: Record<string, number>;
+  questionRubrics?: Record<string, string>;
+  revision?: number;
+  gradesPublishedAt?: string;
+  absentStudentIds?: string[];
   submissionMode?: 'ONLINE_TEXT' | 'FILE_UPLOAD' | 'BOTH';
   allowedFileExtensions?: string[];
   maxFileSizeMB?: number;
@@ -291,6 +303,55 @@ export interface Assessment {
   hybridScoreMode?: 'PARTIAL_MCQ_FIRST' | 'WAIT_ALL_ESSAY';
   createdAt: string;
   createdBy: string;
+}
+
+export interface ExamAttempt {
+  id: string;
+  assessmentId: string;
+  studentId: string;
+  startedAt: string;
+  cutoffAt: string;
+  acceptedAt?: string;
+  answers: Record<string, string>;
+  revision: number;
+}
+
+export interface ExamObservation {
+  id: string;
+  observedAt: string;
+  label: string;
+  detail?: string;
+}
+
+export interface ExamOperationNote {
+  id: string;
+  text: string;
+  updatedAt: string;
+  author: string;
+}
+
+export interface ExamOperationParticipant {
+  studentId: string;
+  studentName: string;
+  attemptId?: string;
+  status: 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED';
+  startedAt?: string;
+  acceptedAt?: string;
+  submittedAt?: string;
+  lastSeenAt?: string;
+  connection: 'RECENT' | 'STALE' | 'UNKNOWN';
+  answeredCount: number;
+  observations: ExamObservation[];
+}
+
+export interface ExamOperationsSnapshot {
+  exam: Pick<Assessment, 'id' | 'title' | 'startTime' | 'endTime' | 'enableProctoring'>;
+  className: string;
+  totalQuestions: number;
+  updatedAt: string;
+  refreshAfterMs: number;
+  participants: ExamOperationParticipant[];
+  notes: ExamOperationNote[];
 }
 
 // Student Assessment Session
@@ -385,6 +446,7 @@ export interface Submission {
   submittedAt: string;
   score: number | null;
   originalScore?: number | null;
+  overallFeedback?: string;
   isOverridden?: boolean;
   overrideType?: GradeModificationType; // 'MANUAL' | 'APPEAL'
   overrideReason?: string;
@@ -430,6 +492,7 @@ export interface GradeAppeal {
 // Class Management
 export interface ClassMember {
   id: string;
+  classId: string;
   userId: string;
   fullName: string;
   email: string;
@@ -492,6 +555,8 @@ export interface SystemNotification {
   title: string;
   message: string;
   recipientScope: 'ALL' | 'TEACHERS' | 'STUDENTS';
+  recipientId?: string;
+  assessmentId?: string;
   sentBy: string;
   createdAt: string;
 }
@@ -516,4 +581,38 @@ export interface GradeAuditLog {
   changedByRole: UserRole;
   reason: string;
   timestamp: string;
+}
+
+export interface ClassGradebookSettings {
+  locked: boolean;
+  publicItems: number[];
+  publicTotal: boolean;
+  mappings: Record<number, { assessmentIds: string[]; method: 'SINGLE' | 'MAX' | 'AVERAGE' }>;
+  offlineMarks: Record<string, Record<number, number>>;
+}
+
+export type ClassGradebookChange =
+  | { type: 'MAP'; item: number; assessmentIds: string[]; method: 'SINGLE' | 'MAX' | 'AVERAGE' }
+  | { type: 'MARK'; item: number; studentId: string; score: number | null }
+  | { type: 'VISIBILITY'; item?: number; visible: boolean }
+  | { type: 'LOCK'; acknowledgeOpenAppealWindow: boolean }
+  | { type: 'REOPEN'; reason: string };
+
+export interface ClassGradebookRow {
+  studentId: string;
+  studentName: string;
+  marks: Record<number, number | null>;
+  total: number | null;
+}
+
+export interface DraftQuestionImportRow {
+  line: number;
+  questionId: string;
+  points: number;
+}
+
+export interface DraftQuestionImportPreview {
+  assessmentId: string;
+  revision: number;
+  rows: Array<DraftQuestionImportRow & { position: number; error?: string }>;
 }

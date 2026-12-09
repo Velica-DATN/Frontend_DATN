@@ -9,35 +9,23 @@ import {
   Input,
   Select,
   message,
-  Popconfirm,
   Tag,
-  Row,
-  Col,
   Segmented,
   Modal,
-  Tooltip,
-  Dropdown,
 } from 'antd';
 import {
   Plus,
-  Users,
-  BarChart2,
-  Trash2,
   Edit,
-  LayoutGrid,
-  List as ListIcon,
-  GraduationCap,
-  BookOpen,
   AlertTriangle,
-  MoreVertical,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { classService, userService } from '../../../api/services';
 import { ClassRoom, Syllabus } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
+import { ActionMenu } from '../../../components/velica/ActionMenu';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 export const ClassList: React.FC = () => {
   const navigate = useNavigate();
@@ -45,7 +33,6 @@ export const ClassList: React.FC = () => {
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassRoom | null>(null);
   const [page, setPage] = useState(1);
@@ -56,8 +43,8 @@ export const ClassList: React.FC = () => {
   const loadData = async () => {
     setLoading(true);
     const [clsList, sylList] = await Promise.all([
-      mockService.getClasses(),
-      mockService.getSyllabi(),
+      classService.getAll(),
+      classService.getSyllabi(),
     ]);
     setClasses(clsList);
     setSyllabi(sylList);
@@ -89,17 +76,17 @@ export const ClassList: React.FC = () => {
   const handleFormSubmit = async () => {
     try {
       const values = await form.validateFields();
-      const currentUser = mockService.getCurrentUser();
+      const currentUser = userService.getCurrentUser();
       const syl = syllabi.find((s) => s.id === values.syllabusId);
 
       if (editingClass) {
-        await mockService.updateClass(editingClass.id, {
+        await classService.updateClass(editingClass.id, {
           ...values,
           syllabusName: syl?.name,
         });
         message.success('Cập nhật thông tin lớp học thành công!');
       } else {
-        await mockService.createClass({
+        await classService.createClass({
           ...values,
           teacherId: currentUser.id,
           teacherName: currentUser.fullName,
@@ -117,44 +104,24 @@ export const ClassList: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'active' | 'archived'>('active');
 
   const handleDelete = async (cls: ClassRoom) => {
-    if (cls.memberCount > 0 || cls.assessmentCount > 0) {
-      Modal.confirm({
-        title: `Xác nhận Xóa mềm Lớp học "${cls.name}"?`,
-        content: (
-          <div>
-            <p>Lớp học hiện có <strong>{cls.memberCount} sinh viên</strong> và <strong>{cls.assessmentCount} bài kiểm tra</strong>.</p>
-            <p className="text-muted-color">
-              Để bảo toàn lịch sử làm bài và kết quả chuẩn đầu ra (CLO) của sinh viên, hệ thống sẽ thực hiện <strong>Xoá mềm (Soft Delete)</strong>. Lớp học sẽ được chuyển sang tab "Lớp đã lưu trữ" và có thể khôi phục lại bất kỳ lúc nào.
-            </p>
-          </div>
-        ),
-        okText: 'Xác nhận Xóa mềm',
-        okButtonProps: { danger: true },
-        cancelText: 'Hủy',
-        onOk: async () => {
-          await mockService.deleteClass(cls.id);
-          message.success(`Đã xóa mềm và lưu trữ lớp "${cls.code}" thành công.`);
+    Modal.confirm({
+      title: `Lưu trữ lớp "${cls.name}"?`,
+      content: 'Lớp sẽ chuyển sang danh sách lưu trữ và vẫn giữ lịch sử học tập.',
+      okText: 'Lưu trữ', cancelText: 'Hủy',
+      onOk: async () => {
+        try {
+          await classService.deleteClass(cls.id);
           loadData();
-        },
-      });
-    } else {
-      Modal.confirm({
-        title: `Xác nhận xóa hoàn toàn lớp "${cls.name}"?`,
-        content: 'Lớp học chưa phát sinh dữ liệu khảo thí nên sẽ được xóa vĩnh viễn khỏi hệ thống.',
-        okText: 'Xóa vĩnh viễn',
-        okButtonProps: { danger: true },
-        cancelText: 'Hủy',
-        onOk: async () => {
-          await mockService.deleteClass(cls.id, true);
-          message.success('Đã xóa lớp học thành công.');
-          loadData();
-        },
-      });
-    }
+        } catch (cause) {
+          message.error(cause instanceof Error ? cause.message : 'Không thể lưu trữ lớp.');
+          throw cause;
+        }
+      },
+    });
   };
 
   const handleRestore = async (cls: ClassRoom) => {
-    await mockService.restoreClass(cls.id);
+    await classService.restoreClass(cls.id);
     message.success(`Đã khôi phục lớp học "${cls.code}" thành công!`);
     loadData();
   };
@@ -169,17 +136,6 @@ export const ClassList: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">
-          #{(page - 1) * pageSize + idx + 1}
-        </span>
-      ),
-    },
-    {
       title: 'Mã lớp',
       dataIndex: 'code',
       key: 'code',
@@ -187,7 +143,7 @@ export const ClassList: React.FC = () => {
       render: (code: string, record: ClassRoom) => (
         <Space>
           <Tag color="geekblue" className="font-semibold">{code}</Tag>
-          {record.isDeleted && <Tag color="error">Đã xóa mềm</Tag>}
+          {record.isDeleted && <Tag color="error">Đã lưu trữ</Tag>}
         </Space>
       ),
     },
@@ -198,7 +154,8 @@ export const ClassList: React.FC = () => {
       ellipsis: true,
       render: (name: string, record: ClassRoom) => (
         <div className="overflow-hidden min-w-0">
-          <Text strong className="velica-cell-title text-truncate d-block" title={name}>{name}</Text>
+          {record.isDeleted ? <Text strong>{name}</Text> : <Button type="link" className="velica-cell-title p-0" title={name}
+            onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id))}>{name}</Button>}
           {record.description && (
             <Text type="secondary" className="velica-cell-desc text-truncate d-block" title={record.description}>{record.description}</Text>
           )}
@@ -211,11 +168,9 @@ export const ClassList: React.FC = () => {
       key: 'syllabusName',
       width: 240,
       ellipsis: true,
-      render: (name: string) => (
-        <span className="velica-cell-title text-brand-color text-truncate d-block" title={name || 'Chưa gán'}>
-          {name || 'Chưa gán'}
-        </span>
-      ),
+      render: (name: string, record: ClassRoom) => name && record.syllabusId ? <Button type="link" className="velica-cell-title p-0" title={name}
+        onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', record.syllabusId))}>{name}</Button>
+        : <Text type="secondary">Chưa gán</Text>,
     },
     {
       title: 'Số sinh viên',
@@ -226,74 +181,14 @@ export const ClassList: React.FC = () => {
       render: (count: number) => <span>{count} sinh viên</span>,
     },
     {
-      title: 'Thao tác chính',
-      key: 'action',
-      width: 235,
-      fixed: 'right' as const,
-      align: 'right' as const,
-      render: (_: unknown, record: ClassRoom) => (
-        <Space size={6}>
-          {!record.isDeleted ? (
-            <>
-              <Button
-                type="primary"
-                size="small"
-                icon={<Users size={14} />}
-                onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id))}
-                className="velica-btn-primary"
-              >
-                Vào lớp
-              </Button>
-              <Button
-                type="text"
-                size="small"
-                icon={<BarChart2 size={14} color="#16A34A" />}
-                onClick={() => navigate(`${ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id)}?tab=analytics`)}
-                className="text-success-color font-medium"
-              >
-                CLO
-              </Button>
-              <Dropdown
-                menu={{
-                  items: [
-                    {
-                      key: 'analytics',
-                      icon: <BarChart2 size={14} className="text-success-color" />,
-                      label: 'Báo cáo & Thống kê CLO',
-                      onClick: () => navigate(`${ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id)}?tab=analytics`),
-                    },
-                    {
-                      key: 'edit',
-                      icon: <Edit size={14} />,
-                      label: 'Chỉnh sửa thông tin lớp',
-                      onClick: () => handleOpenEdit(record),
-                    },
-                    { type: 'divider' as const },
-                    {
-                      key: 'delete',
-                      danger: true,
-                      icon: <Trash2 size={14} />,
-                      label: 'Xóa hoặc lưu trữ lớp',
-                      onClick: () => handleDelete(record),
-                    },
-                  ],
-                }}
-                trigger={['click']}
-              >
-                <Button type="text" size="small" icon={<MoreVertical size={16} />} />
-              </Dropdown>
-            </>
-          ) : (
-            <Button
-              type="primary"
-              size="small"
-              onClick={() => handleRestore(record)}
-            >
-              Khôi phục lớp
-            </Button>
-          )}
-        </Space>
-      ),
+      title: 'Thao tác', key: 'action', width: 125, align: 'right' as const,
+      render: (_: unknown, record: ClassRoom) => record.isDeleted
+        ? <Button size="small" onClick={() => void handleRestore(record)}>Khôi phục</Button>
+        : <ActionMenu compact label={`Thao tác cho lớp ${record.code}`} items={[
+          { key: 'analytics', label: 'Xem phân tích lớp', onClick: () => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id) + '?tab=analytics') },
+          { key: 'edit', label: 'Sửa lớp', onClick: () => handleOpenEdit(record) },
+          { key: 'archive', label: 'Lưu trữ lớp', danger: true, onClick: () => void handleDelete(record) },
+        ]} />,
     },
   ];
 
@@ -303,11 +198,8 @@ export const ClassList: React.FC = () => {
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <h2 className="velica-page-title">
-            Không gian Giảng dạy & Quản lý Lớp học phần
+            Lớp học phần
           </h2>
-          <p className="velica-page-desc">
-            Theo dõi tiến độ học tập, đề cương môn học và kết quả khảo thí chuẩn đầu ra (CLO) của toàn bộ lớp học phần.
-          </p>
         </div>
 
         <div className="velica-page-header-end">
@@ -317,7 +209,7 @@ export const ClassList: React.FC = () => {
             onClick={handleOpenCreate}
             className="velica-btn-primary"
           >
-            Tạo lớp mới
+            Tạo lớp
           </Button>
         </div>
       </div>
@@ -327,7 +219,7 @@ export const ClassList: React.FC = () => {
         <div className="velica-filter-search">
           <FilterBar
             placeholder="Tìm theo tên lớp hoặc mã lớp..."
-            onSearchChange={setSearch}
+            onSearchChange={(value) => { setSearch(value); setPage(1); }}
           />
         </div>
 
@@ -335,142 +227,15 @@ export const ClassList: React.FC = () => {
         <div className="d-flex items-center gap-2 flex-wrap">
           <Segmented
             value={activeTab}
-            onChange={(val) => setActiveTab(val as 'active' | 'archived')}
+            onChange={(value) => { setActiveTab(value); setPage(1); }}
             options={[
               { label: `Đang giảng dạy (${classes.filter((c) => !c.isDeleted).length})`, value: 'active' },
               { label: `Đã lưu trữ (${classes.filter((c) => !!c.isDeleted).length})`, value: 'archived' },
             ]}
           />
-          <Segmented
-            value={viewMode}
-            onChange={(val) => setViewMode(val as 'grid' | 'table')}
-            options={[
-              {
-                label: (
-                  <span className="d-inline-flex items-center gap-1 font-semibold">
-                    <LayoutGrid size={15} /> Thẻ
-                  </span>
-                ),
-                value: 'grid',
-              },
-              {
-                label: (
-                  <span className="d-inline-flex items-center gap-1 font-semibold">
-                    <ListIcon size={15} /> Bảng
-                  </span>
-                ),
-                value: 'table',
-              },
-            ]}
-          />
         </div>
       </div>
 
-      {/* View Mode: Card Grid (Clean Untitled UI SaaS Style) */}
-      {viewMode === 'grid' ? (
-        <Row gutter={[20, 20]}>
-          {filteredClasses.map((cls) => {
-            return (
-              <Col xs={24} md={12} xl={8} key={cls.id}>
-                <div className="velica-course-card">
-                  {/* Course Card Top Header */}
-                  <div className="velica-course-header">
-                    <Tag color="blue" className="m-0 font-semibold text-sm">
-                      {cls.code}
-                    </Tag>
-                  </div>
-
-                  {/* Course Body */}
-                  <div className="velica-course-body">
-                    <div>
-                      <h3 className="velica-course-name">
-                        {cls.name}
-                      </h3>
-
-                      {/* Syllabus Info */}
-                      <div
-                        className="velica-course-syllabus-pill cursor-pointer hover-text-brand"
-                        onClick={() => navigate(`${ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', cls.id)}?tab=syllabus`)}
-                        title="Bấm để xem Đề cương (Syllabus) của học phần này"
-                      >
-                        <div className="velica-course-syllabus-icon">
-                          <BookOpen size={14} />
-                        </div>
-                        <span className="velica-course-syllabus-title">
-                          {cls.syllabusName || 'Chưa liên kết đề cương'}
-                        </span>
-                      </div>
-
-                      <p className="velica-course-desc">
-                        {cls.description || 'Lớp học phần giảng dạy lý thuyết và đồ án thực hành.'}
-                      </p>
-
-                      {/* Course Stats - Only Students and Exams */}
-                      <div className="velica-course-stats-grid">
-                        <div>
-                          <div className="velica-course-stat-val">42</div>
-                          <div className="velica-course-stat-lbl">Sinh viên</div>
-                        </div>
-                        <div>
-                          <div className="velica-course-stat-val-brand">3</div>
-                          <div className="velica-course-stat-lbl">Bài thi</div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Action Footer */}
-                    <div className="velica-course-actions-footer">
-                      {!cls.isDeleted ? (
-                        <>
-                          <Button
-                            type="primary"
-                            icon={<Users size={15} />}
-                            onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', cls.id))}
-                            className="velica-btn-primary flex-1"
-                          >
-                            Vào lớp
-                          </Button>
-                          <Tooltip title="Thống kê chuẩn đầu ra (CLO) & Phân tích phổ điểm">
-                            <Button
-                              icon={<BarChart2 size={15} />}
-                              onClick={() => navigate(`${ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', cls.id)}?tab=analytics`)}
-                              className="velica-btn-action"
-                            />
-                          </Tooltip>
-                          <Tooltip title="Chỉnh sửa thông tin lớp">
-                            <Button
-                              icon={<Edit size={15} />}
-                              onClick={() => handleOpenEdit(cls)}
-                              className="velica-btn-action"
-                            />
-                          </Tooltip>
-                          <Tooltip title="Xóa mềm lớp học">
-                            <Button
-                              icon={<Trash2 size={15} />}
-                              danger
-                              onClick={() => handleDelete(cls)}
-                              className="velica-btn-action"
-                            />
-                          </Tooltip>
-                        </>
-                      ) : (
-                        <Button
-                          type="primary"
-                          onClick={() => handleRestore(cls)}
-                          className="flex-1"
-                        >
-                          Khôi phục lớp học
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </Col>
-            );
-          })}
-        </Row>
-      ) : (
-        /* View Mode: Table */
         <div className="velica-table-container">
           <Table
             dataSource={filteredClasses}
@@ -488,10 +253,9 @@ export const ClassList: React.FC = () => {
                 setPageSize(ps);
               },
             }}
-            scroll={{ x: 1000 }}
+            tableLayout="fixed" scroll={{ x: 680 }}
           />
         </div>
-      )}
 
       {/* Drawer Create/Edit Class */}
       <Drawer

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Table, Button, Space, Typography, Tag, Select, Tooltip, Dropdown } from 'antd';
+import { Alert, Table, Button, Space, Typography, Tag, Select, Tooltip, Dropdown } from 'antd';
 import { ArrowLeft, CheckCircle2, Clock, Eye, Edit3, MoreVertical, FileText, ShieldAlert } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { gradingService } from '../../../api/services';
 import { Submission } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
@@ -17,7 +17,8 @@ export const GradingQueue: React.FC = () => {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
+  const [statusFilter, setStatusFilter] = useState<string | undefined>('NEEDS_GRADING');
+  const [loadError, setLoadError] = useState('');
   const [classFilter, setClassFilter] = useState<string | undefined>(undefined);
   const [assessmentFilter, setAssessmentFilter] = useState<string | undefined>(undefined);
   const [page, setPage] = useState(1);
@@ -25,9 +26,14 @@ export const GradingQueue: React.FC = () => {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    const data = await mockService.getSubmissions(id && id !== 'all' ? id : undefined);
-    setSubmissions(data);
-    setLoading(false);
+    setLoadError('');
+    try {
+      setSubmissions(await gradingService.getSubmissions(id && id !== 'all' ? id : undefined));
+    } catch (cause) {
+      setLoadError(cause instanceof Error ? cause.message : 'Không thể tải hàng chờ.');
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
   useEffect(() => {
@@ -36,7 +42,7 @@ export const GradingQueue: React.FC = () => {
 
   // Extract unique classes and assessments for filtering
   const availableClasses = useMemo(
-    () => Array.from(new Set(submissions.map((s) => s.className || 'SE301.P01 - Kiến Trúc Phần Mềm'))),
+    () => Array.from(new Set(submissions.map((s) => s.className ?? 'Chưa có tên lớp'))),
     [submissions]
   );
   const availableAssessments = useMemo(
@@ -47,8 +53,10 @@ export const GradingQueue: React.FC = () => {
   const filteredSubmissions = useMemo(() => {
     return submissions.filter((s) => {
       const matchesSearch = s.studentName.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = !statusFilter || s.gradingStatus === statusFilter;
-      const matchesClass = !classFilter || (s.className || 'SE301.P01 - Kiến Trúc Phần Mềm') === classFilter;
+      const matchesStatus = !statusFilter || (statusFilter === 'NEEDS_GRADING'
+        ? [GRADING_STATUS.PENDING_MANUAL, GRADING_STATUS.IN_PROGRESS].some((status) => status === s.gradingStatus)
+        : s.gradingStatus === statusFilter);
+      const matchesClass = !classFilter || (s.className ?? 'Chưa có tên lớp') === classFilter;
       const matchesAssessment = !assessmentFilter || s.assessmentTitle === assessmentFilter;
       return matchesSearch && matchesStatus && matchesClass && matchesAssessment;
     });
@@ -108,7 +116,7 @@ export const GradingQueue: React.FC = () => {
       width: 160,
       ellipsis: true,
       render: (cls: string, record: Submission) => {
-        const cName = record.className || 'SE301.P01 - Kiến Trúc Phần Mềm';
+        const cName = record.className ?? 'Chưa có tên lớp';
         return (
           <Tooltip title={cName} placement="topLeft">
             <Tag color="blue" className="font-semibold text-xs m-0 velica-table-cell-ellipsis" style={{ maxWidth: 140 }}>
@@ -182,7 +190,7 @@ export const GradingQueue: React.FC = () => {
                 navigate(
                   ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(
                     ':id',
-                    record.assessmentId || 'asm-101'
+                    record.assessmentId
                   )
                 ),
             },
@@ -213,7 +221,7 @@ export const GradingQueue: React.FC = () => {
                   : 'velica-btn-primary font-medium'
               }
             >
-              {record.gradingStatus === GRADING_STATUS.GRADED ? 'Chấm lại' : 'Chấm ngay'}
+              {record.gradingStatus === GRADING_STATUS.GRADED ? 'Xem bài' : 'Chấm bài'}
             </Button>
 
             <Dropdown menu={moreItems} trigger={['click']}>
@@ -306,14 +314,18 @@ export const GradingQueue: React.FC = () => {
             setPage(1);
           }}
         >
+          <Select.Option value="NEEDS_GRADING">Cần chấm tự luận</Select.Option>
+          <Select.Option value={GRADING_STATUS.IN_PROGRESS}>Đang chấm</Select.Option>
           <Select.Option value={GRADING_STATUS.PENDING_MANUAL}>Chờ chấm tự luận</Select.Option>
           <Select.Option value={GRADING_STATUS.GRADED}>Đã chấm hoàn tất</Select.Option>
           <Select.Option value={GRADING_STATUS.AUTO_GRADED}>Chấm tự động</Select.Option>
         </Select>
       </FilterBar>
 
+      {loadError && <Alert className="mb-3" type="error" showIcon message={loadError} action={<Button onClick={() => void loadData()}>Thử lại</Button>} />}
       <div className="velica-table-container">
         <Table
+          locale={{ emptyText: 'Chưa có bài nộp phù hợp với bộ lọc.' }}
           dataSource={filteredSubmissions}
           columns={columns}
           rowKey="id"

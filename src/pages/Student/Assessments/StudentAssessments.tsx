@@ -1,36 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Card,
   Table,
   Button,
-  Space,
   Typography,
   Tag,
   Segmented,
-  Drawer,
-  Form,
-  Select,
   Input,
-  message,
   Tooltip,
 } from 'antd';
 import {
-  FileCheck2,
-  Clock,
   Eye,
-  MessageSquarePlus,
-  Send,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/GradeAppealModal';
-import { mockService } from '../../../api/mocks/mockService';
+import { assessmentService, gradingService } from '../../../api/services';
 import { Assessment, Submission } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 
-const { Title, Text } = Typography;
-const { TextArea } = Input;
+
 
 export const StudentAssessments: React.FC = () => {
   const navigate = useNavigate();
@@ -44,19 +32,12 @@ export const StudentAssessments: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
 
-  // Review & Appeal Drawer states
-  const [selectedSub, setSelectedSub] = useState<Submission | null>(null);
-  const [reviewDrawerOpen, setReviewDrawerOpen] = useState(false);
-  const [appealModalOpen, setAppealModalOpen] = useState(false);
-  const [appealForm] = Form.useForm();
-  const [isSubmittingAppeal, setIsSubmittingAppeal] = useState(false);
-
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       const [asms, subs] = await Promise.all([
-        mockService.getAssessments(),
-        mockService.getSubmissions(),
+        assessmentService.getForStudent(),
+        gradingService.getMySubmissions(),
       ]);
       setAssessments(asms);
       setSubmissions(subs);
@@ -73,11 +54,6 @@ export const StudentAssessments: React.FC = () => {
 
   const handleOpenReview = (sub: Submission) => {
     navigate(`/student/assessments/${sub.assessmentId}/review`);
-  };
-
-  const handleOpenAppeal = (sub: Submission) => {
-    setSelectedSub(sub);
-    setAppealModalOpen(true);
   };
 
   // Filter assessments
@@ -134,7 +110,7 @@ export const StudentAssessments: React.FC = () => {
             <span className="velica-cell-title velica-table-cell-ellipsis d-block truncate font-semibold">{title}</span>
           </Tooltip>
           <span className="velica-cell-desc-single text-xs text-muted-color d-block truncate">
-            {record.className || 'Kiến Trúc Phần Mềm'} • Trọng số: <strong>{record.weight}%</strong> • {record.totalQuestions} câu hỏi
+            {record.className ?? 'Chưa có tên lớp'} • Trọng số: <strong>{record.weight}%</strong> • {record.totalQuestions} câu hỏi
           </span>
         </div>
       ),
@@ -212,7 +188,7 @@ export const StudentAssessments: React.FC = () => {
           return (
             <div>
               <div className={sub.score !== null ? 'velica-score-high' : 'text-warning-color font-semibold'}>
-                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : 'Chờ chấm tự luận'}
+                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : 'Chưa công bố'}
               </div>
               <StatusBadge status={sub.gradingStatus} size="sm" />
             </div>
@@ -243,22 +219,14 @@ export const StudentAssessments: React.FC = () => {
           );
         }
 
-        if (record.status === 'PUBLISHED') {
-          return (
-            <Button
-              type="primary"
-              size="small"
-              onClick={() =>
-                navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_INSTRUCTIONS.replace(':id', record.id))
-              }
-              className="velica-btn-primary"
-            >
-              Vào làm bài thi
-            </Button>
-          );
+        const instructions = ROUTE_PATHS.STUDENT.ASSESSMENT_INSTRUCTIONS.replace(':id', encodeURIComponent(record.id));
+        if (record.status === 'CLOSED' || (record.endTime && Date.parse(record.endTime) <= Date.now())) {
+          return <Typography.Text type="secondary">Đã đóng ca</Typography.Text>;
         }
 
-        return <Tag color="default">Chưa mở đề</Tag>;
+        return <Button size="small" onClick={() => navigate(instructions)}>
+          {record.startTime && Date.parse(record.startTime) > Date.now() ? 'Xem lịch thi' : 'Mở bài thi'}
+        </Button>;
       },
     },
   ];
@@ -269,11 +237,8 @@ export const StudentAssessments: React.FC = () => {
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <h2 className="velica-page-title">
-            Bài thi & Kỳ kiểm tra học phần
+            Bài thi và bài tập
           </h2>
-          <p className="velica-page-desc">
-            Xem lịch thi, làm bài trực tuyến (quy chế làm bài 1 lần duy nhất), tra cứu điểm số chi tiết từng câu và gửi yêu cầu phúc khảo đến Giảng viên.
-          </p>
         </div>
       </div>
 
@@ -297,8 +262,8 @@ export const StudentAssessments: React.FC = () => {
           }}
           options={[
             { label: `Tất cả (${publishedAssessments.length})`, value: 'ALL' },
-            { label: `Chưa làm / Đang mở (${pendingCount})`, value: 'PENDING' },
-            { label: `Đã làm & Có điểm (${completedCount})`, value: 'COMPLETED' },
+            { label: `Chưa nộp (${pendingCount})`, value: 'PENDING' },
+            { label: `Đã nộp (${completedCount})`, value: 'COMPLETED' },
           ]}
         />
       </div>
@@ -326,16 +291,6 @@ export const StudentAssessments: React.FC = () => {
         />
       </div>
 
-      {/* Grade Appeal Modal */}
-      <GradeAppealModal
-        open={appealModalOpen}
-        onClose={() => setAppealModalOpen(false)}
-        preselectedAssessmentId={selectedSub?.assessmentId}
-        onSuccess={() => {
-          setAppealModalOpen(false);
-          navigate(ROUTE_PATHS.STUDENT.GRADE_REVIEWS);
-        }}
-      />
     </div>
   );
 };

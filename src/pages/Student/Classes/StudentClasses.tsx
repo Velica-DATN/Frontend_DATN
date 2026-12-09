@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, Row, Col, Typography, Button, Tag, Space, Drawer, List, Divider, Modal, Input, message } from 'antd';
 import { BookOpen, User, GraduationCap, PlusCircle, KeyRound, FileCheck2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { classService } from '../../../api/services';
 import { ClassRoom, Syllabus } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
@@ -21,8 +21,8 @@ export const StudentClasses: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       const [clsList, sylList] = await Promise.all([
-        mockService.getClasses(),
-        mockService.getSyllabi(),
+        classService.getForStudent(),
+        classService.getSyllabi(),
       ]);
       setClasses(clsList);
       setSyllabi(sylList);
@@ -34,7 +34,7 @@ export const StudentClasses: React.FC = () => {
 
   const handleViewClassDetails = (cls: ClassRoom) => {
     setSelectedClass(cls);
-    const foundSyl = syllabi.find((s) => s.id === cls.syllabusId) || syllabi[0];
+    const foundSyl = syllabi.find((s) => s.id === cls.syllabusId) ?? null;
     setSelectedSyllabus(foundSyl);
     setSylDrawerOpen(true);
   };
@@ -45,35 +45,17 @@ export const StudentClasses: React.FC = () => {
       return;
     }
     setIsJoining(true);
-    // Simulate lookup and enrollment
-    const codeUpper = enrollCode.trim().toUpperCase();
-    const existing = classes.find(c => c.code.toUpperCase() === codeUpper);
-    if (existing) {
-      message.warning(`Bạn đã tham gia lớp học "${existing.name}" rồi.`);
+    try {
+      const classroom = await classService.joinByCode(enrollCode);
+      setClasses(await classService.getForStudent());
+      setJoinModalOpen(false);
+      setEnrollCode('');
+      message.success(`Đã tham gia lớp học "${classroom.name}".`);
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : 'Không thể tham gia lớp.');
+    } finally {
       setIsJoining(false);
-      return;
     }
-
-    const newJoinedClass: ClassRoom = {
-      id: `cls-join-${Date.now()}`,
-      code: codeUpper,
-      name: `Học Phần ${codeUpper} (Đã tham gia bằng mã)`,
-      description: 'Lớp học phần vừa được ghi danh thành công thông qua mã lớp.',
-      term: 'HK1 - 2026-2027',
-      teacherId: 'user-teacher-1',
-      teacherName: 'TS. Nguyễn Văn An',
-      syllabusId: 'syl-1',
-      syllabusName: 'Kiến Trúc & Thiết Kế Phần Mềm',
-      memberCount: 41,
-      assessmentCount: 2,
-      createdAt: new Date().toISOString(),
-    };
-
-    setClasses(prev => [newJoinedClass, ...prev]);
-    setIsJoining(false);
-    setJoinModalOpen(false);
-    setEnrollCode('');
-    message.success(`Đã tham gia lớp học "${newJoinedClass.name}" thành công!`);
   };
 
   return (

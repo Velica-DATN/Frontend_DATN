@@ -11,7 +11,7 @@ import {
   Divider,
 } from 'antd';
 import { ShieldAlert, Send, FileCheck2, HelpCircle, FileText, CheckCircle2 } from 'lucide-react';
-import { mockService } from '../../../api/mocks/mockService';
+import { gradingService, userService } from '../../../api/services';
 import { Submission, GradeAppeal } from '../../../interfaces/velica.interfaces';
 
 const { Text, Paragraph } = Typography;
@@ -41,8 +41,8 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
     if (open) {
       const loadSubmissions = async () => {
         setLoading(true);
-        const allSubs = await mockService.getSubmissions();
-        const currentUser = mockService.getCurrentUser();
+        const allSubs = await gradingService.getSubmissions();
+        const currentUser = userService.getCurrentUser();
         const studentSubs = allSubs.filter(
           (s) => s.studentId === currentUser.id || s.studentName === currentUser.fullName || true
         );
@@ -84,7 +84,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
       setSubmitting(true);
 
       // Business Rule: Check for duplicate pending appeal on the same submission
-      const existingAppeals = await mockService.getAppeals();
+      const existingAppeals = await gradingService.getAppeals();
       const hasPendingAppeal = existingAppeals.some(
         (a) => a.submissionId === activeSubmission.id && a.status === 'PENDING'
       );
@@ -95,9 +95,9 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
         return;
       }
 
-      const currentUser = mockService.getCurrentUser();
+      const currentUser = userService.getCurrentUser();
 
-      const newAppeal = await mockService.createAppeal({
+      const newAppeal = await gradingService.createAppeal({
         submissionId: activeSubmission.id,
         assessmentId: activeSubmission.assessmentId,
         assessmentTitle: activeSubmission.assessmentTitle,

@@ -21,13 +21,6 @@ interface LessonFormDrawerProps {
   defaultOrderIndex: number;
 }
 
-const DEFAULT_CLOS = [
-  { label: 'CLO1: Hiểu & phân tích kiến trúc phần mềm', value: 'CLO1' },
-  { label: 'CLO2: Thiết kế hệ thống phân tán & Microservices', value: 'CLO2' },
-  { label: 'CLO3: Đánh giá Trade-offs & Cloud Native', value: 'CLO3' },
-  { label: 'CLO4: Triển khai & Kiểm thử thực chiến', value: 'CLO4' },
-];
-
 export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
   open,
   onClose,
@@ -49,14 +42,14 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
           title: editingLesson.title,
           description: editingLesson.description,
           orderIndex: editingLesson.orderIndex,
-          cloIds: editingLesson.cloIds && editingLesson.cloIds.length > 0 ? editingLesson.cloIds : ['CLO1'],
+          cloIds: editingLesson.cloIds ?? [],
         });
       } else {
         form.resetFields();
         form.setFieldsValue({
           orderIndex: defaultOrderIndex,
-          syllabusId: defaultSyllabusId || syllabi[0]?.id,
-          cloIds: ['CLO1'],
+          syllabusId: defaultSyllabusId,
+          cloIds: [],
         });
       }
     }
@@ -65,7 +58,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
   // Compute CLO options based on currently selected syllabus
   const cloOptions = useMemo(() => {
     const currentSyl = syllabi.find(
-      (s) => s.id === (watchedSyllabusId || defaultSyllabusId || syllabi[0]?.id)
+      (s) => s.id === (watchedSyllabusId || defaultSyllabusId)
     );
     if (currentSyl?.learningObjectives && currentSyl.learningObjectives.length > 0) {
       return currentSyl.learningObjectives.map((clo) => ({
@@ -73,7 +66,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
         value: clo.code,
       }));
     }
-    return DEFAULT_CLOS;
+    return [];
   }, [syllabi, watchedSyllabusId, defaultSyllabusId]);
 
   const handleSubmit = async () => {
@@ -125,6 +118,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
           <Select
             placeholder="Chọn đề cương môn học..."
             disabled={Boolean(editingLesson)}
+            onChange={() => form.setFieldValue('cloIds', [])}
             showSearch
             optionFilterProp="children"
             aria-label="Chọn đề cương môn học"

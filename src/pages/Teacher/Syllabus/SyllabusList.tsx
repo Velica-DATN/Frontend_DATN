@@ -20,7 +20,7 @@ import {
 } from 'antd';
 import { Plus, Eye, Edit, Trash2, BookOpen, Layers, LayoutGrid, ListFilter } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { classService } from '../../../api/services';
 import { Syllabus } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
@@ -40,7 +40,7 @@ export const SyllabusList: React.FC = () => {
 
   const loadData = async () => {
     setLoading(true);
-    const data = await mockService.getSyllabi();
+    const data = await classService.getSyllabi();
     setSyllabi(data);
     setLoading(false);
   };
@@ -61,10 +61,10 @@ export const SyllabusList: React.FC = () => {
     try {
       const values = await form.validateFields();
       if (editingSyllabus) {
-        await mockService.updateSyllabus(editingSyllabus.id, values);
+        await classService.updateSyllabus(editingSyllabus.id, values);
         message.success('Cập nhật đề cương môn học thành công!');
       } else {
-        await mockService.createSyllabus(values);
+        await classService.createSyllabus(values);
         message.success('Tạo đề cương môn học mới thành công!');
       }
       setIsModalOpen(false);
@@ -75,9 +75,13 @@ export const SyllabusList: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    await mockService.deleteSyllabus(id);
-    message.success('Đã xóa đề cương môn học.');
-    loadData();
+    try {
+      await classService.deleteSyllabus(id);
+      message.success('Đã xóa đề cương.');
+      await loadData();
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Không thể xóa đề cương.');
+    }
   };
 
   const filteredSyllabi = syllabi.filter(
@@ -434,7 +438,7 @@ export const SyllabusList: React.FC = () => {
                         type: 'on-going',
                         weight: 10,
                         completionCriteria: '> 0',
-                        clo: 'CLO1',
+                        clo: '',
                       })
                     }
                   >

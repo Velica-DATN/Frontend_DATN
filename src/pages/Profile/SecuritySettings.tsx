@@ -12,14 +12,14 @@ import {
   Tag,
 } from 'antd';
 import { Lock, Mail, ShieldCheck, KeyRound } from 'lucide-react';
-import { mockService } from '../../api/mocks/mockService';
+import { userService } from '../../api/services';
 import { User } from '../../interfaces/velica.interfaces';
 
 const { Title, Text } = Typography;
 
 export const SecuritySettings: React.FC = () => {
   const [form] = Form.useForm();
-  const [currentUser] = useState<User>(() => mockService.getCurrentUser());
+  const [currentUser] = useState<User>(() => userService.getCurrentUser());
   const [loading, setLoading] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
@@ -47,7 +47,7 @@ export const SecuritySettings: React.FC = () => {
       }
 
       setOtpLoading(true);
-      const res = await mockService.sendProfileSecurityOtp(currentUser.id);
+      const res = await userService.sendProfileSecurityOtp(currentUser.id);
       setOtpLoading(false);
       setOtpSent(true);
       setCountdown(60);
@@ -72,7 +72,7 @@ export const SecuritySettings: React.FC = () => {
       }
 
       setLoading(true);
-      await mockService.changePassword(
+      await userService.changePassword(
         currentUser.id,
         values.currentPassword,
         values.newPassword,

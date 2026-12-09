@@ -27,7 +27,8 @@ import {
   LearningObjective,
   Lesson,
 } from '../../../interfaces/velica.interfaces';
-import { mockService } from '../../../api/mocks/mockService';
+import { classService } from '../../../api/services';
+import { DetailHeading } from '../DetailHeading';
 import { useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
@@ -37,6 +38,7 @@ interface SyllabusViewProps {
   syllabus: Syllabus | null;
   classData?: ClassRoom | null;
   editable?: boolean;
+  backTo?: string;
   onSyllabusUpdated?: (updated: Syllabus) => void;
   onChangeSyllabus?: () => void;
 }
@@ -45,6 +47,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   syllabus,
   classData,
   editable = false,
+  backTo,
   onChangeSyllabus,
 }) => {
   const navigate = useNavigate();
@@ -59,7 +62,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   useEffect(() => {
     if (currentSyllabus?.id) {
       setLoadingLessons(true);
-      mockService.getLessons(currentSyllabus.id).then((data) => {
+      classService.getLessons(currentSyllabus.id).then((data) => {
         setLessons(data);
         setLoadingLessons(false);
       });
@@ -285,7 +288,8 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       key: 'cloIds',
       width: 150,
       render: (cloIds?: string[]) => {
-        const list = cloIds && cloIds.length > 0 ? cloIds : ['CLO1'];
+        const list = cloIds ?? [];
+        if (!list.length) return <Text type="secondary">Chưa gắn</Text>;
         return (
           <div className="d-flex gap-1 flex-wrap">
             {list.map((clo) => (
@@ -332,79 +336,22 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
 
   return (
     <div className="velica-syllabus-view">
-      {/* =====================================================================
-          Header Card with Academic Metadata
-          ===================================================================== */}
-      <Card className="velica-card mb-4 border shadow-xs">
-        <div className="d-flex justify-between items-start flex-wrap gap-3">
-          <div className="flex-1">
-            <div className="d-flex items-center gap-2 flex-wrap mb-2">
-              <span className="font-bold text-brand-color text-xs uppercase tracking-wider">
-                Đề cương Học phần (Syllabus Chi tiết)
-              </span>
-              <Tag color="geekblue" className="font-bold text-xs m-0">
-                Mã: {currentSyllabus.code}
-              </Tag>
-              <Tag color="cyan" className="font-semibold text-xs m-0">
-                Thang điểm {currentSyllabus.scoringScale || 10}
-              </Tag>
-              <Tag color="green" className="font-semibold text-xs m-0">
-                Chuẩn đạt: ≥ {currentSyllabus.minAvgMarkToPass || 4.0}đ
-              </Tag>
-              {classData && (
-                <Tag color="purple" className="font-semibold text-xs m-0">
-                  Lớp: {classData.code || classData.name}
-                </Tag>
-              )}
-            </div>
-
-            <h1 className="fs-22 font-bold text-primary-color mb-1">
-              {currentSyllabus.name}
-            </h1>
-
-            {currentSyllabus.courseNameEnglish && (
-              <div className="text-xs text-secondary-color font-medium italic mb-2">
-                {currentSyllabus.courseNameEnglish}
-              </div>
-            )}
-
-            <p className="text-xs text-secondary-color mb-0 leading-relaxed max-w-840">
-              {currentSyllabus.description ||
-                'Học phần cung cấp kiến thức nền tảng và nâng cao, các bài thực hành và dự án thực chiến bám sát chuẩn đầu ra.'}
-            </p>
-          </div>
-
-          {/* Action buttons */}
-          <div className="d-flex items-center gap-2 flex-wrap no-print">
-            {editable && (
-              <>
-                {onChangeSyllabus && (
-                  <Button
-                    icon={<ArrowRightLeft size={14} />}
-                    onClick={onChangeSyllabus}
-                    className="velica-btn-action text-xs"
-                  >
-                    Đổi đề cương gắn kết
-                  </Button>
-                )}
-                <Button
-                  type="primary"
-                  icon={<Edit size={14} />}
-                  onClick={() =>
-                    navigate(
-                      ROUTE_PATHS.TEACHER.SYLLABUS_EDIT.replace(':id', currentSyllabus.id)
-                    )
-                  }
-                  className="velica-btn-primary text-xs"
-                >
-                  Chỉnh sửa Đề cương
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      </Card>
-
+      <DetailHeading title={currentSyllabus.name} backTo={backTo} backLabel="Về danh sách đề cương"
+        metadata={<>
+          <Tag color="blue">{currentSyllabus.code}</Tag>
+          {currentSyllabus.scoringScale != null && <Tag>Thang điểm {currentSyllabus.scoringScale}</Tag>}
+          {currentSyllabus.minAvgMarkToPass != null && <Tag>Điểm đạt từ {currentSyllabus.minAvgMarkToPass}</Tag>}
+          {classData && <Tag>{classData.code || classData.name}</Tag>}
+        </>}
+        actions={editable && <>
+          {onChangeSyllabus && <Button icon={<ArrowRightLeft size={14} />} onClick={onChangeSyllabus}>Đổi đề cương</Button>}
+          <Button type="primary" icon={<Edit size={14} />}
+            onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_EDIT.replace(':id', currentSyllabus.id))}>Chỉnh sửa</Button>
+        </>} />
+      {(currentSyllabus.courseNameEnglish || currentSyllabus.description) && <Card size="small" title="Mô tả" className="mb-3">
+        {currentSyllabus.courseNameEnglish && <Text type="secondary" className="d-block mb-2">{currentSyllabus.courseNameEnglish}</Text>}
+        {currentSyllabus.description && <Typography.Paragraph className="mb-0">{currentSyllabus.description}</Typography.Paragraph>}
+      </Card>}
       {/* =====================================================================
           Section 1: Thông tin Chung Học phần (FLM Academic Specification Table)
           ===================================================================== */}
@@ -414,7 +361,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           <div className="d-flex items-center gap-2">
             <BookOpen size={17} className="text-brand-color" />
             <span className="font-bold text-sm text-primary-color">
-              1. Thông tin Chung Học phần (General Information)
+              Thông tin học phần
             </span>
           </div>
         }

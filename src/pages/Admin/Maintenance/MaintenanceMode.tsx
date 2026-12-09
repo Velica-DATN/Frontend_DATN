@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import { Card, Typography, Switch, Input, Button, Alert, message, Tag } from 'antd';
 import { ShieldAlert, CheckCircle2 } from 'lucide-react';
-import { mockService } from '../../../api/mocks/mockService';
+import { systemService } from '../../../api/services';
 
 const { Title, Text } = Typography;
 
 export const MaintenanceMode: React.FC = () => {
-  const [enabled, setEnabled] = useState(mockService.isMaintenanceMode());
+  const [enabled, setEnabled] = useState(systemService.isMaintenanceMode());
   const [maintenanceMessage, setMaintenanceMessage] = useState(
     'Hệ thống khảo thí Velica đang được nâng cấp bảo trì định kỳ. Quý Thầy/Cô và các bạn Sinh viên vui lòng quay lại sau 30 phút.'
   );
 
   const handleToggle = async (checked: boolean) => {
-    await mockService.setMaintenanceMode(checked);
+    await systemService.setMaintenanceMode(checked);
     setEnabled(checked);
     message.success(
       checked

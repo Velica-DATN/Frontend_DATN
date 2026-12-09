@@ -30,7 +30,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { questionService } from '../../../api/services';
 import { Rubric, RubricCriteria, RubricLevel } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
@@ -128,7 +128,7 @@ export const RubricEditorPage: React.FC = () => {
 
   const loadRubric = async (rubricId: string) => {
     setLoading(true);
-    const data = await mockService.getRubricById(rubricId);
+    const data = await questionService.getRubricById(rubricId);
     if (data) {
       setRubricData(data);
       const normalizedCriteria = (data.criteria || []).map((crit) => ({
@@ -222,7 +222,7 @@ export const RubricEditorPage: React.FC = () => {
       setSaving(true);
 
       if (isEditMode && id) {
-        await mockService.updateRubric(id, values);
+        await questionService.updateRubric(id, values);
         message.success('Cập nhật Rubric thành công!');
         if (returnUrl) {
           const sep = returnUrl.includes('?') ? '&' : '?';
@@ -231,7 +231,7 @@ export const RubricEditorPage: React.FC = () => {
           navigate(`/teacher/rubrics/${id}`);
         }
       } else {
-        const created = await mockService.createRubric(values);
+        const created = await questionService.createRubric(values);
         message.success('Tạo Rubric mới thành công!');
         if (returnUrl) {
           message.loading({
@@ -245,8 +245,8 @@ export const RubricEditorPage: React.FC = () => {
           navigate(`/teacher/rubrics/${created.id}`);
         }
       }
-    } catch {
-      message.error('Vui lòng kiểm tra lại các trường thông tin bắt buộc.');
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Hãy kiểm tra các trường bắt buộc.');
     } finally {
       setSaving(false);
     }

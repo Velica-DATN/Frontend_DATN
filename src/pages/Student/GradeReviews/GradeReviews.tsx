@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Table, Typography, Button, Tooltip, Drawer, Tag, Space } from 'antd';
 import { ArrowLeft, Eye, MessageSquare, ShieldCheck, CheckCircle2, ShieldAlert, FileText, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { gradingService } from '../../../api/services';
 import { GradeAppeal } from '../../../interfaces/velica.interfaces';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -22,7 +22,7 @@ export const GradeReviews: React.FC = () => {
   useEffect(() => {
     const fetchAppeals = async () => {
       setLoading(true);
-      const data = await mockService.getAppeals();
+      const data = await gradingService.getAppeals();
       setAppeals(data);
       setLoading(false);
     };

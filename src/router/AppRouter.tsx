@@ -1,10 +1,10 @@
-import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { Spin } from 'antd';
 import { ROUTE_PATHS } from './constants/routePaths';
 import { MainLayout } from '../components/layouts/MainLayout/MainLayout';
 import { AssessmentLayout } from '../components/layouts/AssessmentLayout/AssessmentLayout';
-import { mockService } from '../api/mocks/mockService';
+import { assessmentService, userService } from '../api/services';
 import { ROLE } from '../constants/roleConstants';
 
 // Academic Loading Fallback for Suspense Code-Splitting
@@ -36,6 +36,8 @@ const lazyNamed = <T extends React.ComponentType<unknown>>(
   });
 
 // Auth Pages (Lazy)
+const DemoUseCases = lazyNamed(() => import('../pages/Demo/DemoUseCases'), 'DemoUseCases');
+const QuestionLevels = lazyNamed(() => import('../pages/Teacher/QuestionBank/QuestionLevels'), 'QuestionLevels');
 const LoginPage = lazyNamed(() => import('../pages/Auth/LoginPage'), 'LoginPage');
 const SignUpPage = lazyNamed(() => import('../pages/Auth/SignUpPage'), 'SignUpPage');
 const ForgotPasswordPage = lazyNamed(() => import('../pages/Auth/ForgotPasswordPage'), 'ForgotPasswordPage');
@@ -96,19 +98,30 @@ const MaintenanceMode = lazyNamed(() => import('../pages/Admin/Maintenance/Maint
 // Unified Redirect Helpers
 const QuestionAnalysisRedirect: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  return (
-    <Navigate
-      to={`/teacher/classes/cls-101?tab=analytics&subView=PSYCHOMETRICS&assessmentId=${id || 'asm-1'}`}
-      replace
-    />
-  );
+  const [target, setTarget] = useState<string>();
+  useEffect(() => {
+    let cancelled = false;
+    const fallback = ROUTE_PATHS.TEACHER.ASSESSMENTS;
+    setTarget(undefined);
+    if (!id) {
+      setTarget(fallback);
+      return;
+    }
+    assessmentService.getById(id).then((assessment) => {
+      if (!cancelled) setTarget(assessment
+        ? `/teacher/classes/${encodeURIComponent(assessment.classId)}?tab=analytics&subView=PSYCHOMETRICS&assessmentId=${encodeURIComponent(id)}`
+        : fallback);
+    }).catch(() => { if (!cancelled) setTarget(fallback); });
+    return () => { cancelled = true; };
+  }, [id]);
+  return target ? <Navigate to={target} replace /> : <PageFallback />;
 };
 
 const ClassAnalyticsRedirect: React.FC = () => {
   const { classId } = useParams<{ classId: string }>();
   return (
     <Navigate
-      to={`/teacher/classes/${classId || 'cls-101'}?tab=analytics`}
+      to={classId ? `/teacher/classes/${encodeURIComponent(classId)}?tab=analytics` : ROUTE_PATHS.TEACHER.CLASSES}
       replace
     />
   );
@@ -118,15 +131,27 @@ const AssessmentAuditRedirect: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   return (
     <Navigate
-      to={`/teacher/assessments?auditAsmId=${id || 'asm-1'}`}
+      to={id ? `/teacher/assessments?auditAsmId=${encodeURIComponent(id)}` : ROUTE_PATHS.TEACHER.ASSESSMENTS}
       replace
     />
   );
 };
 
+const Workspace = ({ exam = false }: { exam?: boolean }) => {
+  const location = useLocation();
+  const user = userService.getSessionUser();
+  if (!user) return <Navigate to={ROUTE_PATHS.AUTH.LOGIN} replace />;
+  const prefix = location.pathname.split('/')[1];
+  if (['admin', 'teacher', 'student'].includes(prefix) && user.role.toLowerCase() !== prefix) {
+    return <Navigate to="/" replace />;
+  }
+  return exam ? <AssessmentLayout /> : <MainLayout />;
+};
+
 export const AppRouter: React.FC = () => {
   const getDefaultRedirect = () => {
-    const role = mockService.getCurrentRole();
+    const role = userService.getSessionUser()?.role;
+    if (!role) return ROUTE_PATHS.AUTH.LOGIN;
     if (role === ROLE.ADMIN) return ROUTE_PATHS.ADMIN.DASHBOARD;
     if (role === ROLE.STUDENT) return ROUTE_PATHS.STUDENT.CLASSES;
     return ROUTE_PATHS.TEACHER.CLASSES;
@@ -136,18 +161,19 @@ export const AppRouter: React.FC = () => {
     <BrowserRouter>
       <Suspense fallback={<PageFallback />}>
         <Routes>
+          <Route path={ROUTE_PATHS.DEMO} element={<DemoUseCases />} />
           {/* Auth Routes */}
           <Route path={ROUTE_PATHS.AUTH.LOGIN} element={<LoginPage />} />
           <Route path={ROUTE_PATHS.AUTH.REGISTER} element={<SignUpPage />} />
           <Route path={ROUTE_PATHS.AUTH.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
 
           {/* Dedicated Full-Screen Assessment Taking Layout */}
-          <Route element={<AssessmentLayout />}>
+          <Route element={<Workspace exam />}>
             <Route path="/student/assessments/:id/take" element={<AssessmentTaking />} />
           </Route>
 
           {/* Main Application with Sidebar Shell */}
-          <Route element={<MainLayout />}>
+          <Route element={<Workspace />}>
             <Route path="/" element={<Navigate to={getDefaultRedirect()} replace />} />
 
             {/* Teacher Routes - Direct focus on Class Management */}
@@ -167,7 +193,7 @@ export const AppRouter: React.FC = () => {
             <Route path={ROUTE_PATHS.TEACHER.LESSONS} element={<LessonList />} />
             <Route path="/teacher/lessons/:id" element={<LessonDetail />} />
             <Route path={ROUTE_PATHS.TEACHER.QUESTION_BANK} element={<QuestionList />} />
-            <Route path={ROUTE_PATHS.TEACHER.QUESTION_LEVELS} element={<Navigate to={ROUTE_PATHS.TEACHER.QUESTION_BANK} replace />} />
+            <Route path={ROUTE_PATHS.TEACHER.QUESTION_LEVELS} element={<QuestionLevels />} />
             <Route path={ROUTE_PATHS.TEACHER.ASSESSMENTS} element={<AssessmentList />} />
             <Route path={ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER} element={<AssessmentBuilder />} />
             <Route path="/teacher/assessments/:id/builder" element={<AssessmentBuilder />} />
@@ -204,11 +230,11 @@ export const AppRouter: React.FC = () => {
             {/* Admin Routes */}
             <Route path={ROUTE_PATHS.ADMIN.DASHBOARD} element={<AdminDashboard />} />
             <Route path={ROUTE_PATHS.ADMIN.USERS} element={<UserManagement />} />
-            <Route path={ROUTE_PATHS.ADMIN.ROLES} element={<RoleManagement />} />
+            <Route path={ROUTE_PATHS.ADMIN.ROLES} element={<Navigate to={ROUTE_PATHS.ADMIN.USERS} replace />} />
             <Route path={ROUTE_PATHS.ADMIN.STATS} element={<Navigate to={ROUTE_PATHS.ADMIN.MAINTENANCE} replace />} />
             <Route path={ROUTE_PATHS.ADMIN.NOTIFICATIONS} element={<Navigate to={ROUTE_PATHS.ADMIN.DASHBOARD} replace />} />
             <Route path={ROUTE_PATHS.ADMIN.AUDIT_LOGS} element={<AuditLogs />} />
-            <Route path={ROUTE_PATHS.ADMIN.MAINTENANCE} element={<MaintenanceMode />} />
+            <Route path={ROUTE_PATHS.ADMIN.MAINTENANCE} element={<Navigate to={ROUTE_PATHS.ADMIN.DASHBOARD} replace />} />
 
             {/* Profile Routes */}
             <Route path={ROUTE_PATHS.PROFILE.PERSONAL_INFO} element={<ProfileInfo />} />

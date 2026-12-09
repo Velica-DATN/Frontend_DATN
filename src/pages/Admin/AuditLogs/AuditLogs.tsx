@@ -32,7 +32,7 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { gradingService, classService, systemService } from '../../../api/services';
 import {
   AuditLogItem,
   GradeAuditLog,
@@ -76,9 +76,9 @@ export const AuditLogs: React.FC = () => {
     setLoadingGrades(true);
     try {
       const [allGradeLogs, allAppeals, allClasses] = await Promise.all([
-        mockService.getGradeAuditLogs(),
-        mockService.getAppeals(),
-        mockService.getClasses(),
+        gradingService.getGradeAuditLogs(),
+        gradingService.getAppeals(),
+        classService.getAll(),
       ]);
       setGradeLogs(allGradeLogs);
       setAppeals(allAppeals);
@@ -94,7 +94,7 @@ export const AuditLogs: React.FC = () => {
   const loadSystemData = async () => {
     setLoadingSystem(true);
     try {
-      const sysLogs = await mockService.getAuditLogs();
+      const sysLogs = await systemService.getAuditLogs();
       setSystemLogs(sysLogs);
     } catch {
       // error handling

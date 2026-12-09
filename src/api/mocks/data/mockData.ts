@@ -15,6 +15,8 @@ import {
   SystemNotification,
   SubmissionFormat,
   GradeAuditLog,
+  ExamAttempt,
+  ExamObservation,
 } from '../../../interfaces/velica.interfaces';
 import { ROLE } from '../../../constants/roleConstants';
 import {
@@ -464,6 +466,7 @@ export const INITIAL_QUESTIONS: Question[] = [
   {
     id: 'q-1',
     lessonId: 'les-1',
+    cloId: 'clo-1',
     lessonTitle: 'Bài 1: Nguyên lý SOLID & Clean Architecture',
     content: 'Trong nguyên lý SOLID, chữ "D" đại diện cho nguyên tắc nào sau đây?',
     type: QUESTION_TYPE.MCQ,
@@ -482,6 +485,7 @@ export const INITIAL_QUESTIONS: Question[] = [
   {
     id: 'q-2',
     lessonId: 'les-1',
+    cloId: 'clo-1',
     lessonTitle: 'Bài 1: Nguyên lý SOLID & Clean Architecture',
     content: 'Theo mô hình Clean Architecture của Robert C. Martin, chiều phụ thuộc của mã nguồn (Source Code Dependency) phải luôn hướng về đâu?',
     type: QUESTION_TYPE.MCQ,
@@ -494,13 +498,13 @@ export const INITIAL_QUESTIONS: Question[] = [
       { id: 'opt-2-4', text: 'Tất cả các tầng đều phụ thuộc trực tiếp vào thư viện bên ngoài', isCorrect: false },
     ],
     explanation: 'Nguyên tắc Dependency Rule: Chiều phụ thuộc luôn hướng vào trong tâm hệ thống (Business Rules), không phụ thuộc vào framework bên ngoài.',
-    imageUrl: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&auto=format&fit=crop&q=80',
     createdAt: '2026-03-02T09:15:00Z',
     updatedAt: '2026-03-02T09:15:00Z',
   },
   {
     id: 'q-3',
     lessonId: 'les-2',
+    cloId: 'clo-3',
     lessonTitle: 'Bài 2: Kiến Trúc Hướng Dịch Vụ Microservices',
     content: 'Pattern nào sau đây giải quyết bài toán giao dịch phân tán trên nhiều microservices độc lập mà không dùng 2-Phase Commit?',
     type: QUESTION_TYPE.MCQ,
@@ -519,6 +523,7 @@ export const INITIAL_QUESTIONS: Question[] = [
   {
     id: 'q-4',
     lessonId: 'les-2',
+    cloId: 'clo-3',
     lessonTitle: 'Bài 2: Kiến Trúc Hướng Dịch Vụ Microservices',
     content: 'API Gateway có thể đóng vai trò giải quyết tải bằng cách nào?',
     type: QUESTION_TYPE.MCQ,
@@ -564,7 +569,6 @@ export const INITIAL_QUESTIONS: Question[] = [
       maxFilesCount: 2,
     },
     explanation: 'Cần trình bày cơ chế Compensating Transactions (Giao dịch bù trừ) để hoàn lại tiền vào tài khoản người dùng theo thứ tự ngược lại.',
-    imageUrl: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&auto=format&fit=crop&q=80',
     createdAt: '2026-03-16T15:00:00Z',
     updatedAt: '2026-03-16T15:00:00Z',
   },
@@ -583,7 +587,6 @@ export const INITIAL_QUESTIONS: Question[] = [
       { id: 'opt-7-4', text: 'Chỉ lưu file text log cục bộ trên từng container Docker đơn lẻ', isCorrect: false },
     ],
     explanation: 'OpenTelemetry, Jaeger, Zipkin và Prometheus/Grafana là hệ sinh thái Observability chuẩn công nghiệp cho Distributed Tracing & Metrics.',
-    imageUrl: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=80',
     createdAt: '2026-03-18T10:00:00Z',
     updatedAt: '2026-03-18T10:00:00Z',
   },
@@ -746,7 +749,7 @@ export const INITIAL_CLASSES: ClassRoom[] = [
   {
     id: 'cls-101',
     code: 'SE301.P01',
-    joinCode: 'VLC-892K',
+    joinCode: 'VLC892K',
     name: 'Kiến Trúc Phần Mềm - Nhóm 01',
     description: 'Lớp học phần chính quy dành cho sinh viên ngành Kỹ thuật Phần mềm.',
     term: 'HK1 - 2026-2027',
@@ -761,7 +764,7 @@ export const INITIAL_CLASSES: ClassRoom[] = [
   {
     id: 'cls-102',
     code: 'CS204.P02',
-    joinCode: 'VLC-341P',
+    joinCode: 'VLC341P',
     name: 'Cấu Trúc Dữ Liệu Nâng Cao - Nhóm 02',
     description: 'Thực hành giải thuật và cấu trúc dữ liệu chuyên sâu.',
     term: 'HK1 - 2026-2027',
@@ -778,6 +781,7 @@ export const INITIAL_CLASSES: ClassRoom[] = [
 // Initial Class Members
 export const INITIAL_CLASS_MEMBERS: ClassMember[] = [
   {
+    classId: 'cls-101',
     id: 'mem-1',
     userId: 'user-student-1',
     fullName: 'Lê Hoàng Nam',
@@ -796,6 +800,7 @@ export const INITIAL_CLASS_MEMBERS: ClassMember[] = [
     ],
   },
   {
+    classId: 'cls-101',
     id: 'mem-2',
     userId: 'user-student-2',
     fullName: 'Phạm Thu Thảo',
@@ -814,6 +819,7 @@ export const INITIAL_CLASS_MEMBERS: ClassMember[] = [
     ],
   },
   {
+    classId: 'cls-101',
     id: 'mem-3',
     userId: 'user-student-3',
     fullName: 'Đặng Quốc Duy',
@@ -832,6 +838,7 @@ export const INITIAL_CLASS_MEMBERS: ClassMember[] = [
     ],
   },
   {
+    classId: 'cls-101',
     id: 'mem-4',
     userId: 'user-student-4',
     fullName: 'Vũ Minh Trí',
@@ -850,6 +857,7 @@ export const INITIAL_CLASS_MEMBERS: ClassMember[] = [
     ],
   },
   {
+    classId: 'cls-101',
     id: 'mem-5',
     userId: 'user-student-5',
     fullName: 'Hoàng Thị Ngọc',
@@ -868,6 +876,7 @@ export const INITIAL_CLASS_MEMBERS: ClassMember[] = [
     ],
   },
   {
+    classId: 'cls-101',
     id: 'mem-6',
     userId: 'user-student-6',
     fullName: 'Trần Tuấn Kiệt',
@@ -881,6 +890,7 @@ export const INITIAL_CLASS_MEMBERS: ClassMember[] = [
     averageScore: 8.5,
   },
   {
+    classId: 'cls-101',
     id: 'mem-7',
     userId: 'user-student-7',
     fullName: 'Nguyễn Đăng Khoa',
@@ -899,6 +909,7 @@ export const INITIAL_CLASS_MEMBERS: ClassMember[] = [
     ],
   },
   {
+    classId: 'cls-101',
     id: 'mem-8',
     userId: 'user-student-8',
     fullName: 'Bùi Bảo Hân',
@@ -1107,7 +1118,7 @@ export const INITIAL_ASSESSMENTS: Assessment[] = [
     classId: 'cls-101',
     className: 'Kiến Trúc Phần Mềm - Nhóm 01',
     title: 'Bài Thi Thử Nghiệm — Luyện Tập Đa Dạng Dạng Câu Hỏi (Mock Exam)',
-    description: 'Đề thi thực hành luyện tập không giới hạn số lần, trải nghiệm đầy đủ 5 dạng câu hỏi khảo thí hiện đại: MCQ, Multi-choice, Đúng/Sai, Điền khuyết & Tự luận Rubric.',
+    description: 'Ca thi mẫu đang mở, có năm dạng câu hỏi và một lượt thi cho mỗi sinh viên.',
     instructions: 'Thời gian làm bài 30 phút. Bạn có thể di chuyển qua lại giữa các câu hỏi, sử dụng công cụ chèn code hoặc bullet cho bài tự luận và tra cứu tiêu chuẩn Rubric.',
     type: ASSESSMENT_TYPE.QUIZ,
     weight: 0,
@@ -1116,12 +1127,13 @@ export const INITIAL_ASSESSMENTS: Assessment[] = [
     maxScore: 10,
     scoreScale: 10,
     timeLimitMinutes: 30,
-    startTime: '2026-10-01T00:00:00Z',
-    endTime: '2026-12-31T23:59:59Z',
-    maxAttempts: 99,
+    startTime: new Date(Date.now() - 60 * 60_000).toISOString(),
+    endTime: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
+    maxAttempts: 1,
     shuffleQuestions: false,
     shuffleAnswers: false,
     allowBackNavigation: true,
+    enableProctoring: true,
     latePolicy: { enabled: false, deadlineMinutesAfter: 0, penaltyPercent: 0 },
     cloMappings: [
       { cloId: 'clo-1', weightPercent: 60 },
@@ -1132,6 +1144,40 @@ export const INITIAL_ASSESSMENTS: Assessment[] = [
     createdBy: 'Hệ Thống Khảo Thí Velica',
   },
 ];
+
+const monitorSampleTime = Date.now();
+export const INITIAL_EXAM_OPERATIONS: Array<{ attempt: ExamAttempt; lastSeenAt: string; observations: ExamObservation[] }> = [
+  {
+    attempt: {
+      id: 'demo-attempt-practice', assessmentId: 'asm-practice', studentId: 'user-student-2',
+      startedAt: new Date(monitorSampleTime - 5 * 60_000).toISOString(),
+      cutoffAt: new Date(monitorSampleTime + 25 * 60_000).toISOString(),
+      acceptedAt: new Date(monitorSampleTime - 65_000).toISOString(),
+      answers: { 'q-9': 'Mediator' }, revision: 1,
+    },
+    lastSeenAt: new Date(monitorSampleTime - 65_000).toISOString(),
+    observations: [{
+      id: 'demo-observation-practice', label: 'Trang bài thi chuyển sang nền',
+      observedAt: new Date(monitorSampleTime - 120_000).toISOString(),
+      detail: 'Trình duyệt báo trang bài thi vừa bị ẩn.',
+    }],
+  },
+];
+
+const samplePublishedResult = INITIAL_ASSESSMENTS.find((assessment) => assessment.id === 'asm-1');
+if (samplePublishedResult) {
+  INITIAL_ASSESSMENTS.push({
+    ...samplePublishedResult,
+    id: 'demo-released-exam',
+    title: 'Bài đánh giá mẫu · Đã công bố điểm',
+    startTime: new Date(Date.now() - 3 * 60 * 60_000).toISOString(),
+    endTime: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
+    gradesPublishedAt: new Date(Date.now() - 60 * 60_000).toISOString(),
+    allowReview: true,
+    showCorrectAnswers: true,
+    latePolicy: undefined,
+  });
+}
 
 // Initial Submissions
 export const INITIAL_SUBMISSIONS: Submission[] = [
@@ -1215,6 +1261,55 @@ export const INITIAL_SUBMISSIONS: Submission[] = [
 ];
 
 // Initial Grade Appeals
+const sampleOfficialPaper = INITIAL_SUBMISSIONS.find((paper) => paper.id === 'sub-1');
+if (sampleOfficialPaper) {
+  INITIAL_SUBMISSIONS.push({
+    ...sampleOfficialPaper,
+    id: 'demo-released-receipt',
+    assessmentId: 'demo-released-exam',
+    assessmentTitle: 'Bài đánh giá mẫu · Đã công bố điểm',
+    submittedAt: new Date(Date.now() - 150 * 60_000).toISOString(),
+  });
+}
+
+if (samplePublishedResult) {
+  const rankedSampleQuestions = INITIAL_QUESTIONS.filter((question) => ['q-1', 'q-2', 'q-3', 'q-4'].includes(question.id));
+  const pointValue = 10 / rankedSampleQuestions.length;
+  const released: Assessment = {
+    ...samplePublishedResult,
+    id: 'demo-analytics-exam',
+    title: 'Luyện tập SOLID và Microservices',
+    questionIds: rankedSampleQuestions.map((question) => question.id),
+    questionPoints: Object.fromEntries(rankedSampleQuestions.map((question) => [question.id, pointValue])),
+    totalQuestions: rankedSampleQuestions.length,
+    maxScore: 10,
+    scoreScale: 10,
+    revision: 1,
+    startTime: new Date(monitorSampleTime - 180 * 60_000).toISOString(),
+    endTime: new Date(monitorSampleTime - 90 * 60_000).toISOString(),
+    gradesPublishedAt: new Date(monitorSampleTime - 30 * 60_000).toISOString(),
+  };
+  INITIAL_ASSESSMENTS.push(released);
+  const profiles = [[true, true, false, true], [true, true, false, true], [true, true, false, false], [false, true, false, true], [false, false, true, false]];
+  const students = INITIAL_CLASS_MEMBERS.filter((member) => member.classId === released.classId && member.role === 'STUDENT' &&
+    !member.isBanned && !member.isDeleted && !member.isGlobalBanned).slice(0, profiles.length);
+  for (const [index, member] of students.entries()) {
+    const answers = rankedSampleQuestions.map((question, itemIndex) => {
+      const correct = profiles[index][itemIndex];
+      const option = question.options?.find((entry) => entry.isCorrect === correct);
+      return { questionId: question.id, questionContent: question.content, questionType: question.type,
+        studentAnswer: option?.id ?? '', pointsAwarded: correct ? pointValue : 0, maxPoints: pointValue };
+    });
+    INITIAL_SUBMISSIONS.push({
+      id: `demo-analytics-paper-${member.userId}`, assessmentId: released.id, assessmentTitle: released.title,
+      studentId: member.userId, studentName: member.fullName, classId: released.classId,
+      submittedAt: new Date(monitorSampleTime - 100 * 60_000 + index * 60_000).toISOString(),
+      score: answers.reduce((sum, answer) => sum + answer.pointsAwarded, 0), maxScore: released.maxScore,
+      gradingStatus: GRADING_STATUS.GRADED, isLate: false, violationCount: 0, answers,
+    });
+  }
+}
+
 export const INITIAL_APPEALS: GradeAppeal[] = [
   {
     id: 'app-1',

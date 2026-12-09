@@ -16,7 +16,7 @@ import {
 } from 'antd';
 import { Plus, ArrowLeft, Edit, Trash2, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { questionService } from '../../../api/services';
 import { QuestionLevel } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { QUESTION_DIFFICULTY } from '../../../constants/assessmentConstants';
@@ -34,7 +34,7 @@ export const QuestionLevels: React.FC = () => {
 
   const loadData = async () => {
     setLoading(true);
-    const data = await mockService.getQuestionLevels();
+    const data = await questionService.getLevels();
     setLevels(data);
     setLoading(false);
   };
@@ -65,10 +65,10 @@ export const QuestionLevels: React.FC = () => {
     try {
       const values = await form.validateFields();
       if (editingLevel) {
-        await mockService.updateQuestionLevel(editingLevel.id, values);
+        await questionService.updateQuestionLevel(editingLevel.id, values);
         message.success('Cập nhật mức độ câu hỏi thành công!');
       } else {
-        await mockService.createQuestionLevel(values);
+        await questionService.createQuestionLevel(values);
         message.success('Tạo mức độ câu hỏi mới thành công!');
       }
       setIsModalOpen(false);
@@ -91,7 +91,7 @@ export const QuestionLevels: React.FC = () => {
     }
 
     try {
-      await mockService.deleteQuestionLevel(lvl.id);
+      await questionService.deleteQuestionLevel(lvl.id);
       message.success('Đã xóa mức độ câu hỏi thành công.');
       loadData();
     } catch (err: unknown) {

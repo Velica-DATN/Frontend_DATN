@@ -36,7 +36,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { questionService, classService } from '../../../api/services';
 import {
   Syllabus,
   LearningObjective,
@@ -59,7 +59,7 @@ export const SyllabusEditorPage: React.FC = () => {
   const [rubrics, setRubrics] = useState<Rubric[]>([]);
 
   useEffect(() => {
-    mockService.getRubrics().then((data) => setRubrics(data));
+    questionService.getRubrics().then((data) => setRubrics(data));
   }, []);
 
   // Watch learning objectives dynamically to populate quick CLO picker
@@ -90,74 +90,18 @@ export const SyllabusEditorPage: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       if (!isEditMode || !id) {
-        // Initial defaults for Create
         form.setFieldsValue({
-          code: 'SE' + Math.floor(100 + Math.random() * 900),
           name: '',
-          courseNameEnglish: '',
-          credits: 3,
-          degreeLevel: 'Bachelor',
           scoringScale: 10,
-          minAvgMarkToPass: 4.0,
-          preRequisite: '',
-          timeAllocation: 'Study hour (150h) = 45h contact hours + 105h self-study',
-          learningTeachingMethod: 'Social Constructivism, In-class lecture, Inquiry-based Teaching',
-          description: '',
-          learningObjectives: [
-            { code: 'CLO1', description: 'Nắm vững kiến thức nền tảng và nguyên lý cốt lõi của môn học.' },
-            { code: 'CLO2', description: 'Phân tích và áp dụng các kỹ thuật thiết kế giải quyết bài toán thực tế.' },
-            { code: 'CLO3', description: 'Đánh giá các giải pháp kỹ thuật, cân nhắc trade-offs và tối ưu hệ thống.' },
-            { code: 'CLO4', description: 'Kỹ năng làm việc nhóm, phản biện và thuyết trình giải pháp kỹ thuật.' },
-          ],
-          assessments: [
-            {
-              category: 'Assignment (Bài tập lớn)',
-              type: 'on-going',
-              weight: 10,
-              completionCriteria: '> 0',
-              clo: ['CLO1', 'CLO2'],
-              questionType: 'Coding assignment & review',
-              duration: '16 slots',
-              gradingGuide: 'Đánh giá theo commit và tiến độ nộp bài',
-            },
-            {
-              category: 'Group Project (Đồ án nhóm)',
-              type: 'on-going',
-              weight: 25,
-              completionCriteria: '> 0',
-              clo: ['CLO1', 'CLO2', 'CLO3', 'CLO4'],
-              questionType: 'End-to-end implementation & defense',
-              duration: '30 slots',
-              gradingGuide: 'Chấm demo sản phẩm, báo cáo và vấn đáp cá nhân',
-            },
-            {
-              category: 'Progress Test (Kiểm tra tiến độ)',
-              type: 'on-going',
-              weight: 10,
-              completionCriteria: '> 0',
-              clo: ['CLO1', 'CLO2'],
-              questionType: 'Multiple choices (Computer marked)',
-              duration: '30 phút',
-              gradingGuide: 'Hệ thống khảo thí chấm tự động',
-            },
-            {
-              category: 'Final Exam (Thi kết thúc học phần)',
-              type: 'Final exam',
-              weight: 55,
-              completionCriteria: '>= 4.0 / 10',
-              clo: ['CLO1', 'CLO2', 'CLO3', 'CLO4'],
-              questionType: 'Practical & Theory final examination',
-              duration: '120 phút',
-              gradingGuide: 'Chấm theo thang điểm và đáp án quy định',
-            },
-          ],
+          learningObjectives: [],
+          assessments: [],
         });
         return;
       }
 
       setLoading(true);
       try {
-        const syl = await mockService.getSyllabusById(id);
+        const syl = await classService.getSyllabusById(id);
         if (syl) {
           setOriginalSyllabus(syl);
 
@@ -346,16 +290,16 @@ export const SyllabusEditorPage: React.FC = () => {
       };
 
       if (isEditMode && id) {
-        await mockService.updateSyllabus(id, payload);
-        message.success('Cập nhật Đề cương môn học thành công!');
-        navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', id));
+        const saved = await classService.updateSyllabus(id, payload);
+        message.success(saved.id === id ? 'Đã cập nhật đề cương.' : 'Đã tạo phiên bản mới. Các lớp đang dùng giữ phiên bản hiện tại.');
+        navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', saved.id));
       } else {
-        const created = await mockService.createSyllabus(payload);
+        const created = await classService.createSyllabus(payload);
         message.success('Tạo Đề cương môn học mới thành công!');
         navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', created.id));
       }
-    } catch {
-      message.error('Vui lòng kiểm tra lại các trường thông tin bắt buộc!');
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Vui lòng kiểm tra các trường bắt buộc.');
     } finally {
       setSaving(false);
     }
@@ -957,7 +901,7 @@ export const SyllabusEditorPage: React.FC = () => {
                           type: 'on-going',
                           weight: 10,
                           completionCriteria: '> 0',
-                          clo: availableCLOs.length > 0 ? [availableCLOs[0].code] : ['CLO1'],
+                          clo: [],
                           questionType: 'Trắc nghiệm máy chấm',
                           duration: '45 phút',
                         })

@@ -17,7 +17,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { questionService } from '../../../api/services';
 import { Rubric } from '../../../interfaces/velica.interfaces';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -32,7 +32,7 @@ export const RubricList: React.FC = () => {
 
   const loadData = async () => {
     setLoading(true);
-    const data = await mockService.getRubrics();
+    const data = await questionService.getRubrics();
     setRubrics(data);
     setLoading(false);
   };
@@ -42,7 +42,7 @@ export const RubricList: React.FC = () => {
   }, []);
 
   const handleDelete = async (id: string) => {
-    await mockService.deleteRubric(id);
+    await questionService.deleteRubric(id);
     message.success('Đã xóa Rubric thành công.');
     loadData();
   };

@@ -8,6 +8,14 @@ import { Submission, GradeAppeal } from '../../interfaces/velica.interfaces';
 import { APPEAL_STATUS } from '../../constants/assessmentConstants';
 
 export const gradingService = {
+  createAppeal: mockService.createAppeal,
+  getGradeAuditLogs: mockService.getGradeAuditLogs,
+  getMyAppealState: mockService.getMyAppealState,
+  getAppealDecisionState: mockService.getAppealDecisionState,
+  getGradingPaper: mockService.getGradingPaper,
+  getMySubmissions: mockService.getMySubmissions,
+  getReleaseReadiness: mockService.getGradeReleaseReadiness,
+  publishGrades: mockService.publishGrades,
   async getSubmissions(assessmentId?: string): Promise<Submission[]> {
     return mockService.getSubmissions(assessmentId);
   },
@@ -16,17 +24,7 @@ export const gradingService = {
     return mockService.getSubmissionById(id);
   },
 
-  async gradeSubmission(
-    submissionId: string,
-    grades: {
-      questionId: string;
-      pointsAwarded: number;
-      feedback: string;
-      rubricScores?: Record<string, number>;
-    }[]
-  ): Promise<Submission> {
-    return mockService.gradeSubmission(submissionId, grades);
-  },
+  gradeSubmission: mockService.gradeSubmission,
 
   async overrideGrade(
     submissionId: string,

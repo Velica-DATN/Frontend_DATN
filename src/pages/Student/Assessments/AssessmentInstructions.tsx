@@ -3,8 +3,8 @@ import { Card, Typography, Button, Space, Tag, Alert, Row, Col, Divider, Tooltip
 import { ArrowLeft, Clock, ShieldAlert, CheckCircle, Play, Calendar, AlertCircle } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { mockService } from '../../../api/mocks/mockService';
-import { Assessment } from '../../../interfaces/velica.interfaces';
+import { assessmentService, gradingService } from '../../../api/services';
+import { Assessment, Submission } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
 const { Title, Text, Paragraph } = Typography;
@@ -13,27 +13,31 @@ export const AssessmentInstructions: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [assessment, setAssessment] = useState<Assessment | null>(null);
-  const [existingSubmission, setExistingSubmission] = useState<any | null>(null);
+  const [existingSubmission, setExistingSubmission] = useState<Submission | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [hasAttempt, setHasAttempt] = useState(false);
 
   useEffect(() => {
-    const fetchAsm = async () => {
-      const data = await mockService.getAssessmentById(id || 'asm-1');
-      setAssessment(data);
-
-      const allSubs = await mockService.getSubmissions();
-      const currentUser = mockService.getCurrentUser();
-      const sub = allSubs.find(
-        (s) => (s.assessmentId === id || s.assessmentId === data?.id) && (s.studentId === currentUser.id || s.studentName === currentUser.fullName)
-      );
-      if (sub) {
-        setExistingSubmission(sub);
-      }
-    };
-    fetchAsm();
+    let cancelled = false;
+    setLoading(true);
+    Promise.all([id ? assessmentService.getStudentDetails(id) : null, gradingService.getMySubmissions(),
+      id ? assessmentService.getMyAttempt(id) : null])
+      .then(([details, submissions, attempt]) => {
+        if (cancelled) return;
+        setAssessment(details);
+        setHasAttempt(Boolean(attempt));
+        setExistingSubmission(submissions.find((entry) => entry.assessmentId === id) ?? null);
+      })
+      .catch(() => { if (!cancelled) setAssessment(null); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [id]);
 
+  if (loading) return <Alert message="Đang tải thông tin bài thi…" type="info" />;
+  if (!assessment) return <Alert message="Bài thi không khả dụng với tài khoản của bạn." type="warning" />;
+
   const handleStartExam = () => {
-    navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_TAKING.replace(':id', assessment?.id || 'asm-1'));
+    navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_TAKING.replace(':id', assessment.id));
   };
 
   const now = dayjs();
@@ -42,7 +46,7 @@ export const AssessmentInstructions: React.FC = () => {
 
   const isBeforeStart = Boolean(startTime && startTime.isValid() && now.isBefore(startTime));
   const isAfterEnd = Boolean(endTime && endTime.isValid() && now.isAfter(endTime));
-  const canStart = !isBeforeStart && !isAfterEnd && !existingSubmission;
+  const canStart = !existingSubmission && (hasAttempt || (!isBeforeStart && !isAfterEnd));
 
   return (
     <div className="animate-fade-in max-w-720 mx-auto">
@@ -58,10 +62,10 @@ export const AssessmentInstructions: React.FC = () => {
       <Card className="velica-card p-4">
         <div className="text-center mb-4">
           <Tag color="indigo" className="rounded-2 font-semibold text-sm mb-2">
-            {assessment?.className || 'SE301.P01'}
+            {assessment.className}
           </Tag>
           <Title level={3} className="velica-page-title text-xl my-1">
-            {assessment?.title || 'Kiểm Tra Giữa Kỳ — Kiến Trúc Phần Mềm Hiện Đại'}
+            {assessment.title}
           </Title>
           <Text type="secondary" className="velica-page-desc">
             {assessment?.description}
@@ -80,7 +84,7 @@ export const AssessmentInstructions: React.FC = () => {
                     ? dayjs(existingSubmission.submittedAt).format('HH:mm DD/MM/YYYY')
                     : 'thời gian trước đó'}
                 </strong>
-                . Kết quả bài làm: <strong className="text-brand-color">{existingSubmission.score ?? '—'}/{existingSubmission.maxScore ?? 10} điểm</strong>.
+                .
               </div>
             }
             type="success"
@@ -207,7 +211,7 @@ export const AssessmentInstructions: React.FC = () => {
               type="primary"
               icon={<CheckCircle size={16} />}
               onClick={() =>
-                navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', assessment?.id || id || 'asm-1'))
+                navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', assessment.id))
               }
               className="velica-btn-start"
             >

@@ -1,70 +1,62 @@
-import React from 'react';
-import { Card, Result, Button, Typography, Tag, Divider, Row, Col } from 'antd';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Button, Card, Descriptions, Result, Spin } from 'antd';
+import { useNavigate, useParams } from 'react-router-dom';
+import { assessmentService, gradingService } from '../../../api/services';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { Submission } from '../../../interfaces/velica.interfaces';
 
-const { Text } = Typography;
-
-export const AssessmentSubmission: React.FC = () => {
+export const AssessmentSubmission = () => {
+  const { id } = useParams();
   const navigate = useNavigate();
+  const [submission, setSubmission] = useState<Submission | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [summary, setSummary] = useState<Awaited<ReturnType<typeof assessmentService.getMyProctoringSummary>>>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(false);
+    Promise.all([gradingService.getMySubmissions(), id ? assessmentService.getMyProctoringSummary(id) : null])
+      .then(([entries, observations]) => {
+        if (cancelled) return;
+        setSubmission(entries.find((entry) => entry.assessmentId === id) ?? null);
+        setSummary(observations);
+      })
+      .catch(() => { if (!cancelled) setError(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [id]);
+
+  if (loading) return <Spin aria-label="Đang tải biên nhận" />;
 
   return (
-    <div className="animate-fade-in velica-submission-wrapper">
-      <Card bordered className="velica-submission-card">
-        <Result
-          status="success"
-          title={<span className="velica-submission-title">Nộp bài kiểm tra thành công!</span>}
-          subTitle="Hệ thống đã ghi nhận toàn bộ câu trả lời và đồng bộ kết quả lên máy chủ khảo thí Velica."
-          extra={[
-            <Button
-              key="results"
-              type="primary"
-              onClick={() => navigate('/student/assessments/asm-1/review')}
-              className="velica-btn-primary"
-            >
-              Xem lại bài làm & Lời giải chi tiết
-            </Button>,
-            <Button
-              key="classes"
-              onClick={() => navigate(ROUTE_PATHS.STUDENT.CLASSES)}
-              className="velica-btn-action"
-            >
-              Về danh sách lớp học
-            </Button>,
-          ]}
-        />
-
-        <Divider className="my-3" />
-
-        <div className="velica-submission-meta-box">
-          <Row gutter={[16, 12]}>
-            <Col span={12}>
-              <Text type="secondary" className="velica-cell-desc">Thời điểm nộp bài:</Text>
-              <div className="velica-cell-title">
-                {new Date().toLocaleTimeString('vi-VN')} — {new Date().toLocaleDateString('vi-VN')}
-              </div>
-            </Col>
-            <Col span={12}>
-              <Text type="secondary" className="velica-cell-desc">Tình trạng chấm:</Text>
-              <div>
-                <Tag color="orange" className="velica-tag-pill">Chờ chấm tự luận (Essay)</Tag>
-              </div>
-            </Col>
-            <Col span={12}>
-              <Text type="secondary" className="velica-cell-desc">Điểm trắc nghiệm tự động:</Text>
-              <div className="velica-score-high">
-                5.0 / 5.0 điểm (Đạt 100%)
-              </div>
-            </Col>
-            <Col span={12}>
-              <Text type="secondary" className="velica-cell-desc">Số lần vi phạm:</Text>
-              <div>
-                <Tag color="green" className="velica-tag-pill">0 lần (Tuân thủ tốt)</Tag>
-              </div>
-            </Col>
-          </Row>
-        </div>
-      </Card>
-    </div>
+    <Card className="velica-submission-card">
+      <Result
+        status={submission && !error ? 'success' : 'info'}
+        title={error ? 'Không thể tải biên nhận' : submission ? 'Đã nhận bài nộp' : 'Chưa có biên nhận'}
+        subTitle={submission?.assessmentTitle}
+        extra={[
+          submission && !error && <Button key="results" type="primary" onClick={() =>
+            navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_REVIEW.replace(':id', submission.assessmentId))
+          }>Xem kết quả</Button>,
+          <Button key="back" onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}>Về danh sách bài thi</Button>,
+        ]}
+      />
+      {submission && !error && (
+        <Card size="small" title="Tóm tắt giám sát" className="mb-3">
+          {summary === null ? 'Tóm tắt sẽ có sau khi ca thi kết thúc.' : summary.length
+            ? summary.map((item) => <div key={item.id}>{new Date(item.observedAt).toLocaleString('vi-VN')} · {item.label}</div>)
+            : 'Không có quan sát được công bố cho lượt thi này.'}
+        </Card>
+      )}
+      {submission && !error && (
+        <Descriptions column={1} items={[
+          { key: 'receipt', label: 'Mã biên nhận', children: submission.id },
+          { key: 'date', label: 'Thời điểm nộp', children: new Date(submission.submittedAt).toLocaleString('vi-VN') },
+          { key: 'score', label: 'Điểm', children: submission.score === null ? 'Chưa công bố' : `${submission.score} / ${submission.maxScore}` },
+        ]} />
+      )}
+    </Card>
   );
 };

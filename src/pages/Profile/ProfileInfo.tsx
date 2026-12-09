@@ -16,7 +16,8 @@ import {
   Spin,
 } from 'antd';
 import { Camera, Trash2, UploadCloud } from 'lucide-react';
-import { mockService } from '../../api/mocks/mockService';
+import { userService } from '../../api/services';
+import { IMAGE_ACCEPT, IMAGE_FILE_HINT } from '../../domain/imageFiles';
 import { ROLE } from '../../constants/roleConstants';
 import { User } from '../../interfaces/velica.interfaces';
 
@@ -26,7 +27,7 @@ const { Option } = Select;
 
 export const ProfileInfo: React.FC = () => {
   const [form] = Form.useForm();
-  const [currentUser, setCurrentUser] = useState<User>(() => mockService.getCurrentUser());
+  const [currentUser, setCurrentUser] = useState<User>(() => userService.getCurrentUser());
   const [loading, setLoading] = useState(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -34,7 +35,7 @@ export const ProfileInfo: React.FC = () => {
 
   // Sync form values with current user
   useEffect(() => {
-    const user = mockService.getCurrentUser();
+    const user = userService.getCurrentUser();
     setCurrentUser(user);
     form.setFieldsValue({
       fullName: user.fullName,
@@ -67,7 +68,7 @@ export const ProfileInfo: React.FC = () => {
 
       setLoading(true);
 
-      const updated = await mockService.updateUser(currentUser.id, {
+      const updated = await userService.updateUser(currentUser.id, {
         fullName: trimmedName,
         phoneNumber: values.phoneNumber?.trim(),
         personalEmail: values.personalEmail?.trim(),
@@ -102,52 +103,23 @@ export const ProfileInfo: React.FC = () => {
     message.info('Đã hủy thay đổi.');
   };
 
-  // Handle Avatar Image Upload
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      message.error('Vui lòng chọn tệp định dạng hình ảnh (PNG, JPG, JPEG, WEBP, SVG)!');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      message.error('Dung lượng ảnh đại diện không được vượt quá 5MB!');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const dataUrl = event.target?.result as string;
-      if (dataUrl) {
-        setAvatarLoading(true);
-        const updated = await mockService.updateUser(currentUser.id, {
-          avatarUrl: dataUrl,
-        });
-        if (updated) {
-          setCurrentUser(updated);
-        }
-        setAvatarLoading(false);
-        message.success('Cập nhật ảnh đại diện thành công!');
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
-
-  const handleRemoveAvatar = async () => {
+  const saveAvatar = async (file: File | null) => {
     setAvatarLoading(true);
-    const updated = await mockService.updateUser(currentUser.id, {
-      avatarUrl: '',
-    });
-    if (updated) {
-      setCurrentUser(updated);
+    try {
+      setCurrentUser(await userService.updateAvatar(currentUser.id, file));
+      message.success(file ? 'Đã cập nhật ảnh đại diện.' : 'Đã gỡ ảnh đại diện.');
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Không thể cập nhật ảnh đại diện.');
+    } finally {
+      setAvatarLoading(false);
     }
-    setAvatarLoading(false);
-    message.info('Đã gỡ ảnh đại diện, chuyển về chữ cái đầu mặc định.');
   };
 
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) void saveAvatar(file);
+  };
   const role = currentUser.role;
 
   return (
@@ -209,14 +181,18 @@ export const ProfileInfo: React.FC = () => {
             <input
               type="file"
               ref={avatarInputRef}
-              accept="image/*"
+              accept={IMAGE_ACCEPT}
+              disabled={avatarLoading}
               style={{ display: 'none' }}
               onChange={handleAvatarChange}
             />
 
             <button
               type="button"
+              aria-label="Tải ảnh đại diện"
+              title={IMAGE_FILE_HINT}
               onClick={() => avatarInputRef.current?.click()}
+              disabled={avatarLoading}
               className="position-absolute bottom-0 end-0 rounded-circle border-0 text-white d-flex items-center justify-center shadow-sm"
               style={{
                 width: 28,
@@ -226,8 +202,6 @@ export const ProfileInfo: React.FC = () => {
                 backgroundColor: '#2563EB',
                 transition: 'all 0.2s ease',
               }}
-              title="Nhấn để tải ảnh đại diện lên"
-              aria-label="Tải ảnh đại diện lên"
             >
               <Camera size={14} />
             </button>
@@ -281,6 +255,7 @@ export const ProfileInfo: React.FC = () => {
                   size="small"
                   icon={<Camera size={13} />}
                   onClick={() => avatarInputRef.current?.click()}
+                  disabled={avatarLoading}
                   className="text-xs"
                 >
                   Tải ảnh đại diện mới
@@ -291,7 +266,8 @@ export const ProfileInfo: React.FC = () => {
                     danger
                     type="text"
                     icon={<Trash2 size={13} />}
-                    onClick={handleRemoveAvatar}
+                    disabled={avatarLoading}
+                    onClick={() => void saveAvatar(null)}
                     className="text-xs p-0 h-auto"
                   >
                     Gỡ ảnh đại diện

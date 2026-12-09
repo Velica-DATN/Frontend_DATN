@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
+  Alert,
   Table,
   Button,
   Space,
@@ -17,22 +18,19 @@ import {
   Segmented,
 } from 'antd';
 import {
-  ArrowLeft,
-  CheckCircle,
   Award,
   Edit,
-  Download,
-  BarChart3,
   Eye,
   AlertTriangle,
-  ShieldCheck,
   History,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { assessmentService, gradingService } from '../../../api/services';
 import { Assessment, Submission, GradeAppeal, GradeAuditLog } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { StatCard } from '../../../components/velica/StatCard/StatCard';
+import { ActionMenu } from '../../../components/velica/ActionMenu';
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 
 const { Title, Text } = Typography;
@@ -55,13 +53,20 @@ export const AssessmentResults: React.FC = () => {
 
   const [form] = Form.useForm();
 
+  const graded = submissions.filter((entry) => entry.gradingStatus === 'GRADED' && entry.score != null)
+    .map((entry) => entry.score as number);
+  const metric = (value: number) => graded.length ? `${value.toFixed(2)} / ${assessment?.maxScore ?? '—'}` : 'Chưa có điểm';
+
+  const [readiness, setReadiness] = useState<Awaited<ReturnType<typeof gradingService.getReleaseReadiness>>>();
   const loadData = useCallback(async () => {
+    if (!id) { setLoading(false); return; }
     setLoading(true);
+    void gradingService.getReleaseReadiness(id).then(setReadiness).catch(() => setReadiness(undefined));
     const [asm, subs, appList, audits] = await Promise.all([
-      mockService.getAssessmentById(id || 'asm-1'),
-      mockService.getSubmissions(id),
-      mockService.getAppeals(id),
-      mockService.getGradeAuditLogs({ assessmentId: id || 'asm-1' }),
+      assessmentService.getById(id),
+      gradingService.getSubmissions(id),
+      gradingService.getAppeals(id),
+      gradingService.getGradeAuditLogs({ assessmentId: id }),
     ]);
     setAssessment(asm);
     setSubmissions(subs);
@@ -83,8 +88,15 @@ export const AssessmentResults: React.FC = () => {
       cancelText: 'Hủy',
       okButtonProps: { style: { backgroundColor: '#10B981', borderColor: '#10B981', borderRadius: '8px' } },
       cancelButtonProps: { style: { borderRadius: '8px' } },
-      onOk: () => {
-        message.success('Đã công bố điểm chính thức của kỳ thi thành công!');
+      onOk: async () => {
+        if (!id) return;
+        try {
+          setAssessment(await gradingService.publishGrades(id));
+          message.success('Đã công bố điểm chính thức.');
+        } catch (error) {
+          message.error(error instanceof Error ? error.message : 'Không thể công bố điểm.');
+          throw error;
+        }
       },
     });
   };
@@ -110,7 +122,7 @@ export const AssessmentResults: React.FC = () => {
         return;
       }
 
-      await mockService.overrideGrade(selectedSub.id, values.newScore, trimmedReason, 'MANUAL');
+      await gradingService.overrideGrade(selectedSub.id, values.newScore, trimmedReason);
       message.success(`Đã cập nhật lại điểm cho sinh viên ${selectedSub.studentName} thành ${values.newScore} điểm.`);
       setOverrideDrawerOpen(false);
       loadData();
@@ -289,104 +301,63 @@ export const AssessmentResults: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    message.success('Đã xuất bảng điểm kỳ thi ra file Excel (.csv UTF-8 BOM)!');
+    message.success('Đã xuất bảng điểm CSV.');
   };
 
   return (
     <div className="animate-fade-in">
-      <div className="velica-back-nav-bar">
-        <Button
-          type="text"
-          icon={<ArrowLeft size={14} />}
-          onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}
-          className="velica-back-btn"
-        >
-          Quay lại danh sách đề thi
-        </Button>
-      </div>
-
-      <div className="velica-page-header">
-        <div className="velica-page-header-start">
-          <Title level={4} className="velica-page-title">
-            Kết quả Khảo thí — {assessment?.title || 'Đề thi'}
-          </Title>
-        </div>
-
-        <div className="velica-page-header-end">
-          <Button
-            icon={<ShieldCheck size={15} className="text-brand-color" />}
-            onClick={() =>
-              navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', id || 'asm-1'))
-            }
-            className="velica-btn-action"
-          >
-            Đơn phúc khảo {appeals.length > 0 ? `(${appeals.length})` : ''}
-          </Button>
-          <Button
-            icon={<BarChart3 size={15} />}
-            onClick={() =>
-              navigate(
-                `/teacher/classes/${assessment?.classId || 'cls-101'}?tab=analytics&subView=PSYCHOMETRICS&assessmentId=${id || 'asm-1'}`
-              )
-            }
-            className="velica-btn-action"
-          >
-            Phân tích câu hỏi (CTT)
-          </Button>
-          <Button
-            icon={<Download size={15} />}
-            onClick={handleExportGradebook}
-            className="velica-btn-action"
-          >
-            Xuất bảng điểm Excel
-          </Button>
-          <Button
-            icon={<History size={15} className="text-purple" />}
-            onClick={() => setAuditDrawerOpen(true)}
-            className="velica-btn-action"
-          >
-            Lịch sử Audit điểm ({assessmentAudits.length})
-          </Button>
-          <Button
-            type="primary"
-            icon={<CheckCircle size={16} />}
-            onClick={handleConfirmOfficial}
-            className="velica-btn-publish"
-          >
-            Chốt & Công bố điểm chính thức
-          </Button>
-        </div>
-      </div>
-
+      <DetailHeading title={assessment ? assessment.title : "Kết quả đề thi"}
+        backTo={ROUTE_PATHS.TEACHER.ASSESSMENTS} backLabel="Về danh sách đề"
+        metadata={<Tag color={assessment?.gradesPublishedAt ? "success" : "default"}>
+          {assessment?.gradesPublishedAt ? 'Đã công bố điểm' : 'Chưa công bố điểm'}
+        </Tag>}
+        actions={assessment && <>
+          <ActionMenu items={[
+            { key: 'appeals', label: appeals.length ? 'Xem phúc khảo (' + appeals.length + ')' : 'Xem phúc khảo',
+              onClick: () => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', assessment.id)) },
+            { key: 'analysis', label: 'Phân tích câu hỏi', disabled: !assessment.gradesPublishedAt,
+              onClick: () => navigate(ROUTE_PATHS.TEACHER.QUESTION_ANALYSIS.replace(':id', assessment.id)) },
+            { key: 'export', label: 'Xuất bảng điểm CSV', onClick: handleExportGradebook },
+            { key: 'audit', label: 'Xem lịch sử điểm', onClick: () => setAuditDrawerOpen(true) },
+          ]} />
+          {readiness && !assessment.gradesPublishedAt && !readiness.open && !readiness.locked && !readiness.draft && !readiness.ungraded &&
+            <Button type="primary" onClick={handleConfirmOfficial}>Công bố điểm</Button>}
+        </>} />
+      {readiness && !assessment?.gradesPublishedAt && (readiness.open || readiness.locked || readiness.draft || readiness.ungraded > 0) && (
+        <Alert className="mb-3" showIcon type="warning" message="Chưa thể công bố điểm"
+          description={<ul className="mb-0">
+            {readiness.draft && <li>Đề thi chưa được xuất bản.</li>}
+            {readiness.open && <li>Ca thi chưa kết thúc.</li>}
+            {readiness.locked && <li>Sổ điểm lớp đang khóa.</li>}
+            {readiness.ungraded > 0 && <li>Còn {readiness.ungraded} bài chưa chấm. <Button type="link" onClick={() =>
+              navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', id ?? ''))}>Mở hàng chờ chấm</Button></li>}
+          </ul>} />
+      )}
       {/* Result Metrics */}
       <Row gutter={[16, 16]} className="mb-4">
         <Col xs={24} sm={6}>
           <StatCard
             title="Điểm trung bình bài thi"
-            value="8.5 / 10"
+            value={metric(graded.reduce((sum, score) => sum + score, 0) / graded.length)}
             icon={<Award size={20} />}
-            trend={{ value: 'Tốt', isPositive: true }}
           />
         </Col>
         <Col xs={24} sm={6}>
           <StatCard
             title="Điểm cao nhất"
-            value="9.5 / 10"
-            trend={{ value: 'Cao nhất', isPositive: true }}
+            value={metric(Math.max(...graded))}
           />
         </Col>
         <Col xs={24} sm={6}>
           <StatCard
             title="Điểm thấp nhất"
-            value="7.0 / 10"
-            subtext="0 sinh viên dưới TB"
+            value={metric(Math.min(...graded))}
           />
         </Col>
         <Col xs={24} sm={6}>
           <StatCard
             title="Số bài đã hoàn thành"
             value={`${submissions.length} bài`}
-            subtext="Tỷ lệ nộp 100%"
           />
         </Col>
       </Row>

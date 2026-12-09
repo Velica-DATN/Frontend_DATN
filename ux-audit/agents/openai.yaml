@@ -1,0 +1,4 @@
+interface:
+  display_name: "UX Audit"
+  short_description: "Find redundant features and usability problems"
+  default_prompt: "Audit this product for duplicate functionality, confusing navigation, cognitive load and unnecessary steps. Report evidence and prioritized fixes before editing code."

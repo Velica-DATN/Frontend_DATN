@@ -7,6 +7,17 @@ import { mockService } from '../mocks/mockService';
 import { Question, QuestionLevel, Rubric } from '../../interfaces/velica.interfaces';
 
 export const questionService = {
+  createQuestionLevel: mockService.createQuestionLevel,
+  updateQuestionLevel: mockService.updateQuestionLevel,
+  deleteQuestionLevel: mockService.deleteQuestionLevel,
+  createRubric: mockService.createRubric,
+  updateRubric: mockService.updateRubric,
+  deleteRubric: mockService.deleteRubric,
+  getBlueprintSuggestion: mockService.getBlueprintSuggestion,
+  getExamScope: mockService.getExamQuestionScope,
+  generateExamPreview: mockService.generateExamPreview,
+  previewImport: mockService.previewQuestionImport,
+  confirmImport: mockService.confirmQuestionImport,
   async getAll(filter?: {
     type?: string;
     difficulty?: string;
@@ -20,12 +31,12 @@ export const questionService = {
     return mockService.getQuestionById(id);
   },
 
-  async create(data: Omit<Question, 'id' | 'createdAt' | 'updatedAt'>): Promise<Question> {
-    return mockService.createQuestion(data);
+  async create(data: Omit<Question, 'id' | 'createdAt' | 'updatedAt' | 'imageUrl' | 'imageName'>, image?: File | null): Promise<Question> {
+    return mockService.createQuestion(data, image);
   },
 
-  async update(id: string, data: Partial<Question>): Promise<Question | null> {
-    return mockService.updateQuestion(id, data);
+  async update(id: string, data: Partial<Omit<Question, 'imageUrl' | 'imageName'>>, image?: File | null): Promise<Question | null> {
+    return mockService.updateQuestion(id, data, image);
   },
 
   async delete(id: string): Promise<boolean> {

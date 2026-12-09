@@ -7,7 +7,6 @@ import {
   GraduationCap,
   ClipboardList,
   Layers,
-  Compass,
   ArrowRight,
   ShieldCheck,
   Award,
@@ -19,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { mockService } from '../../../api/mocks/mockService';
+import { assessmentService, classService, questionService, userService } from '../../../api/services';
 import { UserRole } from '../../../constants/roleConstants';
 
 export interface GlobalSearchModalProps {
@@ -60,7 +59,53 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     }
   }, [open]);
 
-  // Master Search Index
+  const [records, setRecords] = useState<SearchItem[]>([]);
+  const [recordStatus, setRecordStatus] = useState<'loading' | 'ready' | 'error'>('ready');
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setRecords([]);
+    setRecordStatus('ready');
+    if (activeRole !== 'TEACHER' && activeRole !== 'STUDENT') return;
+    setRecordStatus('loading');
+    const teacher = activeRole === 'TEACHER';
+    void Promise.all([
+      teacher ? classService.getAll() : classService.getForStudent(),
+      teacher ? assessmentService.getAll() : assessmentService.getForStudent(),
+      teacher ? questionService.getAll() : [],
+      teacher ? questionService.getRubrics() : [],
+    ]).then(([rooms, exams, questions, rubrics]) => {
+      if (!active) return;
+      const owned = teacher ? rooms.filter((room) => !room.isDeleted && room.teacherId === userService.getCurrentUser().id) : rooms;
+      const classNames = new Map(owned.map((room) => [room.id, room.name]));
+      setRecords([
+        ...owned.map((room): SearchItem => ({
+          id: 'class-' + room.id, title: room.code + ' · ' + room.name, category: 'Lớp học & Học phần',
+          path: (teacher ? ROUTE_PATHS.TEACHER.CLASS_DETAIL : ROUTE_PATHS.STUDENT.CLASS_DETAIL).replace(':id', encodeURIComponent(room.id)),
+          icon: <GraduationCap size={16} className="text-brand-color" />, roles: [activeRole],
+        })),
+        ...exams.filter((exam) => classNames.has(exam.classId)).map((exam): SearchItem => ({
+          id: 'exam-' + exam.id, title: exam.title, category: 'Kỳ thi & Đánh giá', description: classNames.get(exam.classId),
+          path: (teacher ? ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER_EDIT : ROUTE_PATHS.STUDENT.ASSESSMENT_INSTRUCTIONS).replace(':id', encodeURIComponent(exam.id)),
+          icon: <FileCheck2 size={16} className="text-brand-color" />, roles: [activeRole],
+        })),
+        ...questions.map((question): SearchItem => ({
+          id: 'question-' + question.id, title: question.content, category: 'Ngân hàng & Rubric', description: question.id,
+          path: ROUTE_PATHS.TEACHER.QUESTION_BANK + '?q=' + encodeURIComponent(question.id),
+          icon: <ClipboardList size={16} className="text-brand-color" />, roles: [activeRole],
+        })),
+        ...rubrics.map((rubric): SearchItem => ({
+          id: 'rubric-' + rubric.id, title: rubric.title, category: 'Ngân hàng & Rubric', description: rubric.description,
+          path: ROUTE_PATHS.TEACHER.RUBRICS_DETAIL.replace(':id', encodeURIComponent(rubric.id)),
+          icon: <Award size={16} className="text-brand-color" />, roles: [activeRole],
+        })),
+      ]);
+      setRecordStatus('ready');
+    }).catch(() => { if (active) setRecordStatus('error'); });
+    return () => { active = false; };
+  }, [open, activeRole]);
+
   const allItems: SearchItem[] = useMemo(() => {
     return [
       // Navigation / Pages
@@ -72,15 +117,6 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         path: ROUTE_PATHS.TEACHER.CLASSES,
         icon: <GraduationCap size={16} className="text-brand-color" />,
         roles: ['TEACHER'],
-      },
-      {
-        id: 'nav-student-classes',
-        title: 'Lớp học phần của tôi',
-        category: 'Trang & Chức năng',
-        description: 'Tiến độ học phần, đề cương, bài tập và bảng điểm môn học',
-        path: ROUTE_PATHS.STUDENT.CLASSES,
-        icon: <BookOpen size={16} className="text-brand-color" />,
-        roles: ['STUDENT'],
       },
       {
         id: 'nav-student-classes',
@@ -103,17 +139,6 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         roles: ['STUDENT'],
       },
       {
-        id: 'nav-student-mock',
-        title: 'Đề thi Khảo sát Thử nghiệm (Mock Exam)',
-        category: 'Kỳ thi & Đánh giá',
-        description: '5 định dạng câu hỏi: MCQ, Multi-choice, Đúng/Sai, Điền khuyết, Tự luận',
-        path: '/student/assessments/asm-practice/instructions',
-        badge: 'Khảo sát',
-        badgeColor: 'blue',
-        icon: <Compass size={16} className="text-brand-color" />,
-        roles: ['STUDENT'],
-      },
-      {
         id: 'nav-student-appeals',
         title: 'Lịch sử Đơn đề nghị Phúc khảo',
         category: 'Trang & Chức năng',
@@ -126,7 +151,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         id: 'nav-teacher-classes',
         title: 'Quản lý Lớp học phần',
         category: 'Trang & Chức năng',
-        description: 'Danh sách 6 lớp phụ trách, thống kê chuẩn đầu ra CLO',
+        description: 'Danh sách lớp phụ trách và thống kê chuẩn đầu ra',
         path: ROUTE_PATHS.TEACHER.CLASSES,
         icon: <GraduationCap size={16} className="text-brand-color" />,
         roles: ['TEACHER'],
@@ -135,10 +160,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         id: 'nav-teacher-qbank',
         title: 'Ngân hàng Câu hỏi Khảo thí',
         category: 'Trang & Chức năng',
-        description: '162 câu hỏi phân loại theo thang đo nhận thức Bloom',
+        description: 'Câu hỏi phân loại theo thang đo nhận thức Bloom',
         path: ROUTE_PATHS.TEACHER.QUESTION_BANK,
-        badge: '162 câu',
-        badgeColor: 'cyan',
         icon: <ClipboardList size={16} className="text-brand-color" />,
         roles: ['TEACHER'],
       },
@@ -155,7 +178,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         id: 'nav-teacher-builder',
         title: 'Soạn Đề thi Mới (Assessment Builder)',
         category: 'Trang & Chức năng',
-        description: 'Quy trình 3 bước: Thông tin chung, Ma trận Bloom, Giám sát thi',
+        description: 'Thông tin và lịch, cấu trúc đề, rà soát',
         path: ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER,
         badge: 'Tạo mới',
         badgeColor: 'orange',
@@ -178,113 +201,18 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         title: 'Xử lý Đơn Phúc khảo Điểm',
         category: 'Trang & Chức năng',
         description: 'Xem xét lý do khiếu nại điểm thi và điều chỉnh điểm số',
-        path: '/teacher/assessments/asm-1/appeals',
+        path: ROUTE_PATHS.TEACHER.GRADE_APPEALS,
         icon: <ShieldCheck size={16} className="text-brand-color" />,
         roles: ['TEACHER'],
       },
 
-      // Classes
-      {
-        id: 'cls-se301',
-        title: 'SE301.P01 — Kiến Trúc Phần Mềm Hiện Đại',
-        category: 'Lớp học & Học phần',
-        description: 'TS. Nguyễn Văn An • 68 sinh viên • HK1 2026-2027',
-        path: '/teacher/classes/cls-101',
-        badge: 'Lớp học',
-        badgeColor: 'blue',
-        icon: <GraduationCap size={16} className="text-brand-color" />,
-      },
-      {
-        id: 'cls-se302',
-        title: 'SE302.P01 — Thiết Kế Mẫu Hướng Đối Tượng',
-        category: 'Lớp học & Học phần',
-        description: 'ThS. Trần Thị Mai • 54 sinh viên • HK1 2026-2027',
-        path: '/teacher/classes/cls-102',
-        badge: 'Lớp học',
-        badgeColor: 'blue',
-        icon: <GraduationCap size={16} className="text-brand-color" />,
-      },
-      {
-        id: 'cls-cs101',
-        title: 'CS101.P01 — Nhập Môn Lập Trình Cơ Bản',
-        category: 'Lớp học & Học phần',
-        description: 'TS. Lê Hoàng Nam • 85 sinh viên',
-        path: '/teacher/classes/cls-103',
-        badge: 'Lớp học',
-        badgeColor: 'blue',
-        icon: <GraduationCap size={16} className="text-brand-color" />,
-      },
-
-      // Assessments
-      {
-        id: 'asm-1',
-        title: 'Kiểm Tra Giữa Kỳ — Kiến Trúc Phần Mềm Hiện Đại',
-        category: 'Kỳ thi & Đánh giá',
-        description: 'SE301 - Nhóm 01 • Thời lượng: 45 phút • Trọng số 30%',
-        path: '/teacher/assessments/asm-1/results',
-        badge: 'Midterm',
-        badgeColor: 'geekblue',
-        icon: <FileCheck2 size={16} className="text-brand-color" />,
-      },
-      {
-        id: 'asm-2',
-        title: 'Mini Quiz 01 — Nguyên Lý SOLID Cốt Lõi',
-        category: 'Kỳ thi & Đánh giá',
-        description: 'SE301 - Nhóm 01 • Thời lượng: 15 phút • Trắc nghiệm 10 câu',
-        path: '/teacher/assessments/asm-2/results',
-        badge: 'Quiz',
-        badgeColor: 'cyan',
-        icon: <FileCheck2 size={16} className="text-brand-color" />,
-      },
-      {
-        id: 'asm-3',
-        title: 'Bài Tập Lớn — Phân Tích & Thiết Kế Hệ Thống E-Commerce',
-        category: 'Kỳ thi & Đánh giá',
-        description: 'Nộp báo cáo kiến trúc Microservices và đồ án nhóm',
-        path: '/teacher/assessments',
-        badge: 'Assignment',
-        badgeColor: 'purple',
-        icon: <FileCheck2 size={16} className="text-brand-color" />,
-      },
-
-      // Question Bank & Rubrics
-      {
-        id: 'q-srp',
-        title: 'Câu Q-1: Nguyên tắc Single Responsibility (SRP)',
-        category: 'Ngân hàng & Rubric',
-        description: 'Mức độ Bloom 2 (Hiểu) • Chuẩn đầu ra CLO1 • Trắc nghiệm 1 điểm',
-        path: '/teacher/question-bank',
-        badge: 'Bloom 2',
-        badgeColor: 'green',
-        icon: <ClipboardList size={16} className="text-brand-color" />,
-      },
-      {
-        id: 'q-clean',
-        title: 'Câu Q-5: Thiết kế Kiến trúc Clean Architecture cho E-Commerce',
-        category: 'Ngân hàng & Rubric',
-        description: 'Mức độ Bloom 5 (Đánh giá) • Tự luận 4.0 điểm • Chấm theo Rubric SE301',
-        path: '/teacher/question-bank',
-        badge: 'Tự luận',
-        badgeColor: 'red',
-        icon: <Award size={16} className="text-brand-color" />,
-      },
-      {
-        id: 'rub-se301',
-        title: 'Rubric Chấm Điểm Kiến Trúc Phần Mềm SE301',
-        category: 'Ngân hàng & Rubric',
-        description: '3 tiêu chí: Clean Architecture, Saga Compensation, Trình bày',
-        path: '/teacher/rubrics',
-        badge: 'Rubric',
-        badgeColor: 'gold',
-        icon: <Award size={16} className="text-brand-color" />,
-      },
     ];
   }, []);
 
   // Filter items based on active search query and role compatibility
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return allItems.filter((item) => {
+    return [...allItems, ...(q ? records : [])].filter((item) => {
       // Role filter if specified
       if (item.roles && !item.roles.includes(activeRole)) {
         return false;
@@ -297,7 +225,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       const catMatch = item.category.toLowerCase().includes(q);
       return titleMatch || descMatch || catMatch;
     });
-  }, [allItems, query, activeRole]);
+  }, [allItems, query, activeRole, records]);
 
   // Keyboard navigation inside modal
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -373,7 +301,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               <Search size={28} className="text-muted mb-2 opacity-50" />
               <div className="font-semibold text-sm">Không tìm thấy kết quả phù hợp</div>
               <div className="text-xs text-muted-color mt-1">
-                Thử tìm với từ khóa "SE301", "Kiểm tra", "Rubric", hoặc "Câu hỏi"
+                {recordStatus === 'loading' ? 'Đang tải kết quả...' : recordStatus === 'error'
+                  ? 'Không tải được dữ liệu. Hãy mở lại ô tìm kiếm.' : 'Thử tên lớp, đề thi, câu hỏi hoặc rubric.'}
               </div>
             </div>
           ) : (

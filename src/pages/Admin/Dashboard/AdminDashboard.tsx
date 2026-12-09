@@ -45,7 +45,8 @@ import {
   Legend,
 } from 'recharts';
 import { useNavigate } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { downloadCsv } from '../../../components/velica/downloadCsv';
+import { systemService, userService, classService, questionService, assessmentService, gradingService } from '../../../api/services';
 import { StatCard } from '../../../components/velica/StatCard/StatCard';
 import {
   User,
@@ -82,7 +83,7 @@ export const AdminDashboard: React.FC = () => {
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const isMaintenance = mockService.isMaintenanceMode();
+  const isMaintenance = systemService.isMaintenanceMode();
 
   const loadData = async () => {
     setLoading(true);
@@ -97,15 +98,15 @@ export const AdminDashboard: React.FC = () => {
       gAuditList,
       sysLogs,
     ] = await Promise.all([
-      mockService.getUsers(),
-      mockService.getClasses(),
-      mockService.getSyllabi(),
-      mockService.getQuestions(),
-      mockService.getAssessments(),
-      mockService.getSubmissions(),
-      mockService.getAppeals(),
-      mockService.getGradeAuditLogs(),
-      mockService.getAuditLogs(),
+      userService.getAll(),
+      classService.getAll(),
+      classService.getSyllabi(),
+      questionService.getAll(),
+      assessmentService.getAll(),
+      gradingService.getSubmissions(),
+      gradingService.getAppeals(),
+      gradingService.getGradeAuditLogs(),
+      systemService.getAuditLogs(),
     ]);
 
     setUsers(uList);
@@ -384,7 +385,13 @@ export const AdminDashboard: React.FC = () => {
           </p>
         </div>
 
-        <Space>
+        <Space wrap>
+          <Button onClick={() => downloadCsv('thong-ke-van-hanh.csv', [
+            ['Chỉ số', 'Số lượng'],
+            ['Tài khoản', users.length], ['Lớp học', classes.length],
+            ['Đề thi', assessments.length], ['Bài nộp', submissions.length],
+            ['Câu hỏi', questions.length], ['Phúc khảo', appeals.length],
+          ])}>Xuất thống kê</Button>
           <Button
             icon={<FileText size={15} />}
             onClick={() => navigate(ROUTE_PATHS.ADMIN.AUDIT_LOGS)}
@@ -854,8 +861,8 @@ export const AdminDashboard: React.FC = () => {
               <Users size={18} />
             </div>
             <div className="flex-1">
-              <span className="velica-cell-title">Quản lý Người dùng & Phân Quyền</span>
-              <span className="velica-cell-desc">Cấp quyền, khóa tài khoản, phân vai trò</span>
+              <span className="velica-cell-title">Quản lý người dùng</span>
+              <span className="velica-cell-desc">Cấp tài khoản, quản lý trạng thái truy cập</span>
             </div>
             <ArrowRight size={14} className="text-muted-color" />
           </div>
@@ -877,21 +884,6 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </Col>
 
-        <Col xs={24} md={8}>
-          <div
-            onClick={() => navigate(ROUTE_PATHS.ADMIN.MAINTENANCE)}
-            className="velica-quick-action-card cursor-pointer"
-          >
-            <div className="velica-quick-action-icon text-danger">
-              <Settings size={18} />
-            </div>
-            <div className="flex-1">
-              <span className="velica-cell-title">Chế độ Bảo trì Hệ thống</span>
-              <span className="velica-cell-desc">Bật/tắt bảo trì toàn hệ thống</span>
-            </div>
-            <ArrowRight size={14} className="text-muted-color" />
-          </div>
-        </Col>
       </Row>
 
       {/* 7. Recent System Audit Trail Preview Table */}

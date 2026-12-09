@@ -17,7 +17,7 @@ import {
 import { useNavigate, Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
 import { AuthHeroPane } from './components/AuthHeroPane';
-import { mockService } from '../../api/mocks/mockService';
+import { userService } from '../../api/services';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -31,7 +31,7 @@ export const ForgotPasswordPage: React.FC = () => {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [emailInput, setEmailInput] = useState('an.nguyen@velica.edu.vn');
+  const [emailInput, setEmailInput] = useState('');
   const [otpValue, setOtpValue] = useState('');
   const [resetToken, setResetToken] = useState('');
 
@@ -85,7 +85,7 @@ export const ForgotPasswordPage: React.FC = () => {
       const inputEmail = values.email.trim().toLowerCase();
 
       setLoading(true);
-      const res = await mockService.requestPasswordReset(inputEmail);
+      const res = await userService.requestPasswordReset(inputEmail);
 
       setEmailInput(inputEmail);
       setResetToken(res.token);
@@ -99,8 +99,8 @@ export const ForgotPasswordPage: React.FC = () => {
       setCurrentStep(1);
 
       message.success(`Đã gửi mã xác thực đặt lại mật khẩu đến "${inputEmail}".`);
-      message.info({
-        content: `[Hộp thư Xác thực] Mã OTP đặt lại mật khẩu của bạn là: ${res.otpCode} (Hiệu lực: 5 phút)`,
+      if (res.otpCode) message.info({
+        content: `[Hộp thư mô phỏng] Mã OTP đặt lại mật khẩu của bạn là: ${res.otpCode} (Hiệu lực: 5 phút)`,
         duration: 8,
       });
     } catch (err: any) {
@@ -125,7 +125,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
     try {
       setLoading(true);
-      const res = await mockService.requestPasswordReset(emailInput);
+      const res = await userService.requestPasswordReset(emailInput);
       setLoading(false);
       const nextCount = resendCount + 1;
       setResendCount(nextCount);
@@ -138,8 +138,8 @@ export const ForgotPasswordPage: React.FC = () => {
       setIsLockedByBruteforce(false);
 
       message.success(`Đã gửi lại mã xác thực mới (${nextCount}/${MAX_RESEND_ATTEMPTS}).`);
-      message.info({
-        content: `[Hộp thư Xác thực] Mã xác thực mới của bạn là: ${res.otpCode}`,
+      if (res.otpCode) message.info({
+        content: `[Hộp thư mô phỏng] Mã xác thực mới của bạn là: ${res.otpCode}`,
         duration: 8,
       });
     } catch (err: any) {
@@ -167,7 +167,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
     setLoading(true);
     try {
-      const res = await mockService.verifyPasswordResetOtp(emailInput, otpValue.trim());
+      const res = await userService.verifyPasswordResetCode(emailInput, otpValue.trim());
       setLoading(false);
       if (res.success && res.resetToken) {
         setResetToken(res.resetToken);
@@ -190,7 +190,7 @@ export const ForgotPasswordPage: React.FC = () => {
     try {
       const values = await formStep3.validateFields();
       setLoading(true);
-      await mockService.resetPasswordWithToken(emailInput, resetToken, values.newPassword);
+      await userService.resetPassword(emailInput, resetToken, values.newPassword);
       setLoading(false);
       setCurrentStep(3);
       message.success('Mật khẩu mới đã được cập nhật thành công!');
@@ -250,31 +250,12 @@ export const ForgotPasswordPage: React.FC = () => {
               </Paragraph>
             </div>
 
-            {/* Quick Demo Pre-fill options */}
-            <div className="d-flex gap-2 mb-3">
-              <button
-                type="button"
-                className="velica-auth-preset-chip"
-                onClick={() => formStep1.setFieldsValue({ email: 'an.nguyen@velica.edu.vn' })}
-              >
-                Giảng viên: an.nguyen@velica.edu.vn
-              </button>
-              <button
-                type="button"
-                className="velica-auth-preset-chip"
-                onClick={() => formStep1.setFieldsValue({ email: 'nam.lh@velica.edu.vn' })}
-              >
-                Sinh viên: nam.lh@velica.edu.vn
-              </button>
-            </div>
-
             <Form
               form={formStep1}
               layout="vertical"
               onFinish={handleStep1Submit}
               requiredMark={false}
               className="velica-auth-form"
-              initialValues={{ email: 'an.nguyen@velica.edu.vn' }}
             >
               <Form.Item
                 name="email"
@@ -287,7 +268,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 <Input
                   size="large"
                   prefix={<Mail size={17} className="text-slate-400 me-2" />}
-                  placeholder="Vd: an.nguyen@velica.edu.vn"
+                  placeholder="Nhập email đã xác minh"
                   className="velica-auth-input"
                 />
               </Form.Item>

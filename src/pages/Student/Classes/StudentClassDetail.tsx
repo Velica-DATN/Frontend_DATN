@@ -41,7 +41,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { assessmentService, classService, gradingService } from '../../../api/services';
+import { CLO_MASTERY_THRESHOLD } from '../../../domain/classAnalytics';
 import {
   ClassRoom,
   ClassMember,
@@ -86,41 +87,34 @@ export const StudentClassDetail: React.FC = () => {
   // Active tab control
   const defaultTab = searchParams.get('tab') || 'assessments';
   const [activeTab, setActiveTab] = useState(defaultTab);
+  const [book, setBook] = useState<Awaited<ReturnType<typeof classService.getMyGradebook>>>(null);
 
   useEffect(() => {
     const loadClassData = async () => {
       setLoading(true);
       const [clsList, sylList, asmList, subList, lesList, memList] = await Promise.all([
-        mockService.getClasses(),
-        mockService.getSyllabi(),
-        mockService.getAssessments(),
-        mockService.getSubmissions(),
-        mockService.getLessons(),
-        mockService.getClassMembers(id),
+        classService.getForStudent(),
+        classService.getSyllabi(),
+        assessmentService.getForStudent(),
+        gradingService.getMySubmissions(),
+        classService.getLessons(),
+        id ? classService.getMembers(id) : [],
       ]);
 
-      const foundCls = clsList.find((c) => c.id === id) || clsList[0];
-      setCurrentClass(foundCls);
+      const foundCls = clsList.find((c) => c.id === id);
+      setCurrentClass(foundCls ?? null);
 
-      const foundSyl = sylList.find((s) => s.id === foundCls?.syllabusId) || sylList[0];
-      setSyllabus(foundSyl);
+      const foundSyl = sylList.find((s) => s.id === foundCls?.syllabusId);
+      setSyllabus(foundSyl ?? null);
 
-      // Assessments for this class
-      const classAsms = asmList.filter(
-        (a) => a.classId === id || a.className === foundCls?.name
-      );
-      setAssessments(classAsms.length > 0 ? classAsms : asmList);
+      setAssessments(asmList.filter((entry) => entry.classId === foundCls?.id));
+      setSubmissions(subList.filter((entry) => asmList.some((assessment) =>
+        assessment.id === entry.assessmentId && assessment.classId === foundCls?.id)));
+      setLessons(lesList.filter((entry) => entry.syllabusId === foundSyl?.id));
+      setMembers(foundCls ? memList : []);
+      setGradeAudits([]);
+      setBook(foundCls ? await classService.getMyGradebook(foundCls.id) : null);
 
-      setSubmissions(subList);
-      setLessons(lesList);
-      setMembers(memList);
-
-      const currentUser = mockService.getCurrentUser();
-      const audits = await mockService.getGradeAuditLogs({
-        classId: id || 'cls-101',
-        studentId: currentUser.id,
-      });
-      setGradeAudits(audits);
       setLoading(false);
     };
 
@@ -236,7 +230,7 @@ export const StudentClassDetail: React.FC = () => {
           return (
             <div>
               <div className={sub.score !== null ? 'velica-score-high' : 'text-warning-color font-semibold'}>
-                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : 'Chờ chấm tự luận'}
+                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : 'Chưa công bố'}
               </div>
               <StatusBadge status={sub.gradingStatus} size="sm" />
             </div>
@@ -283,93 +277,6 @@ export const StudentClassDetail: React.FC = () => {
         }
 
         return <span className="text-xs text-muted-color">Chưa mở</span>;
-      },
-    },
-  ];
-
-  // Grade components for this course with audit tracking
-  const gradeComponents = [
-    {
-      key: 'attendance',
-      name: 'Điểm chuyên cần & Thảo luận',
-      weight: '10%',
-      score: '9.0 / 10',
-      weighted: '0.90',
-      audit: gradeAudits.find((a) => a.componentName.toLowerCase().includes('chuyên cần')),
-    },
-    {
-      key: 'quizzes',
-      name: 'Mini Quizzes định kỳ',
-      weight: '20%',
-      score: '8.5 / 10',
-      weighted: '1.70',
-      audit: gradeAudits.find((a) => a.componentName.toLowerCase().includes('quiz')),
-    },
-    {
-      key: 'midterm',
-      name: 'Kiểm tra Giữa kỳ (Lý thuyết & Tự luận)',
-      weight: '30%',
-      score: '8.5 / 10',
-      weighted: '2.55',
-      audit: gradeAudits.find((a) => a.componentName.toLowerCase().includes('giữa kỳ')),
-    },
-    {
-      key: 'project',
-      name: 'Bài tập lớn / Đồ án môn học',
-      weight: '40%',
-      score: '8.8 / 10',
-      weighted: '3.52',
-      audit: gradeAudits.find((a) => a.componentName.toLowerCase().includes('đồ án') || a.componentName.toLowerCase().includes('bài tập lớn')),
-    },
-  ];
-
-  const gradeColumns = [
-    {
-      title: 'STT',
-      key: 'stt',
-      width: 55,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-muted-color">#{idx + 1}</span>
-      ),
-    },
-    {
-      title: 'Thành phần đánh giá',
-      dataIndex: 'name',
-      key: 'name',
-      ellipsis: true,
-      render: (n: string) => (
-        <Tooltip title={n}>
-          <span className="text-truncate d-block" style={{ maxWidth: 300 }}>
-            <Text strong>{n}</Text>
-          </span>
-        </Tooltip>
-      ),
-    },
-    { title: 'Trọng số', dataIndex: 'weight', key: 'weight', width: 110, render: (w: string) => <Tag color="blue">{w}</Tag> },
-    { title: 'Điểm đạt được', dataIndex: 'score', key: 'score', width: 150, render: (s: string) => <span className="velica-score-high">{s}</span> },
-    { title: 'Điểm quy đổi (trọng số)', dataIndex: 'weighted', key: 'weighted', width: 180, render: (w: string) => <span className="font-bold">{w} đ</span> },
-    {
-      title: 'Lịch sử điều chỉnh',
-      key: 'audit',
-      width: 170,
-      render: (_: unknown, record: { audit?: GradeAuditLog; name: string }) => {
-        if (record.audit) {
-          const isAppeal = record.audit.type === 'APPEAL';
-          return (
-            <Tooltip title={`Nhấn để xem minh bạch lý do ${isAppeal ? 'chấm phúc khảo' : 'điều chỉnh điểm'} từ Giảng viên`}>
-              <Tag
-                color={isAppeal ? 'purple' : 'blue'}
-                icon={<History size={12} className="inline me-1" />}
-                className="cursor-pointer font-semibold"
-                onClick={() => setIsAuditModalOpen(true)}
-              >
-                {isAppeal ? 'Đã phúc khảo' : 'Đã điều chỉnh'}
-              </Tag>
-            </Tooltip>
-          );
-        }
-        return <Tag color="default">Gốc (Chính thức)</Tag>;
       },
     },
   ];
@@ -452,14 +359,14 @@ export const StudentClassDetail: React.FC = () => {
         <div className="velica-page-header-start">
           <div className="d-flex items-center gap-2 mb-1 flex-wrap">
             <Tag color="geekblue" className="font-bold">
-              {currentClass?.code || 'SE301.P01'}
+              {currentClass?.code}
             </Tag>
           </div>
           <h2 className="velica-page-title">
             {currentClass?.name || 'Kiến Trúc Phần Mềm Hiện Đại'}
           </h2>
           <p className="velica-page-desc">
-            Giảng viên phụ trách: <strong>{currentClass?.teacherName || 'TS. Nguyễn Văn An'}</strong> • Đề cương: {currentClass?.syllabusName}
+            Giảng viên phụ trách: <strong>{currentClass?.teacherName}</strong> • Đề cương: {currentClass?.syllabusName}
           </p>
         </div>
       </div>
@@ -543,7 +450,7 @@ export const StudentClassDetail: React.FC = () => {
                               <span className="font-semibold text-primary-color">
                                 Chủ đề {index + 1}: {item.title}
                               </span>
-                              {(item.cloIds && item.cloIds.length > 0 ? item.cloIds : ['CLO1']).map((clo) => (
+                              {(item.cloIds ?? []).map((clo) => (
                                 <Tag key={clo} color="blue" className="text-xs font-semibold m-0">
                                   {clo}
                                 </Tag>
@@ -568,41 +475,23 @@ export const StudentClassDetail: React.FC = () => {
               </span>
             ),
             children: (
-              <div>
-                <Card className="mb-4">
-                  <div className="d-flex items-center justify-between flex-wrap gap-3 mb-3">
-                    <div>
-                      <h3 className="velica-page-title mb-1">
-                        Điểm tổng kết môn học: <span className="velica-score-high">8.67 / 10</span>
-                      </h3>
-                      <p className="velica-cell-desc m-0">
-                        Xếp loại: <strong>Giỏi (Thang điểm A)</strong> • Tiến độ hoàn thành: 4/4 cột điểm thành phần.
-                      </p>
-                    </div>
-                    <div className="d-flex items-center gap-2">
-                      <Button
-                        icon={<History size={14} className="text-purple" />}
-                        onClick={() => setIsAuditModalOpen(true)}
-                        className="velica-btn-action text-xs"
-                      >
-                        Lịch sử sửa điểm ({gradeAudits.length})
-                      </Button>
-                      <Tag color="success" className="p-2 text-sm font-semibold">
-                        ✓ Đạt chuẩn đầu ra học phần (ABET)
-                      </Tag>
-                    </div>
-                  </div>
-                  <div className="velica-table-container">
-                    <Table
-                      dataSource={gradeComponents}
-                      columns={gradeColumns}
-                      pagination={false}
-                      size="middle"
-                      scroll={{ x: 750 }}
-                    />
-                  </div>
-                </Card>
-              </div>
+              <Card title={book?.total != null ? `Điểm tổng kết: ${book.total.toFixed(2)} / ${book.scale}` : 'Điểm tổng kết chưa công bố'}>
+                <Table rowKey="no" dataSource={book?.marks ?? []} pagination={false}
+                  locale={{ emptyText: 'Chưa có cột điểm công khai.' }}
+                  columns={[
+                    { title: 'Hạng mục', dataIndex: 'category' },
+                    { title: 'Trọng số', dataIndex: 'weight', render: (value: number) => `${value}%` },
+                    { title: 'Điểm', dataIndex: 'score', render: (value: number | null) => value?.toFixed(2) ?? 'Chưa có điểm' },
+                  ]} />
+                <Typography.Title level={5} className="mt-4">Tiến độ chuẩn đầu ra</Typography.Title>
+                <List dataSource={book?.clo ?? []} locale={{ emptyText: 'Chưa có chuẩn đầu ra để theo dõi.' }}
+                  renderItem={(clo) => <List.Item>
+                    <List.Item.Meta title={clo.code} description={clo.count ? `${clo.count} lượt câu có điểm chính thức` : undefined} />
+                    <Tag color={clo.attainment === null ? 'default' : clo.attainment >= CLO_MASTERY_THRESHOLD ? 'success' : 'warning'}>
+                      {clo.attainment === null ? 'Chưa có dữ liệu' : `${(clo.attainment * 100).toFixed(1)}%`}
+                    </Tag>
+                  </List.Item>} />
+              </Card>
             ),
           },
           {
@@ -627,7 +516,7 @@ export const StudentClassDetail: React.FC = () => {
                     />
                   </div>
                   <div className="text-xs text-secondary-color">
-                    Giảng viên phụ trách: <strong>{currentClass?.teacherName || 'TS. Nguyễn Văn An'}</strong> • Tổng số: <strong>{activeClassMembers.length} thành viên</strong>
+                    Giảng viên phụ trách: <strong>{currentClass?.teacherName}</strong> • Tổng số: <strong>{activeClassMembers.length} thành viên</strong>
                   </div>
                 </div>
                 <div className="velica-table-container">

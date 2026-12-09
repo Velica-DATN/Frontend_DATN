@@ -1,5 +1,6 @@
 export const ROUTE_PATHS = {
   HOME: '/',
+  DEMO: '/demo',
   AUTH: {
     LOGIN: '/auth/login',
     REGISTER: '/auth/sign-up',
@@ -45,7 +46,7 @@ export const ROUTE_PATHS = {
     GRADING_QUEUE: '/teacher/grading',
     ASSESSMENT_APPEALS: '/teacher/assessments/:id/appeals',
     GRADE_APPEALS: '/teacher/appeals',
-    QUESTION_ANALYSIS: '/teacher/classes/cls-101?tab=analytics&subView=PSYCHOMETRICS&assessmentId=:id',
+    QUESTION_ANALYSIS: '/teacher/assessments/:id/question-analysis',
     ASSESSMENT_AUDIT: '/teacher/assessments?auditAsmId=:id',
     RUBRICS: '/teacher/rubrics',
     RUBRICS_CREATE: '/teacher/rubrics/create',

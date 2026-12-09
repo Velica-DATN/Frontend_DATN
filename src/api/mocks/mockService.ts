@@ -14,6 +14,7 @@ import {
   INITIAL_NOTIFICATIONS,
   INITIAL_AUDIT_LOGS,
   INITIAL_GRADE_AUDITS,
+  INITIAL_EXAM_OPERATIONS,
 } from './data/mockData';
 import {
   User,
@@ -34,6 +35,15 @@ import {
   AssessmentSession,
   GradeAuditLog,
   GradeModificationType,
+  ExamAttempt,
+  ClassGradebookSettings,
+  ClassGradebookChange,
+  ClassGradebookRow,
+  DraftQuestionImportRow,
+  DraftQuestionImportPreview,
+  ExamObservation,
+  ExamOperationNote,
+  ExamOperationsSnapshot,
 } from '../../interfaces/velica.interfaces';
 import { ROLE, UserRole } from '../../constants/roleConstants';
 import {
@@ -42,139 +52,45 @@ import {
   APPEAL_STATUS,
   QUESTION_TYPE,
 } from '../../constants/assessmentConstants';
+import { normalizeCode, rubricQuestionScore, validateQuestion, validateRubric, validateSyllabus } from '../../domain/assessmentRules';
 import { mockDelay } from './_mockDelay';
+import { mockImageFile } from './mockImageFile';
+import { buildClassAnalytics } from '../../domain/classAnalytics';
+import { assignExamQuestions, type ExamGenerationPreview, type ExamGenerationRequest, type ExamQuestionScope } from '../../domain/examBlueprint';
 
-// In-memory data holders with localStorage persistence for rich previewing
-function getStored<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(`velica_mock_${key}`);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
+// Demo data lasts for this app instance. Clone fixtures so edits never mutate the source.
+let usersStore = structuredClone(INITIAL_USERS);
+let classesStore = structuredClone(INITIAL_CLASSES);
+let membersStore = structuredClone(INITIAL_CLASS_MEMBERS);
+let syllabiStore = structuredClone(INITIAL_SYLLABI);
+let lessonsStore = structuredClone(INITIAL_LESSONS);
+let levelsStore = structuredClone(INITIAL_LEVELS);
+let questionsStore = structuredClone(INITIAL_QUESTIONS);
+let assessmentsStore = structuredClone(INITIAL_ASSESSMENTS);
+let rubricsStore = structuredClone(INITIAL_RUBRICS);
+let submissionsStore = structuredClone(INITIAL_SUBMISSIONS);
+let appealsStore = structuredClone(INITIAL_APPEALS);
+const notificationsStore = structuredClone(INITIAL_NOTIFICATIONS);
+const auditLogsStore = structuredClone(INITIAL_AUDIT_LOGS);
+const gradeAuditsStore = structuredClone(INITIAL_GRADE_AUDITS);
+const examQuestions = new Map<string, Question[]>();
+const examAttempts: Record<string, ExamAttempt> = {};
+const decidingAppeals = new Set<string>();
+const gradebookSettings = new Map<string, ClassGradebookSettings>();
+const examObservations = new Map<string, ExamObservation[]>();
+const examNotes = new Map<string, ExamOperationNote[]>();
+const examPresence = new Map<string, string>();
+const OPERATIONS_REFRESH_MS = 5_000;
+const ATTEMPT_HEARTBEAT_MS = 15_000;
+for (const { attempt, lastSeenAt, observations } of structuredClone(INITIAL_EXAM_OPERATIONS)) {
+  const key = getAttemptKey(attempt.assessmentId, attempt.studentId);
+  examAttempts[key] = attempt;
+  examPresence.set(key, lastSeenAt);
+  examObservations.set(key, observations);
 }
-
-function setStored<T>(key: string, data: T) {
-  try {
-    localStorage.setItem(`velica_mock_${key}`, JSON.stringify(data));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function mergeWithInitial<T extends { id: string }>(key: string, initialList: T[]): T[] {
-  const stored = getStored<T[]>(key, initialList);
-  const existingIds = new Set(stored.map((item) => item.id));
-  const missing = initialList.filter((item) => !existingIds.has(item.id));
-  if (missing.length > 0) {
-    const updated = [...stored, ...missing];
-    setStored(key, updated);
-    return updated;
-  }
-  return stored;
-}
-
-let usersStore: User[] = (() => {
-  const stored = getStored<User[]>('users', INITIAL_USERS);
-  const storedMap = new Map(stored.map((u) => [u.id, u]));
-  const merged = INITIAL_USERS.map((initUser) => {
-    const existing = storedMap.get(initUser.id);
-    return existing
-      ? {
-          ...initUser,
-          ...existing,
-          approvalStatus: existing.approvalStatus || initUser.approvalStatus || 'APPROVED',
-          isEmailVerified: existing.isEmailVerified ?? initUser.isEmailVerified ?? true,
-        }
-      : initUser;
-  });
-  const initialIds = new Set(INITIAL_USERS.map((u) => u.id));
-  const createdDynamically = stored.filter((u) => !initialIds.has(u.id));
-  return [...merged, ...createdDynamically];
-})();
-let classesStore: ClassRoom[] = (() => {
-  const list = getStored<ClassRoom[]>('classes', INITIAL_CLASSES);
-  return list.map((c) => ({
-    ...c,
-    name: c.name.replace(/\s*\([^)]*Học Kỳ[^)]*\)/gi, '').trim(),
-  }));
-})();
-let membersStore: ClassMember[] = getStored('members', INITIAL_CLASS_MEMBERS);
-let syllabiStore: Syllabus[] = (() => {
-  const stored = getStored<Syllabus[]>('syllabi', INITIAL_SYLLABI);
-  return INITIAL_SYLLABI.map((initSyl) => {
-    const existing = stored.find((s) => s.id === initSyl.id);
-    return existing ? { ...existing, ...initSyl } : initSyl;
-  });
-})();
-let lessonsStore: Lesson[] = (() => {
-  const stored = getStored<Lesson[]>('lessons', INITIAL_LESSONS);
-  const initialMap = new Map(INITIAL_LESSONS.map((l) => [l.id, l]));
-  const mergedStored = stored.map((l) => {
-    const init = initialMap.get(l.id);
-    return init ? { ...init, ...l, cloIds: (l.cloIds && l.cloIds.length > 0) ? l.cloIds : init.cloIds, syllabusName: init.syllabusName || l.syllabusName } : l;
-  });
-  const storedIds = new Set(stored.map((l) => l.id));
-  const missing = INITIAL_LESSONS.filter((l) => !storedIds.has(l.id));
-  return [...mergedStored, ...missing];
-})();
-let levelsStore: QuestionLevel[] = getStored('levels', INITIAL_LEVELS);
-let questionsStore: Question[] = mergeWithInitial('questions', INITIAL_QUESTIONS);
-let assessmentsStore: Assessment[] = (() => {
-  const list = mergeWithInitial('assessments', INITIAL_ASSESSMENTS);
-  const cleaned = list.map((a) => ({
-    ...a,
-    className: a.className ? a.className.replace(/\s*\([^)]*Học Kỳ[^)]*\)/gi, '').trim() : a.className,
-  }));
-  // Ensure asm-1 has all new questions
-  const asm1 = cleaned.find((a) => a.id === 'asm-1');
-  const initAsm1 = INITIAL_ASSESSMENTS.find((a) => a.id === 'asm-1');
-  if (asm1 && initAsm1 && asm1.questionIds.length < initAsm1.questionIds.length) {
-    asm1.questionIds = [...initAsm1.questionIds];
-    asm1.totalQuestions = initAsm1.totalQuestions;
-    setStored('assessments', cleaned);
-  }
-  return cleaned;
-})();
-let rubricsStore: Rubric[] = mergeWithInitial('rubrics', INITIAL_RUBRICS);
-let submissionsStore: Submission[] = (() => {
-  const list = mergeWithInitial('submissions', INITIAL_SUBMISSIONS);
-  return list.map((sub) => {
-    const initSub = INITIAL_SUBMISSIONS.find((s) => s.id === sub.id);
-    if (initSub && (!sub.classId || sub.answers.length < initSub.answers.length)) {
-      return { ...initSub, ...sub, classId: initSub.classId, className: initSub.className, subjectCode: initSub.subjectCode, answers: initSub.answers };
-    }
-    return sub;
-  });
-})();
-let appealsStore: GradeAppeal[] = (() => {
-  const stored = getStored<GradeAppeal[]>('appeals', INITIAL_APPEALS);
-  const storedMap = new Map((stored || []).map((a) => [a.id, a]));
-  const merged = INITIAL_APPEALS.map((initA) => {
-    const existing = storedMap.get(initA.id);
-    return existing ? { ...initA, ...existing } : initA;
-  });
-  const initIds = new Set(INITIAL_APPEALS.map((a) => a.id));
-  const extras = (stored || []).filter((a) => !initIds.has(a.id));
-  return [...merged, ...extras];
-})();
-let notificationsStore: SystemNotification[] = getStored('notifications', INITIAL_NOTIFICATIONS);
-let auditLogsStore: AuditLogItem[] = getStored('audit_logs', INITIAL_AUDIT_LOGS);
-let gradeAuditsStore: GradeAuditLog[] = (() => {
-  const stored = getStored<GradeAuditLog[]>('grade_audits', INITIAL_GRADE_AUDITS);
-  const storedMap = new Map((stored || []).map((a) => [a.id, a]));
-  const merged = INITIAL_GRADE_AUDITS.map((initA) => {
-    const existing = storedMap.get(initA.id);
-    return existing ? { ...initA, ...existing } : initA;
-  });
-  const initIds = new Set(INITIAL_GRADE_AUDITS.map((a) => a.id));
-  const extras = (stored || []).filter((a) => !initIds.has(a.id));
-  return [...merged, ...extras];
-})();
-let maintenanceMode: boolean = getStored('maintenance', false);
-
-// Active User Store
-let currentRole: UserRole = getStored('active_role', ROLE.TEACHER);
+const notificationReads = new Map<string, Set<string>>();
+let maintenanceMode = false;
+let currentUserId: string | null = null;
 
 export const toRubricPreset = (rubric: Rubric): RubricPreset => {
   const criteria = rubric.criteria || [];
@@ -216,11 +132,404 @@ interface PendingOtpRecord {
   expiresAt: number;
   attempts: number;
   isLocked: boolean;
+  verified?: boolean;
   token?: string;
   type: 'PASSWORD_RESET' | 'STUDENT_REGISTER' | 'PROFILE_SECURITY';
 }
 
 const otpStore = new Map<string, PendingOtpRecord>();
+
+function hasStudentMembership(classId: string) {
+  const user = mockService.getCurrentUser();
+  return user.role === ROLE.STUDENT && membersStore.some((member) =>
+    member.classId === classId && member.userId === user.id && !member.isDeleted && !member.isBanned);
+}
+
+function studentAssessmentSummary(assessment: Assessment): Assessment {
+  return { ...assessment, questionIds: [], questionPoints: undefined, questionRubrics: undefined, absentStudentIds: undefined };
+}
+
+function studentAssessments(): Assessment[] {
+  return assessmentsStore.filter((assessment) => assessment.status === ASSESSMENT_STATUS.PUBLISHED &&
+    hasStudentMembership(assessment.classId));
+}
+
+function syllabusQuestionPlacements(syllabus: Syllabus) {
+  const lessons = lessonsStore.filter((entry) => entry.syllabusId === syllabus.id);
+  const lessonMapping = new Map(lessons.map((entry) => [entry.id, entry.id]));
+  const byId = new Map(lessonsStore.map((entry) => [entry.id, entry]));
+  for (const lesson of lessons) {
+    let ancestor = lesson.inheritedFromLessonId;
+    while (ancestor && !lessonMapping.has(ancestor)) {
+      lessonMapping.set(ancestor, lesson.id);
+      ancestor = byId.get(ancestor)?.inheritedFromLessonId;
+    }
+  }
+  const byClo = new Map(syllabus.learningObjectives.flatMap((entry) => [[entry.id, entry.code], [normalizeCode(entry.code), entry.code]]));
+  return {
+    lessons,
+    placement(question: Question) {
+      const lessonId = question.lessonId && lessonMapping.get(question.lessonId);
+      const clo = question.cloId && (byClo.get(question.cloId) ?? byClo.get(normalizeCode(question.cloId)));
+      return lessonId && (!question.cloId || clo) ? { lessonId, clo } : undefined;
+    },
+  };
+}
+
+function examQuestionScope(classId: string): ExamQuestionScope {
+  const { id, code, name, syllabusId } = teacherClass(classId);
+  const syllabus = syllabiStore.find((entry) => entry.id === syllabusId) ?? null;
+  const source = syllabus && syllabusQuestionPlacements(syllabus);
+  const placements: ExamQuestionScope['placements'] = {};
+  const questions = source ? questionsStore.filter((question) => {
+    const placement = source.placement(question);
+    if (!placement) return false;
+    try { validateBankQuestion(question); }
+    catch { return false; }
+    placements[question.id] = placement;
+    return true;
+  }) : [];
+  return structuredClone({
+    classroom: { id, code, name },
+    syllabus: syllabus && { id: syllabus.id, code: syllabus.code, name: syllabus.name, revision: syllabus.revision, learningObjectives: syllabus.learningObjectives },
+    lessons: source?.lessons.map(({ id, title }) => ({ id, title })) ?? [],
+    levels: levelsStore,
+    questions,
+    placements,
+  });
+}
+
+function validateBankQuestion(question: Question) {
+  validateQuestion(question);
+  if (!levelsStore.some((level) => level.levelKey === question.difficulty)) throw new Error('Mức Bloom không còn khả dụng.');
+  const rubricId = question.gradingConfig?.rubricId ?? question.rubricId;
+  if (question.type === QUESTION_TYPE.ESSAY) {
+    const rubric = rubricsStore.find((entry) => entry.id === rubricId);
+    if (!rubric) throw new Error('Rubric không còn khả dụng.');
+    validateRubric(rubric.criteria);
+  }
+}
+
+function getAssessmentQuestions(assessment: Assessment): Question[] {
+  const snapshot = examQuestions.get(assessment.id);
+  if (assessment.status !== ASSESSMENT_STATUS.DRAFT && snapshot) return snapshot;
+  return assessment.questionIds.flatMap((id) => {
+    const question = questionsStore.find((entry) => entry.id === id);
+    if (!question) return [];
+    const rubricId = assessment.questionRubrics?.[id];
+    return [{
+      ...question,
+      points: assessment.questionPoints?.[id] ?? question.points,
+      ...(rubricId ? { rubricId, gradingConfig: { evaluationType: 'RUBRIC' as const, rubricId } } : {}),
+    }];
+  });
+}
+
+function freezeQuestion(question: Question): Question {
+  const rubricId = question.gradingConfig?.rubricId ?? question.rubricId;
+  const rubric = rubricsStore.find((entry) => entry.id === rubricId);
+  return structuredClone(rubric ? {
+    ...question, rubricId,
+    gradingConfig: { evaluationType: 'RUBRIC', rubricId, rubricDetail: toRubricPreset(rubric) },
+  } : question);
+}
+
+for (const assessment of assessmentsStore) {
+  if (assessment.status !== ASSESSMENT_STATUS.DRAFT) {
+    examQuestions.set(assessment.id, getAssessmentQuestions(assessment).map(freezeQuestion));
+  }
+}
+
+function attemptQuestions(assessment: Assessment, attempt: ExamAttempt) {
+  const order = <T extends { id: string }>(items: readonly T[], seed: string) => {
+    const key = (value: string) => {
+      let hash = 2166136261;
+      for (const char of seed + value) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+      return hash >>> 0;
+    };
+    return [...items].sort((a, b) => key(a.id) - key(b.id) || a.id.localeCompare(b.id));
+  };
+  const paper = getAssessmentQuestions(assessment);
+  const questions = assessment.shuffleQuestions ? order(paper, attempt.id) : paper;
+  return questions.map((question) => assessment.shuffleAnswers && question.options
+    ? { ...question, options: order(question.options, attempt.id + question.id) } : question);
+}
+
+function getAttempts() {
+  return examAttempts;
+}
+
+function getAttemptKey(assessmentId: string, studentId: string) {
+  return JSON.stringify([assessmentId, studentId]);
+}
+
+function teacherCanManage(assessment: Assessment) {
+  const user = mockService.getCurrentUser();
+  return user.role === ROLE.TEACHER &&
+    classesStore.some((entry) => entry.id === assessment.classId && entry.teacherId === user.id);
+}
+
+function isExamOpen(assessment: Assessment) {
+  const now = Date.now();
+  return (!assessment.startTime || Date.parse(assessment.startTime) <= now) &&
+    (!assessment.endTime || now < Date.parse(assessment.endTime));
+}
+
+function finalizeAttempt(asm: Assessment, attempt: ExamAttempt, studentName: string): Submission {
+  const { assessmentId, studentId, answers } = attempt;
+  const violationCount = examObservations.get(getAttemptKey(assessmentId, studentId))?.length ?? 0;
+  const existing = submissionsStore.find((entry) => entry.assessmentId === assessmentId && entry.studentId === studentId);
+  if (existing) return existing;
+  const questions = attemptQuestions(asm, attempt);
+  if (!questions.length) throw new Error('Đề thi chưa có câu hỏi.');
+
+  let totalScore = 0;
+  let hasEssay = false;
+
+  // Secure comparison on original questions store (tamper-proof!)
+  const answerBreakdown = questions.map((originalQ) => {
+    const studentAns = answers[originalQ.id] || '';
+    const qPoints = originalQ.points ?? 0;
+    let isCorrect = false;
+    let pointsAwarded = 0;
+
+    if (originalQ.type === QUESTION_TYPE.MCQ) {
+      const correctOpt = originalQ.options?.find((o) => o.isCorrect);
+      isCorrect = Boolean(correctOpt && correctOpt.id === studentAns);
+      pointsAwarded = isCorrect ? qPoints : 0;
+    } else if (originalQ.type === QUESTION_TYPE.TRUE_FALSE) {
+      const correctOpt = originalQ.options?.find((o) => o.isCorrect);
+      isCorrect = Boolean(correctOpt && correctOpt.id === studentAns);
+      pointsAwarded = isCorrect ? qPoints : 0;
+    } else if (originalQ.type === QUESTION_TYPE.MULTI_CHOICE) {
+      let selected: string[] = [];
+      try {
+        const parsed = JSON.parse(studentAns);
+        selected = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        selected = studentAns.split(',').filter(Boolean);
+      }
+      selected = [...new Set(selected)];
+      const correctOptions = originalQ.options?.filter((o) => o.isCorrect) || [];
+      const correctCount = correctOptions.length || 1;
+      const correctSelected = selected.filter((sId) => correctOptions.some((co) => co.id === sId)).length;
+      const wrongSelected = selected.length - correctSelected;
+      const netCorrect = Math.max(0, correctSelected - wrongSelected);
+      pointsAwarded = Number(((netCorrect / correctCount) * qPoints).toFixed(1));
+      if (pointsAwarded > qPoints) pointsAwarded = qPoints;
+      isCorrect = pointsAwarded === qPoints;
+    } else if (originalQ.type === QUESTION_TYPE.FILL_BLANK) {
+      const normalize = (value: string) => originalQ.fillBlankMatch === 'EXACT'
+        ? value.trim() : value.trim().toLocaleLowerCase('vi-VN');
+      isCorrect = Boolean(studentAns.trim() && originalQ.options?.some((option) =>
+        option.isCorrect && normalize(option.text) === normalize(studentAns)));
+      pointsAwarded = isCorrect ? qPoints : 0;
+    } else if (originalQ.type === QUESTION_TYPE.ESSAY) {
+      hasEssay = true;
+      pointsAwarded = 0;
+    }
+
+    totalScore += pointsAwarded;
+
+    return {
+      questionId: originalQ.id,
+      questionContent: originalQ.content,
+      correctAnswer: originalQ.options?.filter((entry) => entry.isCorrect).map((entry) => entry.text).join(', '),
+      questionType: originalQ.type,
+      studentAnswer: studentAns,
+      pointsAwarded: originalQ.type === QUESTION_TYPE.ESSAY ? undefined : pointsAwarded,
+      maxPoints: qPoints,
+      feedback:
+        originalQ.type === QUESTION_TYPE.ESSAY
+          ? 'Bài giải đã được đồng bộ vào hàng đợi chấm của Giảng viên.'
+          : undefined,
+    };
+  });
+
+  const newSub: Submission = {
+    id: crypto.randomUUID(),
+    assessmentId,
+    assessmentTitle: asm?.title || 'Bài thi khảo thí',
+    studentId,
+    studentName,
+    score: Number(totalScore.toFixed(2)),
+    maxScore: asm.maxScore,
+    gradingStatus: hasEssay ? GRADING_STATUS.IN_PROGRESS : GRADING_STATUS.GRADED,
+    isLate: false,
+    violationCount,
+    answers: answerBreakdown,
+    submittedAt: new Date().toISOString(),
+  };
+
+  const recorded = [newSub, ...submissionsStore];
+  submissionsStore = recorded;
+
+  mockService.addAuditLog({
+    action: 'SUBMIT_EXAM',
+    entityType: 'SUBMISSION',
+    entityId: newSub.id,
+    details: `Sinh viên ${studentName} nộp bài thi ${asm.title}. Điểm hệ thống: ${newSub.score}/${newSub.maxScore}. Tín hiệu: ${violationCount}. Trạng thái: ${newSub.gradingStatus}`,
+  });
+
+  return newSub;
+}
+
+const APPEAL_WINDOW_MS = 72 * 60 * 60 * 1000;
+
+function getGradebookSettings(classId: string): ClassGradebookSettings {
+  return structuredClone(gradebookSettings.get(classId) ?? {
+    locked: false, publicItems: [], publicTotal: false, mappings: {}, offlineMarks: {},
+  });
+}
+
+function gradebookFor(classroom: ClassRoom, settings: ClassGradebookSettings) {
+  const syllabus = syllabiStore.find((entry) => entry.id === classroom.syllabusId);
+  const gradeItems = syllabus?.assessments ?? [];
+  const scale = syllabus?.scoringScale ?? 10;
+  const exams = assessmentsStore.filter((entry) => entry.classId === classroom.id && entry.gradesPublishedAt);
+  const rows: ClassGradebookRow[] = membersStore.filter((entry) => entry.classId === classroom.id && !entry.isDeleted)
+    .map((member) => {
+      const marks = Object.fromEntries(gradeItems.map(({ no }) => {
+        const mapping = settings.mappings[no];
+        if (!mapping?.assessmentIds.length) return [no, settings.offlineMarks[member.userId]?.[no] ?? null];
+        const scores = mapping.assessmentIds.map((assessmentId) => {
+          const exam = exams.find((entry) => entry.id === assessmentId);
+          const paper = submissionsStore.find((entry) => entry.assessmentId === assessmentId && entry.studentId === member.userId);
+          if (exam?.absentStudentIds?.includes(member.userId)) return 0;
+          return exam && paper?.score != null && paper.gradingStatus === GRADING_STATUS.GRADED
+            ? paper.score / exam.maxScore * scale : null;
+        });
+        if (scores.some((score) => score === null)) return [no, null];
+        const values = scores.filter((score): score is number => score !== null);
+        const mark = mapping.method === 'MAX' ? Math.max(...values)
+          : mapping.method === 'SINGLE' ? values[0] : values.reduce((total, score) => total + score, 0) / values.length;
+        return [no, mark];
+      }));
+      const complete = gradeItems.length > 0 && gradeItems.every(({ no }) => marks[no] != null) &&
+        Math.abs(gradeItems.reduce((total, item) => total + item.weight, 0) - 100) < 0.0001;
+      const total = complete ? gradeItems.reduce((sum, item) => sum + (marks[item.no] ?? 0) * item.weight / 100, 0) : null;
+      return { studentId: member.userId, studentName: member.fullName, marks, total };
+    });
+  return { settings, rows, gradeItems, scale, exams };
+}
+
+function classAnalyticsFor(classroom: ClassRoom, members: ClassMember[], includeItemAnalysis = true) {
+  const objectives = syllabiStore.find((entry) => entry.id === classroom.syllabusId)?.learningObjectives ?? [];
+  const scopedStudents = new Set(members.map((member) => member.userId));
+  const sources = assessmentsStore.filter((assessment) => assessment.classId === classroom.id && assessment.gradesPublishedAt)
+    .map((assessment) => ({ assessment, questions: getAssessmentQuestions(assessment),
+      submissions: submissionsStore.filter((paper) => paper.assessmentId === assessment.id && scopedStudents.has(paper.studentId)) }));
+  return buildClassAnalytics(objectives, members, sources, includeItemAnalysis);
+}
+
+function teacherClass(classId: string) {
+  const user = mockService.getCurrentUser();
+  const classroom = classesStore.find((entry) => entry.id === classId && entry.teacherId === user.id);
+  if (!classroom || user.role !== ROLE.TEACHER) throw new Error('Bạn không phụ trách lớp học này.');
+  return classroom;
+}
+
+function requireEditableGradebook(classId: string) {
+  if (getGradebookSettings(classId).locked) throw new Error('Sổ điểm đang khóa. Hãy mở lại sổ để tiếp tục.');
+}
+
+function requireDraft(assessmentId: string) {
+  const draft = assessmentsStore.find((entry) => entry.id === assessmentId);
+  if (!draft || draft.status !== ASSESSMENT_STATUS.DRAFT || !teacherCanManage(draft)) {
+    throw new Error('Chỉ có thể thao tác trên đề nháp thuộc lớp được phân công.');
+  }
+  requireEditableGradebook(draft.classId);
+  return draft;
+}
+
+function previewDraftQuestions(draft: Assessment, rows: DraftQuestionImportRow[]): DraftQuestionImportPreview {
+  const ids = new Set(draft.questionIds);
+  const eligibleIds = new Set(examQuestionScope(draft.classId).questions.map((entry) => entry.id));
+  return {
+    assessmentId: draft.id,
+    revision: draft.revision ?? 0,
+    rows: rows.map((row, index) => {
+      const error = !eligibleIds.has(row.questionId)
+        ? 'Mã câu hỏi không có trong ngân hàng được phép dùng.'
+        : ids.has(row.questionId) ? 'Mã câu hỏi bị trùng.'
+        : !Number.isFinite(row.points) || row.points <= 0 ? 'Điểm phải là số lớn hơn 0.' : undefined;
+      ids.add(row.questionId);
+      return { ...row, position: draft.questionIds.length + index + 1, error };
+    }),
+  };
+}
+
+function requireMutableMember(id: string, removing: boolean) {
+  const member = membersStore.find((entry) => entry.id === id);
+  if (!member) throw new Error('Không tìm thấy thành viên.');
+  teacherClass(member.classId);
+  requireEditableGradebook(member.classId);
+  if (removing && assessmentsStore.some((assessment) => assessment.classId === member.classId &&
+      assessment.status === ASSESSMENT_STATUS.PUBLISHED && isExamOpen(assessment))) {
+    throw new Error('Không thể gỡ sinh viên trong thời gian ca thi đang mở.');
+  }
+  return member;
+}
+
+function checkRoster(classId: string, emails: string[]) {
+  const classroom = teacherClass(classId);
+  requireEditableGradebook(classId);
+  if (classroom.isDeleted) throw new Error('Hãy khôi phục lớp trước khi ghi danh.');
+  const seen = new Set(membersStore.filter((member) => member.classId === classId).map((member) => member.email.toLowerCase()));
+  return emails.map((value, index) => {
+    const email = value.trim().toLowerCase();
+    const student = usersStore.find((entry) => entry.role === ROLE.STUDENT && entry.email.toLowerCase() === email);
+    const error = !student ? 'Email không khớp tài khoản sinh viên.'
+      : seen.has(email) ? 'Email trùng hoặc sinh viên đã có hồ sơ trong lớp.' : undefined;
+    seen.add(email);
+    return { line: index + 2, email, student, error };
+  });
+}
+
+function requireManagedExam(assessmentId: string) {
+  const assessment = assessmentsStore.find((entry) => entry.id === assessmentId);
+  if (!assessment || !teacherCanManage(assessment)) throw new Error('Bạn không phụ trách ca thi này.');
+  return assessment;
+}
+
+function previewQuestions(fields: string[][], classId?: string) {
+  if (mockService.getCurrentRole() !== ROLE.TEACHER) throw new Error('Chỉ giảng viên được nhập ngân hàng.');
+  const syllabusId = classId ? teacherClass(classId).syllabusId : undefined;
+  const seen = new Set(questionsStore.map((entry) => entry.content.trim().toLowerCase()));
+  return fields.map((row, index) => {
+    const [content = '', optionA = '', optionB = '', answer = '', difficultyCode = '', lessonId = '', cloId = ''] = row;
+    const errors = [];
+    const difficulty = levelsStore.find((level) => level.levelKey === difficultyCode.toUpperCase())?.levelKey;
+    if (!content || (row.length !== 5 && row.length !== 7)) errors.push('Thiếu nội dung hoặc sai số cột.');
+    const lesson = lessonsStore.find((entry) => entry.id === lessonId);
+    const syllabus = lesson && syllabiStore.find((entry) => entry.id === lesson.syllabusId);
+    if ((lessonId && !syllabus) || (classId && (!syllabus || syllabus.id !== syllabusId))) errors.push('Cần mã bài học thuộc đề cương được chọn.');
+    const clo = syllabus?.learningObjectives.find((entry) => entry.id === cloId || normalizeCode(entry.code) === normalizeCode(cloId));
+    if (cloId && !clo) errors.push('CLO không thuộc đề cương của bài học.');
+    if (seen.has(content.toLowerCase())) errors.push('Nội dung câu hỏi đã có.');
+    if (!optionA || !optionB || optionA === optionB || !['A', 'B'].includes(answer.toUpperCase())) errors.push('Cần hai lựa chọn khác nhau và đáp án A hoặc B.');
+    if (!difficulty) errors.push('Mã Bloom không hợp lệ.');
+    seen.add(content.toLowerCase());
+    return { line: index + 2, label: content, fields: row, errors, difficulty, lessonId: lesson?.id, cloId: clo?.id };
+  });
+}
+
+function previewTeachers(fields: string[][]) {
+  if (mockService.getCurrentRole() !== ROLE.ADMIN) throw new Error('Chỉ admin được nhập tài khoản giảng viên.');
+  const emails = new Set(usersStore.map((entry) => entry.email.toLowerCase()));
+  const usernames = new Set(usersStore.map((entry) => entry.username.toLowerCase()));
+  return fields.map((row, index) => {
+    const [name = '', rawEmail = ''] = row;
+    const email = rawEmail.toLowerCase();
+    const username = email.split('@')[0];
+    const errors = [];
+    if (!name || row.length !== 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Họ tên, email hoặc số cột không hợp lệ.');
+    if (emails.has(email) || usernames.has(username)) errors.push('Email hoặc tên đăng nhập bị trùng.');
+    emails.add(email);
+    usernames.add(username);
+    return { line: index + 2, label: email, fields: row, errors, email, username };
+  });
+}
 
 export const mockService = {
   // Authentication & Session Simulation
@@ -234,8 +543,8 @@ export const mockService = {
       throw new Error('Tài khoản hoặc mật khẩu không chính xác.');
     }
 
-    const expectedPassword = user.password || 'password123';
-    if (password && password !== expectedPassword) {
+    const expectedPassword = user.password ?? (INITIAL_USERS.some((entry) => entry.id === user.id) ? 'password123' : undefined);
+    if (!password || password !== expectedPassword) {
       throw new Error('Tài khoản hoặc mật khẩu không chính xác.');
     }
 
@@ -245,11 +554,11 @@ export const mockService = {
     if (user.approvalStatus === 'REJECTED') {
       return { status: 'REJECTED' as const, user, reason: user.rejectionReason };
     }
-    if (user.approvalStatus === 'SUSPENDED') {
+    if (user.approvalStatus === 'SUSPENDED' || user.isArchived || !user.isActive) {
       return { status: 'SUSPENDED' as const, user, reason: user.rejectionReason };
     }
 
-    mockService.setCurrentRole(user.role);
+    currentUserId = user.id;
     return { status: 'SUCCESS' as const, user, role: user.role };
   },
 
@@ -258,14 +567,9 @@ export const mockService = {
     await mockDelay();
     const normalized = email.trim().toLowerCase();
     const user = usersStore.find((u) => u.email.trim().toLowerCase() === normalized);
-    if (!user) {
-      throw new Error(`Email "${email}" chưa được đăng ký trong hệ thống Velica!`);
-    }
-    if (user.approvalStatus === 'REJECTED') {
-      throw new Error('Tài khoản liên kết với email này đã bị từ chối duyệt. Không thể đặt lại mật khẩu.');
-    }
-    if (user.approvalStatus === 'SUSPENDED') {
-      throw new Error('Tài khoản liên kết với email này đang bị tạm khóa. Vui lòng liên hệ Quản trị viên.');
+    if (!user || user.role === ROLE.ADMIN || user.approvalStatus === 'REJECTED' ||
+        user.approvalStatus === 'SUSPENDED' || !user.isEmailVerified) {
+      return { success: true, email: normalized, expiresIn: 300, token: crypto.randomUUID(), otpCode: undefined };
     }
 
     const now = Date.now();
@@ -287,13 +591,6 @@ export const mockService = {
       isLocked: false,
       token: generatedToken,
       type: 'PASSWORD_RESET',
-    });
-
-    mockService.addAuditLog({
-      action: 'REQUEST_PASSWORD_RESET',
-      entityType: 'USER',
-      entityId: user.id,
-      details: `Yêu cầu đặt lại mật khẩu cho tài khoản ${user.email} (Mã xác thực 5 phút).`,
     });
 
     return {
@@ -330,6 +627,7 @@ export const mockService = {
       throw new Error(`Mã không chính xác. Bạn còn ${remaining} lần thử trước khi mã bị khóa.`);
     }
 
+    record.verified = true;
     return {
       success: true,
       resetToken: record.token,
@@ -340,7 +638,7 @@ export const mockService = {
     await mockDelay();
     const normalized = email.trim().toLowerCase();
     const record = otpStore.get(`reset_${normalized}`);
-    if (!record || record.token !== token) {
+    if (!record || record.token !== token || !record.verified) {
       throw new Error('Phiên đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
     }
     if (Date.now() > record.expiresAt) {
@@ -356,15 +654,15 @@ export const mockService = {
       ...usersStore[userIndex],
       password: newPassword,
     };
-    setStored('users', usersStore);
     otpStore.delete(`reset_${normalized}`);
 
     mockService.addAuditLog({
       action: 'RESET_PASSWORD_SUCCESS',
       entityType: 'USER',
       entityId: usersStore[userIndex].id,
-      details: `Đặt lại mật khẩu thành công qua email xác minh: ${normalized}`,
-    });
+      details: 'Đặt lại mật khẩu qua email xác minh.',
+    }, usersStore[userIndex]);
+    if (currentUserId === usersStore[userIndex].id) mockService.logout();
 
     return { success: true };
   },
@@ -448,7 +746,6 @@ export const mockService = {
     }
 
     usersStore[userIndex] = { ...user, password: newPassword };
-    setStored('users', usersStore);
     otpStore.delete(`sec_${userId}`);
 
     mockService.addAuditLog({
@@ -461,14 +758,23 @@ export const mockService = {
     return { success: true };
   },
 
-  // Role & Session simulation
-  getCurrentRole: (): UserRole => currentRole,
-  setCurrentRole: (role: UserRole) => {
-    currentRole = role;
-    setStored('active_role', role);
+  enterDemoRole: (role: UserRole) => {
+    const account = INITIAL_USERS.find((entry) => entry.role === role && entry.isActive);
+    if (!account || !usersStore.some((entry) => entry.id === account.id && entry.isActive && !entry.isArchived)) {
+      throw new Error('Tài khoản mẫu của vai trò này không khả dụng.');
+    }
+    currentUserId = account.id;
   },
+  getSessionUser: (): User | null => usersStore.find((user) => user.id === currentUserId && user.isActive && !user.isArchived &&
+    user.approvalStatus !== 'SUSPENDED' && user.approvalStatus !== 'REJECTED' && user.approvalStatus !== 'PENDING') ?? null,
+  getCurrentRole: (): UserRole => mockService.getCurrentUser().role,
   getCurrentUser: (): User => {
-    return usersStore.find((u) => u.role === currentRole) || usersStore[0];
+    const user = mockService.getSessionUser();
+    if (!user) throw new Error('Phiên đăng nhập đã kết thúc.');
+    return user;
+  },
+  logout: () => {
+    currentUserId = null;
   },
 
   // Maintenance
@@ -476,11 +782,27 @@ export const mockService = {
   setMaintenanceMode: async (enabled: boolean) => {
     await mockDelay();
     maintenanceMode = enabled;
-    setStored('maintenance', enabled);
     return enabled;
   },
 
   // Users
+  previewTeacherImport: async (fields: string[][]) => {
+    await mockDelay();
+    return previewTeachers(fields);
+  },
+  confirmTeacherImport: async (fields: string[][]) => {
+    await mockDelay();
+    const preview = previewTeachers(fields);
+    if (!preview.length || preview.some((row) => row.errors.length)) throw new Error('Danh sách đã thay đổi hoặc còn dòng lỗi.');
+    const imported = preview.map((row): User => ({
+      id: crypto.randomUUID(), username: row.username, email: row.email, fullName: row.fields[0],
+      role: ROLE.TEACHER, approvalStatus: 'PENDING', isEmailVerified: false, isActive: false,
+      createdAt: new Date().toISOString(),
+    }));
+    usersStore = [...imported, ...usersStore];
+    mockService.addAuditLog({ action: 'IMPORT_TEACHERS', entityType: 'USER', entityId: crypto.randomUUID(), details: `Đã nhập ${imported.length} tài khoản chờ kích hoạt.` });
+    return imported.length;
+  },
   getUsers: async () => {
     await mockDelay();
     return [...usersStore];
@@ -500,7 +822,6 @@ export const mockService = {
     usersStore = usersStore.map((u) =>
       u.id === id ? { ...u, approvalStatus: 'APPROVED', isActive: true, rejectionReason: undefined } : u
     );
-    setStored('users', usersStore);
     return usersStore.find((u) => u.id === id) || null;
   },
   rejectUser: async (id: string, reason: string) => {
@@ -508,7 +829,6 @@ export const mockService = {
     usersStore = usersStore.map((u) =>
       u.id === id ? { ...u, approvalStatus: 'REJECTED', rejectionReason: reason, isActive: false } : u
     );
-    setStored('users', usersStore);
     return usersStore.find((u) => u.id === id) || null;
   },
   suspendUser: async (id: string, reason: string) => {
@@ -516,13 +836,12 @@ export const mockService = {
     usersStore = usersStore.map((u) =>
       u.id === id ? { ...u, approvalStatus: 'SUSPENDED', rejectionReason: reason, isActive: false } : u
     );
-    setStored('users', usersStore);
     return usersStore.find((u) => u.id === id) || null;
   },
   registerStudent: async (data: {
     fullName: string;
     email: string;
-    password?: string;
+    password: string;
   }) => {
     await mockDelay();
     const newUser: User = {
@@ -531,14 +850,14 @@ export const mockService = {
       fullName: data.fullName,
       email: data.email,
       role: ROLE.STUDENT,
-      approvalStatus: 'PENDING',
+      approvalStatus: 'APPROVED',
+      password: data.password,
       isEmailVerified: true,
       isActive: true,
-      status: 'Chờ duyệt',
+      status: 'Đang học',
       createdAt: new Date().toISOString(),
     };
     usersStore.unshift(newUser);
-    setStored('users', usersStore);
     return newUser;
   },
   createTeacher: async (data: {
@@ -549,14 +868,20 @@ export const mockService = {
     phoneNumber?: string;
   }) => {
     await mockDelay();
+    const caller = mockService.getCurrentUser();
+    if (caller.role !== ROLE.ADMIN || mockService.checkEmailExists(data.email)) {
+      throw new Error('Không thể cấp tài khoản với email này.');
+    }
+    const temporaryPassword = `Aa1-${crypto.randomUUID()}`;
     const newTeacher: User = {
       id: `user-teacher-${Date.now()}`,
       username: data.email.split('@')[0],
       fullName: data.fullName,
       email: data.email,
       role: ROLE.TEACHER,
-      department: data.department || 'Khoa Công Nghệ Phần Mềm',
-      academicTitle: data.academicTitle || 'Giảng viên',
+      department: data.department,
+      academicTitle: data.academicTitle,
+      password: temporaryPassword,
       phoneNumber: data.phoneNumber,
       approvalStatus: 'APPROVED',
       isEmailVerified: true,
@@ -565,11 +890,14 @@ export const mockService = {
       createdAt: new Date().toISOString(),
     };
     usersStore.unshift(newTeacher);
-    setStored('users', usersStore);
-    return newTeacher;
+    const { password: _password, ...account } = newTeacher;
+    return { account, temporaryPassword };
   },
   createUser: async (user: Omit<User, 'id' | 'createdAt'>) => {
     await mockDelay();
+    if (mockService.getCurrentUser().role !== ROLE.ADMIN || user.role === ROLE.ADMIN) {
+      throw new Error('Chỉ cấp tài khoản sinh viên hoặc giảng viên.');
+    }
     const newUser: User = {
       ...user,
       id: `user-${Date.now()}`,
@@ -578,87 +906,186 @@ export const mockService = {
       createdAt: new Date().toISOString(),
     };
     usersStore.unshift(newUser);
-    setStored('users', usersStore);
     return newUser;
   },
   updateUser: async (id: string, updates: Partial<User>) => {
     await mockDelay();
-    usersStore = usersStore.map((u) => (u.id === id ? { ...u, ...updates } : u));
-    setStored('users', usersStore);
+    if (updates.avatarUrl !== undefined) throw new Error('Ảnh đại diện cần được cập nhật bằng tệp tải lên.');
+    const caller = mockService.getCurrentUser();
+    const target = usersStore.find((entry) => entry.id === id);
+    if (!target || (caller.id !== id && (caller.role !== ROLE.ADMIN || target.role === ROLE.ADMIN))) {
+      throw new Error('Bạn không có quyền cập nhật tài khoản này.');
+    }
+    const protectedValues = caller.id === id
+      ? { email: target.email, username: target.username, approvalStatus: target.approvalStatus, isActive: target.isActive }
+      : {};
+    usersStore = usersStore.map((u) => (u.id === id ? { ...u, ...updates, ...protectedValues, role: target.role } : u));
     return usersStore.find((u) => u.id === id) || null;
   },
-  deleteUser: async (id: string) => {
+  updateAvatar: async (id: string, file: File | null) => {
+    const avatarUrl = file ? await mockImageFile(file) : undefined;
     await mockDelay();
-    usersStore = usersStore.filter((u) => u.id !== id);
-    setStored('users', usersStore);
+    const user = mockService.getCurrentUser();
+    if (user.id !== id) throw new Error('Bạn chỉ có thể cập nhật ảnh đại diện của mình.');
+    const updated = { ...user, avatarUrl };
+    usersStore = usersStore.map((entry) => entry.id === id ? updated : entry);
+    return updated;
+  },
+  setUserArchived: async (id: string, archived: boolean) => {
+    await mockDelay();
+    const caller = mockService.getCurrentUser();
+    const target = usersStore.find((entry) => entry.id === id);
+    if (caller.role !== ROLE.ADMIN || !target || target.role === ROLE.ADMIN) {
+      throw new Error('Không có quyền thay đổi trạng thái lưu trữ của tài khoản.');
+    }
+    const updated = { ...target, isArchived: archived };
+    usersStore = usersStore.map((entry) => entry.id === id ? updated : entry);
+    mockService.addAuditLog({ action: archived ? 'ARCHIVE_USER' : 'RESTORE_USER', entityType: 'USER', entityId: id, details: target.email });
+    return updated;
+  },
+  resetUserCredentials: async (id: string) => {
+    await mockDelay();
+    const caller = mockService.getCurrentUser();
+    const target = usersStore.find((entry) => entry.id === id);
+    if (caller.role !== ROLE.ADMIN || !target || target.role === ROLE.ADMIN || target.isArchived ||
+        !target.isEmailVerified || !target.isActive) {
+      throw new Error('Tài khoản chưa đủ điều kiện khôi phục.');
+    }
+    await mockService.requestPasswordReset(target.email);
+    mockService.addAuditLog({ action: 'REQUEST_USER_PASSWORD_RESET', entityType: 'USER', entityId: id, details: target.email });
+    return { email: target.email, state: 'QUEUED_IN_DEMO' as const };
+  },
+  deleteUser: async (id: string, reason: string) => {
+    await mockDelay();
+    const caller = mockService.getCurrentUser();
+    const target = usersStore.find((entry) => entry.id === id);
+    const hasReferences = membersStore.some((member) => member.userId === id) ||
+      classesStore.some((entry) => entry.teacherId === id) ||
+      assessmentsStore.some((entry) => entry.createdBy === id || entry.createdBy === target?.fullName) ||
+      submissionsStore.some((entry) => entry.studentId === id) ||
+      appealsStore.some((entry) => entry.studentId === id);
+    if (caller.role !== ROLE.ADMIN || !target?.isArchived || target.role === ROLE.ADMIN ||
+        target.isEmailVerified || target.approvalStatus !== 'PENDING' || hasReferences || !reason.trim()) {
+      throw new Error('Chỉ xóa tài khoản đã lưu trữ, chưa kích hoạt và chưa có dữ liệu nghiệp vụ.');
+    }
+    usersStore = usersStore.filter((entry) => entry.id !== id);
+    mockService.addAuditLog({ action: 'DELETE_USER', entityType: 'USER', entityId: id, details: reason.trim() });
     return true;
   },
 
   // Classes
-  getClasses: async () => {
+  getClasses: async (): Promise<ClassRoom[]> => {
     await mockDelay();
-    return [...classesStore];
+    const user = mockService.getCurrentUser();
+    if (user.role === ROLE.STUDENT) return mockService.getStudentClasses();
+    return classesStore.filter((entry) => user.role === ROLE.ADMIN || entry.teacherId === user.id);
   },
   getClassById: async (id: string) => {
     await mockDelay();
-    return classesStore.find((c) => c.id === id) || null;
+    const user = mockService.getCurrentUser();
+    return classesStore.find((entry) => entry.id === id && (user.role === ROLE.ADMIN ||
+      user.id === entry.teacherId || hasStudentMembership(entry.id))) ?? null;
   },
   createClass: async (cls: Omit<ClassRoom, 'id' | 'createdAt' | 'memberCount' | 'assessmentCount'>) => {
     await mockDelay();
+    const teacher = mockService.getCurrentUser();
+    if (teacher.role !== ROLE.TEACHER) throw new Error('Chỉ giảng viên có thể tạo lớp.');
+    const syllabus = syllabiStore.find((entry) => entry.id === cls.syllabusId);
+    if (!syllabus) throw new Error('Hãy chọn một phiên bản đề cương có sẵn.');
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let joinCode: string;
+    do {
+      joinCode = Array.from(crypto.getRandomValues(new Uint8Array(7)), (value) => alphabet[value % alphabet.length]).join('');
+    } while (classesStore.some((entry) => entry.joinCode === joinCode));
     const newClass: ClassRoom = {
-      ...cls,
+      ...cls, joinCode, teacherId: teacher.id, teacherName: teacher.fullName,
       id: `cls-${Date.now()}`,
       memberCount: 0,
       assessmentCount: 0,
       createdAt: new Date().toISOString(),
     };
     classesStore.unshift(newClass);
-    setStored('classes', classesStore);
     return newClass;
   },
   updateClass: async (id: string, updates: Partial<ClassRoom>) => {
     await mockDelay();
+    const classroom = teacherClass(id);
+    if (updates.syllabusId && !syllabiStore.some((entry) => entry.id === updates.syllabusId)) throw new Error('Đề cương không còn khả dụng.');
+    if (updates.syllabusId && updates.syllabusId !== classroom.syllabusId &&
+        assessmentsStore.some((entry) => entry.classId === id)) {
+      throw new Error('Chỉ có thể đổi đề cương trước khi lớp có bài đánh giá.');
+    }
     classesStore = classesStore.map((c) => (c.id === id ? { ...c, ...updates } : c));
-    setStored('classes', classesStore);
     return classesStore.find((c) => c.id === id) || null;
   },
-  deleteClass: async (id: string, forceDelete: boolean = false) => {
+  deleteClass: async (id: string) => {
     await mockDelay();
-    const target = classesStore.find((c) => c.id === id);
-    if (!target) return false;
-
-    // Feature 10: Xóa mềm nếu có dữ liệu (sinh viên hoặc bài kiểm tra)
-    if (!forceDelete && (target.memberCount > 0 || target.assessmentCount > 0)) {
-      classesStore = classesStore.map((c) =>
-        c.id === id ? { ...c, isDeleted: true, deletedAt: new Date().toISOString() } : c
-      );
-    } else {
-      classesStore = classesStore.filter((c) => c.id !== id);
+    teacherClass(id);
+    if (assessmentsStore.some((assessment) => assessment.classId === id &&
+        assessment.status === ASSESSMENT_STATUS.PUBLISHED && isExamOpen(assessment))) {
+      throw new Error('Không thể lưu trữ lớp khi còn ca thi đang mở.');
     }
-    setStored('classes', classesStore);
+    classesStore = classesStore.map((entry) => entry.id === id
+      ? { ...entry, isDeleted: true, deletedAt: new Date().toISOString() } : entry);
     return true;
   },
   restoreClass: async (id: string) => {
     await mockDelay();
-    classesStore = classesStore.map((c) =>
-      c.id === id ? { ...c, isDeleted: false, deletedAt: undefined } : c
-    );
-    setStored('classes', classesStore);
+    teacherClass(id);
+    if (assessmentsStore.some((assessment) => assessment.classId === id &&
+        assessment.status === ASSESSMENT_STATUS.PUBLISHED && isExamOpen(assessment))) {
+      throw new Error('Không thể khôi phục lớp khi còn ca thi đang mở.');
+    }
+    classesStore = classesStore.map((entry) => entry.id === id
+      ? { ...entry, isDeleted: false, deletedAt: undefined } : entry);
     return true;
   },
 
   // Class Members
   getClassMembers: async (classId?: string, includeDeleted: boolean = true) => {
     await mockDelay();
-    if (!includeDeleted) {
-      return membersStore.filter((m) => !m.isDeleted);
-    }
-    return [...membersStore];
+    const allowed = new Set((await mockService.getClasses()).map((entry) => entry.id));
+    return membersStore.filter((member) => allowed.has(member.classId) && (!classId || member.classId === classId) &&
+      (includeDeleted || !member.isDeleted));
+  },
+  getStudentClasses: async (): Promise<ClassRoom[]> => {
+    await mockDelay();
+    return classesStore.filter((entry) => hasStudentMembership(entry.id)).map((entry) => ({
+      ...entry,
+      memberCount: membersStore.filter((member) => member.classId === entry.id && !member.isDeleted).length,
+      assessmentCount: studentAssessments().filter((assessment) => assessment.classId === entry.id).length,
+    }));
+  },
+  joinClass: async (code: string) => {
+    await mockDelay();
+    const user = mockService.getCurrentUser();
+    const normalized = code.trim().toUpperCase();
+    const classroom = classesStore.find((entry) => !entry.isDeleted && entry.joinCode?.toUpperCase() === normalized);
+    if (user.role !== ROLE.STUDENT || !classroom) throw new Error('Mã tham gia không hợp lệ.');
+    requireEditableGradebook(classroom.id);
+    const existing = membersStore.find((member) => member.classId === classroom.id && member.userId === user.id);
+    if (existing) throw new Error(existing.isDeleted
+      ? 'Hãy liên hệ giảng viên để khôi phục tư cách thành viên.'
+      : 'Bạn đã có tư cách thành viên trong lớp này.');
+    membersStore.unshift({
+      id: crypto.randomUUID(), classId: classroom.id, userId: user.id, fullName: user.fullName,
+      email: user.email, role: 'STUDENT', isBanned: false, joinedAt: new Date().toISOString(),
+    });
+    return classroom;
   },
   addClassMember: async (member: Omit<ClassMember, 'id' | 'joinedAt'>) => {
     await mockDelay();
+    requireEditableGradebook(member.classId);
+    const student = usersStore.find((entry) => entry.role === ROLE.STUDENT &&
+      entry.email.toLowerCase() === member.email.trim().toLowerCase());
+    if (!student || !classesStore.some((entry) => entry.id === member.classId && !entry.isDeleted)) {
+      throw new Error('Cần chọn lớp đang hoạt động và sinh viên đã có tài khoản.');
+    }
+    if (membersStore.some((entry) => entry.classId === member.classId && entry.userId === student.id)) {
+      throw new Error('Sinh viên đã có hồ sơ thành viên trong lớp.');
+    }
     const newMember: ClassMember = {
-      ...member,
+      ...member, userId: student.id, fullName: student.fullName, email: student.email,
       id: `mem-${Date.now()}`,
       joinedAt: new Date().toISOString().split('T')[0],
       isBanned: false,
@@ -667,82 +1094,44 @@ export const mockService = {
       submissionCount: 0,
     };
     membersStore.push(newMember);
-    setStored('members', membersStore);
     return newMember;
   },
-  // Feature 12: Ban Member (Class ban & Global ban)
-  banClassMember: async (id: string, isBanned: boolean, isGlobalBanned: boolean = false) => {
+  removeClassMember: async (id: string) => {
     await mockDelay();
-    membersStore = membersStore.map((m) =>
-      m.id === id ? { ...m, isBanned, isGlobalBanned } : m
-    );
-    setStored('members', membersStore);
-    return true;
-  },
-  // Feature 14: Delete Member (Xoá nếu chưa có thông tin, xoá mềm nếu có dữ liệu bài thi/điểm)
-  removeClassMember: async (id: string, force: boolean = false) => {
-    await mockDelay();
-    const member = membersStore.find((m) => m.id === id);
-    if (!member) return false;
-
-    if (!force && ((member.submissionCount && member.submissionCount > 0) || member.averageScore !== undefined)) {
-      // Soft delete
-      membersStore = membersStore.map((m) =>
-        m.id === id ? { ...m, isDeleted: true, deletedAt: new Date().toISOString().split('T')[0] } : m
-      );
-    } else {
-      // Hard delete
-      membersStore = membersStore.filter((m) => m.id !== id);
-    }
-    setStored('members', membersStore);
+    requireMutableMember(id, true);
+    membersStore = membersStore.map((member) => member.id === id
+      ? { ...member, isDeleted: true, deletedAt: new Date().toISOString() } : member);
     return true;
   },
   restoreClassMember: async (id: string) => {
     await mockDelay();
-    membersStore = membersStore.map((m) =>
-      m.id === id ? { ...m, isDeleted: false, deletedAt: undefined } : m
-    );
-    setStored('members', membersStore);
+    requireMutableMember(id, false);
+    membersStore = membersStore.map((member) => member.id === id
+      ? { ...member, isDeleted: false, isBanned: false, deletedAt: undefined } : member);
     return true;
   },
-  // Feature 15: View Member Statistics
+  previewRoster: async (classId: string, emails: string[]) => {
+    await mockDelay();
+    return checkRoster(classId, emails).map(({ student, ...row }) => ({ ...row, name: student?.fullName }));
+  },
+  confirmRoster: async (classId: string, emails: string[]) => {
+    await mockDelay();
+    const rows = checkRoster(classId, emails);
+    if (!rows.length || rows.some((row) => row.error)) throw new Error('Danh sách có lỗi. Hãy xem trước và kiểm tra lại.');
+    const created = rows.flatMap(({ student }) => student ? [{
+      id: crypto.randomUUID(), classId, userId: student.id, fullName: student.fullName, email: student.email,
+      role: 'STUDENT' as const, isBanned: false, joinedAt: new Date().toISOString(),
+    }] : []);
+    membersStore = [...membersStore, ...created];
+    return created.length;
+  },
   getMemberStudentStats: async (memberId: string) => {
     await mockDelay();
-    const member = membersStore.find((m) => m.id === memberId) || membersStore[0];
-    const memberSubmissions = submissionsStore.filter((s) => s.studentId === member.userId || s.studentName === member.fullName);
-    return {
-      member,
-      submissions: memberSubmissions.length > 0 ? memberSubmissions : [
-        {
-          id: 'sub-sample-1',
-          assessmentId: 'asm-1',
-          assessmentTitle: 'Kiểm Tra Giữa Kỳ — Kiến Trúc Phần Mềm Hiện Đại',
-          submittedAt: '2026-10-11T09:35:00Z',
-          score: member.averageScore || 8.5,
-          maxScore: 10,
-          gradingStatus: 'GRADED' as const,
-          violationCount: 0,
-        },
-        {
-          id: 'sub-sample-2',
-          assessmentId: 'asm-2',
-          assessmentTitle: 'Mini Quiz 01 — Nguyên Lý SOLID Cốt Lõi',
-          submittedAt: '2026-10-09T14:20:00Z',
-          score: 9.0,
-          maxScore: 10,
-          gradingStatus: 'GRADED' as const,
-          violationCount: 0,
-        },
-      ],
-      cloBreakdown: member.cloProgress || [
-        { cloCode: 'CLO1: Phân tích & Thiết kế Clean Architecture', percent: 92 },
-        { cloCode: 'CLO2: Hiện thực Microservices phân tán', percent: 84 },
-        { cloCode: 'CLO3: Đánh giá Trade-offs & Transactions', percent: 78 },
-      ],
-      teacherFeedback: 'Sinh viên có tư duy phân tích hệ thống rất tốt, bài thi giữa kỳ đạt chuẩn đầu ra xuất sắc.',
-    };
+    const member = membersStore.find((entry) => entry.id === memberId && entry.role === 'STUDENT' && !entry.isDeleted);
+    if (!member) throw new Error('Không tìm thấy sinh viên đang thuộc lớp.');
+    const classroom = teacherClass(member.classId);
+    return { member, progress: classAnalyticsFor(classroom, [member], false).students[0] };
   },
-
   // Syllabi
   getSyllabi: async () => {
     await mockDelay();
@@ -754,27 +1143,60 @@ export const mockService = {
   },
   createSyllabus: async (data: Omit<Syllabus, 'id' | 'createdAt' | 'updatedAt' | 'lessonCount'>) => {
     await mockDelay();
+    validateSyllabus(data);
+    if (syllabiStore.some((entry) => normalizeCode(entry.code) === normalizeCode(data.code))) {
+      throw new Error('Mã học phần đã có đề cương. Hãy tạo phiên bản từ đề cương hiện có.');
+    }
     const newSyllabus: Syllabus = {
       ...data,
-      id: `syl-${Date.now()}`,
+      code: normalizeCode(data.code),
+      learningObjectives: data.learningObjectives.map((entry) => ({ ...entry, id: entry.id || crypto.randomUUID(), code: normalizeCode(entry.code) })),
+      id: crypto.randomUUID(),
       lessonCount: 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
     syllabiStore.unshift(newSyllabus);
-    setStored('syllabi', syllabiStore);
     return newSyllabus;
   },
   updateSyllabus: async (id: string, data: Partial<Syllabus>) => {
     await mockDelay();
-    syllabiStore = syllabiStore.map((s) => (s.id === id ? { ...s, ...data, updatedAt: new Date().toISOString() } : s));
-    setStored('syllabi', syllabiStore);
-    return syllabiStore.find((s) => s.id === id) || null;
+    const current = syllabiStore.find((entry) => entry.id === id);
+    if (!current) throw new Error('Đề cương không còn khả dụng.');
+    const next = { ...current, ...data, id, versionOf: current.versionOf, updatedAt: new Date().toISOString() };
+    validateSyllabus(next);
+    next.code = normalizeCode(next.code);
+    next.learningObjectives = next.learningObjectives.map((entry) => {
+      const code = normalizeCode(entry.code);
+      return { ...entry, code, id: entry.id || current.learningObjectives.find((item) => normalizeCode(item.code) === code)?.id || crypto.randomUUID() };
+    });
+    const family = current.versionOf ?? current.id;
+    if (syllabiStore.some((entry) => (entry.versionOf ?? entry.id) !== family &&
+        normalizeCode(entry.code) === normalizeCode(next.code))) throw new Error('Mã học phần đã được sử dụng.');
+    if (classesStore.some((entry) => entry.syllabusId === id)) {
+      const revision = Math.max(...syllabiStore.filter((entry) => (entry.versionOf ?? entry.id) === family)
+        .map((entry) => entry.revision ?? 1)) + 1;
+      const version = { ...structuredClone(next), id: crypto.randomUUID(), versionOf: family, revision, createdAt: next.updatedAt };
+      const codes = new Set(version.learningObjectives.map((entry) => normalizeCode(entry.code)));
+      const copied = lessonsStore.filter((entry) => entry.syllabusId === id).map((entry) => ({
+        ...structuredClone(entry), id: crypto.randomUUID(), inheritedFromLessonId: entry.id, syllabusId: version.id, syllabusName: version.name,
+        cloIds: entry.cloIds?.filter((code) => codes.has(normalizeCode(code))),
+      }));
+      version.lessonCount = copied.length;
+      lessonsStore.push(...copied);
+      syllabiStore.unshift(version);
+      return version;
+    }
+    syllabiStore = syllabiStore.map((entry) => entry.id === id ? next : entry);
+    return next;
   },
   deleteSyllabus: async (id: string) => {
     await mockDelay();
-    syllabiStore = syllabiStore.filter((s) => s.id !== id);
-    setStored('syllabi', syllabiStore);
+    if (classesStore.some((entry) => entry.syllabusId === id) || lessonsStore.some((entry) => entry.syllabusId === id) ||
+        syllabiStore.some((entry) => entry.versionOf === id)) {
+      throw new Error('Đề cương đang được lớp, bài giảng hoặc phiên bản khác sử dụng.');
+    }
+    syllabiStore = syllabiStore.filter((entry) => entry.id !== id);
     return true;
   },
 
@@ -801,19 +1223,16 @@ export const mockService = {
       createdAt: new Date().toISOString(),
     };
     lessonsStore.push(newLesson);
-    setStored('lessons', lessonsStore);
     return newLesson;
   },
   updateLesson: async (id: string, updates: Partial<Lesson>) => {
     await mockDelay();
     lessonsStore = lessonsStore.map((l) => (l.id === id ? { ...l, ...updates } : l));
-    setStored('lessons', lessonsStore);
     return lessonsStore.find((l) => l.id === id) || null;
   },
   deleteLesson: async (id: string) => {
     await mockDelay();
     lessonsStore = lessonsStore.filter((l) => l.id !== id);
-    setStored('lessons', lessonsStore);
     return true;
   },
 
@@ -830,13 +1249,11 @@ export const mockService = {
       inUseCount: 0,
     };
     levelsStore.push(newLevel);
-    setStored('levels', levelsStore);
     return newLevel;
   },
   updateQuestionLevel: async (id: string, updates: Partial<QuestionLevel>) => {
     await mockDelay();
     levelsStore = levelsStore.map((lvl) => (lvl.id === id ? { ...lvl, ...updates } : lvl));
-    setStored('levels', levelsStore);
     return levelsStore.find((lvl) => lvl.id === id) || null;
   },
   deleteQuestionLevel: async (id: string) => {
@@ -846,13 +1263,37 @@ export const mockService = {
       throw new Error(`Mức độ câu hỏi "${found.name}" đang được sử dụng trong ${found.inUseCount} câu hỏi. Không thể xóa!`);
     }
     levelsStore = levelsStore.filter((lvl) => lvl.id !== id);
-    setStored('levels', levelsStore);
     return true;
   },
 
   // Questions
+  previewQuestionImport: async (fields: string[][], classId?: string) => {
+    await mockDelay();
+    return previewQuestions(fields, classId);
+  },
+  confirmQuestionImport: async (fields: string[][], classId?: string) => {
+    await mockDelay();
+    const preview = previewQuestions(fields, classId);
+    if (!preview.length || preview.some((row) => row.errors.length)) throw new Error('Dữ liệu đã thay đổi hoặc còn dòng lỗi. Hãy chọn lại CSV.');
+    const now = new Date().toISOString();
+    const imported = preview.flatMap((row): Question[] => {
+      if (!row.difficulty) return [];
+      const [content, optionA, optionB, answer] = row.fields;
+      return [{
+        id: crypto.randomUUID(), content, type: QUESTION_TYPE.MCQ, difficulty: row.difficulty,
+        lessonId: row.lessonId, cloId: row.cloId,
+        options: [optionA, optionB].map((text, index) => ({
+          id: crypto.randomUUID(), text, isCorrect: ['A', 'B'][index] === answer.toUpperCase(),
+        })),
+        createdAt: now, updatedAt: now,
+      }];
+    });
+    questionsStore = [...imported, ...questionsStore];
+    return imported.length;
+  },
   getQuestions: async (filter?: { type?: string; difficulty?: string; lessonId?: string }) => {
     await mockDelay();
+    if (mockService.getCurrentRole() === ROLE.STUDENT) throw new Error('Bạn không có quyền truy cập ngân hàng câu hỏi.');
     let result = [...questionsStore];
     if (filter?.type) {
       result = result.filter((q) => q.type === filter.type);
@@ -867,46 +1308,110 @@ export const mockService = {
   },
   getQuestionById: async (id: string) => {
     await mockDelay();
+    if (mockService.getCurrentRole() === ROLE.STUDENT) throw new Error('Bạn không có quyền xem đáp án trong ngân hàng.');
     return questionsStore.find((q) => q.id === id) || null;
   },
-  createQuestion: async (question: Omit<Question, 'id' | 'createdAt' | 'updatedAt'>) => {
+  getBlueprintSuggestion: async (classId: string) => {
     await mockDelay();
+    teacherClass(classId);
+    const official = assessmentsStore.filter((entry) => entry.classId === classId && entry.gradesPublishedAt)
+      .sort((a, b) => Date.parse(b.gradesPublishedAt!) - Date.parse(a.gradesPublishedAt!));
+    for (const exam of official) {
+      const papers = submissionsStore.filter((paper) => paper.assessmentId === exam.id && paper.gradingStatus === GRADING_STATUS.GRADED);
+      const frozen = getAssessmentQuestions(exam);
+      const tally = new Map<string, { earned: number; possible: number }>();
+      for (const paper of papers) {
+        for (const answer of paper.answers) {
+          const level = frozen.find((item) => item.id === answer.questionId)?.difficulty;
+          if (!level || answer.pointsAwarded == null || answer.maxPoints <= 0) continue;
+          const current = tally.get(level) ?? { earned: 0, possible: 0 };
+          current.earned += answer.pointsAwarded;
+          current.possible += answer.maxPoints;
+          tally.set(level, current);
+        }
+      }
+      if (tally.size) return { examTitle: exam.title, sample: papers.length,
+        levels: [...tally].map(([level, result]) => ({ level, attainment: Math.min(1, result.earned / result.possible) })) };
+    }
+    return null;
+  },
+  getExamQuestionScope: async (classId: string): Promise<ExamQuestionScope> => {
+    await mockDelay();
+    return examQuestionScope(classId);
+  },
+  generateExamPreview: async (request: ExamGenerationRequest): Promise<ExamGenerationPreview> => {
+    await mockDelay();
+    const scope = examQuestionScope(request.classId);
+    if (scope.syllabus?.id !== request.syllabusId) throw new Error('Đề cương của lớp đã thay đổi. Hãy tải lại phạm vi câu hỏi.');
+    if (!request.quotas.length || request.quotas.some((row) => !Number.isInteger(row.count) || row.count < 1) ||
+        request.quotas.reduce((count, row) => count + row.count, 0) > 200) {
+      throw new Error('Ma trận cần từ 1 đến 200 câu.');
+    }
+    if (request.quotas.some((row) => (row.lessonId && !scope.lessons.some((lesson) => lesson.id === row.lessonId)) ||
+        (row.clo && !scope.syllabus?.learningObjectives.some((clo) => clo.code === row.clo)))) {
+      throw new Error('Bài học hoặc CLO đã thay đổi. Hãy tải lại phạm vi câu hỏi.');
+    }
+    const excluded = new Set(request.excludedQuestionIds);
+    const pool = scope.questions.filter((question) => !excluded.has(question.id));
+    for (let index = pool.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(Math.random() * (index + 1));
+      [pool[index], pool[swap]] = [pool[swap], pool[index]];
+    }
+    const { questions, missing } = assignExamQuestions(request.quotas, pool,
+      (question) => scope.placements[question.id]?.clo, (question) => scope.placements[question.id]?.lessonId);
+    return { questions, missing };
+  },
+  createQuestion: async (question: Omit<Question, 'id' | 'createdAt' | 'updatedAt'>, image?: File | null) => {
+    if (question.imageUrl !== undefined || question.imageName !== undefined) throw new Error('Hãy tải tệp ảnh minh họa lên.');
+    const imageUrl = image ? await mockImageFile(image) : undefined;
+    await mockDelay();
+    if (mockService.getCurrentRole() !== ROLE.TEACHER) throw new Error('Chỉ giảng viên có thể tạo câu hỏi.');
     const newQ: Question = {
       ...question,
-      id: `q-${Date.now()}`,
+      imageUrl, imageName: image?.name,
+      id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
+    validateBankQuestion(newQ);
     questionsStore.unshift(newQ);
-    setStored('questions', questionsStore);
     return newQ;
   },
-  updateQuestion: async (id: string, updates: Partial<Question>) => {
+  updateQuestion: async (id: string, updates: Partial<Question>, image?: File | null) => {
+    if ('imageUrl' in updates || 'imageName' in updates) throw new Error('Hãy tải tệp ảnh minh họa lên.');
+    const imageUrl = image ? await mockImageFile(image) : undefined;
     await mockDelay();
-    questionsStore = questionsStore.map((q) => (q.id === id ? { ...q, ...updates, updatedAt: new Date().toISOString() } : q));
-    setStored('questions', questionsStore);
+    if (mockService.getCurrentRole() !== ROLE.TEACHER) throw new Error('Chỉ giảng viên có thể chỉnh sửa câu hỏi.');
+    const current = questionsStore.find((entry) => entry.id === id);
+    if (!current) return null;
+    const next = { ...current, ...updates, ...(image === undefined ? {} : { imageUrl, imageName: image?.name }),
+      id, updatedAt: new Date().toISOString() };
+    validateBankQuestion(next);
+    questionsStore = questionsStore.map((entry) => entry.id === id ? next : entry);
     return questionsStore.find((q) => q.id === id) || null;
   },
   deleteQuestion: async (id: string) => {
     await mockDelay();
+    const drafts = assessmentsStore.filter((entry) => entry.status === ASSESSMENT_STATUS.DRAFT && entry.questionIds.includes(id));
+    if (drafts.length) throw new Error(`Câu hỏi đang dùng trong đề nháp: ${drafts.map((entry) => entry.title).join(', ')}.`);
     questionsStore = questionsStore.filter((q) => q.id !== id);
-    setStored('questions', questionsStore);
     return true;
   },
 
   // Secure Exam Questions for Taking (Sanitizes & strips isCorrect/rubrics to prevent FE cheating)
   getQuestionsForExam: async (assessmentId: string): Promise<Question[]> => {
     await mockDelay();
-    const asm = assessmentsStore.find((a) => a.id === assessmentId) || assessmentsStore[0];
-    const matched =
-      asm?.questionIds && asm.questionIds.length > 0
-        ? questionsStore.filter((q) => asm.questionIds?.includes(q.id))
-        : questionsStore;
+    const asm = studentAssessments().find((assessment) => assessment.id === assessmentId);
+    const user = mockService.getCurrentUser();
+    const attempt = getAttempts()[getAttemptKey(assessmentId, user.id)];
+    if (!asm || !attempt || Date.now() >= Date.parse(attempt.cutoffAt) ||
+        submissionsStore.some((entry) => entry.assessmentId === assessmentId && entry.studentId === user.id)) return [];
+    const matched = attemptQuestions(asm, attempt);
 
     return matched.map((q) => ({
       ...q,
       // Strip isCorrect from options!
-      options: q.options?.map((opt) => ({
+      options: q.type === QUESTION_TYPE.FILL_BLANK ? undefined : q.options?.map((opt) => ({
         id: opt.id,
         text: opt.text,
       })),
@@ -917,40 +1422,261 @@ export const mockService = {
   },
 
   // Assessments
+  getMyAttempt: async (assessmentId: string) => {
+    await mockDelay();
+    const user = mockService.getCurrentUser();
+    return user.role === ROLE.STUDENT ? getAttempts()[getAttemptKey(assessmentId, user.id)] ?? null : null;
+  },
+  startExam: async (assessmentId: string) => {
+    await mockDelay();
+    const assessment = studentAssessments().find((entry) => entry.id === assessmentId);
+    const user = mockService.getCurrentUser();
+    if (!assessment || classesStore.find((entry) => entry.id === assessment.classId)?.isDeleted) {
+      throw new Error('Bạn không có quyền làm bài thi này.');
+    }
+    if (submissionsStore.some((entry) => entry.assessmentId === assessmentId && entry.studentId === user.id)) {
+      throw new Error('Bài thi đã được nộp.');
+    }
+    const attempts = getAttempts();
+    const key = getAttemptKey(assessmentId, user.id);
+    const existing = attempts[key];
+    if (existing) return existing;
+    if (!isExamOpen(assessment) || !assessment.endTime || assessment.timeLimitMinutes <= 0) {
+      throw new Error('Ca thi chưa mở hoặc đã kết thúc.');
+    }
+    const start = Date.now();
+    const cutoff = Math.min(Date.parse(assessment.endTime), start + assessment.timeLimitMinutes * 60_000);
+    const attempt: ExamAttempt = {
+      id: crypto.randomUUID(), assessmentId, studentId: user.id,
+      startedAt: new Date(start).toISOString(), cutoffAt: new Date(cutoff).toISOString(),
+      answers: {}, revision: 0,
+    };
+    attempts[key] = attempt;
+    examPresence.set(key, attempt.startedAt);
+    return attempt;
+  },
+  saveExamAnswers: async (assessmentId: string, revision: number, answers: Record<string, string>) => {
+    await mockDelay();
+    const user = mockService.getCurrentUser();
+    const attempts = getAttempts();
+    const key = getAttemptKey(assessmentId, user.id);
+    const attempt = attempts[key];
+    if (!attempt || !studentAssessments().some((entry) => entry.id === assessmentId) ||
+        Date.now() >= Date.parse(attempt.cutoffAt) ||
+        submissionsStore.some((entry) => entry.assessmentId === assessmentId && entry.studentId === user.id)) {
+      throw new Error('Lượt thi không còn nhận sửa đổi.');
+    }
+    if (revision <= attempt.revision) return attempt;
+    const updated = { ...attempt, answers, revision, acceptedAt: new Date().toISOString() };
+    attempts[key] = updated;
+    examPresence.set(key, updated.acceptedAt);
+    return updated;
+  },
+  getStudentAssessment: async (id: string) => {
+    await mockDelay();
+    const assessment = studentAssessments().find((entry) => entry.id === id);
+    return assessment ? studentAssessmentSummary(assessment) : null;
+  },
+  getStudentAssessments: async () => {
+    await mockDelay();
+    return studentAssessments().map(studentAssessmentSummary);
+  },
+  getMySubmissions: async (): Promise<Submission[]> => {
+    await mockDelay();
+    const user = mockService.getCurrentUser();
+    if (user.role !== ROLE.STUDENT) return [];
+    const availableIds = new Set(studentAssessments().map((assessment) => assessment.id));
+    return submissionsStore
+      .filter((entry) => entry.studentId === user.id && availableIds.has(entry.assessmentId))
+      .map((entry) => {
+        const assessment = assessmentsStore.find((item) => item.id === entry.assessmentId);
+        const official = Boolean(assessment?.gradesPublishedAt);
+        return {
+          ...entry,
+          score: official ? entry.score : null,
+          originalScore: official ? entry.originalScore : undefined,
+          overallFeedback: official ? entry.overallFeedback : undefined,
+          answers: official && assessment?.allowReview !== false ? entry.answers.map(({ correctAnswer, ...answer }) => ({
+            ...answer, correctAnswer: assessment?.showCorrectAnswers ? correctAnswer : undefined,
+          })) : [],
+        };
+      });
+  },
+  getGradeReleaseReadiness: async (id: string) => {
+    await mockDelay();
+    const assessment = requireManagedExam(id);
+    const published = Boolean(assessment.gradesPublishedAt);
+    const open = !assessment.endTime || Date.parse(assessment.endTime) > Date.now();
+    const locked = getGradebookSettings(assessment.classId).locked;
+    const ungraded = submissionsStore.filter((paper) => paper.assessmentId === id && paper.gradingStatus !== GRADING_STATUS.GRADED).length;
+    return { published, open, locked, ungraded, draft: assessment.status !== ASSESSMENT_STATUS.PUBLISHED };
+  },
+  publishGrades: async (id: string) => {
+    await mockDelay();
+    const assessment = assessmentsStore.find((item) => item.id === id);
+    if (!assessment || !teacherCanManage(assessment) || assessment.status !== ASSESSMENT_STATUS.PUBLISHED ||
+        !assessment.endTime || !(Date.parse(assessment.endTime) <= Date.now())) {
+      throw new Error('Chỉ công bố điểm sau khi ca thi kết thúc.');
+    }
+    requireEditableGradebook(assessment.classId);
+    if (assessment.gradesPublishedAt) return assessment;
+    Object.values(getAttempts()).filter((attempt) => attempt.assessmentId === id).forEach((attempt) => {
+      const user = usersStore.find((entry) => entry.id === attempt.studentId);
+      if (user) finalizeAttempt(assessment, attempt, user.fullName);
+    });
+    if (submissionsStore.some((entry) => entry.assessmentId === id && entry.gradingStatus !== GRADING_STATUS.GRADED)) {
+      throw new Error('Cần chấm xong các bài nộp trước khi công bố điểm.');
+    }
+    const absentStudentIds = membersStore.filter((member) => member.classId === assessment.classId && !member.isDeleted &&
+      !submissionsStore.some((paper) => paper.assessmentId === assessment.id && paper.studentId === member.userId))
+      .map((member) => member.userId);
+    const published = { ...assessment, gradesPublishedAt: new Date().toISOString(), absentStudentIds };
+    assessmentsStore = assessmentsStore.map((entry) => entry.id === id ? published : entry);
+    for (const member of membersStore.filter((entry) => entry.classId === assessment.classId && !entry.isDeleted)) {
+      notificationsStore.unshift({
+        id: crypto.randomUUID(), recipientId: member.userId, recipientScope: 'STUDENTS',
+        title: 'Đã công bố điểm', message: assessment.title, assessmentId: assessment.id,
+        sentBy: mockService.getCurrentUser().id, createdAt: published.gradesPublishedAt,
+      });
+    }
+    mockService.addAuditLog({
+      action: 'PUBLISH_GRADES', entityType: 'ASSESSMENT', entityId: id, details: assessment.title,
+    });
+    return published;
+  },
   getAssessments: async (classId?: string) => {
     await mockDelay();
-    if (classId) {
-      return assessmentsStore.filter((a) => a.classId === classId);
-    }
-    return [...assessmentsStore];
+    const user = mockService.getCurrentUser();
+    const allowed = user.role === ROLE.STUDENT ? studentAssessments().map(studentAssessmentSummary)
+      : assessmentsStore.filter((entry) => user.role === ROLE.ADMIN || teacherCanManage(entry));
+    return allowed.filter((entry) => !classId || entry.classId === classId);
   },
   getAssessmentById: async (id: string) => {
+    const assessments = await mockService.getAssessments();
+    return assessments.find((entry) => entry.id === id) ?? null;
+  },
+  getAssessmentAuditTrail: async (id: string) => {
     await mockDelay();
-    return assessmentsStore.find((a) => a.id === id) || null;
+    requireManagedExam(id);
+    return structuredClone(auditLogsStore.filter((log) => log.entityType === 'ASSESSMENT' && log.entityId === id &&
+      !log.action.includes('GRADE') && !log.action.includes('SUBMIT') && !log.action.includes('SCORE')));
+  },
+  getAuthoringQuestions: async (id: string) => {
+    await mockDelay();
+    const assessment = assessmentsStore.find((entry) => entry.id === id);
+    return assessment && teacherCanManage(assessment) ? getAssessmentQuestions(assessment) : [];
+  },
+  getReleasedQuestions: async (id: string) => {
+    await mockDelay();
+    const user = mockService.getCurrentUser();
+    const assessment = studentAssessments().find((entry) => entry.id === id);
+    if (!assessment?.gradesPublishedAt || assessment.allowReview === false ||
+        !submissionsStore.some((entry) => entry.assessmentId === id && entry.studentId === user.id)) return [];
+    const attempt = getAttempts()[getAttemptKey(id, user.id)];
+    const questions = attempt ? attemptQuestions(assessment, attempt) : getAssessmentQuestions(assessment);
+    return questions.map((question) => ({
+      ...question, rubricId: undefined, gradingConfig: undefined,
+      explanation: assessment.showCorrectAnswers ? question.explanation : undefined,
+      options: !assessment.showCorrectAnswers && question.type === QUESTION_TYPE.FILL_BLANK ? undefined :
+        question.options?.map((option) => ({ ...option, isCorrect: Boolean(assessment.showCorrectAnswers && option.isCorrect) })),
+    }));
   },
   createAssessment: async (assessment: Omit<Assessment, 'id' | 'createdAt'>) => {
     await mockDelay();
+    teacherClass(assessment.classId);
+    requireEditableGradebook(assessment.classId);
     const newAsm: Assessment = {
-      ...assessment,
+      ...assessment, status: ASSESSMENT_STATUS.DRAFT, revision: 0,
       id: `asm-${Date.now()}`,
       createdAt: new Date().toISOString(),
     };
     assessmentsStore.unshift(newAsm);
-    setStored('assessments', assessmentsStore);
+    mockService.addAuditLog({ action: 'CREATE_ASSESSMENT', entityType: 'ASSESSMENT', entityId: newAsm.id, details: newAsm.title });
     return newAsm;
   },
-  updateAssessment: async (id: string, updates: Partial<Assessment>) => {
+  updateAssessment: async (id: string, updates: Partial<Assessment>, expectedRevision?: number) => {
     await mockDelay();
+    const assessment = requireDraft(id);
+    if (expectedRevision !== undefined && (assessment.revision ?? 0) !== expectedRevision) {
+      throw new Error('Đề nháp đã thay đổi. Hãy mở lại phiên bản mới trước khi lưu.');
+    }
+    if (updates.classId && updates.classId !== assessment.classId) {
+      teacherClass(updates.classId);
+      requireEditableGradebook(updates.classId);
+    }
+    updates = { ...updates, status: ASSESSMENT_STATUS.DRAFT, gradesPublishedAt: undefined, revision: (assessment.revision ?? 0) + 1 };
     assessmentsStore = assessmentsStore.map((a) => (a.id === id ? { ...a, ...updates } : a));
-    setStored('assessments', assessmentsStore);
+    mockService.addAuditLog({ action: 'UPDATE_ASSESSMENT', entityType: 'ASSESSMENT', entityId: id, details: updates.title ?? assessment.title });
     return assessmentsStore.find((a) => a.id === id) || null;
   },
-  publishAssessment: async (id: string) => {
+  duplicateAssessment: async (id: string) => {
     await mockDelay();
-    assessmentsStore = assessmentsStore.map((a) =>
-      a.id === id ? { ...a, status: ASSESSMENT_STATUS.PUBLISHED } : a
-    );
-    setStored('assessments', assessmentsStore);
+    const source = assessmentsStore.find((entry) => entry.id === id);
+    if (!source || !teacherCanManage(source)) throw new Error('Không tìm thấy đề trong lớp được phân công.');
+    requireEditableGradebook(source.classId);
+    const copy: Assessment = {
+      ...structuredClone(source),
+      id: crypto.randomUUID(), title: `${source.title} · Bản sao`, status: ASSESSMENT_STATUS.DRAFT,
+      startTime: null, endTime: null, gradesPublishedAt: undefined, absentStudentIds: undefined, revision: 0,
+      createdAt: new Date().toISOString(), createdBy: mockService.getCurrentUser().id,
+    };
+    assessmentsStore.unshift(copy);
+    return copy;
+  },
+  previewDraftImport: async (id: string, rows: DraftQuestionImportRow[]) => {
+    await mockDelay();
+    return previewDraftQuestions(requireDraft(id), rows);
+  },
+  confirmDraftImport: async (preview: DraftQuestionImportPreview) => {
+    await mockDelay();
+    const draft = requireDraft(preview.assessmentId);
+    if (preview.revision !== (draft.revision ?? 0)) throw new Error('Đề nháp đã thay đổi. Hãy tải lại và xem trước lần nữa.');
+    const { rows } = previewDraftQuestions(draft, preview.rows);
+    if (!rows.length || rows.some((row) => row.error)) throw new Error('Cần sửa các dòng lỗi trước khi xác nhận.');
+    const questionIds = [...draft.questionIds, ...rows.map((row) => row.questionId)];
+    const questionPoints = { ...draft.questionPoints, ...Object.fromEntries(rows.map((row) => [row.questionId, row.points])) };
+    const updated = { ...draft, questionIds, questionPoints, totalQuestions: questionIds.length, revision: preview.revision + 1 };
+    assessmentsStore = assessmentsStore.map((entry) => entry.id === draft.id ? updated : entry);
+    return updated;
+  },
+  publishAssessment: async (id: string, expectedRevision?: number) => {
+    await mockDelay();
+    const assessment = assessmentsStore.find((entry) => entry.id === id);
+    if (!assessment) throw new Error('Không tìm thấy đề thi.');
+    if (!teacherCanManage(assessment)) throw new Error('Bạn không phụ trách đề thi này.');
+    if (assessment.status === ASSESSMENT_STATUS.PUBLISHED) return assessment;
+    if (expectedRevision !== undefined && (assessment.revision ?? 0) !== expectedRevision) {
+      throw new Error('Đề nháp đã thay đổi sau khi rà soát.');
+    }
+    requireEditableGradebook(assessment.classId);
+    const questions = getAssessmentQuestions(assessment);
+    if (!assessment.startTime || !assessment.endTime ||
+        !(Date.parse(assessment.startTime) < Date.parse(assessment.endTime))) {
+      throw new Error('Cần thiết lập giờ mở và giờ đóng ca thi hợp lệ.');
+    }
+    if (!Number.isInteger(assessment.timeLimitMinutes) || assessment.timeLimitMinutes < 5 ||
+        assessment.timeLimitMinutes > 180 || ![10, 100].includes(assessment.maxScore)) {
+      throw new Error('Thời lượng phải từ 5 đến 180 phút. Thang điểm phải là 10 hoặc 100.');
+    }
+    if (questions.length === 0 || questions.length !== assessment.questionIds.length) {
+      throw new Error('Đề thi cần có đủ câu hỏi hợp lệ.');
+    }
+    if (new Set(assessment.questionIds).size !== assessment.questionIds.length) throw new Error('Đề thi có câu hỏi trùng.');
+    const eligibleIds = new Set(examQuestionScope(assessment.classId).questions.map((question) => question.id));
+    if (questions.some((question) => !eligibleIds.has(question.id))) {
+      throw new Error('Có câu hỏi nằm ngoài phạm vi đề cương của lớp.');
+    }
+    questions.forEach(validateBankQuestion);
+    const total = questions.reduce((sum, question) => sum + (question.points ?? 0), 0);
+    if (questions.some((question) => !Number.isFinite(question.points) || (question.points ?? 0) <= 0) ||
+        Math.abs(total - assessment.maxScore) > 0.0001) {
+      throw new Error('Tổng điểm câu hỏi phải bằng điểm tối đa của đề.');
+    }
+    const snapshot = questions.map(freezeQuestion);
+    examQuestions.set(id, snapshot);
+    assessmentsStore = assessmentsStore.map((entry) => entry.id === id
+      ? { ...entry, status: ASSESSMENT_STATUS.PUBLISHED, maxAttempts: 1, latePolicy: undefined }
+      : entry);
     // Add audit log
     const asm = assessmentsStore.find((a) => a.id === id);
     mockService.addAuditLog({
@@ -963,8 +1689,8 @@ export const mockService = {
   },
   deleteAssessment: async (id: string) => {
     await mockDelay();
+    requireDraft(id);
     assessmentsStore = assessmentsStore.filter((a) => a.id !== id);
-    setStored('assessments', assessmentsStore);
     return true;
   },
 
@@ -987,39 +1713,75 @@ export const mockService = {
   },
   createRubric: async (rubric: Omit<Rubric, 'id' | 'createdAt'>) => {
     await mockDelay();
+    validateRubric(rubric.criteria);
     const newRubric: Rubric = {
       ...rubric,
+      criteria: rubric.criteria.map((entry) => ({ ...entry, id: entry.id || crypto.randomUUID(),
+        levels: entry.levels.map((level) => ({ ...level, id: level.id || crypto.randomUUID() })) })),
       id: `rubric-${Date.now()}`,
       createdAt: new Date().toISOString(),
     };
     rubricsStore.push(newRubric);
-    setStored('rubrics', rubricsStore);
     return newRubric;
   },
   updateRubric: async (id: string, updates: Partial<Rubric>) => {
     await mockDelay();
-    rubricsStore = rubricsStore.map((r) => (r.id === id ? { ...r, ...updates } : r));
-    setStored('rubrics', rubricsStore);
+    const rubric = rubricsStore.find((entry) => entry.id === id);
+    if (!rubric) return null;
+    const next = { ...rubric, ...updates, id };
+    validateRubric(next.criteria);
+    next.criteria = next.criteria.map((entry) => ({ ...entry, id: entry.id || crypto.randomUUID(),
+      levels: entry.levels.map((level) => ({ ...level, id: level.id || crypto.randomUUID() })) }));
+    rubricsStore = rubricsStore.map((entry) => entry.id === id ? next : entry);
     return rubricsStore.find((r) => r.id === id) || null;
   },
   deleteRubric: async (id: string) => {
     await mockDelay();
-    rubricsStore = rubricsStore.filter((r) => r.id !== id);
-    setStored('rubrics', rubricsStore);
+    if (questionsStore.some((item) => (item.gradingConfig?.rubricId ?? item.rubricId) === id) ||
+        assessmentsStore.some((item) => item.status === ASSESSMENT_STATUS.DRAFT && Object.values(item.questionRubrics ?? {}).includes(id))) {
+      throw new Error('Rubric còn được sử dụng trong câu hỏi hoặc đề nháp.');
+    }
+    rubricsStore = rubricsStore.filter((entry) => entry.id !== id);
     return true;
   },
 
   // Submissions & Grading
-  getSubmissions: async (assessmentId?: string) => {
+  getSubmissions: async (assessmentId?: string): Promise<Submission[]> => {
     await mockDelay();
-    if (assessmentId) {
-      return submissionsStore.filter((s) => s.assessmentId === assessmentId);
-    }
-    return [...submissionsStore];
+    const user = mockService.getCurrentUser();
+    const permitted = user.role === ROLE.STUDENT ? await mockService.getMySubmissions()
+      : submissionsStore.filter((entry) => user.role === ROLE.ADMIN ||
+        assessmentsStore.some((assessment) => assessment.id === entry.assessmentId && teacherCanManage(assessment)));
+    return permitted.filter((entry) => !assessmentId || entry.assessmentId === assessmentId);
+  },
+  getGradingPaper: async (submissionId: string) => {
+    await mockDelay();
+    const paper = submissionsStore.find((entry) => entry.id === submissionId);
+    const assessment = assessmentsStore.find((entry) => entry.id === paper?.assessmentId);
+    if (!paper || !assessment || !teacherCanManage(assessment)) return null;
+    const questions = getAssessmentQuestions(assessment);
+    const rubrics = questions.flatMap((question) => {
+      const snapshot = question.gradingConfig?.rubricDetail;
+      if (!snapshot) return rubricsStore.filter((entry) => entry.id === question.rubricId);
+      return [{
+        ...snapshot,
+        description: snapshot.description ?? '',
+        createdAt: snapshot.createdAt ?? assessment.createdAt,
+        criteria: snapshot.criteria.map((criterion) => ({
+          id: criterion.id, title: criterion.title ?? criterion.name, weightPercent: criterion.weightPercent,
+          maxPoints: criterion.maxPoints ?? snapshot.totalMaxScore * criterion.weightPercent / 100,
+          levels: (criterion.levels ?? []).map((level, index) => ({ ...level, id: level.id ?? String(index) })),
+        })),
+      }];
+    });
+    const locked = getGradebookSettings(assessment.classId).locked;
+    return { paper, questions, rubrics, editable: !locked && !assessment.gradesPublishedAt,
+      readOnlyReason: locked ? 'Sổ điểm đang khóa.' : assessment.gradesPublishedAt ? 'Điểm đã công bố.' : undefined };
   },
   getSubmissionById: async (id: string) => {
     await mockDelay();
-    return submissionsStore.find((s) => s.id === id) || null;
+    const visible = await mockService.getSubmissions();
+    return visible.find((entry) => entry.id === id) ?? null;
   },
   createSubmission: async (submission: Omit<Submission, 'id' | 'submittedAt'>) => {
     await mockDelay();
@@ -1036,170 +1798,293 @@ export const mockService = {
     } else {
       submissionsStore.unshift(newSub);
     }
-    setStored('submissions', submissionsStore);
     return newSub;
   },
 
   // Tamper-Proof Exam Submission (Scores and Answer Comparisons are handled on the server/mock layer)
-  submitExam: async ({
-    assessmentId,
-    studentId,
-    studentName,
-    answers,
-    violationCount = 0,
-    isLate = false,
-  }: {
-    assessmentId: string;
-    studentId: string;
-    studentName: string;
-    answers: Record<string, string>;
-    violationCount?: number;
-    isLate?: boolean;
-  }) => {
+  submitExam: async (assessmentId: string) => {
     await mockDelay();
-    const asm = assessmentsStore.find((a) => a.id === assessmentId) || assessmentsStore[0];
-    const questions =
-      asm?.questionIds && asm.questionIds.length > 0
-        ? questionsStore.filter((q) => asm.questionIds?.includes(q.id))
-        : questionsStore;
-
-    let totalScore = 0;
-    let hasEssay = false;
-
-    // Secure comparison on original questions store (tamper-proof!)
-    const answerBreakdown = questions.map((originalQ) => {
-      const studentAns = answers[originalQ.id] || '';
-      const qPoints = originalQ.points || 1;
-      let isCorrect = false;
-      let pointsAwarded = 0;
-
-      if (originalQ.type === QUESTION_TYPE.MCQ) {
-        const correctOpt = originalQ.options?.find((o) => o.isCorrect);
-        isCorrect = Boolean(correctOpt && correctOpt.id === studentAns);
-        pointsAwarded = isCorrect ? qPoints : 0;
-      } else if (originalQ.type === QUESTION_TYPE.TRUE_FALSE) {
-        const correctOpt = originalQ.options?.find((o) => o.isCorrect);
-        isCorrect = correctOpt ? correctOpt.id === studentAns : studentAns === 'opt-tf-true';
-        pointsAwarded = isCorrect ? qPoints : 0;
-      } else if (originalQ.type === QUESTION_TYPE.MULTI_CHOICE) {
-        let selected: string[] = [];
-        try {
-          const parsed = JSON.parse(studentAns);
-          selected = Array.isArray(parsed) ? parsed : [];
-        } catch {
-          selected = studentAns.split(',').filter(Boolean);
-        }
-        const correctOptions = originalQ.options?.filter((o) => o.isCorrect) || [];
-        const correctCount = correctOptions.length || 1;
-        const correctSelected = selected.filter((sId) => correctOptions.some((co) => co.id === sId)).length;
-        const wrongSelected = selected.length - correctSelected;
-        const netCorrect = Math.max(0, correctSelected - wrongSelected);
-        pointsAwarded = Number(((netCorrect / correctCount) * qPoints).toFixed(1));
-        if (pointsAwarded > qPoints) pointsAwarded = qPoints;
-        isCorrect = pointsAwarded === qPoints;
-      } else if (originalQ.type === QUESTION_TYPE.FILL_BLANK) {
-        isCorrect = studentAns.trim().length > 0;
-        pointsAwarded = isCorrect ? qPoints : 0;
-      } else if (originalQ.type === QUESTION_TYPE.ESSAY) {
-        hasEssay = true;
-        // Base placeholder awarded points for initial submission prior to teacher review
-        pointsAwarded = studentAns.trim().length > 20 ? 3.5 : 2.0;
-      }
-
-      totalScore += pointsAwarded;
-
-      return {
-        questionId: originalQ.id,
-        questionContent: originalQ.content,
-        questionType: originalQ.type,
-        studentAnswer: studentAns,
-        pointsAwarded,
-        maxPoints: qPoints,
-        feedback:
-          originalQ.type === QUESTION_TYPE.ESSAY
-            ? 'Bài giải đã được đồng bộ vào hàng đợi chấm của Giảng viên.'
-            : undefined,
-      };
-    });
-
-    const maxScore = questions.reduce((acc, q) => acc + (q.points || 1), 0);
-    let finalNormalizedScore = Number(((totalScore / (maxScore || 10)) * 10).toFixed(1));
-
-    if (isLate && asm?.latePolicy?.penaltyPercent) {
-      const penalty = asm.latePolicy.penaltyPercent;
-      finalNormalizedScore = Number((finalNormalizedScore * (1 - penalty / 100)).toFixed(1));
-    }
-
-    const newSub: Submission = {
-      id: `sub-${Date.now()}`,
-      assessmentId,
-      assessmentTitle: asm?.title || 'Bài thi khảo thí',
-      studentId,
-      studentName,
-      score: finalNormalizedScore,
-      maxScore: 10,
-      gradingStatus: hasEssay ? GRADING_STATUS.IN_PROGRESS : GRADING_STATUS.GRADED,
-      isLate,
-      violationCount,
-      answers: answerBreakdown,
-      submittedAt: new Date().toISOString(),
+    const user = mockService.getCurrentUser();
+    const assessment = studentAssessments().find((entry) => entry.id === assessmentId);
+    const attempt = getAttempts()[getAttemptKey(assessmentId, user.id)];
+    if (!assessment || !attempt) throw new Error('Không tìm thấy lượt thi của bạn.');
+    return finalizeAttempt(assessment, attempt, user.fullName);
+  },
+  getGradebookAudit: async (classId: string) => {
+    await mockDelay();
+    teacherClass(classId);
+    return auditLogsStore.filter((entry) => entry.entityType === 'GRADEBOOK' && entry.entityId === classId);
+  },
+  getGradebook: async (classId: string) => {
+    await mockDelay();
+    return gradebookFor(teacherClass(classId), getGradebookSettings(classId));
+  },
+  getMyGradebook: async (classId: string) => {
+    await mockDelay();
+    if (!hasStudentMembership(classId)) return null;
+    const classroom = classesStore.find((entry) => entry.id === classId);
+    if (!classroom) return null;
+    const state = gradebookFor(classroom, getGradebookSettings(classId));
+    const user = mockService.getCurrentUser();
+    const own = state.rows.find((entry) => entry.studentId === user.id);
+    if (!own) return null;
+    const member = membersStore.find((entry) => entry.userId === user.id && entry.classId === classId && !entry.isDeleted && !entry.isBanned);
+    const clo = member ? classAnalyticsFor(classroom, [member], false).students[0]?.clo ?? [] : [];
+    return {
+      scale: state.scale, clo,
+      total: state.settings.locked && state.settings.publicTotal ? own.total : null,
+      marks: state.gradeItems.filter((item) => state.settings.publicItems.includes(item.no))
+        .map((item) => ({ ...item, score: own.marks[item.no] })),
     };
-
-    const existingIndex = submissionsStore.findIndex(
-      (s) => s.assessmentId === newSub.assessmentId && s.studentId === newSub.studentId
-    );
-    if (existingIndex >= 0) {
-      submissionsStore[existingIndex] = newSub;
-    } else {
-      submissionsStore.unshift(newSub);
+  },
+  changeGradebook: async (classId: string, change: ClassGradebookChange) => {
+    await mockDelay();
+    const classroom = teacherClass(classId);
+    const settings = getGradebookSettings(classId);
+    const before = structuredClone(settings);
+    const book = gradebookFor(classroom, settings);
+    const target = 'item' in change ? book.gradeItems.find((item) => item.no === change.item) : undefined;
+    if ('item' in change && change.item !== undefined && !target) throw new Error('Không tìm thấy hạng mục điểm.');
+    switch (change.type) {
+      case 'MAP': {
+        requireEditableGradebook(classId);
+        const ids = [...new Set(change.assessmentIds)];
+        const inUse = Object.entries(settings.mappings).some(([item, mapping]) =>
+          Number(item) !== change.item && mapping.assessmentIds.some((id) => ids.includes(id)));
+        if (inUse || ids.some((id) => !book.exams.some((exam) => exam.id === id)) ||
+            (change.method === 'SINGLE' && ids.length > 1)) {
+          throw new Error('Chỉ gán bài cùng lớp đã có kết quả chính thức và chưa được gán vào hạng mục khác.');
+        }
+        if (ids.length && Object.values(settings.offlineMarks).some((marks) => marks[change.item] !== undefined)) {
+          throw new Error('Hạng mục đang dùng điểm nhập tay.');
+        }
+        settings.mappings[change.item] = { assessmentIds: ids, method: change.method };
+        break;
+      }
+      case 'MARK': {
+        requireEditableGradebook(classId);
+        if (!book.rows.some((entry) => entry.studentId === change.studentId) ||
+            settings.mappings[change.item]?.assessmentIds.length ||
+            (change.score !== null && (!Number.isFinite(change.score) || change.score < 0 || change.score > book.scale))) {
+          throw new Error('Điểm hoặc hạng mục nhập tay không hợp lệ.');
+        }
+        const marks = settings.offlineMarks[change.studentId] ?? {};
+        if (change.score === null) delete marks[change.item];
+        else marks[change.item] = change.score;
+        settings.offlineMarks[change.studentId] = marks;
+        break;
+      }
+      case 'VISIBILITY':
+        if (change.item === undefined) {
+          if (change.visible && !settings.locked) throw new Error('Cần khóa sổ trước khi công khai tổng kết.');
+          settings.publicTotal = change.visible;
+        } else {
+          settings.publicItems = settings.publicItems.filter((item) => item !== change.item);
+          if (change.visible) settings.publicItems.push(change.item);
+        }
+        break;
+      case 'LOCK': {
+        if (settings.locked) break;
+        const assessments = assessmentsStore.filter((entry) => entry.classId === classId && entry.status === ASSESSMENT_STATUS.PUBLISHED);
+        const hasPendingAppeals = appealsStore.some((appeal) => appeal.status === APPEAL_STATUS.PENDING &&
+          assessments.some((assessment) => assessment.id === appeal.assessmentId));
+        if (!book.gradeItems.length || !book.rows.length || book.rows.some((row) => row.total === null) ||
+            assessments.some((assessment) => !assessment.gradesPublishedAt || !assessment.endTime || Date.parse(assessment.endTime) > Date.now()) ||
+            hasPendingAppeals) {
+          throw new Error('Cần đủ điểm, kết thúc các ca thi, công bố kết quả và xử lý hết phúc khảo đang chờ.');
+        }
+        if (!change.acknowledgeOpenAppealWindow && assessments.some((assessment) =>
+          Date.now() - Date.parse(assessment.gradesPublishedAt ?? '') < APPEAL_WINDOW_MS)) {
+          throw new Error('Còn thời hạn phúc khảo. Hãy xác nhận trước khi khóa sổ.');
+        }
+        settings.locked = true;
+        break;
+      }
+      case 'REOPEN':
+        if (!change.reason.trim()) throw new Error('Cần ghi lý do mở lại sổ.');
+        settings.locked = false;
+        settings.publicTotal = false;
+        break;
     }
-    setStored('submissions', submissionsStore);
-
+    gradebookSettings.set(classId, settings);
     mockService.addAuditLog({
-      action: 'SUBMIT_EXAM',
-      entityType: 'SUBMISSION',
-      entityId: newSub.id,
-      details: `Sinh viên ${studentName} nộp bài thi ${asm?.title}. Điểm hệ thống: ${newSub.score}/10. Vi phạm: ${violationCount}. Trạng thái: ${newSub.gradingStatus}`,
+      action: `GRADEBOOK_${change.type}`, entityType: 'GRADEBOOK', entityId: classId,
+      details: JSON.stringify({ change, before, after: settings }),
     });
-
-    return newSub;
+    return gradebookFor(classroom, settings);
+  },
+  getClassResults: async (classId: string) => {
+    await mockDelay();
+    const classroom = teacherClass(classId);
+    const members = membersStore.filter((member) => member.classId === classId && member.role === 'STUDENT' && !member.isDeleted);
+    return classAnalyticsFor(classroom, members);
+  },
+  reportAttemptPresence: async (assessmentId: string, attemptId: string) => {
+    const user = mockService.getSessionUser();
+    if (user?.role !== ROLE.STUDENT || !studentAssessments().some((entry) => entry.id === assessmentId)) return null;
+    const key = getAttemptKey(assessmentId, user.id);
+    const attempt = examAttempts[key];
+    if (attempt?.id !== attemptId || Date.now() >= Date.parse(attempt.cutoffAt) ||
+        submissionsStore.some((entry) => entry.assessmentId === assessmentId && entry.studentId === user.id)) return null;
+    examPresence.set(key, new Date().toISOString());
+    return { refreshAfterMs: ATTEMPT_HEARTBEAT_MS };
+  },
+  recordExamObservation: async (assessmentId: string) => {
+    const user = mockService.getSessionUser();
+    if (user?.role !== ROLE.STUDENT || !studentAssessments().some((entry) => entry.id === assessmentId && entry.enableProctoring)) return;
+    const key = getAttemptKey(assessmentId, user.id);
+    const attempt = examAttempts[key];
+    if (!attempt || Date.now() >= Date.parse(attempt.cutoffAt) ||
+        submissionsStore.some((paper) => paper.studentId === user.id && paper.assessmentId === assessmentId)) return;
+    const previous = examObservations.get(key) ?? [];
+    if (previous.some((item) => Date.now() - Date.parse(item.observedAt) < 1_000)) return;
+    examObservations.set(key, [...previous, {
+      id: crypto.randomUUID(), observedAt: new Date().toISOString(), label: 'Trang bài thi chuyển sang nền',
+      detail: 'Trình duyệt báo trang bài thi vừa bị ẩn.',
+    }]);
+  },
+  getMyProctoringSummary: async (assessmentId: string) => {
+    await mockDelay();
+    const user = mockService.getCurrentUser();
+    const assessment = studentAssessments().find((entry) => entry.id === assessmentId);
+    if (!assessment?.endTime || Date.parse(assessment.endTime) > Date.now()) return null;
+    if (!submissionsStore.some((paper) => paper.assessmentId === assessmentId && paper.studentId === user.id)) return null;
+    return structuredClone(examObservations.get(getAttemptKey(assessmentId, user.id)) ?? []);
+  },
+  saveExamNote: async (assessmentId: string, text: string, id?: string) => {
+    await mockDelay();
+    requireManagedExam(assessmentId);
+    const notes = examNotes.get(assessmentId) ?? [];
+    if (!text.trim() || text.length > 500) throw new Error('Ghi chú phải có từ 1 đến 500 ký tự.');
+    if (id && !notes.some((note) => note.id === id)) throw new Error('Ghi chú đã thay đổi hoặc bị xóa.');
+    const entry = { id: id ?? crypto.randomUUID(), text: text.trim(), updatedAt: new Date().toISOString(), author: mockService.getCurrentUser().fullName };
+    examNotes.set(assessmentId, id ? notes.map((note) => note.id === id ? entry : note) : [entry, ...notes]);
+    return entry;
+  },
+  deleteExamNote: async (assessmentId: string, id: string) => {
+    await mockDelay();
+    requireManagedExam(assessmentId);
+    const notes = examNotes.get(assessmentId) ?? [];
+    if (!notes.some((note) => note.id === id)) throw new Error('Ghi chú đã bị xóa.');
+    examNotes.set(assessmentId, notes.filter((note) => note.id !== id));
+  },
+  getFinalizedExamAnswers: async (assessmentId: string, studentId: string) => {
+    await mockDelay();
+    const assessment = requireManagedExam(assessmentId);
+    const paper = submissionsStore.find((entry) => entry.assessmentId === assessmentId && entry.studentId === studentId);
+    if (!paper) throw new Error('Chỉ xem được bài đã nộp hoặc đã chốt.');
+    const questions = new Map(getAssessmentQuestions(assessment).map((question) => [question.id, question]));
+    return paper.answers.map(({ questionId, questionContent, studentAnswer }) => ({
+      questionId, questionContent, studentAnswer, imageUrl: questions.get(questionId)?.imageUrl,
+    }));
+  },
+  getExamOperations: async (assessmentId: string): Promise<ExamOperationsSnapshot> => {
+    await mockDelay();
+    const assessment = requireManagedExam(assessmentId);
+    if (assessment.status === ASSESSMENT_STATUS.DRAFT) throw new Error('Giám sát chỉ khả dụng khi đề đã xuất bản.');
+    const classroom = teacherClass(assessment.classId);
+    const now = Date.now();
+    const attempts = Object.values(getAttempts()).filter((entry) => entry.assessmentId === assessmentId);
+    for (const attempt of attempts) {
+      const user = usersStore.find((entry) => entry.id === attempt.studentId);
+      if (user && now >= Date.parse(attempt.cutoffAt)) finalizeAttempt(assessment, attempt, user.fullName);
+    }
+    const participants: ExamOperationsSnapshot['participants'] = membersStore
+      .filter((member) => member.classId === assessment.classId && member.role === 'STUDENT' && !member.isDeleted)
+      .map((member) => {
+        const attempt = attempts.find((entry) => entry.studentId === member.userId);
+        const submission = submissionsStore.find((entry) => entry.assessmentId === assessmentId && entry.studentId === member.userId);
+        const key = getAttemptKey(assessmentId, member.userId);
+        const lastSeenAt = examPresence.get(key);
+        return {
+          studentId: member.userId, studentName: member.fullName, attemptId: attempt?.id,
+          status: submission ? 'SUBMITTED' : attempt ? 'IN_PROGRESS' : 'NOT_STARTED',
+          connection: submission || !lastSeenAt ? 'UNKNOWN' :
+            now - Date.parse(lastSeenAt) > ATTEMPT_HEARTBEAT_MS * 2 ? 'STALE' : 'RECENT',
+          lastSeenAt,
+          startedAt: attempt?.startedAt, acceptedAt: attempt?.acceptedAt, submittedAt: submission?.submittedAt,
+          observations: examObservations.get(key) ?? [],
+          answeredCount: submission ? submission.answers.filter((answer) => answer.studentAnswer.trim()).length
+            : Object.values(attempt?.answers ?? {}).filter((answer) => answer.trim()).length,
+        };
+      });
+    const { id, title, startTime, endTime, enableProctoring } = assessment;
+    return structuredClone({
+      exam: { id, title, startTime, endTime, enableProctoring },
+      className: classroom.name,
+      totalQuestions: assessment.questionIds.length,
+      updatedAt: new Date(now).toISOString(),
+      refreshAfterMs: OPERATIONS_REFRESH_MS,
+      participants,
+      notes: examNotes.get(assessmentId) ?? [],
+    });
+  },
+  finalizeStudentAttempt: async (assessmentId: string, studentId: string, reason: string) => {
+    await mockDelay();
+    const assessment = assessmentsStore.find((entry) => entry.id === assessmentId);
+    const attempt = getAttempts()[getAttemptKey(assessmentId, studentId)];
+    const student = usersStore.find((entry) => entry.id === studentId);
+    if (!assessment || !teacherCanManage(assessment) || !attempt || !student || !reason.trim()) {
+      throw new Error('Cần lượt thi hợp lệ và lý do chốt hộ.');
+    }
+    const existing = submissionsStore.find((entry) => entry.assessmentId === assessmentId && entry.studentId === studentId);
+    if (existing) return existing;
+    const receipt = finalizeAttempt(assessment, attempt, student.fullName);
+    mockService.addAuditLog({ action: 'FINALIZE_ATTEMPT', entityType: 'SUBMISSION', entityId: receipt.id, details: reason.trim() });
+    return receipt;
   },
   gradeSubmission: async (
     submissionId: string,
     grades: {
       questionId: string;
-      pointsAwarded: number;
+      pointsAwarded?: number;
       feedback: string;
       rubricScores?: Record<string, number>;
-    }[]
+    }[],
+    options: { complete?: boolean; overallFeedback?: string } = {},
   ) => {
     await mockDelay();
     const sub = submissionsStore.find((s) => s.id === submissionId);
-    if (!sub) throw new Error('Submission not found');
+    const assessment = assessmentsStore.find((entry) => entry.id === sub?.assessmentId);
+    if (!sub || !assessment || !teacherCanManage(assessment)) throw new Error('Không tìm thấy bài nộp được phân công.');
+    requireEditableGradebook(assessment.classId);
+    if (assessment.gradesPublishedAt) throw new Error('Điểm đã công bố. Hãy dùng luồng điều chỉnh điểm hoặc phúc khảo.');
 
-    let totalScore = 0;
-    sub.answers = sub.answers.map((ans) => {
-      const match = grades.find((g) => g.questionId === ans.questionId);
-      if (match) {
-        const awarded = match.pointsAwarded;
-        totalScore += awarded;
-        return {
-          ...ans,
-          pointsAwarded: awarded,
-          feedback: match.feedback,
-          rubricScores: match.rubricScores,
-        };
-      }
-      totalScore += ans.pointsAwarded || 0;
-      return ans;
+    const complete = options.complete ?? true;
+    const questions = getAssessmentQuestions(assessment);
+    const answers = sub.answers.map((answer) => {
+      if (answer.questionType !== QUESTION_TYPE.ESSAY) return answer;
+      const submitted = grades.find((entry) => entry.questionId === answer.questionId);
+      const selections = submitted?.rubricScores ?? answer.rubricScores ?? {};
+      const question = questions.find((entry) => entry.id === answer.questionId);
+      const snapshot = question?.gradingConfig?.rubricDetail;
+      const rubricId = question?.gradingConfig?.rubricId ?? question?.rubricId;
+      const criteria = snapshot
+        ? snapshot.criteria.map((criterion) => ({
+            id: criterion.id,
+            title: criterion.title ?? criterion.name,
+            maxPoints: criterion.maxPoints ?? snapshot.totalMaxScore * criterion.weightPercent / 100,
+            weightPercent: criterion.weightPercent,
+            levels: (criterion.levels ?? []).map((level, index) => ({ ...level, id: level.id ?? String(index) })),
+          }))
+        : rubricsStore.find((entry) => entry.id === rubricId)?.criteria ?? [];
+      const awarded = rubricQuestionScore(criteria, selections, answer.maxPoints);
+      if (complete && awarded === null) throw new Error('Hãy chọn đầy đủ mức của rubric cho từng câu tự luận trước khi hoàn tất.');
+      return {
+        ...answer,
+        pointsAwarded: awarded ?? undefined,
+        feedback: submitted?.feedback ?? answer.feedback,
+        rubricScores: selections,
+      };
     });
-
-    sub.score = Number(totalScore.toFixed(2));
-    sub.gradingStatus = GRADING_STATUS.GRADED;
-    setStored('submissions', submissionsStore);
+    const total = answers.reduce((sum, answer) => sum + (answer.pointsAwarded ?? 0), 0);
+    sub.answers = answers;
+    if (options.overallFeedback !== undefined) sub.overallFeedback = options.overallFeedback.trim();
+    sub.score = complete ? Number(total.toFixed(2)) : null;
+    sub.gradingStatus = complete ? GRADING_STATUS.GRADED : GRADING_STATUS.IN_PROGRESS;
 
     mockService.addAuditLog({
-      action: 'GRADE_SUBMISSION',
+      action: complete ? 'GRADE_SUBMISSION' : 'SAVE_GRADING_DRAFT',
       entityType: 'SUBMISSION',
       entityId: submissionId,
       details: `Giáo viên hoàn tất chấm điểm bài nộp của ${sub.studentName}: ${sub.score}/${sub.maxScore} điểm.`,
@@ -1216,7 +2101,15 @@ export const mockService = {
   ) => {
     await mockDelay();
     const sub = submissionsStore.find((s) => s.id === submissionId);
-    if (!sub) throw new Error('Submission not found');
+    const assessment = assessmentsStore.find((entry) => entry.id === sub?.assessmentId);
+    if (!sub || !assessment?.gradesPublishedAt || !teacherCanManage(assessment)) {
+      throw new Error('Chỉ điều chỉnh kết quả chính thức của lớp được phân công.');
+    }
+    requireEditableGradebook(assessment.classId);
+    if (!reason.trim() || !Number.isFinite(newScore) || newScore < 0 || newScore > sub.maxScore ||
+        (type === 'MANUAL' && appealsStore.some((entry) => entry.submissionId === sub.id && entry.status === APPEAL_STATUS.PENDING))) {
+      throw new Error('Điểm hoặc lý do không hợp lệ, hoặc bài nộp đang chờ phúc khảo.');
+    }
     const oldScore = sub.score;
     sub.originalScore = sub.originalScore !== undefined ? sub.originalScore : oldScore;
     sub.score = newScore;
@@ -1229,7 +2122,6 @@ export const mockService = {
     const currentUser = mockService.getCurrentUser();
     sub.overriddenBy = currentUser.fullName;
     sub.overriddenAt = new Date().toISOString();
-    setStored('submissions', submissionsStore);
 
     const typeLabel = type === 'APPEAL' ? 'Phúc khảo' : 'Sửa trực tiếp';
     mockService.addAuditLog({
@@ -1259,7 +2151,6 @@ export const mockService = {
       timestamp: new Date().toISOString(),
     };
     gradeAuditsStore.unshift(newGradeAudit);
-    setStored('grade_audits', gradeAuditsStore);
 
     return { ...sub };
   },
@@ -1355,7 +2246,6 @@ export const mockService = {
       timestamp: new Date().toISOString(),
     };
     gradeAuditsStore.unshift(newLog);
-    setStored('grade_audits', gradeAuditsStore);
 
     const typeTag = (entry.type || 'MANUAL') === 'APPEAL' ? 'Phúc khảo' : 'Sửa trực tiếp';
     mockService.addAuditLog({
@@ -1369,53 +2259,89 @@ export const mockService = {
   },
 
   // Grade Appeals
+  getMyAppealState: async (submissionId: string) => {
+    await mockDelay();
+    const user = mockService.getCurrentUser();
+    const paper = submissionsStore.find((item) => item.id === submissionId && item.studentId === user.id);
+    const assessment = studentAssessments().find((item) => item.id === paper?.assessmentId);
+    if (!assessment?.gradesPublishedAt) return { reason: 'Điểm chưa được công bố.' };
+    const deadline = Date.parse(assessment.gradesPublishedAt) + APPEAL_WINDOW_MS;
+    const existing = appealsStore.find((item) => item.submissionId === submissionId && item.studentId === user.id);
+    if (existing) return { existingId: existing.id, deadline, reason: 'Bạn đã gửi đơn cho bài này.' };
+    if (Date.now() >= deadline) return { deadline, reason: 'Đã hết hạn gửi đơn phúc khảo.' };
+    if (getGradebookSettings(assessment.classId).locked) return { deadline, reason: 'Sổ điểm lớp đang khóa.' };
+    return { deadline, reason: null };
+  },
+  getAppealDecisionState: async (id: string) => {
+    await mockDelay();
+    const appeal = appealsStore.find((entry) => entry.id === id);
+    const assessment = assessmentsStore.find((entry) => entry.id === appeal?.assessmentId);
+    if (!appeal || !assessment || !teacherCanManage(assessment)) throw new Error('Không thể mở đơn phúc khảo.');
+    if (appeal.status !== APPEAL_STATUS.PENDING) return 'Đơn đã được xử lý.';
+    if (getGradebookSettings(assessment.classId).locked) return 'Sổ điểm đang khóa. Hãy mở lại sổ điểm để xử lý đơn.';
+    if (!assessment.gradesPublishedAt) return 'Kết quả bài thi chưa được công bố.';
+    return null;
+  },
   getAppeals: async (assessmentId?: string) => {
     await mockDelay();
-    if (assessmentId && assessmentId !== 'all') {
-      return appealsStore.filter((a) => a.assessmentId === assessmentId);
-    }
-    return [...appealsStore];
+    const user = mockService.getCurrentUser();
+    return appealsStore.filter((entry) => (!assessmentId || assessmentId === 'all' || entry.assessmentId === assessmentId) &&
+      (user.role === ROLE.STUDENT ? entry.studentId === user.id
+        : user.role === ROLE.ADMIN || assessmentsStore.some((assessment) => assessment.id === entry.assessmentId && teacherCanManage(assessment))));
   },
   getAppealBySubmissionId: async (submissionId: string) => {
-    await mockDelay();
-    return appealsStore.find((a) => a.submissionId === submissionId) || null;
+    const visible = await mockService.getAppeals();
+    return visible.find((entry) => entry.submissionId === submissionId) ?? null;
   },
   getAppealById: async (id: string) => {
-    await mockDelay();
-    return appealsStore.find((a) => a.id === id) || null;
+    const visible = await mockService.getAppeals();
+    return visible.find((entry) => entry.id === id) ?? null;
   },
   createAppeal: async (appeal: Omit<GradeAppeal, 'id' | 'createdAt' | 'status'>) => {
     await mockDelay();
+    const user = mockService.getCurrentUser();
+    const submission = submissionsStore.find((entry) => entry.id === appeal.submissionId &&
+      entry.assessmentId === appeal.assessmentId && entry.studentId === user.id);
+    const assessment = assessmentsStore.find((entry) => entry.id === appeal.assessmentId);
+    if (!submission || !assessment?.gradesPublishedAt || !hasStudentMembership(assessment.classId) ||
+        Date.now() >= Date.parse(assessment.gradesPublishedAt) + APPEAL_WINDOW_MS) {
+      throw new Error('Kết quả không đủ điều kiện phúc khảo hoặc đã quá thời hạn 72 giờ.');
+    }
+    requireEditableGradebook(assessment.classId);
+    if (appealsStore.some((entry) => entry.submissionId === submission.id)) throw new Error('Bạn đã gửi đơn cho bài thi này.');
     const newAppeal: GradeAppeal = {
-      ...appeal,
+      ...appeal, studentId: user.id, studentName: user.fullName,
       id: `app-${Date.now()}`,
       status: APPEAL_STATUS.PENDING,
       createdAt: new Date().toISOString(),
     };
     appealsStore.unshift(newAppeal);
-    setStored('appeals', appealsStore);
     return newAppeal;
   },
   respondAppeal: async (id: string, status: typeof APPEAL_STATUS.APPROVED | typeof APPEAL_STATUS.REJECTED, response: string, newScore?: number) => {
     await mockDelay();
     const appeal = appealsStore.find((a) => a.id === id);
-    if (!appeal) throw new Error('Appeal not found');
-    appeal.status = status;
-    appeal.teacherResponse = response;
-    appeal.reviewedAt = new Date().toISOString();
-    if (newScore !== undefined) {
-      appeal.updatedScore = newScore;
-      await mockService.overrideGrade(
-        appeal.submissionId,
-        newScore,
-        `Chấm phúc khảo: ${response || 'Cập nhật điểm mới sau thẩm định lại bài thi'}`,
-        'APPEAL',
-        appeal.id
-      );
+    const assessment = assessmentsStore.find((entry) => entry.id === appeal?.assessmentId);
+    if (!appeal || !assessment || !teacherCanManage(assessment)) throw new Error('Không tìm thấy đơn trong phạm vi quản lý.');
+    requireEditableGradebook(assessment.classId);
+    if (appeal.status !== APPEAL_STATUS.PENDING || decidingAppeals.has(id) || !response.trim()) {
+      throw new Error('Cần đơn đang chờ và lý do xử lý. Hãy tải lại nếu đơn vừa thay đổi.');
     }
-    setStored('appeals', appealsStore);
-
-    return appeal;
+    if (!assessment.gradesPublishedAt) throw new Error('Kết quả bài thi chưa được công bố.');
+    decidingAppeals.add(id);
+    try {
+      if (status === APPEAL_STATUS.APPROVED && newScore !== undefined) {
+        await mockService.overrideGrade(appeal.submissionId, newScore, `Chấm phúc khảo: ${response.trim()}`, 'APPEAL', appeal.id);
+        appeal.updatedScore = newScore;
+      }
+      appeal.status = status;
+      appeal.teacherResponse = response.trim();
+      appeal.reviewedAt = new Date().toISOString();
+      mockService.addAuditLog({ action: 'RESOLVE_APPEAL', entityId: id, entityType: 'GRADE_APPEAL', details: appeal.teacherResponse });
+      return appeal;
+    } finally {
+      decidingAppeals.delete(id);
+    }
   },
 
   // Question Analytics
@@ -1425,6 +2351,22 @@ export const mockService = {
   },
 
   // Notifications
+  getMyNotifications: async (): Promise<Array<SystemNotification & { read: boolean }>> => {
+    await mockDelay();
+    const user = mockService.getCurrentUser();
+    const read = new Set(notificationReads.get(user.id));
+    return notificationsStore.filter((entry) => entry.recipientId ? entry.recipientId === user.id
+      : entry.recipientScope === 'ALL' || (entry.recipientScope === 'TEACHERS' ? user.role === ROLE.TEACHER : user.role === ROLE.STUDENT))
+      .map((entry) => ({ ...entry, read: read.has(entry.id) }));
+  },
+  markNotificationsRead: async (id?: string) => {
+    const user = mockService.getCurrentUser();
+    const notifications = await mockService.getMyNotifications();
+    if (mockService.getSessionUser()?.id !== user.id) return;
+    const read = new Set(notificationReads.get(user.id));
+    notifications.filter((entry) => !id || entry.id === id).forEach((entry) => read.add(entry.id));
+    notificationReads.set(user.id, read);
+  },
   getNotifications: async () => {
     await mockDelay();
     return [...notificationsStore];
@@ -1437,7 +2379,6 @@ export const mockService = {
       createdAt: new Date().toISOString(),
     };
     notificationsStore.unshift(newNotif);
-    setStored('notifications', notificationsStore);
     return newNotif;
   },
 
@@ -1446,10 +2387,10 @@ export const mockService = {
     await mockDelay();
     return [...auditLogsStore];
   },
-  addAuditLog: (entry: { action: string; entityType: string; entityId: string; details: string }) => {
-    const user = mockService.getCurrentUser();
+  addAuditLog: (entry: { action: string; entityType: string; entityId: string; details: string }, actor?: User): void => {
+    const user = actor ?? mockService.getCurrentUser();
     const newLog: AuditLogItem = {
-      id: `log-${Date.now()}`,
+      id: crypto.randomUUID(),
       userId: user.id,
       userName: user.fullName,
       userRole: user.role,
@@ -1457,46 +2398,10 @@ export const mockService = {
       entityType: entry.entityType,
       entityId: entry.entityId,
       details: entry.details,
-      ipAddress: '192.168.1.100',
+      ipAddress: '',
       timestamp: new Date().toISOString(),
     };
     auditLogsStore.unshift(newLog);
-    setStored('audit_logs', auditLogsStore);
   },
 
-  // Reset to original data
-  resetAllData: () => {
-    localStorage.removeItem('velica_mock_users');
-    localStorage.removeItem('velica_mock_classes');
-    localStorage.removeItem('velica_mock_members');
-    localStorage.removeItem('velica_mock_syllabi');
-    localStorage.removeItem('velica_mock_lessons');
-    localStorage.removeItem('velica_mock_levels');
-    localStorage.removeItem('velica_mock_questions');
-    localStorage.removeItem('velica_mock_assessments');
-    localStorage.removeItem('velica_mock_rubrics');
-    localStorage.removeItem('velica_mock_submissions');
-    localStorage.removeItem('velica_mock_appeals');
-    localStorage.removeItem('velica_mock_notifications');
-    localStorage.removeItem('velica_mock_audit_logs');
-    localStorage.removeItem('velica_mock_grade_audits');
-    localStorage.removeItem('velica_mock_maintenance');
-
-    usersStore = [...INITIAL_USERS];
-    classesStore = [...INITIAL_CLASSES];
-    membersStore = [...INITIAL_CLASS_MEMBERS];
-    syllabiStore = [...INITIAL_SYLLABI];
-    lessonsStore = [...INITIAL_LESSONS];
-    levelsStore = [...INITIAL_LEVELS];
-    questionsStore = [...INITIAL_QUESTIONS];
-    assessmentsStore = [...INITIAL_ASSESSMENTS];
-    rubricsStore = [...INITIAL_RUBRICS];
-    submissionsStore = [...INITIAL_SUBMISSIONS];
-    appealsStore = [...INITIAL_APPEALS];
-    notificationsStore = [...INITIAL_NOTIFICATIONS];
-    auditLogsStore = [...INITIAL_AUDIT_LOGS];
-    gradeAuditsStore = [...INITIAL_GRADE_AUDITS];
-    otpStore.clear();
-    maintenanceMode = false;
-  },
 };

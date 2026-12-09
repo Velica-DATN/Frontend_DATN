@@ -43,7 +43,6 @@ export interface SystemRoleItem {
   createdAt: string;
 }
 
-const STORAGE_KEY = 'velica_system_roles_data';
 
 const DEFAULT_ROLES: SystemRoleItem[] = [
   {
@@ -79,26 +78,7 @@ const DEFAULT_ROLES: SystemRoleItem[] = [
 ];
 
 export const RoleManagement: React.FC = () => {
-  const [roles, setRoles] = useState<SystemRoleItem[]>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed: SystemRoleItem[] = JSON.parse(stored);
-        // Exclude removed legacy roles (TA / Trợ giảng, Examiner / staff)
-        return parsed.filter(
-          (r) =>
-            r.id !== 'r-ta' &&
-            r.id !== 'r-examiner' &&
-            r.code !== 'TA' &&
-            r.code !== 'EXAMINER' &&
-            r.code !== 'STAFF'
-        );
-      }
-    } catch {
-      // fallback
-    }
-    return DEFAULT_ROLES;
-  });
+  const [roles, setRoles] = useState<SystemRoleItem[]>(DEFAULT_ROLES);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
@@ -108,14 +88,6 @@ export const RoleManagement: React.FC = () => {
   const [editingRole, setEditingRole] = useState<SystemRoleItem | null>(null);
 
   const [form] = Form.useForm();
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(roles));
-    } catch {
-      // ignore storage error
-    }
-  }, [roles]);
 
   const handleOpenCreate = () => {
     setEditingRole(null);

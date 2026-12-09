@@ -3,7 +3,7 @@ import { Table, Button, Space, message, Popconfirm, Tag, Tooltip, Select } from 
 import type { ColumnsType } from 'antd/es/table';
 import { Plus, Eye, Edit, Trash2, BookOpen, ExternalLink, Layers } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { classService } from '../../../api/services';
 import { Lesson, Syllabus } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
@@ -28,8 +28,8 @@ export const LessonList: React.FC = () => {
     setLoading(true);
     try {
       const [lesList, sylList] = await Promise.all([
-        mockService.getLessons(selectedSyllabus),
-        mockService.getSyllabi(),
+        classService.getLessons(selectedSyllabus),
+        classService.getSyllabi(),
       ]);
       setLessons(lesList);
       setSyllabi(sylList);
@@ -72,10 +72,10 @@ export const LessonList: React.FC = () => {
         content: values.content || values.description || '',
       };
       if (editingLesson) {
-        await mockService.updateLesson(editingLesson.id, payload);
+        await classService.updateLesson(editingLesson.id, payload);
         message.success('Cập nhật chủ đề theo đề cương thành công!');
       } else {
-        await mockService.createLesson(payload);
+        await classService.createLesson(payload);
         message.success('Tạo chủ đề mới cho đề cương thành công!');
       }
       setIsModalOpen(false);
@@ -86,7 +86,7 @@ export const LessonList: React.FC = () => {
 
   const handleDelete = useCallback(
     async (id: string) => {
-      await mockService.deleteLesson(id);
+      await classService.deleteLesson(id);
       message.success('Đã xóa chủ đề khỏi đề cương.');
       loadData();
     },
@@ -177,7 +177,7 @@ export const LessonList: React.FC = () => {
         key: 'cloIds',
         width: 135,
         render: (cloIds: string[] | undefined) => {
-          const list = cloIds && cloIds.length > 0 ? cloIds : ['CLO1'];
+          const list = cloIds ?? [];
           return (
             <div className="d-flex gap-1 flex-wrap">
               {list.map((clo) => (

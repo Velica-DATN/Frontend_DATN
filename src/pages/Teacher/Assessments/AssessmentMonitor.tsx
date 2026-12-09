@@ -1,800 +1,293 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Table,
-  Button,
-  Space,
-  Typography,
-  Card,
-  Progress,
-  Tag,
-  Drawer,
-  Timeline,
-  Badge,
-  Row,
-  Col,
-  Tooltip,
-  Alert,
-  message,
-  Popconfirm,
-} from 'antd';
-import {
-  ArrowLeft,
-  Tv,
-  Wifi,
-  WifiOff,
-  AlertTriangle,
-  Clock,
-  Eye,
-  RefreshCw,
-  ShieldAlert,
-  Laptop,
-  CheckCircle2,
-  Ban,
-  Radio,
-  MonitorX,
-} from 'lucide-react';
+﻿import { useEffect, useState } from 'react';
+import { Alert, Button, Card, Col, Collapse, Descriptions, Drawer, Form, Input, List, Modal, Popconfirm, Progress, Row, Space, Table, Tabs, Tag, Typography, message } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
-import { proctoringSocket } from '../../../api/services/proctoringSocketService';
-import { Assessment, SessionViolation } from '../../../interfaces/velica.interfaces';
+import { assessmentService } from '../../../api/services';
+import { downloadCsv } from '../../../components/velica/downloadCsv';
+import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
+import type { ExamOperationParticipant, ExamOperationsSnapshot } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
-import { StatCard } from '../../../components/velica/StatCard/StatCard';
 
-const { Title, Text } = Typography;
+const statuses = {
+  NOT_STARTED: { label: 'Chưa vào thi', color: 'default' },
+  IN_PROGRESS: { label: 'Đang làm bài', color: 'processing' },
+  SUBMITTED: { label: 'Đã nộp', color: 'success' },
+};
 
-interface StudentMonitorRecord {
-  id: string;
-  studentName: string;
-  studentEmail: string;
-  status: 'IN_PROGRESS' | 'SUBMITTED' | 'TIMED_OUT' | 'NOT_STARTED';
-  answeredCount: number;
-  totalQuestions: number;
-  connection: 'ONLINE' | 'OFFLINE' | 'RECONNECTING';
-  lastActivity: string;
-  timeRemainingMinutes: number;
-  violations: SessionViolation[];
-}
+const connections = {
+  RECENT: { label: 'Có tín hiệu gần đây', color: 'success' },
+  STALE: { label: 'Tín hiệu đã cũ', color: 'warning' },
+  UNKNOWN: { label: 'Chưa có tín hiệu', color: 'default' },
+};
 
-export const AssessmentMonitor: React.FC = () => {
+const formatTime = (time?: string | null) => time ? new Date(time).toLocaleString('vi-VN') : '—';
+type Queue = ExamOperationParticipant['status'] | 'attention';
+
+const needsAttention = (entry: ExamOperationParticipant) => entry.observations.length > 0 ||
+  (entry.status === 'IN_PROGRESS' && entry.connection !== 'RECENT');
+
+const shortTime = (time?: string | null) => time
+  ? new Date(time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+
+function ExamMonitor({ id }: { id: string }) {
   const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
-  const [assessment, setAssessment] = useState<Assessment | null>(null);
-  const [selectedStudent, setSelectedStudent] = useState<StudentMonitorRecord | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
-
-  // Simulated live student monitoring state
-  const [students, setStudents] = useState<StudentMonitorRecord[]>([
-    {
-      id: 'stud-1',
-      studentName: 'Lê Hoàng Nam',
-      studentEmail: 'nam.lh@velica.edu.vn',
-      status: 'SUBMITTED',
-      answeredCount: 6,
-      totalQuestions: 6,
-      connection: 'ONLINE',
-      lastActivity: '09:35:10',
-      timeRemainingMinutes: 0,
-      violations: [],
-    },
-    {
-      id: 'stud-2',
-      studentName: 'Phạm Thu Thảo',
-      studentEmail: 'thao.pt@velica.edu.vn',
-      status: 'IN_PROGRESS',
-      answeredCount: 5,
-      totalQuestions: 6,
-      connection: 'ONLINE',
-      lastActivity: '09:38:42',
-      timeRemainingMinutes: 12,
-      violations: [
-        {
-          id: 'v-concurrent',
-          type: 'CONCURRENT_LOGIN_ATTEMPT',
-          timestamp: '09:34:15',
-          description: 'Phát hiện đăng nhập song song từ Máy B (IP: 118.69.182.10 - Đà Nẵng, Chrome trên Windows). Hệ thống đã lập tức chặn máy B.',
-          deviceInfo: 'Thiết bị A (Hợp lệ): macOS / Chrome (TP.HCM) ➔ Thiết bị B (Chặn): Windows / Chrome (Đà Nẵng)',
-          ipAddress: '118.69.182.10',
-        },
-        {
-          id: 'v-1',
-          type: 'TAB_SWITCH',
-          timestamp: '09:15:22',
-          description: 'Rời khỏi tab thi trong 4 giây',
-        },
-      ],
-    },
-    {
-      id: 'stud-3',
-      studentName: 'Đặng Quốc Duy',
-      studentEmail: 'duy.dq@velica.edu.vn',
-      status: 'IN_PROGRESS',
-      answeredCount: 3,
-      totalQuestions: 6,
-      connection: 'RECONNECTING',
-      lastActivity: '09:37:10',
-      timeRemainingMinutes: 14,
-      violations: [
-        {
-          id: 'v-switch',
-          type: 'DEVICE_TAKEOVER_REQUEST',
-          timestamp: '09:36:00',
-          description: 'Thí sinh gửi yêu cầu chuyển thiết bị thi do máy tính cũ sập nguồn (Đang chờ Giám thị phê duyệt đổi máy).',
-          deviceInfo: 'Máy cũ: Laptop Dell Win 10 (Sập nguồn lúc 09:33) ➔ Máy mới: iPad Pro (Yêu cầu đăng nhập tiếp tục)',
-          ipAddress: '14.161.22.99',
-        },
-      ],
-    },
-    {
-      id: 'stud-4',
-      studentName: 'Vũ Minh Trí',
-      studentEmail: 'tri.vm@velica.edu.vn',
-      status: 'SUBMITTED',
-      answeredCount: 6,
-      totalQuestions: 6,
-      connection: 'ONLINE',
-      lastActivity: '09:32:00',
-      timeRemainingMinutes: 0,
-      violations: [],
-    },
-    {
-      id: 'stud-5',
-      studentName: 'Trần Quang Huy',
-      studentEmail: 'huy.tq@velica.edu.vn',
-      status: 'IN_PROGRESS',
-      answeredCount: 2,
-      totalQuestions: 6,
-      connection: 'ONLINE',
-      lastActivity: '09:38:05',
-      timeRemainingMinutes: 18,
-      violations: [
-        {
-          id: 'v-remote',
-          type: 'REMOTE_CONTROL_SUSPECTED',
-          timestamp: '09:28:40',
-          description: 'Phát hiện tín hiệu phần mềm điều khiển từ xa (AnyDesk/TeamViewer hook chuột). Nghi vấn có người làm bài hộ.',
-          deviceInfo: 'Windows 11 / AnyDesk Service Detected',
-          ipAddress: '42.118.89.201',
-        },
-      ],
-    },
-  ]);
+  const [snapshot, setSnapshot] = useState<ExamOperationsSnapshot>();
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [queue, setQueue] = useState<Queue>();
+  const [activeTab, setActiveTab] = useState('attempts');
+  const [selectedId, setSelectedId] = useState<string>();
+  const [detailTab, setDetailTab] = useState('observations');
+  const [noteDraft, setNoteDraft] = useState<{ id?: string; text: string }>();
+  const [noteBusy, setNoteBusy] = useState(false);
+  const [target, setTarget] = useState<ExamOperationParticipant>();
+  const [saving, setSaving] = useState(false);
+  const [form] = Form.useForm<{ reason: string }>();
+  const [paper, setPaper] = useState<Awaited<ReturnType<typeof assessmentService.getFinalizedAnswers>>>();
+  const [paperError, setPaperError] = useState('');
+  const [paperRetry, setPaperRetry] = useState(0);
+  const participants = snapshot?.participants ?? [];
+  const selected = participants.find((entry) => entry.studentId === selectedId);
+  const refresh = () => { setLoading(true); setRefreshKey((key) => key + 1); };
 
   useEffect(() => {
-    const fetchAsm = async () => {
-      const data = await mockService.getAssessmentById(id || 'asm-1');
-      setAssessment(data);
-    };
-    fetchAsm();
-  }, [id]);
-
-  // Listen for real-time WebSocket events from student exams
-  useEffect(() => {
-    const handleRemoteEvent = (event: any) => {
-      if (!event || !event.type) return;
-
-      if (event.type === 'STUDENT_JOIN') {
-        setStudents((prev) => {
-          const exists = prev.find((s) => s.id === event.studentId);
-          if (exists) {
-            return prev.map((s) =>
-              s.id === event.studentId ? { ...s, connection: 'ONLINE', status: 'IN_PROGRESS' } : s
-            );
-          }
-          const newStudent: StudentMonitorRecord = {
-            id: event.studentId,
-            studentName: event.studentName || 'Thí sinh mới',
-            studentEmail: event.studentEmail || 'student@velica.edu.vn',
-            status: 'IN_PROGRESS',
-            answeredCount: 0,
-            totalQuestions: 6,
-            connection: 'ONLINE',
-            lastActivity: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
-            timeRemainingMinutes: 45,
-            violations: [],
-          };
-          return [newStudent, ...prev];
-        });
-        message.info(`WebSocket Live: Thí sinh ${event.studentName || ''} vừa tham gia phòng thi!`);
-      } else if (event.type === 'HEARTBEAT') {
-        setStudents((prev) =>
-          prev.map((s) => {
-            if (s.id === event.studentId) {
-              return {
-                ...s,
-                connection: 'ONLINE',
-                lastActivity: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
-                answeredCount:
-                  typeof event.payload?.answersCount === 'number'
-                    ? (event.payload.answersCount as number)
-                    : s.answeredCount,
-              };
-            }
-            return s;
-          })
-        );
-      } else if (
-        event.type === 'TAB_SWITCH' ||
-        event.type === 'FULLSCREEN_EXIT' ||
-        event.type === 'DEVTOOLS_DETECTED' ||
-        event.type === 'DOM_TAMPER_DETECTED'
-      ) {
-        const violationType = event.type as SessionViolation['type'];
-        const violationDesc =
-          (event.payload?.reason as string) ||
-          (event.type === 'TAB_SWITCH'
-            ? 'Chuyển sang tab hoặc ứng dụng khác ngoài bài thi (Tab Switch)'
-            : event.type === 'DEVTOOLS_DETECTED'
-            ? 'Phát hiện can thiệp Developer Tools'
-            : event.type === 'DOM_TAMPER_DETECTED'
-            ? 'Phát hiện sửa đổi cấu trúc DOM bài thi'
-            : 'Thoát khỏi chế độ toàn màn hình (Full Screen Exit)');
-
-        const newViolation: SessionViolation = {
-          id: `v-live-${Date.now()}`,
-          type: violationType,
-          timestamp: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
-          description: `${violationDesc} (Lần #${event.payload?.violationCount || 1})`,
-          deviceInfo: 'Được ghi nhận trực tiếp qua Telemetry WebSocket',
-        };
-
-        setStudents((prev) =>
-          prev.map((s) => {
-            if (s.id === event.studentId || (!event.studentId && s.id === 'stud-2')) {
-              const updatedViolations = [newViolation, ...(s.violations || [])];
-              return {
-                ...s,
-                lastActivity: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
-                violations: updatedViolations,
-              };
-            }
-            return s;
-          })
-        );
-
-        setSelectedStudent((prevSelected) => {
-          if (
-            prevSelected &&
-            (prevSelected.id === event.studentId || (!event.studentId && prevSelected.id === 'stud-2'))
-          ) {
-            return {
-              ...prevSelected,
-              lastActivity: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
-              violations: [newViolation, ...(prevSelected.violations || [])],
-            };
-          }
-          return prevSelected;
-        });
-
-        if (event.type === 'DEVTOOLS_DETECTED' || event.type === 'DOM_TAMPER_DETECTED') {
-          message.error({
-            content: `BÁO ĐỘNG ĐỎ [${event.studentName || 'Thí sinh'}]: ${violationDesc}!`,
-            duration: 6,
-          });
-        } else {
-          message.warning({
-            content: `Cảnh báo vi phạm Live [${event.studentName || 'Thí sinh'}]: ${violationDesc}!`,
-            duration: 5,
-          });
+    let active = true;
+    let timer: number | undefined;
+    let next: number | undefined;
+    const load = async () => {
+      try {
+        const result = await assessmentService.getOperations(id);
+        next = result.refreshAfterMs;
+        if (!active) return;
+        setSnapshot(result);
+        setError('');
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : 'Không thể tải dữ liệu ca thi.');
+      } finally {
+        if (active) {
+          setLoading(false);
+          if (next) timer = window.setTimeout(() => void load(), next);
         }
-      } else if (event.type === 'SUBMIT_EXAM') {
-        setStudents((prev) =>
-          prev.map((s) =>
-            s.id === event.studentId
-              ? {
-                  ...s,
-                  status: 'SUBMITTED',
-                  lastActivity: event.timestamp || new Date().toLocaleTimeString('vi-VN'),
-                  answeredCount: s.totalQuestions,
-                }
-              : s
-          )
-        );
-        message.success(`Thí sinh ${event.studentName || ''} đã hoàn thành và nộp bài.`);
       }
     };
+    void load();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [id, refreshKey]);
 
-    proctoringSocket.on('*', handleRemoteEvent);
-    return () => proctoringSocket.off('*', handleRemoteEvent);
-  }, []);
-
-  // Action: Cưỡng chế thu bài thi qua WebSocket (Force Submit)
-  const handleForceSubmit = (studentId: string, studentName: string) => {
-    proctoringSocket.emit({
-      type: 'FORCE_SUBMIT',
-      assessmentId: id || 'asm-1',
-      timestamp: new Date().toLocaleTimeString('vi-VN'),
-      payload: {
-        targetStudentId: studentId,
-        reason: 'Giám thị thực hiện lệnh thu bài cưỡng chế do vi phạm quy chế thi',
-      },
+  useEffect(() => {
+    if (!selectedId || detailTab !== 'paper') return;
+    let active = true;
+    setPaper(undefined);
+    setPaperError('');
+    void assessmentService.getFinalizedAnswers(id, selectedId).then((result) => {
+      if (active) setPaper(result);
+    }).catch((cause) => {
+      if (active) setPaperError(cause instanceof Error ? cause.message : 'Không thể mở bài đã chốt.');
     });
+    return () => { active = false; };
+  }, [id, selectedId, detailTab, paperRetry]);
 
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === studentId
-          ? { ...s, status: 'SUBMITTED', lastActivity: new Date().toLocaleTimeString('vi-VN') }
-          : s
-      )
-    );
-    message.warning(`Đã gửi lệnh WebSocket THU BÀI CƯỠNG CHẾ xuống bài thi của ${studentName}!`);
-    setDrawerOpen(false);
+  const openParticipant = (studentId: string, tab = 'observations') => {
+    setPaper(undefined);
+    setPaperError('');
+    setDetailTab(tab);
+    setSelectedId(studentId);
   };
 
-  const handleOpenViolationDrawer = (record: StudentMonitorRecord) => {
-    setSelectedStudent(record);
-    setDrawerOpen(true);
+  const saveNote = async () => {
+    if (!noteDraft) return;
+    setNoteBusy(true);
+    try {
+      await assessmentService.saveExamNote(id, noteDraft.text, noteDraft.id);
+      setNoteDraft(undefined);
+      refresh();
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Không thể lưu ghi chú.');
+    } finally {
+      setNoteBusy(false);
+    }
   };
 
-  // Action: Phê duyệt chuyển đổi thiết bị thi (Device Takeover Approval)
-  const handleApproveDeviceSwitch = (studentId: string) => {
-    setStudents((prev) =>
-      prev.map((s) => {
-        if (s.id === studentId) {
-          return {
-            ...s,
-            connection: 'ONLINE' as const,
-            violations: s.violations.map((v) =>
-              v.type === 'DEVICE_TAKEOVER_REQUEST'
-                ? {
-                    ...v,
-                    description: `[ĐÃ DUYỆT ĐỔI MÁY] Giám thị đã phê duyệt cho phép thí sinh chuyển sang thiết bị mới. Phiên máy cũ đã bị vô hiệu hóa cưỡng chế lúc ${new Date().toLocaleTimeString('vi-VN')}.`,
-                  }
-                : v
-            ),
-          };
-        }
-        return s;
-      })
-    );
-    message.success('Đã phê duyệt đổi máy thi thành công! Phiên trên thiết bị cũ đã bị vô hiệu hóa.');
-    setDrawerOpen(false);
+  const finalize = async () => {
+    if (!target) return;
+    const fields = await form.validateFields().catch(() => null);
+    if (!fields) return;
+    setSaving(true);
+    try {
+      await assessmentService.finalizeStudentAttempt(id, target.studentId, fields.reason);
+      setTarget(undefined);
+      message.success('Đã chốt bài.');
+      refresh();
+    } catch (cause) {
+      form.setFields([{ name: 'reason', errors: [cause instanceof Error ? cause.message : 'Không thể chốt bài.'] }]);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  // Action: Đình chỉ bài thi vì vi phạm thi hộ / đăng nhập song song
-  const handleSuspendExam = (studentId: string) => {
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === studentId ? { ...s, status: 'TIMED_OUT' as const, connection: 'OFFLINE' as const } : s
-      )
-    );
-    message.error('Đã đình chỉ bài thi của thí sinh! Đã lập biên bản vi phạm quy chế khảo thí.');
-    setDrawerOpen(false);
+  const exportOperations = async () => {
+    try {
+      const latest = await assessmentService.getOperations(id);
+      downloadCsv('van-hanh-ca-thi.csv', [
+        ['Ca thi', latest.exam.title], ['Lớp', latest.className], ['Cập nhật', latest.updatedAt], [],
+        ['Sinh viên', 'Trạng thái', 'Bắt đầu', 'Lưu gần nhất', 'Nộp bài', 'Câu đã trả lời', 'Số tín hiệu'],
+        ...latest.participants.map((row) => [row.studentName, statuses[row.status].label, row.startedAt, row.acceptedAt,
+          row.submittedAt, row.answeredCount, row.observations.length]),
+        [], ['Ghi chú ca thi', 'Người ghi', 'Cập nhật'],
+        ...latest.notes.map((note) => [note.text, note.author, note.updatedAt]),
+      ]);
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Không thể xuất báo cáo.');
+    }
   };
 
-  // Action: Gửi cảnh báo đỏ tới màn hình thí sinh
-  const handleSendWarning = (studentName: string) => {
-    message.info(`Đã phát tín hiệu cảnh báo vi phạm trực tiếp xuống màn hình của ${studentName}!`);
-  };
-
-  const columns = [
-    {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-muted-color">
-          #{(page - 1) * pageSize + idx + 1}
-        </span>
-      ),
-    },
-    {
-      title: 'Sinh viên',
-      dataIndex: 'studentName',
-      key: 'studentName',
-      ellipsis: true,
-      render: (name: string, record: StudentMonitorRecord) => (
-        <div style={{ maxWidth: 260 }}>
-          <Tooltip title={name}>
-            <Text strong className="velica-cell-title text-truncate d-block" style={{ maxWidth: 240 }}>{name}</Text>
-          </Tooltip>
-          <Tooltip title={record.studentEmail}>
-            <Text type="secondary" className="velica-cell-desc text-truncate d-block" style={{ maxWidth: 240 }}>{record.studentEmail}</Text>
-          </Tooltip>
-        </div>
-      ),
-    },
-    {
-      title: 'Tiến độ làm bài',
-      key: 'progress',
-      render: (_: unknown, record: StudentMonitorRecord) => {
-        const percent = Math.round((record.answeredCount / record.totalQuestions) * 100);
-        return (
-          <div className="w-160">
-            <div className="d-flex justify-between text-xs mb-1">
-              <span>{record.answeredCount}/{record.totalQuestions} câu</span>
-              <span className="font-semibold">{percent}%</span>
-            </div>
-            <Progress
-              percent={percent}
-              size="small"
-              strokeColor="#2383E2"
-              showInfo={false}
-            />
-          </div>
-        );
-      },
-    },
-    {
-      title: 'Trạng thái nộp bài',
-      dataIndex: 'status',
-      key: 'status',
-      render: (status: string) => <StatusBadge status={status} size="sm" />,
-    },
-    {
-      title: 'Kết nối mạng',
-      dataIndex: 'connection',
-      key: 'connection',
-      render: (conn: string) => {
-        if (conn === 'ONLINE') {
-          return (
-            <Tag color="success" className="d-inline-flex items-center gap-1 rounded-2">
-              <Wifi size={12} /> Trực tuyến
-            </Tag>
-          );
-        }
-        if (conn === 'RECONNECTING') {
-          return (
-            <Tag color="warning" className="d-inline-flex items-center gap-1 rounded-2">
-              <Wifi size={12} /> Kết nối lại...
-            </Tag>
-          );
-        }
-        return (
-          <Tag color="error" className="d-inline-flex items-center gap-1 rounded-2">
-            <WifiOff size={12} /> Mất mạng
-          </Tag>
-        );
-      },
-    },
-    {
-      title: 'Thời gian còn lại',
-      dataIndex: 'timeRemainingMinutes',
-      key: 'timeRemainingMinutes',
-      render: (mins: number, record: StudentMonitorRecord) =>
-        record.status === 'SUBMITTED' ? (
-          <span className="text-muted-color">Đã hoàn thành</span>
-        ) : (
-          <span className={mins < 10 ? 'font-semibold text-danger-color' : 'font-semibold text-primary-color'}>
-            {mins} phút
-          </span>
-        ),
-    },
-    {
-      title: 'Cảnh báo vi phạm',
-      key: 'violations',
-      render: (_: unknown, record: StudentMonitorRecord) => {
-        const count = record.violations.length;
-        if (count === 0) {
-          return <Tag color="green" className="rounded-2">An toàn</Tag>;
-        }
-        return (
-          <Button
-            size="small"
-            danger
-            icon={<AlertTriangle size={13} />}
-            onClick={() => handleOpenViolationDrawer(record)}
-            className="rounded-2 text-xs"
-          >
-            {count} vi phạm (Xem)
-          </Button>
-        );
-      },
-    },
-    {
-      title: 'Hành động',
-      key: 'actions',
-      width: 140,
-      render: (_: unknown, record: StudentMonitorRecord) => (
-        <Space size="small">
-          <Button
-            size="small"
-            icon={<Eye size={13} />}
-            onClick={() => handleOpenViolationDrawer(record)}
-            className="rounded-2 text-xs"
-          >
-            Chi tiết
-          </Button>
-          {record.status === 'IN_PROGRESS' && (
-            <Popconfirm
-              title={`Thu bài cưỡng chế thí sinh ${record.studentName}?`}
-              description="Lệnh WebSocket sẽ được gửi trực tiếp để cưỡng chế nộp bài ngay lập tức."
-              onConfirm={() => handleForceSubmit(record.id, record.studentName)}
-              okText="Thu bài"
-              cancelText="Hủy"
-              okButtonProps={{ danger: true }}
-            >
-              <Tooltip title="Cưỡng chế nộp bài qua WebSocket">
-                <Button size="small" danger icon={<MonitorX size={13} />} />
-              </Tooltip>
-            </Popconfirm>
-          )}
-        </Space>
-      ),
-    },
-  ];
+  const needle = query.trim().toLocaleLowerCase('vi-VN');
+  const visible = participants.filter((entry) =>
+    (!queue || (queue === 'attention' ? needsAttention(entry) : entry.status === queue)) &&
+    entry.studentName.toLocaleLowerCase('vi-VN').includes(needle))
+    .sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)) ||
+      Number(b.status === 'IN_PROGRESS') - Number(a.status === 'IN_PROGRESS') || a.studentName.localeCompare(b.studentName, 'vi'));
+  const readable = snapshot && !error;
+  const queues = (Object.entries(statuses) as [ExamOperationParticipant['status'], { label: string; color: string }][]).map(([key, entry]) =>
+    ({ key, label: entry.label, count: participants.filter((row) => row.status === key).length }));
+  const attentionCount = participants.filter(needsAttention).length;
+  const now = snapshot && Date.parse(snapshot.updatedAt);
+  const sessionState = !snapshot || !now ? undefined : snapshot.exam.endTime && Date.parse(snapshot.exam.endTime) <= now
+    ? { label: 'Đã đóng ca', color: 'default' } : snapshot.exam.startTime && Date.parse(snapshot.exam.startTime) > now
+      ? { label: 'Chưa mở ca', color: 'default' } : { label: 'Đang mở ca', color: 'processing' };
 
   return (
-    <div className="animate-fade-in">
-      <div className="velica-back-nav-bar">
-        <Button
-          type="text"
-          icon={<ArrowLeft size={14} />}
-          onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}
-          className="velica-back-btn"
-        >
-          Quay lại danh sách đề thi
-        </Button>
-      </div>
-
-      {/* Live Proctoring SaaS Header */}
-      <div className="velica-hero-banner">
-        <div className="velica-hero-header">
+    <Space direction="vertical" size="large" className="w-100">
+      <div>
+        <Button type="link" className="px-0" onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}>Về danh sách đề thi</Button>
+        <div className="d-flex justify-content-between flex-wrap gap-3 align-items-start">
           <div>
-            <div className="d-flex items-center gap-2 flex-wrap mb-2">
-              <span className="velica-badge-live">
-                <span className="velica-live-dot" />
-                GIÁM SÁT TRỰC TIẾP
-              </span>
-              <div className="velica-ws-live-badge">
-                <span className="velica-ws-pulsing-dot" />
-                <span>Live WebSocket Proctoring</span>
-              </div>
-              <span className="velica-badge-gray">
-                Kênh: velica_exam_websocket_channel
-              </span>
-            </div>
-
-            <h1 className="velica-hero-title">
-              {assessment?.title || 'Kiểm Tra Giữa Kỳ'}
-            </h1>
-            <p className="velica-hero-meta">
-              Theo dõi nhịp tim thiết bị kết nối của {students.length} thí sinh • Cảnh báo gian lận & mất tiêu điểm trình duyệt
-            </p>
+            <Typography.Text type="secondary">Giám sát phòng thi</Typography.Text>
+            <Typography.Title level={3} className="mb-1">{snapshot?.exam.title ?? 'Ca thi'}</Typography.Title>
+            {snapshot && <Typography.Text type="secondary">{snapshot.className} · {formatTime(snapshot.exam.startTime)} → {formatTime(snapshot.exam.endTime)}</Typography.Text>}
           </div>
-
-          <Button
-            icon={<RefreshCw size={15} />}
-            onClick={() => {
-              setStudents([...students]);
-            }}
-            className="velica-btn-action"
-          >
-            Làm mới nhịp tim
-          </Button>
+          <Space wrap>
+            {sessionState && <Tag color={sessionState.color}>{sessionState.label}</Tag>}
+            <Button loading={loading} onClick={refresh}>Cập nhật</Button>
+            <Button disabled={!snapshot || (!participants.length && !snapshot.notes.length)} onClick={() => void exportOperations()}>Xuất báo cáo ca thi</Button>
+          </Space>
         </div>
       </div>
-
-      {/* Monitor Metrics Row */}
-      <Row gutter={[16, 16]} className="mb-4">
-        <Col xs={24} sm={8}>
-          <StatCard
-            title="Đang làm bài (In Progress)"
-            value={students.filter((s) => s.status === 'IN_PROGRESS').length}
-            trend={{ value: '2 thí sinh', isPositive: true }}
-          />
-        </Col>
-        <Col xs={24} sm={8}>
-          <StatCard
-            title="Đã nộp bài (Submitted)"
-            value={students.filter((s) => s.status === 'SUBMITTED').length}
-            trend={{ value: '2 thí sinh', isPositive: true }}
-          />
-        </Col>
-        <Col xs={24} sm={8}>
-          <StatCard
-            title="Số thí sinh có vi phạm"
-            value={students.filter((s) => s.violations.length > 0).length}
-            trend={{ value: 'Cần lưu ý', isPositive: false }}
-          />
-        </Col>
-      </Row>
-
-      {/* Real-time Student Table */}
-      <div className="velica-table-container">
-        <Table
-          dataSource={students}
-          columns={columns}
-          rowKey="id"
-          pagination={{
-            current: page,
-            pageSize,
-            showSizeChanger: true,
-            pageSizeOptions: ['8', '15', '25', '50'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} thí sinh`,
-            onChange: (p, ps) => {
-              setPage(p);
-              setPageSize(ps);
-            },
-          }}
-          scroll={{ x: 1000 }}
-        />
-      </div>
-
-      {/* Violation Detail Drawer */}
-      <Drawer
-        title={
-          <div className="d-flex items-center gap-2">
-            <ShieldAlert size={18} className="text-danger" />
-            <span>Chi tiết Giám sát & Vi phạm: {selectedStudent?.studentName}</span>
-          </div>
-        }
-        placement="right"
-        width={480}
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-      >
-        <div className="mb-3 p-3 bg-light rounded-3 border">
-          <div className="d-flex justify-between items-center mb-1">
-            <Text strong className="fs-6 text-dark">{selectedStudent?.studentName}</Text>
-            <StatusBadge status={selectedStudent?.status || 'IN_PROGRESS'} size="sm" />
-          </div>
-          <div className="text-xs text-muted-color">
-            Email: <span className="font-mono">{selectedStudent?.studentEmail}</span>
-          </div>
-          <div className="text-xs text-muted-color mt-1">
-            Tiến độ: <strong>{selectedStudent?.answeredCount}/{selectedStudent?.totalQuestions} câu</strong> • Thời gian còn lại: <strong>{selectedStudent?.timeRemainingMinutes} phút</strong>
-          </div>
-        </div>
-
-        {/* Special Actions if Device Takeover or Concurrent Login is detected */}
-        {selectedStudent?.violations.some((v) => v.type === 'DEVICE_TAKEOVER_REQUEST') && (
-          <Alert
-            message="Yêu cầu Đổi Thiết Bị Thi (Sập nguồn / Hỏng máy)"
-            description={
-              <div className="mt-1">
-                <div className="text-xs mb-2">
-                  Thí sinh báo cáo máy tính cũ gặp sự cố kỹ thuật và đang đăng nhập trên thiết bị mới để xin tiếp tục làm bài.
-                </div>
-                <Space size="small">
-                  <Button
-                    type="primary"
-                    size="small"
-                    className="velica-btn-primary"
-                    icon={<CheckCircle2 size={13} />}
-                    onClick={() => handleApproveDeviceSwitch(selectedStudent.id)}
-                  >
-                    Chấp thuận đổi máy & Thu hồi máy cũ
-                  </Button>
-                </Space>
-              </div>
-            }
-            type="warning"
-            showIcon
-            className="mb-3 rounded-2"
-          />
-        )}
-
-        {selectedStudent?.violations.some((v) => v.type === 'CONCURRENT_LOGIN_ATTEMPT' || v.type === 'REMOTE_CONTROL_SUSPECTED') && (
-          <Alert
-            message="Cảnh báo Gian lận / Nghi vấn Thi hộ"
-            description={
-              <div className="mt-1">
-                <div className="text-xs mb-2">
-                  Phát hiện hành vi đăng nhập từ 2 máy khác nhau hoặc phần mềm điều khiển từ xa (AnyDesk/TeamViewer).
-                </div>
-                <Space size="small">
-                  <Popconfirm
-                    title="Đình chỉ bài thi thí sinh này?"
-                    description="Thao tác này sẽ khóa bài thi ngay lập tức và lập biên bản vi phạm quy chế thi."
-                    onConfirm={() => handleSuspendExam(selectedStudent.id)}
-                    okText="Đình chỉ ngay"
-                    cancelText="Hủy"
-                    okButtonProps={{ danger: true }}
-                  >
-                    <Button danger size="small" icon={<Ban size={13} />}>
-                      Đình chỉ bài thi
-                    </Button>
-                  </Popconfirm>
-                  <Button
-                    size="small"
-                    icon={<Radio size={13} />}
-                    onClick={() => handleSendWarning(selectedStudent.studentName)}
-                  >
-                    Gửi cảnh báo đỏ
-                  </Button>
-                </Space>
-              </div>
-            }
-            type="error"
-            showIcon
-            className="mb-3 rounded-2"
-          />
-        )}
-
-        {selectedStudent?.status === 'IN_PROGRESS' && (
-          <div className="mb-3 p-2 bg-light rounded-2 border d-flex items-center justify-between">
-            <span className="text-xs text-secondary">Thao tác phòng thi:</span>
-            <Space size="small">
-              <Button
-                size="small"
-                icon={<Radio size={13} />}
-                onClick={() => selectedStudent && handleSendWarning(selectedStudent.studentName)}
-              >
-                Gửi cảnh báo
+      {error && <Alert type={snapshot ? 'warning' : 'error'} showIcon message={error}
+        description={snapshot ? 'Danh sách đang hiển thị dữ liệu từ lần tải thành công gần nhất.' : undefined}
+        action={<Button size="small" onClick={refresh}>Thử lại</Button>} />}
+      {(snapshot || !error) && <>
+        <Row gutter={[10, 10]}>
+          {[{ key: 'attention' as const, label: 'Cần kiểm tra', count: attentionCount }, ...queues].map((entry) =>
+            <Col xs={12} lg={6} key={entry.key}>
+              <Button type={queue === entry.key ? 'primary' : 'default'} block aria-pressed={queue === entry.key}
+                style={{ height: 'auto', textAlign: 'left', padding: '8px 14px', display: 'block' }}
+                onClick={() => { setActiveTab('attempts'); setQueue((current) => current === entry.key ? undefined : entry.key); }}>
+                <span className="d-block fs-4 fw-semibold">{snapshot ? entry.count : '—'}</span>
+                <span>{entry.label}</span>
               </Button>
-              <Popconfirm
-                title={`Thu bài cưỡng chế thí sinh ${selectedStudent?.studentName}?`}
-                description="Lệnh WebSocket sẽ được gửi trực tiếp để cưỡng chế nộp bài ngay lập tức."
-                onConfirm={() => selectedStudent && handleForceSubmit(selectedStudent.id, selectedStudent.studentName)}
-                okText="Thu bài"
-                cancelText="Hủy"
-                okButtonProps={{ danger: true }}
-              >
-                <Button danger size="small" icon={<MonitorX size={13} />}>
-                  Thu bài cưỡng chế
-                </Button>
-              </Popconfirm>
-            </Space>
-          </div>
-        )}
-
-        <div className="fw-semibold text-xs text-secondary-color mb-2 text-uppercase tracking-wider">
-          Nhật ký lưu vết vi phạm ({selectedStudent?.violations.length || 0} sự kiện):
-        </div>
-
-        <Timeline
-          items={selectedStudent?.violations.map((v) => {
-            const isCritical =
-              v.type === 'CONCURRENT_LOGIN_ATTEMPT' ||
-              v.type === 'REMOTE_CONTROL_SUSPECTED' ||
-              v.type === 'DEVICE_TAKEOVER_REQUEST' ||
-              v.type === 'DEVTOOLS_DETECTED' ||
-              v.type === 'DOM_TAMPER_DETECTED';
-
-            const tagColor =
-              v.type === 'CONCURRENT_LOGIN_ATTEMPT'
-                ? 'red'
-                : v.type === 'DEVTOOLS_DETECTED'
-                ? 'magenta'
-                : v.type === 'DOM_TAMPER_DETECTED'
-                ? 'purple'
-                : v.type === 'DEVICE_TAKEOVER_REQUEST'
-                ? 'gold'
-                : v.type === 'REMOTE_CONTROL_SUSPECTED'
-                ? 'volcano'
-                : 'orange';
-
-            return {
-              color: isCritical ? 'red' : 'orange',
-              children: (
-                <div className="mb-2">
-                  <div className="d-flex items-center justify-between gap-1 mb-1">
-                    <Tag color={tagColor} className="m-0 font-semibold text-2xs">
-                      {v.type === 'CONCURRENT_LOGIN_ATTEMPT'
-                        ? 'ĐĂNG NHẬP ĐỒNG THỜI'
-                        : v.type === 'DEVICE_TAKEOVER_REQUEST'
-                        ? 'YÊU CẦU ĐỔI THIẾT BỊ'
-                        : v.type === 'REMOTE_CONTROL_SUSPECTED'
-                        ? 'NGHI VẤN REMOTE CONTROL'
-                        : v.type === 'DEVTOOLS_DETECTED'
-                        ? 'CAN THIỆP DEVTOOLS'
-                        : v.type === 'DOM_TAMPER_DETECTED'
-                        ? 'CAN THIỆP DOM'
-                        : v.type}
-                    </Tag>
-                    <span className="text-2xs text-muted-color">{v.timestamp}</span>
-                  </div>
-                  <div className="text-xs text-dark leading-snug">{v.description}</div>
-                  {v.deviceInfo && (
-                    <div className="text-2xs text-muted-color mt-1 font-mono bg-white p-1 rounded border">
-                      {v.deviceInfo}
-                    </div>
-                  )}
-                  {v.ipAddress && (
-                    <div className="text-2xs text-secondary-color mt-0.5">
-                      IP nguồn: <span className="font-mono fw-semibold">{v.ipAddress}</span>
-                    </div>
-                  )}
-                </div>
-              ),
-            };
-          })}
-        />
+            </Col>)}
+        </Row>
+        <Card>
+        <Tabs activeKey={activeTab} onChange={setActiveTab} items={[
+          { key: 'attempts', label: `Lượt thi (${participants.length})`, children: <>
+            <div className="d-flex gap-2 flex-wrap justify-content-between mb-3">
+              <Space wrap>
+                <Input.Search aria-label="Tìm sinh viên" placeholder="Tìm theo tên sinh viên" allowClear value={query}
+                  onChange={(event) => setQuery(event.target.value)} />
+                {queue && <Button onClick={() => setQueue(undefined)}>Xem tất cả lượt</Button>}
+              </Space>
+              {snapshot && <Typography.Text type="secondary">{visible.length}/{participants.length} lượt · Cập nhật {shortTime(snapshot.updatedAt)}</Typography.Text>}
+            </div>
+            {queue === 'attention' && <Alert className="mb-3" type="info" showIcon
+              message="Gồm lượt có tín hiệu giám sát hoặc đang làm bài nhưng thiếu tín hiệu kết nối mới." />}
+            <Table<ExamOperationParticipant> rowKey="studentId" loading={loading && !snapshot}
+              dataSource={visible} scroll={{ x: 760 }} pagination={{ pageSize: 10 }}
+              locale={{ emptyText: participants.length ? 'Không có lượt thi khớp bộ lọc.' : 'Chưa có sinh viên trong ca thi.' }}
+              columns={[
+                { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="p-0" onClick={() => openParticipant(entry.studentId)}>{entry.studentName}</Button> },
+                { title: 'Trạng thái', render: (_, entry) => <Tag color={statuses[entry.status].color}>{statuses[entry.status].label}</Tag> },
+                { title: 'Tiến độ', render: (_, entry) => entry.status === 'NOT_STARTED' ? '—' : <div style={{ minWidth: 85 }}>
+                  <Typography.Text>{entry.answeredCount}/{snapshot?.totalQuestions} câu</Typography.Text>
+                  <Progress size="small" showInfo={false} percent={snapshot?.totalQuestions ? entry.answeredCount / snapshot.totalQuestions * 100 : 0} />
+                </div> },
+                { title: 'Kết nối', render: (_, entry) => entry.status === 'IN_PROGRESS'
+                  ? <Tag color={connections[entry.connection].color}>{connections[entry.connection].label}</Tag> : '—' },
+                { title: 'Gần nhất', render: (_, entry) => entry.submittedAt ? <span title={formatTime(entry.submittedAt)}>Nộp {shortTime(entry.submittedAt)}</span>
+                  : entry.acceptedAt ? <span title={formatTime(entry.acceptedAt)}>Lưu {shortTime(entry.acceptedAt)}</span> : '—' },
+                { title: 'Thao tác', render: (_, entry) => entry.status === 'SUBMITTED' && !entry.observations.length
+                  ? <Button size="small" onClick={() => openParticipant(entry.studentId, 'paper')}>Xem bài</Button>
+                  : <Button size="small" type={needsAttention(entry) ? 'primary' : 'default'} onClick={() => openParticipant(entry.studentId)}>
+                    {entry.observations.length ? `${entry.observations.length} tín hiệu` : needsAttention(entry) ? 'Kiểm tra' : 'Chi tiết'}
+                  </Button> },
+              ]} />
+          </> },
+          { key: 'notes', label: `Ghi chú (${snapshot?.notes.length ?? 0})`, children: <>
+            <Button type="primary" className="mb-3" disabled={!snapshot || Boolean(error)} onClick={() => setNoteDraft({ text: '' })}>Thêm ghi chú</Button>
+            <List dataSource={snapshot?.notes ?? []} locale={{ emptyText: 'Chưa có ghi chú cho ca thi này.' }}
+              renderItem={(note) => <List.Item actions={[
+                <Button key="edit" type="link" disabled={!readable} onClick={() => setNoteDraft({ id: note.id, text: note.text })}>Sửa</Button>,
+                <Popconfirm key="remove" title="Xóa ghi chú này?" okText="Xóa" cancelText="Hủy" onConfirm={async () => {
+                  try { await assessmentService.deleteExamNote(id, note.id); refresh(); }
+                  catch (cause) { message.error(cause instanceof Error ? cause.message : 'Không thể xóa ghi chú.'); }
+                }}><Button danger type="link" disabled={!readable}>Xóa</Button></Popconfirm>,
+              ]}><List.Item.Meta title={note.text} description={`${note.author} · ${formatTime(note.updatedAt)}`} /></List.Item>} />
+          </> },
+        ]} />
+        </Card>
+      </>}
+      <Drawer open={Boolean(selectedId)} title={selected?.studentName ?? 'Chi tiết lượt thi'} width="min(580px, 100vw)"
+        onClose={() => setSelectedId(undefined)}
+        extra={selected?.status === 'IN_PROGRESS' && <Button danger disabled={Boolean(error)}
+          onClick={() => { form.resetFields(); setTarget(selected); }}>Chốt hộ</Button>}>
+        {selected && <>
+          <Tag color={statuses[selected.status].color}>{statuses[selected.status].label}</Tag>
+          <Descriptions column={1} size="small" className="mt-3 mb-3" items={[
+            { key: 'start', label: 'Bắt đầu', children: formatTime(selected.startedAt) },
+            { key: 'save', label: 'Lưu bài gần nhất', children: formatTime(selected.acceptedAt) },
+            { key: 'seen', label: 'Tín hiệu kết nối gần nhất', children: formatTime(selected.lastSeenAt) },
+            { key: 'submit', label: 'Nộp bài', children: formatTime(selected.submittedAt) },
+          ]} />
+          <Tabs activeKey={detailTab} onChange={setDetailTab} items={[
+            { key: 'observations', label: `Tín hiệu (${selected.observations.length})`, children: <Space direction="vertical" className="w-100">
+              <Typography.Text type="secondary">{snapshot?.exam.enableProctoring ? 'Dùng các tín hiệu để đối chiếu khi xem xét lượt thi.' : 'Ca thi này chưa bật ghi nhận tín hiệu giám sát.'}</Typography.Text>
+              {selected.observations.length ? <Collapse items={[...selected.observations].reverse().map((event) => ({
+                key: event.id, label: `${event.label} · ${formatTime(event.observedAt)}`, children: event.detail || 'Chưa có mô tả chi tiết.',
+              }))} /> : <Typography.Text>Chưa ghi nhận tín hiệu cho lượt này.</Typography.Text>}
+            </Space> },
+            ...(selected.status === 'SUBMITTED' ? [{ key: 'paper', label: 'Bài đã chốt', children: paperError
+              ? <Alert type="error" showIcon message={paperError} action={<Button onClick={() => setPaperRetry((key) => key + 1)}>Thử lại</Button>} />
+              : <List loading={!paper && detailTab === 'paper'} dataSource={paper ?? []} renderItem={(answer, index) => <List.Item>
+                <List.Item.Meta title={<><MathRenderer content={`Câu ${index + 1} · ${answer.questionContent}`} />
+                  {answer.imageUrl && <img className="d-block" src={answer.imageUrl} alt="Ảnh minh họa câu hỏi"
+                    style={{ maxWidth: '100%', maxHeight: 300, objectFit: 'contain' }} />}</>}
+                  description={<MathRenderer content={answer.studentAnswer || 'Chưa trả lời'} />} />
+              </List.Item>} /> }] : []),
+          ]} />
+        </>}
+        {!selected && <Alert type="warning" showIcon message="Lượt thi không còn trong danh sách ca này." />}
       </Drawer>
-    </div>
+      <Modal title={noteDraft?.id ? 'Sửa ghi chú ca thi' : 'Thêm ghi chú ca thi'} open={Boolean(noteDraft)}
+        onCancel={() => setNoteDraft(undefined)} onOk={() => void saveNote()} confirmLoading={noteBusy}
+        okButtonProps={{ disabled: !noteDraft?.text.trim() }} okText="Lưu" cancelText="Hủy">
+        <Input.TextArea aria-label="Nội dung ghi chú" showCount maxLength={500} value={noteDraft?.text ?? ''}
+          onChange={(event) => setNoteDraft((previous) => ({ ...previous, text: event.target.value }))} />
+      </Modal>
+      <Modal title={target ? `Chốt hộ · ${target.studentName}` : 'Chốt hộ'} open={Boolean(target)}
+        onCancel={() => setTarget(undefined)} onOk={() => void finalize()} confirmLoading={saving} okText="Chốt bài" cancelText="Hủy">
+        <p>Lần lưu gần nhất {formatTime(target?.acceptedAt)}. Hệ thống sẽ chốt các câu trả lời đã nhận.</p>
+        <Form form={form} layout="vertical">
+          <Form.Item name="reason" label="Lý do chốt hộ" rules={[{ required: true, whitespace: true }]}>
+            <Input.TextArea rows={3} />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </Space>
   );
+}
+
+export const AssessmentMonitor = () => {
+  const { id } = useParams();
+  return id ? <ExamMonitor key={id} id={id} /> : <Alert type="error" showIcon message="Không tìm thấy mã ca thi." />;
 };

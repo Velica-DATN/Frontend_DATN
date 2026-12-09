@@ -30,10 +30,12 @@ import {
   History,
 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { mockService } from '../../../api/mocks/mockService';
+import { assessmentService, gradingService } from '../../../api/services';
 import { Submission, Assessment, Question } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
+import { answerSelection, QUESTION_TYPE_LABELS, QuestionView } from '../../../components/velica/QuestionView/QuestionView';
+import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
 import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/GradeAppealModal';
 
 const { Title, Text, Paragraph } = Typography;
@@ -51,40 +53,23 @@ export const AssessmentSubmissionReview: React.FC = () => {
 
   // Grade Appeal Modal
   const [appealModalOpen, setAppealModalOpen] = useState(false);
+  const [appealState, setAppealState] = useState<Awaited<ReturnType<typeof gradingService.getMyAppealState>>>();
 
   useEffect(() => {
     const loadReviewData = async () => {
       setLoading(true);
-      const [allSubs, allAsms, allQuestions] = await Promise.all([
-        mockService.getSubmissions(),
-        mockService.getAssessments(),
-        mockService.getQuestions(),
-      ]);
-
-      // Find submission by subId or assessmentId
-      let sub = allSubs.find(
-        (s) => s.id === subIdParam || s.assessmentId === id || s.id === id
-      );
-
-      // Fallback to first submission if not found
-      if (!sub && allSubs.length > 0) {
-        sub = allSubs[0];
+      try {
+        const submissions = await gradingService.getMySubmissions();
+        const entry = submissions.find((item) => (item.assessmentId === id || item.id === id) &&
+          (!subIdParam || item.id === subIdParam));
+        setSubmission(entry ?? null);
+        setAppealState(entry ? await gradingService.getMyAppealState(entry.id) : undefined);
+        setAssessment(entry ? await assessmentService.getStudentDetails(entry.assessmentId) : null);
+        const questions = entry ? await assessmentService.getReleasedQuestions(entry.assessmentId) : [];
+        setQuestionsMap(Object.fromEntries(questions.map((question) => [question.id, question])));
+      } catch {
+        setSubmission(null);
       }
-
-      setSubmission(sub || null);
-
-      if (sub) {
-        const asm = allAsms.find((a) => a.id === sub.assessmentId);
-        setAssessment(asm || null);
-      }
-
-      // Index questions by id
-      const qMap: Record<string, Question> = {};
-      allQuestions.forEach((q) => {
-        qMap[q.id] = q;
-      });
-      setQuestionsMap(qMap);
-
       setLoading(false);
     };
 
@@ -96,6 +81,17 @@ export const AssessmentSubmissionReview: React.FC = () => {
       <div className="text-center py-5">
         <Spin size="large" tip="Đang tải chi tiết bài làm..." />
       </div>
+    );
+  }
+
+  if (submission && !assessment?.gradesPublishedAt) {
+    return (
+      <Alert
+        showIcon
+        type="info"
+        message="Điểm bài thi chưa được công bố"
+        action={<Button onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', submission.assessmentId))}>Xem biên nhận</Button>}
+      />
     );
   }
 
@@ -139,24 +135,29 @@ export const AssessmentSubmissionReview: React.FC = () => {
         </Button>
 
         <div className="d-flex items-center gap-2">
-          <Button
+          {appealState?.existingId ? <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.GRADE_REVIEWS)}>Theo dõi đơn</Button> : <Button
+            disabled={!appealState || Boolean(appealState.reason)}
             type="primary"
             icon={<ShieldAlert size={14} />}
             onClick={() => setAppealModalOpen(true)}
             className="velica-btn-primary text-xs"
           >
-            Gửi đơn phúc khảo bài thi
-          </Button>
+            Gửi đơn phúc khảo
+          </Button>}
         </div>
       </div>
 
+      {appealState?.reason ? <Alert className="mb-3" type="info" showIcon message={appealState.reason} />
+        : appealState?.deadline && <Typography.Paragraph type="secondary">
+          Hạn gửi phúc khảo: {new Date(appealState.deadline).toLocaleString('vi-VN')}
+        </Typography.Paragraph>}
       {/* 2. Hero Assessment Summary Banner */}
       <div className="velica-hero-banner mb-4">
         <div className="d-flex items-start justify-between flex-wrap gap-4">
           <div className="flex-1 min-w-0">
             <div className="d-flex items-center gap-2 mb-2 flex-wrap">
               <Tag color="geekblue" className="font-bold text-xs m-0">
-                {submission.subjectCode || 'SE301'}
+                {submission.subjectCode ?? assessment?.className}
               </Tag>
               <Tag className="velica-badge-gray m-0 text-xs">
                 {submission.className || 'Kiến Trúc Phần Mềm'}
@@ -241,7 +242,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
                 <span>Điểm ban đầu: <del className="text-muted-color">{submission.originalScore !== null && submission.originalScore !== undefined ? `${submission.originalScore}đ` : '—'}</del></span>
                 <span>➔</span>
                 <span>Điểm sau điều chỉnh: <strong className="text-success">{submission.score}đ</strong></span>
-                <span>• Người thực hiện: <strong className="text-dark">{submission.overriddenBy || 'TS. Nguyễn Văn An'}</strong></span>
+                <span>• Người thực hiện: <strong className="text-dark">{submission.overriddenBy ?? 'Chưa có thông tin'}</strong></span>
                 {submission.overriddenAt && <span>• Thời gian: {new Date(submission.overriddenAt).toLocaleString('vi-VN')}</span>}
               </div>
               <div className="text-secondary-color">
@@ -262,8 +263,8 @@ export const AssessmentSubmissionReview: React.FC = () => {
             </span>
             <div className="d-flex items-center gap-1 flex-wrap">
               {submission.answers.map((ans, idx) => {
-                const isEssay = ans.questionType === 'ESSAY';
-                const isCorrect = (ans.pointsAwarded || 0) > 0;
+                const isEssay = ans.questionType === QUESTION_TYPE.ESSAY;
+                const isCorrect = ans.pointsAwarded === ans.maxPoints;
                 return (
                   <a
                     key={ans.questionId}
@@ -306,13 +307,10 @@ export const AssessmentSubmissionReview: React.FC = () => {
       <div className="d-flex flex-col gap-4">
         {submission.answers.map((ans, idx) => {
           const fullQ = questionsMap[ans.questionId];
-          const isEssay = ans.questionType === 'ESSAY';
+          const type = fullQ?.type ?? ans.questionType;
+          const textResponse = type === QUESTION_TYPE.ESSAY || type === QUESTION_TYPE.FILL_BLANK;
           const isFullPoints = ans.pointsAwarded === ans.maxPoints;
           const isZero = ans.pointsAwarded === 0;
-
-          // Parse options if available
-          const options = fullQ?.options || [];
-          const explanation = fullQ?.explanation || 'Đáp án được xây dựng dựa trên tài liệu chuẩn và chuẩn đầu ra của học phần.';
 
           return (
             <Card
@@ -325,8 +323,8 @@ export const AssessmentSubmissionReview: React.FC = () => {
                     <span className="font-bold text-sm text-brand-color">
                       Câu hỏi #{idx + 1}
                     </span>
-                    <Tag color={isEssay ? 'purple' : 'blue'} className="text-2xs m-0">
-                      {isEssay ? 'Tự luận (Essay)' : ans.questionType || 'Trắc nghiệm'}
+                    <Tag color={type === QUESTION_TYPE.ESSAY ? 'purple' : 'blue'} className="text-2xs m-0">
+                      {QUESTION_TYPE_LABELS[type]}
                     </Tag>
                     {fullQ?.difficulty && (
                       <Tag className="velica-badge-gray text-2xs m-0">
@@ -348,127 +346,15 @@ export const AssessmentSubmissionReview: React.FC = () => {
                 </div>
               }
             >
-              {/* Question Text */}
-              <div className="text-sm font-semibold text-primary-color mb-3 leading-relaxed">
-                {ans.questionContent || fullQ?.content || `Câu hỏi đánh giá #${idx + 1}`}
-              </div>
-
-              {/* MCQ / Multi Choice / True-False Options */}
-              {!isEssay && options.length > 0 && (
-                <div className="d-flex flex-col gap-2 mb-4">
-                  {options.map((opt, oIdx) => {
-                    const optLetter = String.fromCharCode(65 + oIdx);
-                    const isSelected =
-                      ans.studentAnswer === opt.id ||
-                      (typeof ans.studentAnswer === 'string' && ans.studentAnswer.includes(opt.id));
-                    const isCorrect = opt.isCorrect;
-
-                    let bgClass = 'bg-white border';
-                    let borderStyle = '1px solid #E2E8F0';
-                    let badgeNode = null;
-
-                    if (isCorrect) {
-                      bgClass = 'bg-success-subtle';
-                      borderStyle = '1.5px solid #10B981';
-                      badgeNode = (
-                        <Tag color="success" className="font-semibold text-2xs m-0">
-                          ✓ Đáp án chính xác
-                        </Tag>
-                      );
-                    } else if (isSelected && !isCorrect) {
-                      bgClass = 'bg-danger-subtle';
-                      borderStyle = '1.5px solid #EF4444';
-                      badgeNode = (
-                        <Tag color="error" className="font-semibold text-2xs m-0">
-                          ✕ Lựa chọn của bạn
-                        </Tag>
-                      );
-                    }
-
-                    return (
-                      <div
-                        key={opt.id}
-                        className={`p-3 rounded-2 d-flex items-center justify-between gap-3 ${bgClass}`}
-                        style={{ border: borderStyle }}
-                      >
-                        <div className="d-flex items-center gap-3">
-                          <span
-                            className={`d-inline-flex items-center justify-center rounded-circle font-bold text-xs ${
-                              isSelected
-                                ? 'bg-brand text-white'
-                                : 'bg-light text-secondary-color border'
-                            }`}
-                            style={{ width: 26, height: 26 }}
-                          >
-                            {optLetter}
-                          </span>
-                          <span className="text-xs font-medium text-primary-color">
-                            {opt.text}
-                          </span>
-                        </div>
-
-                        <div className="d-flex items-center gap-2 flex-shrink-0">
-                          {isSelected && isCorrect && (
-                            <Tag color="success" className="font-semibold text-2xs m-0">
-                              ✓ Bạn đã chọn đúng
-                            </Tag>
-                          )}
-                          {isSelected && !isCorrect && badgeNode}
-                          {!isSelected && isCorrect && badgeNode}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Essay Answer Display */}
-              {isEssay && (
-                <div className="mb-4">
-                  <div className="p-3 bg-light border rounded-2 mb-3">
-                    <div className="text-2xs font-bold text-muted-color uppercase tracking-wider mb-2">
-                      Bài làm tự luận của sinh viên:
-                    </div>
-                    <div
-                      className="text-xs text-primary-color m-0 bg-white p-3 border rounded-2"
-                      style={{
-                        whiteSpace: 'pre-wrap',
-                        wordBreak: 'break-word',
-                        overflowWrap: 'break-word',
-                        lineHeight: 1.8,
-                      }}
-                    >
-                      {typeof ans.studentAnswer === 'string'
-                        ? ans.studentAnswer
-                        : JSON.stringify(ans.studentAnswer, null, 2)}
-                    </div>
-                  </div>
-
-                  {ans.feedback && (
-                    <div className="p-3 bg-warning-subtle border-warning rounded-2 mb-2">
-                      <div className="font-bold text-xs text-amber-800 mb-1">
-                        Lời phê & Nhận xét của Giảng viên:
-                      </div>
-                      <div className="text-xs text-amber-900 leading-relaxed">
-                        {ans.feedback}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Detailed Academic Explanation / Rationale */}
-              <div className="p-3 bg-blue-subtle border-blue rounded-2 d-flex items-start gap-2">
-                <Lightbulb size={16} className="text-brand-color flex-shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-bold text-xs text-blue-900 mb-1">
-                    Giải thích chi tiết & Căn cứ học thuật:
-                  </div>
-                  <div className="text-xs text-blue-950 leading-relaxed">
-                    {explanation}
-                  </div>
-                </div>
-              </div>
+              <QuestionView review
+                question={{ ...(fullQ ?? {}), type, content: fullQ?.content || ans.questionContent }}
+                selected={textResponse ? [] : answerSelection(ans.studentAnswer, type)}
+                showAnswers={Boolean(assessment?.showCorrectAnswers)} />
+              {(textResponse || !fullQ?.options?.length) && <section className="mt-3 question-view-section">
+                <Typography.Title level={5}>Câu trả lời của bạn</Typography.Title>
+                <MathRenderer content={ans.studentAnswer || 'Chưa trả lời'} />
+              </section>}
+              {ans.feedback && <Alert className="mt-3" type="info" message="Nhận xét của giảng viên" description={ans.feedback} />}
             </Card>
           );
         })}
