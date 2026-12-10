@@ -5,6 +5,7 @@ import {
   Tag,
   Table,
   Button,
+  Alert,
   Descriptions,
   Space,
   Empty,
@@ -38,6 +39,7 @@ interface SyllabusViewProps {
   syllabus: Syllabus | null;
   classData?: ClassRoom | null;
   editable?: boolean;
+  embedded?: boolean;
   backTo?: string;
   onSyllabusUpdated?: (updated: Syllabus) => void;
   onChangeSyllabus?: () => void;
@@ -47,6 +49,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   syllabus,
   classData,
   editable = false,
+  embedded = false,
   backTo,
   onChangeSyllabus,
 }) => {
@@ -59,15 +62,23 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
     setCurrentSyllabus(syllabus);
   }, [syllabus]);
 
+  const [lessonError, setLessonError] = useState(false);
+  const [lessonRetry, setLessonRetry] = useState(0);
   useEffect(() => {
-    if (currentSyllabus?.id) {
-      setLoadingLessons(true);
-      classService.getLessons(currentSyllabus.id).then((data) => {
-        setLessons(data);
-        setLoadingLessons(false);
-      });
-    }
-  }, [currentSyllabus?.id]);
+    let active = true;
+    setLessons([]);
+    setLessonError(false);
+    if (!currentSyllabus?.id) { setLoadingLessons(false); return; }
+    setLoadingLessons(true);
+    void classService.getLessons(currentSyllabus.id).then((data) => {
+      if (active) setLessons(data);
+    }).catch(() => {
+      if (active) setLessonError(true);
+    }).finally(() => {
+      if (active) setLoadingLessons(false);
+    });
+    return () => { active = false; };
+  }, [currentSyllabus?.id, lessonRetry]);
 
   if (!currentSyllabus) {
     return (
@@ -336,18 +347,17 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
 
   return (
     <div className="velica-syllabus-view">
+      {embedded ? <h2 className="velica-section-title">{currentSyllabus.name}</h2> :
       <DetailHeading title={currentSyllabus.name} backTo={backTo} backLabel="Về danh sách đề cương"
         metadata={<>
           <Tag color="blue">{currentSyllabus.code}</Tag>
-          {currentSyllabus.scoringScale != null && <Tag>Thang điểm {currentSyllabus.scoringScale}</Tag>}
-          {currentSyllabus.minAvgMarkToPass != null && <Tag>Điểm đạt từ {currentSyllabus.minAvgMarkToPass}</Tag>}
           {classData && <Tag>{classData.code || classData.name}</Tag>}
         </>}
         actions={editable && <>
           {onChangeSyllabus && <Button icon={<ArrowRightLeft size={14} />} onClick={onChangeSyllabus}>Đổi đề cương</Button>}
           <Button type="primary" icon={<Edit size={14} />}
             onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_EDIT.replace(':id', currentSyllabus.id))}>Chỉnh sửa</Button>
-        </>} />
+        </>} />}
       {(currentSyllabus.courseNameEnglish || currentSyllabus.description) && <Card size="small" title="Mô tả" className="mb-3">
         {currentSyllabus.courseNameEnglish && <Text type="secondary" className="d-block mb-2">{currentSyllabus.courseNameEnglish}</Text>}
         {currentSyllabus.description && <Typography.Paragraph className="mb-0">{currentSyllabus.description}</Typography.Paragraph>}
@@ -380,27 +390,19 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
 
           <Descriptions.Item label="Trình độ đào tạo (Degree Level)">
             <span className="font-medium">
-              {currentSyllabus.degreeLevel || 'Đại học (Bachelor)'}
+              {currentSyllabus.degreeLevel || 'Chưa cập nhật'}
             </span>
           </Descriptions.Item>
 
-          <Descriptions.Item label="Tên học phần (Tiếng Việt)">
-            <strong className="text-primary-color">{currentSyllabus.name}</strong>
-          </Descriptions.Item>
 
-          <Descriptions.Item label="Tên tiếng Anh (English Name)">
-            <span className="italic text-secondary-color">
-              {currentSyllabus.courseNameEnglish || '—'}
-            </span>
-          </Descriptions.Item>
 
           <Descriptions.Item label="Thang điểm đánh giá">
-            <span>Thang {currentSyllabus.scoringScale || 10} điểm</span>
+            <span>{currentSyllabus.scoringScale == null ? 'Chưa cập nhật' : currentSyllabus.scoringScale + ' điểm'}</span>
           </Descriptions.Item>
 
           <Descriptions.Item label="Chuẩn điểm đạt tối thiểu (Min Pass Mark)">
             <span className="font-semibold text-success-color">
-              ≥ {currentSyllabus.minAvgMarkToPass || 4.0} / {currentSyllabus.scoringScale || 10} điểm
+              {currentSyllabus.minAvgMarkToPass == null ? 'Chưa cập nhật' : 'Từ ' + currentSyllabus.minAvgMarkToPass + ' điểm'}
             </span>
           </Descriptions.Item>
 
@@ -416,7 +418,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
 
           <Descriptions.Item label="Phân bổ thời gian (Time Allocation)">
             <span className="text-xs font-medium">
-              {currentSyllabus.timeAllocation || '150 giờ (45h liên hệ trên lớp + 105h tự học)'}
+              {currentSyllabus.timeAllocation || 'Chưa cập nhật'}
             </span>
           </Descriptions.Item>
 
@@ -425,20 +427,10 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
             span={2}
           >
             <span className="text-xs">
-              {currentSyllabus.learningTeachingMethod ||
-                'Kiến tạo xã hội, thuyết giảng kết hợp bài tập thực chiến, phản biện và làm việc nhóm.'}
+              {currentSyllabus.learningTeachingMethod || 'Chưa cập nhật'}
             </span>
           </Descriptions.Item>
 
-          <Descriptions.Item
-            label="Mô tả mục tiêu môn học (Course Description)"
-            span={2}
-          >
-            <p className="text-xs text-secondary-color mb-0 leading-relaxed">
-              {currentSyllabus.description ||
-                'Chương trình trang bị nền tảng lý thuyết vững chắc cùng kỹ năng thực hành chuyên sâu theo chuẩn đầu ra ngành công nghệ.'}
-            </p>
-          </Descriptions.Item>
         </Descriptions>
       </Card>
 
@@ -545,13 +537,10 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
             <div className="d-flex items-center gap-2">
               <Layers size={17} className="text-brand-color" />
               <span className="font-bold text-sm text-primary-color">
-                4. Danh mục Chủ đề & Kế hoạch Bài giảng (Course Topics & Lessons)
+                Chủ đề bài giảng
               </span>
             </div>
             <div className="d-flex items-center gap-2">
-              <Tag color="geekblue" className="font-semibold text-xs m-0">
-                {lessons.length} chủ đề bài giảng
-              </Tag>
               {editable && (
                 <Button
                   size="small"
@@ -569,11 +558,10 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           </div>
         }
       >
-        <div className="text-xs text-secondary-color mb-3">
-          Danh mục các chủ đề bài giảng thuộc đề cương này. Mỗi chủ đề được ánh xạ với Chuẩn đầu ra (CLO) tương ứng và kết nối trực tiếp với Ngân hàng câu hỏi phục vụ giảng dạy và ra đề thi.
-        </div>
-        <Table
+        {lessonError ? <Alert type="error" showIcon message="Không thể tải chủ đề bài giảng."
+          action={<Button size="small" onClick={() => setLessonRetry((value) => value + 1)}>Thử lại</Button>} /> : <Table
           dataSource={lessons}
+          scroll={{ x: 680 }}
           columns={lessonColumns}
           rowKey="id"
           loading={loadingLessons}
@@ -582,26 +570,9 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           bordered
           className="velica-flm-table"
           locale={{
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="Chưa có chủ đề bài giảng nào được cấu hình cho đề cương này."
-              >
-                {editable && (
-                  <Button
-                    type="primary"
-                    size="small"
-                    onClick={() =>
-                      navigate(`${ROUTE_PATHS.TEACHER.LESSONS}?syllabusId=${currentSyllabus.id}`)
-                    }
-                  >
-                    Thêm chủ đề mới cho đề cương
-                  </Button>
-                )}
-              </Empty>
-            ),
+            emptyText: 'Chưa có chủ đề bài giảng.',
           }}
-        />
+        />}
       </Card>
     </div>
   );

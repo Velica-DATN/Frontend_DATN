@@ -1,0 +1,4 @@
+interface:
+  display_name: "Visual UI Review"
+  short_description: "Review visual clarity, dense tables and professional polish"
+  default_prompt: "Review the current UI for visual clarity, scanability and professional polish. Recommend targeted improvements without editing code."

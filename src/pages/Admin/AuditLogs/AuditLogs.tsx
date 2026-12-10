@@ -1,6 +1,6 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Table,
   Typography,
   Tag,
   Card,
@@ -210,138 +210,41 @@ export const AuditLogs: React.FC = () => {
   // Grade Audit Table Columns
   const gradeColumns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
+      title: 'Thời điểm / Người thực hiện',
+      key: 'event',
+      width: 182,
+      render: (_: unknown, record: GradeAuditLog) => <>
+        <span className="velica-cell-title" title={record.changedBy}>{record.changedBy}</span>
+        <span className="velica-table-metadata">{new Date(record.timestamp).toLocaleString('vi-VN')}</span>
+        <span className="velica-table-metadata">{record.type === 'APPEAL' ? 'Phúc khảo' : 'Sửa trực tiếp'}
+          {record.appealId && ' · ' + record.appealId}</span>
+      </>,
     },
     {
-      title: 'Thời gian',
-      dataIndex: 'timestamp',
-      key: 'timestamp',
-      width: 105,
-      render: (ts: string) => {
-        const d = new Date(ts);
-        const dateStr = d.toLocaleDateString('vi-VN');
-        const timeStr = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        return (
-          <div>
-            <span className="font-mono text-xs font-semibold text-brand-color">{dateStr}</span>
-            <div className="font-mono text-2xs text-muted-color">{timeStr}</div>
-          </div>
-        );
-      },
+      title: 'Đối tượng',
+      key: 'subject',
+      width: 220,
+      render: (_: unknown, record: GradeAuditLog) => <>
+        <span className="velica-cell-title" title={record.studentName}>{record.studentName}</span>
+        <span className="velica-table-metadata">{record.className ?? '—'}</span>
+        <span className="velica-table-metadata">{[record.assessmentTitle, record.componentName].filter(Boolean).join(' · ')}</span>
+      </>,
     },
     {
-      title: 'Hình thức',
-      dataIndex: 'type',
-      key: 'type',
-      width: 115,
-      render: (type: 'MANUAL' | 'APPEAL', record: GradeAuditLog) => (
-        <div>
-          {type === 'APPEAL' ? (
-            <Tag color="purple" className="velica-tag-pill font-medium text-2xs m-0" icon={<FileCheck size={11} className="inline me-0.5" />}>
-              Phúc khảo
-            </Tag>
-          ) : (
-            <Tag color="blue" className="velica-tag-pill font-medium text-2xs m-0" icon={<Edit3 size={11} className="inline me-0.5" />}>
-              Sửa trực tiếp
-            </Tag>
-          )}
-          {record.appealId && (
-            <span className="font-mono text-2xs text-muted-color d-block mt-0.5">
-              #{record.appealId}
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
-      title: 'Sinh viên',
-      key: 'student',
-      width: 135,
-      render: (_: unknown, record: GradeAuditLog) => (
-        <div>
-          <span className="font-semibold text-xs text-brand-color d-block truncate" title={record.studentName}>
-            {record.studentName}
-          </span>
-        </div>
-      ),
-    },
-    {
-      title: 'Lớp học phần',
-      dataIndex: 'className',
-      key: 'className',
-      width: 145,
-      render: (className: string) => (
-        <span className="text-xs font-medium text-secondary-color line-clamp-2" title={className}>
-          {className || 'Lớp học phần'}
-        </span>
-      ),
-    },
-    {
-      title: 'Bài thi / Cột điểm',
-      key: 'assessment',
-      width: 165,
-      render: (_: unknown, record: GradeAuditLog) => (
-        <div>
-          <div className="text-xs font-semibold text-brand-color line-clamp-1" title={record.assessmentTitle}>
-            {record.assessmentTitle || 'Bài kiểm tra học phần'}
-          </div>
-          <Tag color="default" className="text-2xs font-normal mt-0.5 max-w-full truncate m-0">
-            {record.componentName}
-          </Tag>
-        </div>
-      ),
-    },
-    {
-      title: 'Biến động',
+      title: 'Điểm trước → sau',
       key: 'scoreDiff',
-      width: 120,
-      render: (_: unknown, record: GradeAuditLog) => {
-        const oldScore = record.oldScore;
-        const newScore = record.newScore;
-        const diff = oldScore !== null && oldScore !== undefined ? newScore - oldScore : 0;
-        return (
-          <div className="d-flex items-center gap-1">
-            <span className="text-xs text-muted-color line-through">
-              {oldScore !== null && oldScore !== undefined ? oldScore.toFixed(1) : '—'}
-            </span>
-            <span className="text-2xs text-muted-color">➔</span>
-            <span className="font-bold text-xs text-brand-color">
-              {newScore.toFixed(1)}
-            </span>
-            {oldScore !== null && oldScore !== undefined && (
-              <Tag
-                color={diff > 0 ? 'success' : diff < 0 ? 'error' : 'default'}
-                className="font-mono text-2xs font-semibold px-1 py-0 m-0"
-              >
-                {diff > 0 ? `+${diff.toFixed(1)}` : diff < 0 ? `${diff.toFixed(1)}` : '0'}
-              </Tag>
-            )}
-          </div>
-        );
-      },
+      width: 146,
+      align: 'right' as const,
+      className: 'velica-table-number velica-table-group-end',
+      render: (_: unknown, record: GradeAuditLog) => <>
+        {record.oldScore?.toFixed(2) ?? '—'} → <strong>{record.newScore.toFixed(2)}</strong>
+        {record.oldScore != null && <span className="velica-table-metadata">
+          {(record.newScore - record.oldScore > 0 ? '+' : '') + (record.newScore - record.oldScore).toFixed(2)}
+        </span>}
+      </>,
     },
     {
-      title: 'Giảng viên',
-      dataIndex: 'changedBy',
-      key: 'changedBy',
-      width: 120,
-      render: (changedBy: string) => (
-        <div>
-          <span className="text-xs font-semibold text-brand-color d-block truncate" title={changedBy}>{changedBy}</span>
-          <Tag color="cyan" className="velica-tag-pill text-2xs font-medium mt-0.5 m-0">
-            Giảng viên
-          </Tag>
-        </div>
-      ),
-    },
-    {
-      title: 'Lý do / Căn cứ',
+      title: 'Lý do',
       dataIndex: 'reason',
       key: 'reason',
       render: (reason: string) => (
@@ -379,15 +282,6 @@ export const AuditLogs: React.FC = () => {
 
   // System Logs Table Columns
   const systemColumns = [
-    {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
-    },
     {
       title: 'Thời gian',
       dataIndex: 'timestamp',
@@ -430,7 +324,7 @@ export const AuditLogs: React.FC = () => {
       render: (details: string) => <span className="text-xs text-secondary-color">{details}</span>,
     },
     {
-      title: 'IP Address',
+      title: 'Địa chỉ IP',
       dataIndex: 'ipAddress',
       key: 'ipAddress',
       width: 120,
@@ -443,13 +337,10 @@ export const AuditLogs: React.FC = () => {
       {/* Top Header */}
       <div className="velica-page-header">
         <div className="velica-page-header-start">
-          <Title level={4} className="velica-page-title d-flex items-center gap-2">
+          <h1 className="velica-page-title d-flex items-center gap-2">
             <History size={22} className="text-brand-color" />
             Nhật Ký Kiểm Toán & Thanh Tra Điểm Số (Audit Logs)
-          </Title>
-          <Text type="secondary" className="velica-page-desc">
-            Giám sát toàn diện mọi lần điều chỉnh điểm số (Sửa điểm trực tiếp & Chấm lại phúc khảo) của giảng viên và nhật ký bảo mật hệ thống theo chuẩn kiểm định giáo dục.
-          </Text>
+          </h1>
         </div>
 
         <Space>
@@ -622,22 +513,20 @@ export const AuditLogs: React.FC = () => {
           </Card>
 
           {/* Grade Audits Table */}
-          <div className="velica-table-container">
-            <Table
+          <RecordTable showRowNumbers
               className="velica-audit-table"
               dataSource={filteredGradeLogs}
               columns={gradeColumns}
               rowKey="id"
               loading={loadingGrades}
               pagination={{
-                pageSize: 10,
+                defaultPageSize: 10,
                 showSizeChanger: true,
                 pageSizeOptions: ['10', '20', '50'],
                 showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} biên bản`,
               }}
-              scroll={{ x: 1140 }}
+              scroll={{ x: 800 }}
             />
-          </div>
         </>
       )}
 
@@ -664,21 +553,19 @@ export const AuditLogs: React.FC = () => {
             </Row>
           </Card>
 
-          <div className="velica-table-container">
-            <Table
+          <RecordTable showRowNumbers
               dataSource={filteredSystemLogs}
               columns={systemColumns}
               rowKey="id"
               loading={loadingSystem}
               pagination={{
-                pageSize: 10,
+                defaultPageSize: 10,
                 showSizeChanger: true,
                 pageSizeOptions: ['10', '20', '50'],
                 showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} sự kiện`,
               }}
               scroll={{ x: 1060 }}
             />
-          </div>
         </>
       )}
 

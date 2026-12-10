@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Alert, Button, Modal, Table, Upload, message } from 'antd';
+import { useState, type ReactNode } from 'react';
+import { Alert, Button, Checkbox, Modal, Table, Upload, message } from 'antd';
 
 export interface CsvPreviewRow {
   line: number;
@@ -48,17 +48,21 @@ interface CsvImportProps {
   preview: (fields: string[][]) => Promise<CsvPreviewRow[]>;
   confirm: (fields: string[][]) => Promise<number>;
   onComplete: () => void;
+  renderTrigger?: (show: () => void) => ReactNode;
 }
 
-export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onComplete }: CsvImportProps) => {
+export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onComplete, renderTrigger }: CsvImportProps) => {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<CsvPreviewRow[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [onlyErrors, setOnlyErrors] = useState(false);
+  const invalid = rows.filter((row) => row.errors.length > 0);
 
   const read = async (file: File) => {
     setBusy(true);
     setRows([]);
+    setOnlyErrors(false);
     setError('');
     try {
       const [columns, ...records] = parseCsv(await file.text());
@@ -91,20 +95,27 @@ export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onC
     }
   };
 
+  const show = () => { setRows([]); setOnlyErrors(false); setError(''); setOpen(true); };
   return <>
-    <Button onClick={() => { setRows([]); setError(''); setOpen(true); }}>{title}</Button>
-    <Modal width={680} open={open} title={title} onCancel={() => setOpen(false)} onOk={() => void apply()}
+    {renderTrigger ? renderTrigger(show) : <Button onClick={show}>{title}</Button>}
+    <Modal width="min(900px, calc(100vw - 32px))" open={open} title={title} onCancel={() => { if (!busy) setOpen(false); }} onOk={() => void apply()}
       confirmLoading={busy} okText="Xác nhận nhập" cancelText="Hủy"
-      okButtonProps={{ disabled: !rows.length || rows.some((row) => row.errors.length > 0) }}>
+      okButtonProps={{ disabled: !rows.length || invalid.length > 0 }}>
       <p>Tiêu đề file: <code>{header.join(',')}</code></p>
       {extendedHeader && <p>Để gắn bài học và CLO: <code>{extendedHeader.join(',')}</code></p>}
       <Upload accept=".csv,text/csv" showUploadList={false} beforeUpload={(file) => { void read(file); return false; }}>
         <Button loading={busy}>Chọn CSV</Button>
       </Upload>
       {error && <Alert className="mt-2" showIcon type="error" message={error} />}
-      <Table<CsvPreviewRow> className="mt-3" rowKey="line" size="small" dataSource={rows} pagination={{ pageSize: 8 }}
+      {rows.length > 0 && <div className="d-flex flex-wrap gap-3 mt-3">
+        <span role="status">{rows.length - invalid.length}/{rows.length} dòng hợp lệ</span>
+        {invalid.length > 0 && <Checkbox checked={onlyErrors} onChange={(event) => setOnlyErrors(event.target.checked)}>
+          Chỉ xem {invalid.length} dòng lỗi
+        </Checkbox>}
+      </div>}
+      <Table<CsvPreviewRow> className="mt-3" rowKey="line" size="small" key={String(onlyErrors)} dataSource={onlyErrors ? invalid : rows} scroll={{ x: 540 }} pagination={{ pageSize: 8 }}
         locale={{ emptyText: 'Chọn CSV để xem trước.' }} columns={[
-          { title: 'Dòng', dataIndex: 'line' },
+          { title: 'Dòng', dataIndex: 'line', width: 70 },
           { title: 'Nội dung', dataIndex: 'label' },
           { title: 'Kiểm tra', dataIndex: 'errors', render: (errors: string[]) => errors.join(' · ') || 'Hợp lệ' },
         ]} />

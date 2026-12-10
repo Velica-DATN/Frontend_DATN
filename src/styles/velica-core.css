@@ -135,7 +135,7 @@
 }
 
 .velica-filterbar-search-wrap {
-  min-width: 220px;
+  min-width: min(220px, 100%);
   max-width: 340px;
   flex: 1;
 }
@@ -144,8 +144,19 @@
   border-radius: 6px !important;
   background-color: #F8F9FA !important;
   border: 1px solid var(--velica-border) !important;
-  height: 34px !important;
+  min-height: 36px;
   font-size: 13px !important;
+}
+
+@media (max-width: 575px) {
+  .velica-filterbar-left {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .velica-filterbar-search-wrap {
+    flex-basis: 100%;
+    max-width: none;
+  }
 }
 
 .velica-filterbar-clear-btn {

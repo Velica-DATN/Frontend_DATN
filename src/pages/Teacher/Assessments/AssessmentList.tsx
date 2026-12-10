@@ -1,3 +1,5 @@
+import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import dayjs from 'dayjs';
 import {
@@ -137,18 +139,7 @@ export const AssessmentList: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">
-          #{(page - 1) * pageSize + idx + 1}
-        </span>
-      ),
-    },
-    {
-      title: 'Tên đề thi & Bài kiểm tra',
+      title: 'Bài đánh giá',
       dataIndex: 'title',
       key: 'title',
       ellipsis: true,
@@ -157,7 +148,7 @@ export const AssessmentList: React.FC = () => {
           <Tooltip title={`${title} (Bấm để xem chi tiết cấu hình và câu hỏi đề thi)`} placement="topLeft">
             <span
               onClick={() => navigate(assessmentDetailPath(record))}
-              className="velica-cell-title velica-table-cell-ellipsis cursor-pointer hover:text-brand-color d-block truncate font-semibold"
+              className="velica-cell-title cursor-pointer hover:text-brand-color font-semibold"
             >
               {title}
             </span>
@@ -193,12 +184,12 @@ export const AssessmentList: React.FC = () => {
       key: 'type',
       width: 120,
       render: (type: string) => {
-        if (type === 'HOMEWORK') return <Tag color="purple">Bài tập về nhà</Tag>;
-        if (type === 'QUIZ') return <Tag color="cyan">Trắc nghiệm</Tag>;
-        if (type === 'MIDTERM') return <Tag color="blue">Giữa kỳ</Tag>;
-        if (type === 'FINAL') return <Tag color="red">Cuối kỳ</Tag>;
-        if (type === 'ASSIGNMENT') return <Tag color="orange">Bài tập lớn</Tag>;
-        return <Tag color="geekblue">{type}</Tag>;
+        if (type === 'HOMEWORK') return <span>Bài tập về nhà</span>;
+        if (type === 'QUIZ') return <span>Trắc nghiệm</span>;
+        if (type === 'MIDTERM') return <span>Giữa kỳ</span>;
+        if (type === 'FINAL') return <span>Cuối kỳ</span>;
+        if (type === 'ASSIGNMENT') return <span>Bài tập lớn</span>;
+        return <span>{type}</span>;
       },
     },
     {
@@ -209,46 +200,10 @@ export const AssessmentList: React.FC = () => {
       render: (w: number) => <span className="velica-cell-weight">{w}%</span>,
     },
     {
-      title: 'Thời gian mở đề',
-      dataIndex: 'startTime',
-      key: 'startTime',
-      width: 135,
-      render: (startTime: string | null) => (
-        <span className="text-xs text-secondary-color">
-          {startTime
-            ? new Date(startTime).toLocaleString('vi-VN', {
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })
-            : 'Mở tự do'}
-        </span>
-      ),
-    },
-    {
-      title: 'Hạn nộp (Deadline)',
-      dataIndex: 'endTime',
-      key: 'endTime',
-      width: 145,
-      render: (endTime: string | null) => {
-        if (!endTime) {
-          return <span className="text-xs text-secondary-color">Không giới hạn</span>;
-        }
-        const isPast = new Date(endTime).getTime() < Date.now();
-        return (
-          <span className={`text-xs font-semibold ${isPast ? 'text-muted-color' : 'text-primary-color'}`}>
-            {new Date(endTime).toLocaleString('vi-VN', {
-              day: '2-digit',
-              month: '2-digit',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
-          </span>
-        );
-      },
+      title: 'Lịch',
+      key: 'schedule',
+      width: 205,
+      render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} />,
     },
     {
       title: 'Trạng thái',
@@ -272,9 +227,9 @@ export const AssessmentList: React.FC = () => {
       {/* Top Academic Modern SaaS Header */}
       <div className="velica-page-header">
         <div className="velica-page-header-start">
-          <h2 className="velica-page-title">
+          <h1 className="velica-page-title">
             Đề thi và bài đánh giá
-          </h2>
+          </h1>
         </div>
 
         <div className="velica-page-header-end">
@@ -338,8 +293,7 @@ export const AssessmentList: React.FC = () => {
         </Select>
       </FilterBar>
 
-      <div className="velica-table-container">
-        <Table
+      <RecordTable
           dataSource={filteredAssessments}
           columns={columns}
           rowKey="id"
@@ -357,7 +311,6 @@ export const AssessmentList: React.FC = () => {
           }}
           scroll={{ x: 1080 }}
         />
-      </div>
 
       {/* Slide-over Audit Trail Drawer */}
       <Drawer
@@ -396,15 +349,6 @@ export const AssessmentList: React.FC = () => {
               size="middle"
               scroll={{ x: 800 }}
               columns={[
-                {
-                  title: 'STT',
-                  key: 'stt',
-                  width: 55,
-                  align: 'center' as const,
-                  render: (_: unknown, __: unknown, idx: number) => (
-                    <span className="font-semibold text-xs text-slate-400">#{idx + 1}</span>
-                  ),
-                },
                 {
                   title: 'Thời gian',
                   dataIndex: 'timestamp',

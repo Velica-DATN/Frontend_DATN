@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Dropdown } from 'antd';
 import type { MenuProps } from 'antd';
-import { MoreHorizontal } from 'lucide-react';
+import { ChevronDown, MoreHorizontal } from 'lucide-react';
 
 export interface ActionMenuItem {
   key: string;
@@ -33,11 +33,13 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   return (
     <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
       <Button
-        size={compact ? 'small' : 'middle'}
+        type={compact ? 'text' : 'default'}
+        className={compact ? 'velica-compact-action' : undefined}
         aria-label={label}
-        icon={<MoreHorizontal size={16} />}
+        title={compact ? label : undefined}
+        icon={compact ? <MoreHorizontal size={16} aria-hidden /> : undefined}
       >
-        {!compact && label}
+        {!compact && <>{label}<ChevronDown size={14} aria-hidden /></>}
       </Button>
     </Dropdown>
   );

@@ -1,6 +1,9 @@
+import type { Dayjs } from 'dayjs';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Card,
+  DatePicker,
+  Empty,
   Row,
   Col,
   Typography,
@@ -72,53 +75,85 @@ const { Title, Text, Paragraph } = Typography;
 
 export const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const [users, setUsers] = useState<User[]>([]);
-  const [classes, setClasses] = useState<ClassRoom[]>([]);
-  const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [assessments, setAssessments] = useState<Assessment[]>([]);
-  const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [appeals, setAppeals] = useState<GradeAppeal[]>([]);
-  const [gradeAudits, setGradeAudits] = useState<GradeAuditLog[]>([]);
-  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [usersSource, setUsers] = useState<User[]>([]);
+  const [classesSource, setClasses] = useState<ClassRoom[]>([]);
+  const [syllabiSource, setSyllabi] = useState<Syllabus[]>([]);
+  const [questionsSource, setQuestions] = useState<Question[]>([]);
+  const [assessmentsSource, setAssessments] = useState<Assessment[]>([]);
+  const [submissionsSource, setSubmissions] = useState<Submission[]>([]);
+  const [appealsSource, setAppeals] = useState<GradeAppeal[]>([]);
+  const [gradeAuditsSource, setGradeAudits] = useState<GradeAuditLog[]>([]);
+  const [auditLogsSource, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [period, setPeriod] = useState<[Dayjs, Dayjs] | null>(null);
+  const [loadedAt, setLoadedAt] = useState<Date>();
+  const [loadError, setLoadError] = useState(false);
+  const periodStart = period?.[0].startOf('day').valueOf();
+  const periodEnd = period?.[1].endOf('day').valueOf();
+  const inPeriod = (date: string) => {
+    if (periodStart == null || periodEnd == null) return true;
+    const time = Date.parse(date);
+    return time >= periodStart && time <= periodEnd;
+  };
+  const users = useMemo(() => usersSource.filter((item) => inPeriod(item.createdAt)), [usersSource, periodStart, periodEnd]);
+  const classes = useMemo(() => classesSource.filter((item) => inPeriod(item.createdAt)), [classesSource, periodStart, periodEnd]);
+  const syllabi = useMemo(() => syllabiSource.filter((item) => inPeriod(item.createdAt)), [syllabiSource, periodStart, periodEnd]);
+  const questions = useMemo(() => questionsSource.filter((item) => inPeriod(item.createdAt)), [questionsSource, periodStart, periodEnd]);
+  const assessments = useMemo(() => assessmentsSource.filter((item) => inPeriod(item.createdAt)), [assessmentsSource, periodStart, periodEnd]);
+  const submissions = useMemo(() => submissionsSource.filter((item) => inPeriod(item.submittedAt)), [submissionsSource, periodStart, periodEnd]);
+  const appeals = useMemo(() => appealsSource.filter((item) => inPeriod(item.createdAt)), [appealsSource, periodStart, periodEnd]);
+  const gradeAudits = useMemo(() => gradeAuditsSource.filter((item) => inPeriod(item.timestamp)), [gradeAuditsSource, periodStart, periodEnd]);
+  const auditLogs = useMemo(() => auditLogsSource.filter((item) => inPeriod(item.timestamp)), [auditLogsSource, periodStart, periodEnd]);
+  const hasData = [users, classes, syllabi, questions, assessments, submissions, appeals, gradeAudits, auditLogs]
+    .some((items) => items.length > 0);
+  const activeExams = assessments.filter((item) =>
+    item.status === 'PUBLISHED' && item.startTime && item.endTime && loadedAt &&
+    Date.parse(item.startTime) <= loadedAt.getTime() && Date.parse(item.endTime) > loadedAt.getTime()).length;
 
   const isMaintenance = systemService.isMaintenanceMode();
 
   const loadData = async () => {
     setLoading(true);
-    const [
-      uList,
-      cList,
-      sList,
-      qList,
-      aList,
-      subList,
-      applList,
-      gAuditList,
-      sysLogs,
-    ] = await Promise.all([
-      userService.getAll(),
-      classService.getAll(),
-      classService.getSyllabi(),
-      questionService.getAll(),
-      assessmentService.getAll(),
-      gradingService.getSubmissions(),
-      gradingService.getAppeals(),
-      gradingService.getGradeAuditLogs(),
-      systemService.getAuditLogs(),
-    ]);
+    setLoadError(false);
+    try {
+      const [
+        uList,
+        cList,
+        sList,
+        qList,
+        aList,
+        subList,
+        applList,
+        gAuditList,
+        sysLogs,
+      ] = await Promise.all([
+        userService.getAll(),
+        classService.getAll(),
+        classService.getSyllabi(),
+        questionService.getAll(),
+        assessmentService.getAll(),
+        gradingService.getSubmissions(),
+        gradingService.getAppeals(),
+        gradingService.getGradeAuditLogs(),
+        systemService.getAuditLogs(),
+      ]);
 
-    setUsers(uList);
-    setClasses(cList);
-    setSyllabi(sList);
-    setQuestions(qList);
-    setAssessments(aList);
-    setSubmissions(subList);
-    setAppeals(applList);
-    setGradeAudits(gAuditList);
-    setAuditLogs(sysLogs);
-    setLoading(false);
+      setUsers(uList);
+      setClasses(cList);
+      setSyllabi(sList);
+      setQuestions(qList);
+      setAssessments(aList);
+      setSubmissions(subList);
+      setAppeals(applList);
+      setGradeAudits(gAuditList);
+      setAuditLogs(sysLogs);
+      setLoadedAt(new Date());
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -313,15 +348,6 @@ export const AdminDashboard: React.FC = () => {
 
   const auditColumns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 55,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-muted-color">#{idx + 1}</span>
-      ),
-    },
-    {
       title: 'Thời gian',
       dataIndex: 'timestamp',
       key: 'timestamp',
@@ -377,38 +403,33 @@ export const AdminDashboard: React.FC = () => {
       {/* 1. Page Header */}
       <div className="velica-page-header">
         <div>
-          <h2 className="velica-page-title mb-0">
-            Tổng quan & Thống kê Quản trị Hệ thống
-          </h2>
-          <p className="velica-page-desc mb-0">
-            Thống kê dữ liệu thực tế về tài khoản người dùng, lớp học phần, ngân hàng câu hỏi, đề thi và nhật ký kiểm toán.
-          </p>
+          <h1 className="velica-page-title mb-0">
+            Tổng quan hệ thống
+          </h1>
         </div>
 
         <Space wrap>
-          <Button onClick={() => downloadCsv('thong-ke-van-hanh.csv', [
+          <Button icon={<RotateCcw size={15} />} loading={loading} onClick={() => void loadData()}>Tải lại</Button>
+          <Button disabled={loading || loadError || !hasData} onClick={() => downloadCsv('thong-ke-van-hanh.csv', [
+            ['Phạm vi', period ? period[0].format('DD/MM/YYYY') + ' – ' + period[1].format('DD/MM/YYYY') : 'Toàn bộ'],
+            ['Cập nhật', loadedAt?.toLocaleString('vi-VN') ?? ''],
             ['Chỉ số', 'Số lượng'],
             ['Tài khoản', users.length], ['Lớp học', classes.length],
             ['Đề thi', assessments.length], ['Bài nộp', submissions.length],
             ['Câu hỏi', questions.length], ['Phúc khảo', appeals.length],
           ])}>Xuất thống kê</Button>
-          <Button
-            icon={<FileText size={15} />}
-            onClick={() => navigate(ROUTE_PATHS.ADMIN.AUDIT_LOGS)}
-            className="velica-btn-action"
-          >
-            Nhật ký Audit
-          </Button>
-          <Button
-            type="primary"
-            icon={<Users size={15} />}
-            onClick={() => navigate(ROUTE_PATHS.ADMIN.USERS)}
-            className="velica-btn-primary"
-          >
-            Quản lý Người dùng
-          </Button>
         </Space>
       </div>
+
+      <Space wrap className="mb-3">
+        <DatePicker.RangePicker aria-label="Khoảng thời gian thống kê" format="DD/MM/YYYY"
+          placeholder={['Từ ngày', 'Đến ngày']} value={period}
+          onChange={(dates) => setPeriod(dates?.[0] && dates[1] ? [dates[0], dates[1]] : null)} />
+        <Text type="secondary">{loadedAt ? 'Cập nhật ' + loadedAt.toLocaleString('vi-VN') : 'Đang tải dữ liệu'}</Text>
+      </Space>
+      {loadError && <Alert type="error" showIcon className="mb-3" message="Không thể tải thống kê vận hành."
+        description={loadedAt ? 'Đang hiển thị bản dữ liệu tải thành công gần nhất.' : undefined} />}
+      {!loading && !loadError && !hasData && <Empty description="Không có dữ liệu trong khoảng đã chọn." />}
 
       {isMaintenance && (
         <Alert
@@ -482,8 +503,8 @@ export const AdminDashboard: React.FC = () => {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={bloomDifficultyData} margin={{ top: 15, right: 20, left: -10, bottom: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                  <XAxis dataKey="code" tick={{ fontSize: 11, fill: '#475467', fontWeight: 600 }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
+                  <XAxis dataKey="code" tick={{ fontSize: 13, fill: '#475467', fontWeight: 600 }} />
+                  <YAxis tick={{ fontSize: 13, fill: '#64748B' }} allowDecimals={false} />
                   <RechartsTooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
@@ -624,8 +645,8 @@ export const AdminDashboard: React.FC = () => {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={assessmentTypeData} margin={{ top: 15, right: 15, left: -20, bottom: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475467' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 13, fill: '#475467' }} />
+                  <YAxis tick={{ fontSize: 13, fill: '#64748B' }} allowDecimals={false} />
                   <RechartsTooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
@@ -643,7 +664,7 @@ export const AdminDashboard: React.FC = () => {
                       return null;
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
+                  <Legend wrapperStyle={{ fontSize: 13, paddingTop: 4 }} />
                   <Bar dataKey="published" name="Đã công bố" fill="#10B981" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="draft" name="Bản nháp" fill="#64748B" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="closed" name="Đã đóng" fill="#94A3B8" radius={[4, 4, 0, 0]} />
@@ -652,7 +673,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             <div className="velica-chart-meta-row mt-2 pt-2 border-top d-flex justify-between flex-wrap text-2xs text-secondary-color">
-              <span>Đang mở thi: <strong className="text-success">{assessments.filter((a) => a.status === 'PUBLISHED').length} bài</strong></span>
+              <span>Đang mở thi: <strong className="text-success">{activeExams} bài</strong></span>
               <span>Đang soạn thảo: <strong>{assessments.filter((a) => a.status === 'DRAFT').length} bài</strong></span>
               <span>Hình thức phổ biến nhất: <strong className="text-brand-color">Kiểm tra giữa kỳ & Quizzes</strong></span>
             </div>

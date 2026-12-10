@@ -1,7 +1,9 @@
+import { ActionMenu } from '../../../components/velica/ActionMenu';
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Table, Button, Space, message, Popconfirm, Tag, Tooltip, Select } from 'antd';
+import { Alert, Button, message, Modal, Tag, Select } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { Plus, Eye, Edit, Trash2, BookOpen, ExternalLink, Layers } from 'lucide-react';
+import { Plus, BookOpen, ExternalLink, Layers } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { classService } from '../../../api/services';
 import { Lesson, Syllabus } from '../../../interfaces/velica.interfaces';
@@ -19,6 +21,7 @@ export const LessonList: React.FC = () => {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
@@ -26,19 +29,20 @@ export const LessonList: React.FC = () => {
   // Load data callback memoized on selectedSyllabus
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const [lesList, sylList] = await Promise.all([
-        classService.getLessons(selectedSyllabus),
+        classService.getLessons(),
         classService.getSyllabi(),
       ]);
       setLessons(lesList);
       setSyllabi(sylList);
     } catch {
-      message.error('Không thể tải danh sách chủ đề bài học.');
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, [selectedSyllabus]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -69,7 +73,7 @@ export const LessonList: React.FC = () => {
     async (values: LessonFormValues) => {
       const payload = {
         ...values,
-        content: values.content || values.description || '',
+        content: values.content ?? editingLesson?.content ?? '',
       };
       if (editingLesson) {
         await classService.updateLesson(editingLesson.id, payload);
@@ -96,15 +100,19 @@ export const LessonList: React.FC = () => {
   // Filter lessons with useMemo to avoid re-calculating on unrelated renders
   const filteredLessons = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return lessons;
-    return lessons.filter(
-      (l) =>
-        l.title.toLowerCase().includes(query) ||
-        l.description.toLowerCase().includes(query)
-    );
-  }, [lessons, search]);
+    return lessons.filter((lesson) =>
+      (!selectedSyllabus || lesson.syllabusId === selectedSyllabus) &&
+      (!query || [lesson.title, lesson.description].some((value) => value.toLowerCase().includes(query))));
+  }, [lessons, search, selectedSyllabus]);
 
-  // Active selected syllabus object memoized
+  const nextOrderBySyllabus = useMemo(() => {
+    const positions = new Map<string, number>();
+    for (const lesson of lessons) {
+      positions.set(lesson.syllabusId, Math.max(positions.get(lesson.syllabusId) ?? 1, lesson.orderIndex + 1));
+    }
+    return positions;
+  }, [lessons]);
+
   const activeSyllabus = useMemo(
     () => syllabi.find((s) => s.id === selectedSyllabus),
     [syllabi, selectedSyllabus]
@@ -114,18 +122,6 @@ export const LessonList: React.FC = () => {
   const columns: ColumnsType<Lesson> = useMemo(
     () => [
       {
-        title: 'STT',
-        dataIndex: 'orderIndex',
-        key: 'orderIndex',
-        width: 75,
-        align: 'center',
-        render: (orderIndex: number) => (
-          <Tag color="geekblue" className="m-0 font-semibold text-xs">
-            Bài {orderIndex}
-          </Tag>
-        ),
-      },
-      {
         title: 'Tên Chủ đề & Phạm vi Kiến thức',
         dataIndex: 'title',
         key: 'title',
@@ -134,7 +130,7 @@ export const LessonList: React.FC = () => {
           <div className="overflow-hidden min-w-0">
             <button
               type="button"
-              className="velica-cell-title text-left bg-transparent border-0 p-0 cursor-pointer hover:text-brand-color transition-colors d-block truncate font-semibold w-full"
+              className="velica-cell-title text-left bg-transparent border-0 p-0 cursor-pointer hover:text-brand-color transition-colors font-semibold w-full"
               onClick={() => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id))}
               title={title}
               aria-label={`Xem chi tiết chủ đề: ${title}`}
@@ -204,50 +200,17 @@ export const LessonList: React.FC = () => {
       {
         title: 'Thao tác',
         key: 'action',
-        width: 175,
-        fixed: 'right' as const,
+        width: 96,
         align: 'right' as const,
         render: (_: unknown, record: Lesson) => (
-          <Space size={6}>
-            <Tooltip title="Xem danh sách câu hỏi của chủ đề này">
-              <Button
-                type="text"
-                size="small"
-                icon={<Eye size={15} className="text-brand-color" aria-hidden="true" />}
-                onClick={() => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id))}
-                aria-label={`Xem câu hỏi của chủ đề ${record.title}`}
-              >
-                Câu hỏi
-              </Button>
-            </Tooltip>
-            <Tooltip title="Chỉnh sửa chủ đề">
-              <Button
-                type="text"
-                size="small"
-                icon={<Edit size={15} color="#64748B" aria-hidden="true" />}
-                onClick={() => handleOpenEdit(record)}
-                aria-label={`Chỉnh sửa chủ đề ${record.title}`}
-              />
-            </Tooltip>
-            <Popconfirm
-              title="Xác nhận xóa chủ đề này?"
-              description="Chủ đề sẽ bị xóa khỏi đề cương môn học."
-              onConfirm={() => handleDelete(record.id)}
-              okText="Xóa"
-              cancelText="Hủy"
-              okButtonProps={{ danger: true }}
-            >
-              <Tooltip title="Xóa chủ đề">
-                <Button
-                  type="text"
-                  size="small"
-                  danger
-                  icon={<Trash2 size={15} aria-hidden="true" />}
-                  aria-label={`Xóa chủ đề ${record.title}`}
-                />
-              </Tooltip>
-            </Popconfirm>
-          </Space>
+          <ActionMenu compact label={'Thao tác chủ đề ' + record.title} items={[
+            { key: 'view', label: 'Xem câu hỏi', onClick: () => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id)) },
+            { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(record) },
+            { key: 'delete', label: 'Xóa chủ đề', danger: true, onClick: () => Modal.confirm({
+              title: 'Xóa chủ đề ' + record.title + '?', content: 'Chủ đề sẽ bị xóa khỏi đề cương.',
+              okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true }, onOk: () => handleDelete(record.id),
+            }) },
+          ]} />
         ),
       },
     ],
@@ -260,13 +223,8 @@ export const LessonList: React.FC = () => {
       <header className="velica-page-header">
         <div className="velica-page-header-start">
           <h1 className="velica-page-title">
-            Quản lý Chủ đề theo Đề cương Môn học (Course Topics & Lessons)
+            Chủ đề bài giảng
           </h1>
-          <p className="velica-page-desc">
-            Danh mục chủ đề/bài giảng theo từng Đề cương môn học. Mỗi chủ đề được ánh xạ trực tiếp
-            với Chuẩn đầu ra (CLO) của đề cương và kết nối với Ngân hàng câu hỏi phục vụ giảng dạy,
-            ra đề thi.
-          </p>
         </div>
 
         <div className="velica-page-header-end">
@@ -321,15 +279,6 @@ export const LessonList: React.FC = () => {
             >
               Xem chi tiết Đề cương này ↗
             </Button>
-            <Button
-              type="primary"
-              icon={<Plus size={14} aria-hidden="true" />}
-              onClick={handleOpenCreate}
-              className="velica-btn-primary text-xs"
-              aria-label="Thêm chủ đề vào Đề cương này"
-            >
-              Thêm chủ đề vào Đề cương
-            </Button>
           </div>
         </section>
       )}
@@ -358,21 +307,15 @@ export const LessonList: React.FC = () => {
       </FilterBar>
 
       {/* Main Table */}
-      <main className="velica-table-container">
-        <Table
+      {loadError && <Alert type="error" showIcon className="mb-3" message="Không thể tải chủ đề bài giảng."
+        action={<Button size="small" onClick={() => void loadData()}>Thử lại</Button>} />}
+      <RecordTable
           dataSource={filteredLessons}
           columns={columns}
           rowKey="id"
           loading={loading}
-          pagination={{
-            pageSize: 8,
-            showSizeChanger: true,
-            pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} chủ đề`,
-          }}
-          scroll={{ x: 960 }}
+          scroll={{ x: 760 }}
         />
-      </main>
 
       {/* Create / Edit Lesson Drawer Component */}
       <LessonFormDrawer
@@ -382,7 +325,7 @@ export const LessonList: React.FC = () => {
         editingLesson={editingLesson}
         syllabi={syllabi}
         defaultSyllabusId={selectedSyllabus}
-        defaultOrderIndex={lessons.length + 1}
+        nextOrderBySyllabus={nextOrderBySyllabus}
       />
     </div>
   );

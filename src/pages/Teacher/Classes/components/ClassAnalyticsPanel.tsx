@@ -38,7 +38,7 @@ export function ClassAnalyticsPanel({ classId, classCode, itemView, outcomeView 
   return itemView ? <ItemAnalysis report={report} /> : <LearningAnalysis report={report} classCode={classCode} outcomeView={outcomeView} />;
 }
 
-const axisText = { fontSize: 12, fill: '#475569' };
+const axisText = { fontSize: 13, fill: '#475569' };
 const tierNames: Record<AnalyticsTier, string> = { low: '< 4', middle: '4 – < 7', high: '≥ 7', missing: 'Chưa có điểm' };
 const plot = { blue: '#176b87', muted: '#a4becb', amber: '#a65a15', gray: '#cbd5e1', green: '#197252' };
 
@@ -56,7 +56,7 @@ function DistributionChart({ data, selected }: {
           formatter={(value) => [value, 'Sinh viên']} />
         <Bar dataKey="count" radius={[5, 5, 0, 0]} maxBarSize={54} isAnimationActive={false}>
           {data.map(({ id }) => <Cell key={id} fill={selected && id !== selected ? plot.muted : id === 'missing' ? plot.gray : plot.blue} />)}
-          <LabelList dataKey="count" position="top" fill="#334155" fontSize={12} />
+          <LabelList dataKey="count" position="top" fill="#334155" fontSize={13} />
         </Bar>
       </BarChart>
     </ResponsiveContainer>
@@ -84,7 +84,7 @@ function ExamScoreChart({ exams, onReview }: { exams: ExamSummary[]; onReview: (
             return exam ? exam.title + ' · ' + exam.count + ' có điểm' : label;
           }} formatter={(value) => [Number(value).toFixed(2) + '/10', 'Trung bình']} />
           <Bar dataKey="cohortAverage" fill={plot.blue} radius={[0, 5, 5, 0]} maxBarSize={30} isAnimationActive={false}>
-            <LabelList dataKey="displayScore" position="right" fill="#334155" fontSize={12} />
+            <LabelList dataKey="displayScore" position="right" fill="#334155" fontSize={13} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -190,7 +190,6 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
   return <div className="class-analytics">
     <div className="class-analytics-heading">
       <div>
-        <Typography.Title level={4}>{outcomeView ? 'Chuẩn đầu ra' : 'Kết quả học tập'}</Typography.Title>
         <Typography.Text type="secondary">{outcomeView
           ? 'Mức đạt tính từ điểm từng câu đã công bố, theo trọng số gán cho CLO.'
           : 'Phổ điểm dùng điểm trung bình các bài đã công bố, quy về thang 10.'}</Typography.Text>
@@ -235,7 +234,7 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
         pagination={false} scroll={{ x: 570 }} locale={{ emptyText: 'Chưa có chuẩn đầu ra.' }} columns={[
           { title: 'Chuẩn đầu ra', render: (_, row) => <Button type="link" className="p-0" onClick={() => update('clo', row.code)}>{row.code}</Button> },
           { title: 'Mức đạt từ điểm từng câu', render: (_, row) => percent(row.attainment) },
-          { title: 'Số sinh viên đạt', render: (_, row) => row.measured ? row.mastered + '/' + row.measured + ' có dữ liệu' : 'Chưa có dữ liệu' },
+          { title: 'Số sinh viên đạt', render: (_, row) => row.measured ? row.mastered + '/' + row.measured + ' đạt ngưỡng' : 'Chưa có dữ liệu' },
           { title: 'Chưa có dữ liệu', dataIndex: 'missing' },
         ]} />
     </> : <>
@@ -315,10 +314,8 @@ function ItemAnalysis({ report }: { report: ClassAnalyticsReport }) {
   const items = (selected?.items ?? []).filter((row) => (!clo || row.cloCodes.includes(clo)) &&
     (filter === 'all' || (filter === 'review' ? (row.discrimination !== null && row.discrimination < 0) : row.difficulty === null)));
   return <Space direction="vertical" size="middle" className="w-100">
-    <div><Typography.Title level={4} className="mb-1">Chất lượng câu hỏi</Typography.Title>
-      <Typography.Text type="secondary">P cao cho thấy câu dễ hơn. D âm cho thấy nhóm điểm thấp làm tốt hơn nhóm điểm cao.</Typography.Text></div>
     <Space wrap>
-      <Select aria-label="Bài đánh giá" placeholder="Chọn bài đã công bố" value={selected?.id} style={{ width: 'min(100%, 340px)', minWidth: 230 }}
+      <Select aria-label="Bài đánh giá" placeholder="Chọn bài đã công bố" value={selected?.id} style={{ width: 'min(100%, 340px)', minWidth: 'min(230px, 100%)' }}
         options={report.exams.map((exam) => ({ value: exam.id, label: exam.title }))} onChange={(value) => setParams((current) => {
           const next = new URLSearchParams(current); next.set('assessmentId', value); return next;
         })} />
@@ -340,8 +337,8 @@ function ItemAnalysis({ report }: { report: ClassAnalyticsReport }) {
           </div> },
           { title: 'CLO', render: (_, row) => row.cloCodes.join(', ') || 'Chưa gắn' },
           { title: 'Cỡ mẫu', dataIndex: 'sampleSize' },
-          { title: 'Độ khó (P)', render: (_, row) => row.difficulty?.toFixed(2) ?? 'Thiếu mẫu' },
-          { title: 'Độ phân biệt (D)', render: (_, row) => row.discrimination === null ? 'Thiếu mẫu' :
+          { title: <abbr title="P càng cao, tỷ lệ trả lời đúng càng lớn">Độ khó (P)</abbr>, render: (_, row) => row.difficulty?.toFixed(2) ?? 'Thiếu mẫu' },
+          { title: <abbr title="D âm nghĩa là nhóm điểm thấp làm đúng nhiều hơn nhóm điểm cao">Độ phân biệt (D)</abbr>, render: (_, row) => row.discrimination === null ? 'Thiếu mẫu' :
             <Tag color={row.discrimination < 0 ? 'warning' : 'default'}>{row.discrimination.toFixed(2)}</Tag> },
         ]} />
     </>}

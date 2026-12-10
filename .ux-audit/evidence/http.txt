@@ -1,0 +1,15 @@
+Velica local Vite smoke — HTTP GET only
+/ 200
+/demo 200
+/auth/login 200
+/teacher/classes 200
+/teacher/question-bank 200
+/student/classes 200
+/student/assessments/asm-practice/take 200
+/admin/users 200
+/admin/dashboard 200
+
+Browser inventory: 0 enabled browsers, 0 native apps.
+Browser access host unavailable. Native pipe unavailable.
+Screenshots: 0.
+npx tsc --noEmit: exit 0.

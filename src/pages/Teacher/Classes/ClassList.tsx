@@ -1,6 +1,6 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
@@ -197,9 +197,9 @@ export const ClassList: React.FC = () => {
       {/* Modern Untitled UI Header */}
       <div className="velica-page-header">
         <div className="velica-page-header-start">
-          <h2 className="velica-page-title">
+          <h1 className="velica-page-title">
             Lớp học phần
-          </h2>
+          </h1>
         </div>
 
         <div className="velica-page-header-end">
@@ -236,8 +236,7 @@ export const ClassList: React.FC = () => {
         </div>
       </div>
 
-        <div className="velica-table-container">
-          <Table
+        <RecordTable
             dataSource={filteredClasses}
             columns={columns}
             rowKey="id"
@@ -255,7 +254,6 @@ export const ClassList: React.FC = () => {
             }}
             tableLayout="fixed" scroll={{ x: 680 }}
           />
-        </div>
 
       {/* Drawer Create/Edit Class */}
       <Drawer

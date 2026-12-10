@@ -80,15 +80,6 @@ h5, .ant-typography h5, h5.ant-typography {
   line-height: 1.45 !important;
 }
 
-/* Responsive Table Typography */
-.ant-table-thead > tr > th {
-  font-size: var(--velica-font-xs) !important;
-}
-
-.ant-table-tbody > tr > td {
-  font-size: var(--velica-font-sm) !important;
-}
-
 /* Responsive Form Controls & Buttons */
 .ant-input,
 .ant-select,
@@ -404,24 +395,20 @@ a:hover {
   background: #FFFFFF !important;
   border-radius: 10px;
 }
-.ant-table-thead > tr > th {
-  background-color: #F9FAFB !important;
-  color: #475467 !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid #EAECF0 !important;
-  padding: 10px 14px !important;
+/* Shared table hierarchy. Cell padding follows the configured Ant Design density. */
+.ant-table-wrapper .ant-table-thead > tr > th {
+  color: var(--velica-text-secondary);
+  font-size: var(--velica-font-xs);
+  font-weight: 600;
+  line-height: 1.4;
 }
-.ant-table-tbody > tr > td {
-  color: #101828 !important;
-  border-bottom: 1px solid #F2F4F7 !important;
-  padding: 11px 14px !important;
-  font-size: 13.5px !important;
+
+.ant-table-wrapper .ant-table-tbody > tr > td {
+  font-size: var(--velica-font-base);
+  line-height: 1.45;
   transition: background-color 120ms ease;
 }
-.ant-table-tbody > tr:hover > td {
+.ant-table-tbody > tr:not(.ant-table-row-selected):hover > td {
   background-color: #F9FAFB !important;
 }
 
@@ -451,7 +438,6 @@ a:hover {
 .ant-table-cell-fix-right {
   background-color: #FFFFFF !important;
   z-index: 3 !important;
-  white-space: nowrap !important;
   box-sizing: border-box !important;
   padding-left: 12px !important;
   padding-right: 12px !important;
@@ -459,12 +445,11 @@ a:hover {
 .ant-table-thead th.ant-table-cell-fix-right {
   background-color: #F8FAFC !important;
   z-index: 4 !important;
-  white-space: nowrap !important;
   box-sizing: border-box !important;
   padding-left: 12px !important;
   padding-right: 12px !important;
 }
-.ant-table-tbody > tr:hover > td.ant-table-cell-fix-right {
+.ant-table-tbody > tr:not(.ant-table-row-selected):hover > td.ant-table-cell-fix-right {
   background-color: #F8FAFC !important;
 }
 
@@ -1069,3 +1054,25 @@ a:hover {
 }
 
 
+
+.velica-row-number,
+.velica-table-container .ant-table-cell[style*="text-align: right"],
+.velica-table-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.velica-table-container .ant-table-tbody .velica-row-number {
+  color: var(--velica-text-muted);
+}
+
+.velica-table-metadata {
+  display: block;
+  color: var(--velica-text-muted);
+  font-size: var(--velica-font-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.velica-table-group-end {
+  border-inline-start: 1px solid var(--velica-border);
+}

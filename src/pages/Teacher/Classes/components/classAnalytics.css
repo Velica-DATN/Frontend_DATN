@@ -40,7 +40,7 @@
 .class-analytics-grid,
 .class-analytics-kpis {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
 }
 
@@ -66,7 +66,7 @@
 }
 
 .class-analytics-kpis strong {
-  font-size: 23px;
+  font-size: var(--velica-font-2xl);
   line-height: 1.2;
 }
 
@@ -78,7 +78,7 @@
 .class-analytics-figure figcaption {
   margin-top: 6px;
   color: #475569;
-  font-size: 12px;
+  font-size: var(--velica-font-xs);
 }
 
 .class-analytics-legend {
@@ -101,5 +101,21 @@
 @media (max-width: 520px) {
   .class-analytics-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.class-analytics-grid > *,
+.class-analytics-kpis > * {
+  min-width: 0;
+}
+
+.class-analytics-kpis strong {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .class-analytics-filters > .ant-select,
+  .class-analytics-filters > .ant-input-search {
+    max-width: 100%;
   }
 }

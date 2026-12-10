@@ -11,6 +11,7 @@
 .velica-layout-main {
   background-color: var(--velica-bg-page) !important;
   min-height: 100vh;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -392,14 +393,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.velica-header-page-title {
-  font-weight: 700;
-  font-size: var(--velica-font-base);
-  color: var(--velica-text-primary);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
 }
 
 .velica-header-page-badge {
@@ -806,3 +799,59 @@
   font-size: var(--velica-font-sm) !important;
 }
 
+
+.velica-header-start {
+  min-width: 0;
+}
+
+.velica-header-end {
+  flex: 0 0 auto;
+}
+
+.velica-notification-list {
+  display: grid;
+  justify-items: start;
+  width: min(340px, calc(100vw - 64px));
+  max-height: min(65dvh, 520px);
+  overflow: auto;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.velica-notification-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: 100%;
+}
+
+.velica-notification-items li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--velica-border);
+}
+
+.velica-notification-title.ant-btn {
+  text-align: left;
+  height: auto;
+  white-space: normal;
+  display: inline;
+  padding: 0;
+}
+
+@media (max-width: 767px) {
+  .velica-top-header {
+    gap: 6px;
+    padding-inline: 10px !important;
+  }
+
+  .velica-header-end,
+  .velica-header-start {
+    gap: 4px;
+  }
+}
+
+@media (max-width: 575px) {
+  .velica-layout-content {
+    padding: 16px !important;
+  }
+}

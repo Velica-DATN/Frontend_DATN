@@ -1,6 +1,6 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
@@ -55,15 +55,6 @@ export const RubricList: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
-    },
-    {
       title: 'Tên thang tiêu chí Rubric',
       dataIndex: 'title',
       key: 'title',
@@ -71,7 +62,7 @@ export const RubricList: React.FC = () => {
       render: (title: string, record: Rubric) => (
         <div className="overflow-hidden min-w-0">
           <span
-            className="velica-cell-title text-truncate d-block cursor-pointer hover:text-brand-color transition-colors font-semibold"
+            className="velica-cell-title cursor-pointer hover:text-brand-color transition-colors font-semibold"
             onClick={() => navigate(`/teacher/rubrics/${record.id}`)}
             title={title}
           >
@@ -151,12 +142,9 @@ export const RubricList: React.FC = () => {
     <div className="animate-fade-in">
       <div className="velica-page-header">
         <div>
-          <Title level={4} className="velica-page-title">
+          <h1 className="velica-page-title">
             Quản lý Rubric Chấm Tự Luận
-          </Title>
-          <Text className="velica-page-desc d-block">
-            Xây dựng ma trận tiêu chí đánh giá và mức độ thành thạo phục vụ chấm bài thi tự luận khách quan, chính xác.
-          </Text>
+          </h1>
         </div>
         <Button
           type="primary"
@@ -173,8 +161,7 @@ export const RubricList: React.FC = () => {
         onSearchChange={setSearch}
       />
 
-      <div className="velica-table-container">
-        <Table
+      <RecordTable
           dataSource={filteredRubrics}
           columns={columns}
           rowKey="id"
@@ -187,7 +174,6 @@ export const RubricList: React.FC = () => {
           }}
           scroll={{ x: 800 }}
         />
-      </div>
     </div>
   );
 };

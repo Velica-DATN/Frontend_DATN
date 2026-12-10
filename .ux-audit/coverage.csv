@@ -1,0 +1,66 @@
+﻿Route,Actor,Page/redirect,Nguồn route,Nguồn UI,Browser,Viewport chạy / 7,Trạng thái UI đã chạy,Ghi chú
+/demo,Mọi vai trò tùy phiên,DemoUseCases,src/router/AppRouter.tsx:164,src/pages/Demo/DemoUseCases.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/auth/login,Guest,LoginPage,src/router/AppRouter.tsx:166,src/pages/Auth/LoginPage.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/auth/sign-up,Guest,SignUpPage,src/router/AppRouter.tsx:167,src/pages/Auth/SignUpPage.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/auth/forgot-password,Guest,ForgotPasswordPage,src/router/AppRouter.tsx:168,src/pages/Auth/ForgotPasswordPage.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/assessments/:id/take,Student,AssessmentTaking,src/router/AppRouter.tsx:172,src/pages/Student/Assessments/AssessmentTaking.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/,Mọi vai trò tùy phiên,Navigate,src/router/AppRouter.tsx:177,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher,Teacher,Navigate,src/router/AppRouter.tsx:180,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/dashboard,Teacher,Navigate,src/router/AppRouter.tsx:181,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/classes,Teacher,ClassList,src/router/AppRouter.tsx:182,src/pages/Teacher/Classes/ClassList.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/classes/:id,Teacher,ClassDetail,src/router/AppRouter.tsx:183,src/pages/Teacher/Classes/ClassDetail.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/classes/:id/grades,Teacher,ClassDetail,src/router/AppRouter.tsx:184,src/pages/Teacher/Classes/ClassDetail.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/classes/:id/gradebook,Teacher,ClassDetail,src/router/AppRouter.tsx:185,src/pages/Teacher/Classes/ClassDetail.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/classes/:id/members,Teacher,ClassDetail,src/router/AppRouter.tsx:186,src/pages/Teacher/Classes/ClassDetail.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/classes/:classId/analytics,Teacher,ClassAnalyticsRedirect,src/router/AppRouter.tsx:187,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/syllabus,Teacher,SyllabusList,src/router/AppRouter.tsx:188,src/pages/Teacher/Syllabus/SyllabusList.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/syllabus/create,Teacher,SyllabusEditorPage,src/router/AppRouter.tsx:189,src/pages/Teacher/Syllabus/SyllabusEditorPage.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/syllabus/:id/edit,Teacher,SyllabusEditorPage,src/router/AppRouter.tsx:190,src/pages/Teacher/Syllabus/SyllabusEditorPage.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/syllabus/:id,Teacher,SyllabusDetail,src/router/AppRouter.tsx:191,src/pages/Teacher/Syllabus/SyllabusDetail.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/syllabi/:id,Teacher,SyllabusDetail,src/router/AppRouter.tsx:192,src/pages/Teacher/Syllabus/SyllabusDetail.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/lessons,Teacher,LessonList,src/router/AppRouter.tsx:193,src/pages/Teacher/Lessons/LessonList.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/lessons/:id,Teacher,LessonDetail,src/router/AppRouter.tsx:194,src/pages/Teacher/Lessons/LessonDetail.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/question-bank,Teacher,QuestionList,src/router/AppRouter.tsx:195,src/pages/Teacher/QuestionBank/QuestionList.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/question-levels,Teacher,QuestionLevels,src/router/AppRouter.tsx:196,src/pages/Teacher/QuestionBank/QuestionLevels.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/assessments,Teacher,AssessmentList,src/router/AppRouter.tsx:197,src/pages/Teacher/Assessments/AssessmentList.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/assessments/builder,Teacher,AssessmentBuilder,src/router/AppRouter.tsx:198,src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/assessments/:id/builder,Teacher,AssessmentBuilder,src/router/AppRouter.tsx:199,src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/assessments/:id/monitor,Teacher,AssessmentMonitor,src/router/AppRouter.tsx:200,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/assessments/:id/results,Teacher,AssessmentResults,src/router/AppRouter.tsx:201,src/pages/Teacher/Assessments/AssessmentResults.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/assessments/:id/grading,Teacher,GradingQueue,src/router/AppRouter.tsx:202,src/pages/Teacher/Assessments/GradingQueue.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/grading,Teacher,GradingQueue,src/router/AppRouter.tsx:203,src/pages/Teacher/Assessments/GradingQueue.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/submissions/:submissionId/grading,Teacher,ManualGrading,src/router/AppRouter.tsx:204,src/pages/Teacher/Assessments/ManualGrading.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/assessments/:id/appeals,Teacher,GradeAppeals,src/router/AppRouter.tsx:205,src/pages/Teacher/Assessments/GradeAppeals.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/appeals,Teacher,GradeAppeals,src/router/AppRouter.tsx:206,src/pages/Teacher/Assessments/GradeAppeals.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/assessments/:id/question-analysis,Teacher,QuestionAnalysisRedirect,src/router/AppRouter.tsx:207,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/assessments/:id/audit,Teacher,AssessmentAuditRedirect,src/router/AppRouter.tsx:211,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/rubrics,Teacher,RubricList,src/router/AppRouter.tsx:212,src/pages/Teacher/Rubrics/RubricList.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/rubrics/create,Teacher,RubricEditorPage,src/router/AppRouter.tsx:213,src/pages/Teacher/Rubrics/RubricEditorPage.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/rubrics/:id,Teacher,RubricDetailPage,src/router/AppRouter.tsx:214,src/pages/Teacher/Rubrics/RubricDetailPage.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/rubrics/:id/edit,Teacher,RubricEditorPage,src/router/AppRouter.tsx:215,src/pages/Teacher/Rubrics/RubricEditorPage.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student,Student,Navigate,src/router/AppRouter.tsx:218,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/dashboard,Student,Navigate,src/router/AppRouter.tsx:219,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/classes,Student,StudentClasses,src/router/AppRouter.tsx:220,src/pages/Student/Classes/StudentClasses.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/classes/:id,Student,StudentClassDetail,src/router/AppRouter.tsx:221,src/pages/Student/Classes/StudentClassDetail.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/assessments,Student,StudentAssessments,src/router/AppRouter.tsx:222,src/pages/Student/Assessments/StudentAssessments.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/assessments/:id/instructions,Student,AssessmentInstructions,src/router/AppRouter.tsx:223,src/pages/Student/Assessments/AssessmentInstructions.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/assessments/:id/submission,Student,AssessmentSubmission,src/router/AppRouter.tsx:224,src/pages/Student/Assessments/AssessmentSubmission.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/assessments/:id/review,Student,AssessmentSubmissionReview,src/router/AppRouter.tsx:225,src/pages/Student/Assessments/AssessmentSubmissionReview.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/assessments/:id/review,Student,AssessmentSubmissionReview,src/router/AppRouter.tsx:226,src/pages/Student/Assessments/AssessmentSubmissionReview.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/results,Student,Navigate,src/router/AppRouter.tsx:227,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/student/grade-reviews,Student,GradeReviews,src/router/AppRouter.tsx:228,src/pages/Student/GradeReviews/GradeReviews.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/admin/dashboard,Admin,AdminDashboard,src/router/AppRouter.tsx:231,src/pages/Admin/Dashboard/AdminDashboard.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/admin/users,Admin,UserManagement,src/router/AppRouter.tsx:232,src/pages/Admin/Users/UserManagement.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/admin/roles,Admin,Navigate,src/router/AppRouter.tsx:233,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/admin/stats,Admin,Navigate,src/router/AppRouter.tsx:234,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/admin/notifications,Admin,Navigate,src/router/AppRouter.tsx:235,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/admin/audit-logs,Admin,AuditLogs,src/router/AppRouter.tsx:236,src/pages/Admin/AuditLogs/AuditLogs.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/admin/maintenance,Admin,Navigate,src/router/AppRouter.tsx:237,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/profile/personal-info,Student/Teacher/Admin,ProfileInfo,src/router/AppRouter.tsx:240,src/pages/Profile/ProfileInfo.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/profile/security-settings,Student/Teacher/Admin,SecuritySettings,src/router/AppRouter.tsx:241,src/pages/Profile/SecuritySettings.tsx,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+*,Mọi vai trò tùy phiên,Navigate,src/router/AppRouter.tsx:245,,Bị chặn,0,0,Có khai báo route; chưa render bằng browser
+/teacher/lessons/create,TEACHER,Hằng route,src/router/constants/routePaths.ts,,Không áp dụng,0,0,"Không khai báo trực tiếp; xét query, màn nhúng, hoặc wildcard"
+/teacher/lessons/:id/edit,TEACHER,Hằng route,src/router/constants/routePaths.ts,,Không áp dụng,0,0,"Không khai báo trực tiếp; xét query, màn nhúng, hoặc wildcard"
+/teacher/question-bank/create,TEACHER,Hằng route,src/router/constants/routePaths.ts,,Không áp dụng,0,0,"Không khai báo trực tiếp; xét query, màn nhúng, hoặc wildcard"
+/teacher/question-bank/:id/edit,TEACHER,Hằng route,src/router/constants/routePaths.ts,,Không áp dụng,0,0,"Không khai báo trực tiếp; xét query, màn nhúng, hoặc wildcard"
+/teacher/assessments?auditAsmId=:id,TEACHER,Hằng route,src/router/constants/routePaths.ts,,Không áp dụng,0,0,"Không khai báo trực tiếp; xét query, màn nhúng, hoặc wildcard"

@@ -1,7 +1,9 @@
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 import React, { useState, useEffect } from 'react';
 import {
   Card,
   Button,
+  Modal,
   Space,
   Typography,
   Form,
@@ -18,12 +20,10 @@ import {
   Alert,
 } from 'antd';
 import {
-  ArrowLeft,
   Save,
   Plus,
   Trash2,
   Wand2,
-  Award,
   Eye,
   Sliders,
   CheckCircle2,
@@ -43,6 +43,7 @@ export const RubricEditorPage: React.FC = () => {
 
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'editor' | 'preview'>('editor');
   const [rubricData, setRubricData] = useState<Rubric | null>(null);
@@ -185,6 +186,7 @@ export const RubricEditorPage: React.FC = () => {
     ];
 
     form.setFieldValue(['criteria', cIdx, 'levels'], standardLevels);
+    setDirty(true);
     message.success(`Đã tự động tính và điền 4 mức điểm chuẩn cho Tiêu chí #${cIdx + 1}!`);
   };
 
@@ -261,65 +263,23 @@ export const RubricEditorPage: React.FC = () => {
 
   return (
     <div className="animate-fade-in" style={{ maxWidth: 1200, margin: '0 auto', paddingBottom: 60 }}>
-      {/* Top Navigation & Actions Bar */}
-      <div className="d-flex items-center justify-between flex-wrap gap-3 mb-4">
-        <Space size="middle">
-          <Button
-            icon={<ArrowLeft size={16} />}
-            onClick={handleCancelBack}
-          >
-            Quay lại
-          </Button>
-          <div>
-            <div className="d-flex items-center gap-2">
-              <Award size={20} className="text-brand-color" />
-              <Title level={4} className="m-0">
-                {isEditMode ? 'Chỉnh sửa Rubric Chấm Tự Luận' : 'Tạo Rubric Chấm Tự Luận Mới'}
-              </Title>
-            </div>
-            <Text className="text-muted-color text-xs">
-              Thiết kế ma trận tiêu chí đánh giá chuẩn hóa cho bài tập lớn, đồ án và câu hỏi tự luận.
-            </Text>
-          </div>
-        </Space>
-
-        <Space size="middle">
-          <Tag color="geekblue" className="text-sm font-semibold py-1 px-3 m-0">
-            Tổng điểm tối đa: {totalMaxPoints} điểm
-          </Tag>
-          <Button
-            type="primary"
-            icon={<Save size={16} />}
-            loading={saving}
-            onClick={handleSave}
-            className="velica-btn-primary"
-          >
-            {isEditMode ? 'Lưu thay đổi' : 'Tạo & Lưu Rubric'}
-          </Button>
-        </Space>
+      <div className="mb-4">
+        <DetailHeading title={isEditMode ? 'Sửa rubric' : 'Tạo rubric'}
+          metadata={'Điểm tối đa: ' + totalMaxPoints}
+          actions={<>
+            <Button disabled={saving} onClick={() => {
+              const exit = handleCancelBack;
+              if (dirty) Modal.confirm({
+                title: 'Hủy các thay đổi chưa lưu?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: exit,
+              });
+              else exit();
+            }}>Hủy</Button>
+            <Button type="primary" icon={<Save size={16} />} loading={saving} onClick={handleSave}>Lưu rubric</Button>
+          </>} />
       </div>
 
-      {/* Informative banner when redirected from Assessment Builder */}
-      {isFromAssessment && (
-        <Alert
-          type="info"
-          showIcon
-          className="mb-4 rounded-3 border-primary"
-          message={
-            <div className="d-flex items-center justify-between flex-wrap gap-2">
-              <div>
-                <strong>Ngữ cảnh: Bạn đang tạo Rubric cho Đề thi.</strong>
-                <div className="text-xs text-secondary-color mt-0.5">
-                  Sau khi bấm <strong>"Tạo & Lưu Rubric"</strong>, hệ thống sẽ tự động đưa bạn quay trở lại đề thi và gắn Rubric này vào câu hỏi tự luận đang soạn dở.
-                </div>
-              </div>
-              <Button size="small" onClick={handleCancelBack}>
-                Quay lại đề thi ngay
-              </Button>
-            </div>
-          }
-        />
-      )}
+      {isFromAssessment && <Alert type="info" showIcon className="mb-3"
+        message="Rubric sẽ được gắn vào câu tự luận trong đề sau khi lưu." />}
 
       {/* Tabs: Editor vs Live Matrix Preview */}
       <Tabs
@@ -337,7 +297,7 @@ export const RubricEditorPage: React.FC = () => {
               </span>
             ),
             children: (
-              <Form form={form} layout="vertical" disabled={loading}>
+              <Form form={form} layout="vertical" onValuesChange={() => setDirty(true)} disabled={loading}>
                 {/* General Information Card */}
                 <Card className="velica-card-spec mb-4" title="1. Thông tin chung về Rubric">
                   <Row gutter={16}>

@@ -216,6 +216,7 @@ export interface Question {
   explanation?: string;
   imageUrl?: string;
   imageName?: string;
+  imageAlt?: string;
   // Specific to ESSAY:
   submissionFormat?: SubmissionFormat;
   fileConstraint?: FileConstraintConfig;
@@ -281,6 +282,8 @@ export interface Assessment {
   maxAttempts: number;
   shuffleQuestions: boolean;
   shuffleAnswers: boolean;
+  examPin?: string;
+  requiresExamPin?: boolean;
   allowBackNavigation: boolean;
   latePolicy?: LateSubmissionPolicy;
   cloMappings?: CLOMapping[];

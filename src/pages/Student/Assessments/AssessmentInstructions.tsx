@@ -64,9 +64,9 @@ export const AssessmentInstructions: React.FC = () => {
           <Tag color="indigo" className="rounded-2 font-semibold text-sm mb-2">
             {assessment.className}
           </Tag>
-          <Title level={3} className="velica-page-title text-xl my-1">
+          <h1 className="velica-page-title text-xl my-1">
             {assessment.title}
-          </Title>
+          </h1>
           <Text type="secondary" className="velica-page-desc">
             {assessment?.description}
           </Text>

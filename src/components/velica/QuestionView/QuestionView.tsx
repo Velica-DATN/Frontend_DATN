@@ -35,12 +35,12 @@ export function QuestionOptionLabel({ type, index, text }: { type: QuestionType;
   </span>;
 }
 
-type Content = Pick<Question, 'content' | 'type' | 'options' | 'explanation' | 'imageUrl' | 'fillBlankMatch'>;
+type Content = Pick<Question, 'content' | 'type' | 'options' | 'explanation' | 'imageUrl' | 'imageAlt' | 'fillBlankMatch'>;
 
-export function QuestionPrompt({ content, imageUrl }: Pick<Question, 'content' | 'imageUrl'>) {
+export function QuestionPrompt({ content, imageUrl, imageAlt }: Pick<Question, 'content' | 'imageUrl' | 'imageAlt'>) {
   return <div className="question-prompt">
     {content?.trim() ? <MathRenderer content={content} /> : <Typography.Text type="secondary">Chưa nhập nội dung câu hỏi.</Typography.Text>}
-    {imageUrl && <Image src={imageUrl} alt="Ảnh minh họa câu hỏi" />}
+    {imageUrl && <Image src={imageUrl} alt={imageAlt?.trim() || 'Ảnh đính kèm câu hỏi'} />}
   </div>;
 }
 
@@ -53,7 +53,7 @@ export function QuestionView({ question, showAnswers = false, rubricName, select
   const textResponse = essay || blank;
   const showOptions = !textResponse || (blank && showAnswers);
   return <div className="question-view">
-    <QuestionPrompt content={question.content} imageUrl={question.imageUrl} />
+    <QuestionPrompt content={question.content} imageUrl={question.imageUrl} imageAlt={question.imageAlt} />
     {showOptions && <section className="question-view-section">
       <Typography.Title level={5}>{blank ? 'Đáp án được chấp nhận' : 'Phương án trả lời'}</Typography.Title>
       {blank && <Typography.Text type="secondary">{question.fillBlankMatch === 'EXACT' ? 'Phân biệt chữ hoa và chữ thường' : 'Bỏ qua chữ hoa và chữ thường'}</Typography.Text>}

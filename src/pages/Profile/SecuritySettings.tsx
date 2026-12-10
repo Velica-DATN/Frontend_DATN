@@ -93,12 +93,9 @@ export const SecuritySettings: React.FC = () => {
     <div className="velica-security-wrapper animate-fade-in pb-5">
       {/* Page Header */}
       <div className="mb-4">
-        <Title level={4} className="velica-page-title m-0">
+        <h1 className="velica-page-title m-0">
           Bảo Mật & An Toàn Tài Khoản
-        </Title>
-        <Text type="secondary" className="velica-page-desc">
-          Quản lý mật khẩu đăng nhập tài khoản học thuật và quy trình xác thực qua email trường.
-        </Text>
+        </h1>
       </div>
 
       <Row gutter={[24, 24]}>

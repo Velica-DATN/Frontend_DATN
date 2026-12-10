@@ -28,9 +28,9 @@ export const MaintenanceMode: React.FC = () => {
   return (
     <div className="animate-fade-in velica-maintenance-wrapper">
       <div className="mb-4">
-        <Title level={4} className="velica-page-title">
+        <h1 className="velica-page-title">
           Quản trị Chế độ Bảo trì Hệ thống
-        </Title>
+        </h1>
         <Text type="secondary" className="velica-page-desc">
           Tạm dừng truy cập của Sinh viên và Giảng viên trong thời gian nâng cấp cơ sở dữ liệu hoặc triển khai phiên bản mới.
         </Text>

@@ -1,10 +1,12 @@
 import React from 'react';
 import { ConfigProvider } from 'antd';
+import viVN from 'antd/locale/vi_VN';
 import { AppRouter } from './router/AppRouter';
 
 export const App: React.FC = () => {
   return (
     <ConfigProvider
+      locale={viVN}
       theme={{
         token: {
           colorPrimary: '#176B87',
@@ -16,9 +18,11 @@ export const App: React.FC = () => {
           colorInfo: '#2E90FA',
           colorTextBase: '#102A43',
           colorTextSecondary: '#475467',
+          colorTextPlaceholder: '#64748b',
           colorBgLayout: '#FFFFFF',
           colorBgContainer: '#FFFFFF',
           colorBorder: '#EAECF0',
+          controlHeight: 36,
           borderRadius: 8,
           borderRadiusLG: 10,
           borderRadiusSM: 6,

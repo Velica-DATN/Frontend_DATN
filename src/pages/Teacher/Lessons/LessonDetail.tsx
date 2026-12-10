@@ -1,5 +1,6 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, Empty, Popconfirm, Space, Spin, Table, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Empty, Popconfirm, Space, Spin, Tag, Typography, message } from 'antd';
 import { BookOpen, Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { classService, questionService } from '../../../api/services';
@@ -38,7 +39,7 @@ export const LessonDetail = () => {
 
   const unlink = async (questionId: string) => {
     try {
-      await questionService.update(questionId, { lessonId: undefined, lessonTitle: undefined });
+      await questionService.update(questionId, { lessonId: undefined, lessonTitle: undefined, cloId: undefined });
       message.success('Đã gỡ câu hỏi khỏi bài giảng.');
       await load();
     } catch (cause) { message.error(cause instanceof Error ? cause.message : 'Không thể gỡ câu hỏi.'); }
@@ -63,9 +64,11 @@ export const LessonDetail = () => {
           {lesson.description && <Card size="small" title="Mô tả bài giảng">
             <Typography.Paragraph className="mb-0">{lesson.description}</Typography.Paragraph>
           </Card>}
+          {lesson.content && lesson.content !== lesson.description && <Card size="small" title="Nội dung bài giảng">
+            <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><MathRenderer content={lesson.content} /></div>
+          </Card>}
           <Card size="small" title={'Câu hỏi liên kết · ' + questions.length}>
-            <div className="velica-table-container">
-              <Table<Question> rowKey="id" dataSource={questions} loading={loading} scroll={{ x: 570 }} pagination={{ pageSize: 8 }}
+            <RecordTable<Question> rowKey="id" dataSource={questions} loading={loading} scroll={{ x: 570 }} pagination={{ pageSize: 8 }}
                 locale={{ emptyText: 'Bài giảng chưa có câu hỏi liên kết.' }} columns={[
                   { title: 'Câu hỏi', render: (_, question) => <Button type="link" className="p-0 text-start"
                     style={{ height: 'auto', whiteSpace: 'normal' }} onClick={() => navigate(bankLink + '&questionId=' + encodeURIComponent(question.id))}>
@@ -78,7 +81,6 @@ export const LessonDetail = () => {
                     <Button type="text" danger aria-label="Gỡ liên kết" icon={<Trash2 size={15} />} />
                   </Popconfirm> },
                 ]} />
-            </div>
           </Card>
         </Space>}
   </div>;

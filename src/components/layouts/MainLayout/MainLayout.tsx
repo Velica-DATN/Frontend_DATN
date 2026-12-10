@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   Layout,
@@ -14,6 +14,9 @@ import {
   message,
   Segmented,
   Popover,
+  Alert,
+  Grid,
+  Spin,
 } from 'antd';
 import {
   LayoutDashboard,
@@ -94,8 +97,8 @@ export const getNavConfig = (activeRole: UserRole): NavItemConfig[] => {
         defaultPath: ROUTE_PATHS.TEACHER.CLASSES,
         children: [
           { key: ROUTE_PATHS.TEACHER.CLASSES, label: 'Quản lý lớp học', to: ROUTE_PATHS.TEACHER.CLASSES },
-          { key: ROUTE_PATHS.TEACHER.SYLLABUS, label: 'Đề cương môn học (Syllabus)', to: ROUTE_PATHS.TEACHER.SYLLABUS },
-          { key: ROUTE_PATHS.TEACHER.LESSONS, label: 'Chủ đề theo Đề cương', to: ROUTE_PATHS.TEACHER.LESSONS },
+          { key: ROUTE_PATHS.TEACHER.SYLLABUS, label: 'Đề cương học phần', to: ROUTE_PATHS.TEACHER.SYLLABUS },
+          { key: ROUTE_PATHS.TEACHER.LESSONS, label: 'Chủ đề bài giảng', to: ROUTE_PATHS.TEACHER.LESSONS },
         ],
       },
       {
@@ -106,7 +109,7 @@ export const getNavConfig = (activeRole: UserRole): NavItemConfig[] => {
         children: [
           { key: ROUTE_PATHS.TEACHER.QUESTION_BANK, label: 'Ngân hàng câu hỏi', to: ROUTE_PATHS.TEACHER.QUESTION_BANK },
           { key: ROUTE_PATHS.TEACHER.QUESTION_LEVELS, label: 'Mức độ Bloom', to: ROUTE_PATHS.TEACHER.QUESTION_LEVELS },
-          { key: ROUTE_PATHS.TEACHER.RUBRICS, label: 'Tiêu chí Rubric tự luận', to: ROUTE_PATHS.TEACHER.RUBRICS },
+          { key: ROUTE_PATHS.TEACHER.RUBRICS, label: 'Rubric', to: ROUTE_PATHS.TEACHER.RUBRICS },
         ],
       },
       {
@@ -116,8 +119,8 @@ export const getNavConfig = (activeRole: UserRole): NavItemConfig[] => {
         defaultPath: ROUTE_PATHS.TEACHER.ASSESSMENTS,
         children: [
           { key: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi & Đánh giá', to: ROUTE_PATHS.TEACHER.ASSESSMENTS },
-          { key: ROUTE_PATHS.TEACHER.GRADING_QUEUE, label: 'Hàng đợi chấm tự luận', to: ROUTE_PATHS.TEACHER.GRADING_QUEUE },
-          { key: ROUTE_PATHS.TEACHER.GRADE_APPEALS, label: 'Xử lý đơn phúc khảo', to: ROUTE_PATHS.TEACHER.GRADE_APPEALS },
+          { key: ROUTE_PATHS.TEACHER.GRADING_QUEUE, label: 'Hàng chờ chấm', to: ROUTE_PATHS.TEACHER.GRADING_QUEUE },
+          { key: ROUTE_PATHS.TEACHER.GRADE_APPEALS, label: 'Phúc khảo', to: ROUTE_PATHS.TEACHER.GRADE_APPEALS },
         ],
       },
     ];
@@ -160,14 +163,43 @@ export const MainLayout: React.FC = () => {
     () => new URLSearchParams(location.search).get('showNotifications') === '1',
   );
   const [notifications, setNotifications] = useState<Awaited<ReturnType<typeof userService.getMyNotifications>>>([]);
-  const [notificationError, setNotificationError] = useState(false);
-  const loadNotifications = () => userService.getMyNotifications()
-    .then((entries) => { setNotifications(entries); setNotificationError(false); })
-    .catch(() => setNotificationError(true));
+  const [notificationError, setNotificationError] = useState('');
+  const [notificationLoading, setNotificationLoading] = useState(true);
+  const [marking, setMarking] = useState(false);
+  const notificationDesktop = Grid.useBreakpoint().md;
+  const loadNotifications = useCallback(async () => {
+    setNotificationLoading(true);
+    setNotificationError('');
+    try { setNotifications(await userService.getMyNotifications()); }
+    catch { setNotificationError('Không thể tải thông báo.'); }
+    finally { setNotificationLoading(false); }
+  }, []);
 
-  useEffect(() => {
-    if (notificationsOpen) void loadNotifications();
-  }, [notificationsOpen]);
+  useEffect(() => { void loadNotifications(); }, [loadNotifications, activeRole, location.pathname]);
+
+  const changeNotificationsOpen = (open: boolean) => {
+    setNotificationsOpen(open);
+    if (open) void loadNotifications();
+  };
+
+  const readNotifications = async (entry?: (typeof notifications)[number]) => {
+    setMarking(true);
+    setNotificationError('');
+    try {
+      if (!entry?.read) {
+        await userService.markNotificationsRead(entry?.id);
+        setNotifications((items) => items.map((item) => !entry || item.id === entry.id ? { ...item, read: true } : item));
+      }
+      if (entry?.assessmentId && activeRole === ROLE.STUDENT) {
+        setNotificationsOpen(false);
+        navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_REVIEW.replace(':id', encodeURIComponent(entry.assessmentId)));
+      }
+    } catch {
+      setNotificationError('Không thể đánh dấu đã đọc. Vui lòng thử lại.');
+    } finally {
+      setMarking(false);
+    }
+  };
 
   // Global Command Palette Search State
   const [searchOpen, setSearchOpen] = useState(false);
@@ -205,29 +237,7 @@ export const MainLayout: React.FC = () => {
     }
   }, [location.pathname, activeRole, navigate]);
 
-  const pageInfo = useMemo(() => {
-    const p = location.pathname;
-    if (p.includes('/admin/users')) return { title: 'Quản lý Người dùng' };
-    if (p.includes('/admin/roles')) return { title: 'Quản lý Vai trò (Roles)' };
-    if (p.includes('/admin/stats')) return { title: 'Thống kê Toàn trường' };
-    if (p.includes('/admin/audit-logs')) return { title: 'Nhật ký & Thanh tra Điểm số' };
-    if (p.includes('/admin/maintenance')) return { title: 'Chế độ Bảo trì' };
-    if (p.includes('/admin/dashboard')) return { title: 'Tổng quan Hệ thống' };
-    if (p.includes('/teacher/classes')) return { title: 'Quản lý Lớp học' };
-    if (p.includes('/teacher/syllabus')) return { title: 'Đề cương Môn học' };
-    if (p.includes('/teacher/lessons')) return { title: 'Chủ đề theo CLO' };
-    if (p.includes('/teacher/question-bank')) return { title: 'Ngân hàng Câu hỏi' };
-    if (p.includes('/teacher/question-levels')) return { title: 'Mức độ Bloom' };
-    if (p.includes('/teacher/assessments')) return { title: 'Đề thi & Đánh giá' };
-    if (p.includes('/teacher/rubrics')) return { title: 'Rubric Tự luận' };
-    if (p.includes('/teacher/dashboard')) return { title: 'Bảng điều khiển Giảng viên' };
-    if (p.includes('/student/classes')) return { title: 'Lớp học của tôi' };
-    if (p.includes('/student/assessments')) return { title: 'Kỳ thi & Đánh giá' };
-    if (p.includes('/student/results')) return { title: 'Kết quả Học tập' };
-    if (p.includes('/student/grade-reviews')) return { title: 'Lịch sử Phúc khảo' };
-    if (p.includes('/student/dashboard')) return { title: 'Góc học tập Sinh viên' };
-    return { title: 'Velica Assessment' };
-  }, [location.pathname, activeRole]);
+
 
 // Determine which submenus should be open based on URL path
 const getOpenKeysForPath = (p: string): string[] => {
@@ -342,6 +352,7 @@ const getOpenKeysForPath = (p: string): string[] => {
           icon: <ShieldCheck size={16} />,
           label: <Link to={ROUTE_PATHS.PROFILE.SECURITY}>Bảo mật & Mật khẩu</Link>,
         },
+        { key: 'demo', icon: <FileText size={16} />, label: <Link to={ROUTE_PATHS.DEMO}>Demo use case</Link> },
         { type: 'divider' as const },
         {
           key: 'logout',
@@ -426,6 +437,29 @@ const getOpenKeysForPath = (p: string): string[] => {
   );
 
 
+
+  const unread = notifications.filter((entry) => !entry.read).length;
+  const notificationButton = <Button type="text" aria-label={'Thông báo' + (unread ? ', chưa đọc ' + unread : '')}
+    aria-expanded={notificationsOpen} onClick={notificationDesktop ? undefined : () => changeNotificationsOpen(true)}
+    icon={<Badge count={unread} size="small"><Bell size={18} /></Badge>} />;
+  const notificationList = <div className="velica-notification-list">
+    {notificationError && <Alert type="error" showIcon message={notificationError}
+      action={<Button size="small" onClick={() => void loadNotifications()}>Tải lại</Button>} />}
+    {unread > 0 && <Button size="small" disabled={marking || notificationLoading}
+      onClick={() => void readNotifications()}>Đánh dấu tất cả đã đọc</Button>}
+    {notificationLoading && !notifications.length ? <Spin size="small" aria-label="Đang tải thông báo" /> :
+      !notificationError && !notifications.length && <p className="mb-0">Chưa có thông báo.</p>}
+    {notifications.length > 0 && <ul className="velica-notification-items">
+      {notifications.map((entry) => <li key={entry.id}>
+        {(!entry.read || (entry.assessmentId && activeRole === ROLE.STUDENT))
+          ? <Button className="velica-notification-title" type="link" disabled={marking}
+            onClick={() => void readNotifications(entry)}>{entry.read ? entry.title : <strong>{entry.title}</strong>}</Button>
+          : <div>{entry.title}</div>}
+        <div>{entry.message}</div>
+        <small>{new Date(entry.createdAt).toLocaleString('vi-VN')}</small>
+      </li>)}
+    </ul>}
+  </div>;
 
   return (
     <Layout hasSider className="velica-layout-root">
@@ -554,7 +588,7 @@ const getOpenKeysForPath = (p: string): string[] => {
               <Menu
                 mode="inline"
                 theme="light"
-                selectedKeys={[location.pathname]}
+                selectedKeys={getSelectedKeys()}
                 openKeys={openKeys}
                 onOpenChange={(keys) => setOpenKeys(keys)}
                 items={menuItems}
@@ -600,47 +634,30 @@ const getOpenKeysForPath = (p: string): string[] => {
       <Layout className="velica-layout-main">
         {/* Top Header - Modern SaaS Navbar */}
         <Header className="velica-top-header">
-          {/* Left: Mobile Toggle + Page Title + Count Pill */}
+          {/* Left: Mobile navigation */}
           <div className="velica-header-start">
             <Button
               type="text"
               className="d-lg-none velica-header-toggle-btn"
+              aria-label="Mở điều hướng"
               icon={<MenuIcon size={20} className="text-brand-color" />}
               onClick={() => setMobileDrawerOpen(true)}
             />
-
-            <span className="velica-header-page-title">
-              {pageInfo.title}
-            </span>
           </div>
 
 
 
           <div className="velica-header-end">
-            <Link to={ROUTE_PATHS.DEMO} className="velica-btn-action">Demo use case</Link>
-            <Button type="text" aria-label="Thông báo" onClick={() => setNotificationsOpen(true)}
-              icon={<Badge count={notifications.filter((entry) => !entry.read).length} size="small"><Bell size={18} /></Badge>} />
-            <Drawer title="Thông báo" open={notificationsOpen} onClose={() => setNotificationsOpen(false)}
-              extra={<Button size="small" onClick={async () => {
-                await userService.markNotificationsRead();
-                await loadNotifications();
-              }}>Đánh dấu đã đọc tất cả</Button>}>
-              {notificationError ? 'Không thể tải thông báo.' : !notifications.length ? 'Chưa có thông báo.' :
-                notifications.map((entry) => (
-                  <div key={entry.id} className="border-bottom py-3">
-                    <Button type="link" onClick={async () => {
-                      await userService.markNotificationsRead(entry.id);
-                      await loadNotifications();
-                      if (entry.assessmentId) {
-                        setNotificationsOpen(false);
-                        navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_REVIEW.replace(':id', entry.assessmentId));
-                      }
-                    }}>{entry.read ? entry.title : <strong>{entry.title}</strong>}</Button>
-                    <div>{entry.message}</div>
-                    <small>{new Date(entry.createdAt).toLocaleString('vi-VN')}</small>
-                  </div>
-                ))}
-            </Drawer>
+            <Button type="text" aria-label="Tìm kiếm toàn hệ thống" icon={<Search size={18} />}
+              onClick={() => setSearchOpen(true)} />
+            {notificationDesktop ? <Popover title="Thông báo" content={notificationList}
+              trigger="click" placement="bottomRight" open={notificationsOpen} onOpenChange={changeNotificationsOpen}>
+              {notificationButton}
+            </Popover> : <>
+              {notificationButton}
+              <Drawer title="Thông báo" open={notificationsOpen} onClose={() => changeNotificationsOpen(false)}
+                width="min(420px, 100vw)">{notificationList}</Drawer>
+            </>}
             {/* Profile Dropdown */}
             <Dropdown menu={userMenu} placement="bottomRight" trigger={['click']}>
               <div

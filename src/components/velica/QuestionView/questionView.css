@@ -8,7 +8,8 @@
   color: #172c3b;
   min-width: 0;
   overflow-wrap: anywhere;
-  line-height: 1.65;
+  font-size: var(--velica-font-md);
+  line-height: 1.6;
 }
 
 .question-prompt img {
@@ -76,6 +77,8 @@
 }
 
 .question-option-text {
+  font-size: var(--velica-font-md);
+  line-height: 1.6;
   min-width: 0;
   overflow-wrap: anywhere;
 }

@@ -1,6 +1,6 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
@@ -101,15 +101,6 @@ export const QuestionLevels: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
-    },
-    {
       title: 'Tên mức độ',
       dataIndex: 'name',
       key: 'name',
@@ -182,12 +173,9 @@ export const QuestionLevels: React.FC = () => {
 
       <div className="velica-page-header">
         <div>
-          <Title level={4} className="velica-page-title">
+          <h1 className="velica-page-title">
             Quản lý Mức độ Câu hỏi
-          </Title>
-          <Text className="velica-page-desc d-block">
-            Thiết lập thang độ khó nhận thức theo thang đo Bloom để tự động hóa tạo đề thi.
-          </Text>
+          </h1>
         </div>
         <Button
           type="primary"
@@ -199,20 +187,7 @@ export const QuestionLevels: React.FC = () => {
         </Button>
       </div>
 
-      <div className="velica-table-container">
-        <Table
-          dataSource={levels}
-          columns={columns}
-          rowKey="id"
-          loading={loading}
-          pagination={{
-            pageSize: 8,
-            showSizeChanger: true,
-            pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} mức độ`,
-          }}
-        />
-      </div>
+      <RecordTable dataSource={levels} columns={columns} loading={loading} scroll={{ x: 680 }} />
 
       {/* Create / Edit Drawer */}
       <Drawer
@@ -228,9 +203,9 @@ export const QuestionLevels: React.FC = () => {
         }
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        width={480}
+        width="min(480px, 100vw)"
         extra={
-          <Space>
+          <Space wrap>
             <Button onClick={() => setIsModalOpen(false)}>Hủy</Button>
             <Button
               type="primary"

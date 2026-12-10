@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, InputNumber, Modal, Select, Space, Spin, Steps, Table, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, InputNumber, Modal, Segmented, Select, Space, Spin, Steps, Table, Tag, Typography, message } from 'antd';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService, classService, questionService, userService } from '../../../../api/services';
 import { ASSESSMENT_STATUS, ASSESSMENT_TYPE, QUESTION_TYPE } from '../../../../constants/assessmentConstants';
@@ -7,11 +7,13 @@ import { allocateQuestionPoints } from '../../../../domain/assessmentRules';
 import type { Assessment, DraftQuestionImportPreview, Question } from '../../../../interfaces/velica.interfaces';
 import { MathRenderer } from '../../../../components/velica/MathRenderer/MathRenderer';
 import { QuestionView } from '../../../../components/velica/QuestionView/QuestionView';
+import { ActionMenu } from '../../../../components/velica/ActionMenu';
+import { DetailHeading } from '../../../../components/velica/DetailHeading';
 import { RandomExamGeneratorModal } from '../../../../components/velica/RandomExamGenerator/RandomExamGeneratorModal';
 import { ROUTE_PATHS } from '../../../../router/constants/routePaths';
 
 type Fields = Pick<Assessment, 'title' | 'classId' | 'type' | 'maxScore' | 'timeLimitMinutes' | 'description' | 'instructions'
-  | 'shuffleQuestions' | 'shuffleAnswers' | 'allowBackNavigation' | 'enableProctoring' | 'allowReview' | 'showCorrectAnswers'>
+  | 'examPin' | 'shuffleQuestions' | 'shuffleAnswers' | 'allowBackNavigation' | 'enableProctoring' | 'allowReview' | 'showCorrectAnswers'>
   & { opens?: string; closes?: string };
 
 const typeNames: Record<string, string> = {
@@ -25,6 +27,8 @@ const localDateTime = (value?: string | null) => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 const toIso = (value?: string) => value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
+const formatSchedule = (value?: string) => value && Number.isFinite(Date.parse(value))
+  ? new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : 'Chưa đặt';
 
 export const AssessmentBuilder = () => {
   const { id } = useParams();
@@ -32,7 +36,7 @@ export const AssessmentBuilder = () => {
   const navigate = useNavigate();
   const initialClass = params.get('classId') ?? undefined;
   const [form] = Form.useForm<Fields>();
-  const [step, setStep] = useState(() => params.get('step') === 'questions' ? 1 : 0);
+  const [step, setStep] = useState(() => params.get('step') === 'review' ? 2 : params.get('step') === 'questions' ? 1 : 0);
   const [classes, setClasses] = useState<Awaited<ReturnType<typeof classService.getAll>>>([]);
   const [loadedScope, setLoadedScope] = useState<Awaited<ReturnType<typeof questionService.getExamScope>>>();
   const [scopeError, setScopeError] = useState('');
@@ -50,6 +54,7 @@ export const AssessmentBuilder = () => {
   const [picker, setPicker] = useState(false);
   const [generator, setGenerator] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState(0);
   const [swap, setSwap] = useState<Question>();
   const [query, setQuery] = useState('');
   const [cloFilter, setCloFilter] = useState<string>();
@@ -60,6 +65,7 @@ export const AssessmentBuilder = () => {
   const [csv, setCsv] = useState<DraftQuestionImportPreview>();
   const draftId = useRef(id);
   const draftRevision = useRef<number>();
+  const csvInput = useRef<HTMLInputElement>(null);
   const classId = Form.useWatch('classId', { form, preserve: true });
   const maxScore = Form.useWatch('maxScore', { form, preserve: true }) ?? 10;
   const classroom = classes.find((item) => item.id === classId);
@@ -94,7 +100,7 @@ export const AssessmentBuilder = () => {
       form.setFieldsValue(exam ? { ...exam, opens: localDateTime(exam.startTime), closes: localDateTime(exam.endTime) } : {
         classId: ownRooms.some((room) => room.id === initialClass) ? initialClass : ownRooms.length === 1 ? ownRooms[0].id : undefined,
         type: ASSESSMENT_TYPE.QUIZ, maxScore: 10, timeLimitMinutes: 30, allowBackNavigation: true, allowReview: true,
-        shuffleQuestions: false, shuffleAnswers: false, enableProctoring: true, showCorrectAnswers: false,
+        examPin: '', shuffleQuestions: false, shuffleAnswers: false, enableProctoring: true, showCorrectAnswers: false,
       });
     }).catch((cause) => { if (active) setLoadError(cause instanceof Error ? cause.message : 'Không thể tải trình soạn đề.'); })
       .finally(() => { if (active) setInitializing(false); });
@@ -132,6 +138,7 @@ export const AssessmentBuilder = () => {
       shuffleQuestions: Boolean(values.shuffleQuestions), shuffleAnswers: Boolean(values.shuffleAnswers),
       allowBackNavigation: values.allowBackNavigation ?? true, enableProctoring: values.enableProctoring ?? true,
       allowReview: values.allowReview ?? true, showCorrectAnswers: Boolean(values.showCorrectAnswers),
+      examPin: values.examPin?.trim() || undefined,
       reviewTiming: 'AFTER_DEADLINE', createdBy: userService.getCurrentUser().id,
     };
     const saved = draftId.current ? await assessmentService.update(draftId.current, payload, draftRevision.current) : await assessmentService.create(payload);
@@ -158,6 +165,7 @@ export const AssessmentBuilder = () => {
   });
 
   const blockers = [
+    form.getFieldValue('examPin') && !/^\d{6}$/.test(form.getFieldValue('examPin').trim()) ? 'Mã PIN phải có đúng 6 chữ số.' : '',
     ...(!classId ? ['Chưa chọn lớp học phần.'] : []),
     ...(!questions.length ? ['Chưa có câu hỏi.'] : []),
     ...(questions.some((question) => !(points[question.id] > 0)) ? ['Có câu chưa được gán điểm dương.'] : []),
@@ -231,18 +239,41 @@ export const AssessmentBuilder = () => {
     setCsv(undefined);
   });
 
-  return (
+  const previewQuestion = questions[previewIndex];
+  const previewPage = preview && <section className="velica-workspace">
+      <DetailHeading title="Xem thử bài thi"
+        actions={<Button onClick={() => setPreview(false)}>Về trình tạo đề</Button>} />
+      <Card size="small">
+        <div className="velica-preview-toolbar">
+          <Select value={previewIndex} aria-label="Chọn câu để xem" onChange={setPreviewIndex}
+            options={questions.map((_, index) => ({ label: 'Câu ' + (index + 1), value: index }))} />
+          <Button disabled={previewIndex === 0} onClick={() => setPreviewIndex((index) => index - 1)}>Câu trước</Button>
+          <Button disabled={previewIndex >= questions.length - 1} onClick={() => setPreviewIndex((index) => index + 1)}>Câu sau</Button>
+        </div>
+        {previewQuestion ? <>
+          <Typography.Title level={4}>Câu {previewIndex + 1} / {questions.length} · {points[previewQuestion.id] ?? 0} điểm</Typography.Title>
+          <QuestionView question={previewQuestion} />
+        </> : <Alert type="info" showIcon message="Đề chưa có câu hỏi." />}
+      </Card>
+    </section>;
+
+  return <>
+    {previewPage}
+    <div hidden={preview}>
     <Space direction="vertical" size="large" className="w-100">
-      <div className="d-flex justify-content-between flex-wrap gap-2 align-items-center">
-        <Typography.Title level={3} className="m-0">{locked ? 'Chi tiết đề thi' : id ? 'Sửa đề nháp' : 'Tạo đề thi'}</Typography.Title>
-        <Button onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}>Về danh sách đề</Button>
-      </div>
+      <DetailHeading title={locked ? 'Chi tiết đề thi' : id ? 'Sửa đề nháp' : 'Tạo đề thi'}
+        backTo={params.get('from') === 'class' && classId
+          ? ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', encodeURIComponent(classId))
+          : ROUTE_PATHS.TEACHER.ASSESSMENTS}
+        backLabel={params.get('from') === 'class' && classId ? 'Về lớp học' : 'Về danh sách đề'} />
       {initializing && <Spin aria-label="Đang tải trình soạn đề" />}
       {loadError && <Alert type="error" showIcon message={loadError} />}
       {error && <Alert type="error" showIcon message={error} />}
-      {locked && <Alert type="info" showIcon message="Đề đã phát hành. Bạn có thể xem nội dung và cấu hình." />}
-      <Steps size="small" current={step} onChange={(value) => setStep(value)}
-        items={[{ title: 'Thông tin và lịch' }, { title: 'Cấu trúc đề' }, { title: 'Rà soát' }]} />
+      {!initializing && !loadError && (locked
+        ? <Segmented<number> aria-label="Nội dung chi tiết đề" value={step} onChange={setStep}
+          options={[{ label: 'Tóm tắt', value: 2 }, { label: 'Câu hỏi', value: 1 }, { label: 'Cấu hình', value: 0 }]} />
+        : <Steps size="small" current={step} onChange={setStep}
+          items={[{ title: 'Thông tin và lịch' }, { title: 'Cấu trúc đề' }, { title: 'Rà soát' }]} />)}
       <Form form={form} layout="vertical" disabled={locked || busy || Boolean(loadError)} hidden={initializing || Boolean(loadError)}>
         <Card hidden={step !== 0}>
           <div className="row">
@@ -260,6 +291,10 @@ export const AssessmentBuilder = () => {
             <div className="col-md-4"><Form.Item name="timeLimitMinutes" label="Thời lượng (phút)"><InputNumber min={5} max={180} className="w-100" precision={0} /></Form.Item></div>
             <div className="col-md-6"><Form.Item name="opens" label="Mở đề"><Input type="datetime-local" /></Form.Item></div>
             <div className="col-md-6"><Form.Item name="closes" label="Đóng đề"><Input type="datetime-local" /></Form.Item></div>
+            <div className="col-md-6"><Form.Item name="examPin" label="Mã PIN vào thi (tùy chọn)"
+              extra="Để trống nếu ca thi không dùng PIN.">
+              <Input.Password maxLength={6} inputMode="numeric" autoComplete="off" />
+            </Form.Item></div>
           </div>
           <Form.Item name="instructions" label="Hướng dẫn cho sinh viên"><Input.TextArea rows={3} /></Form.Item>
           <Form.Item name="description" label="Mô tả"><Input.TextArea rows={2} /></Form.Item>
@@ -285,20 +320,19 @@ export const AssessmentBuilder = () => {
                     description={`${scope.classroom.code} · ${scope.lessons.length} bài học · ${bank.length} câu khả dụng${bank.length ? '' : '. Hãy bổ sung câu hỏi gắn với bài học thuộc đề cương này.'}`} />}
         </div>
         {!locked && <Space wrap className="mb-3">
-          <Button type="primary" disabled={!canChoose} onClick={() => setGenerator(true)}>Sinh theo ma trận</Button>
-          <Button disabled={!canChoose} onClick={() => showPicker()}>Chọn từ ngân hàng</Button>
-          <label className="btn btn-outline-secondary mb-0">
-            Nhập CSV mã câu
-            <input type="file" accept=".csv,text/csv" aria-label="Nhập CSV mã câu" disabled={!canChoose}
-              className="visually-hidden" onChange={(event) => {
-                const file = event.target.files?.[0]; event.target.value = ''; if (file) void readCsv(file);
-              }} />
-          </label>
-          <Button disabled={!syllabus || busy} onClick={() => void save(true)}>Lưu nháp và mở ngân hàng</Button>
-          <Button disabled={!questions.length || busy} onClick={() => {
+          <ActionMenu label="Thêm câu" items={[
+            { key: 'bank', label: 'Chọn từ ngân hàng', disabled: !canChoose, onClick: () => showPicker() },
+            { key: 'generate', label: 'Sinh theo ma trận', disabled: !canChoose, onClick: () => setGenerator(true) },
+            { key: 'csv', label: 'Nhập mã câu từ CSV', disabled: !canChoose, onClick: () => csvInput.current?.click() },
+            { key: 'open-bank', label: 'Lưu nháp và mở ngân hàng', disabled: !syllabus || busy, onClick: () => void save(true) },
+          ]} />
+          <input ref={csvInput} type="file" accept=".csv,text/csv" aria-label="Nhập mã câu từ CSV" hidden onChange={(event) => {
+            const file = event.target.files?.[0]; event.target.value = ''; if (file) void readCsv(file);
+          }} />
+          {questions.length > 1 && <Button disabled={busy} onClick={() => {
             const allocation = allocateQuestionPoints(questions.map((item) => item.id), maxScore);
             if (allocation) setPoints(allocation);
-          }}>Chia đều điểm</Button>
+          }}>Chia đều điểm</Button>}
         </Space>}
         <Table<Question> rowKey="id" dataSource={questions} pagination={false} scroll={{ x: 740 }}
           locale={{ emptyText: 'Chưa chọn câu hỏi cho đề.' }} columns={[
@@ -314,27 +348,31 @@ export const AssessmentBuilder = () => {
                 options={rubrics.map((rubric) => ({ value: rubric.id, label: rubric.title }))}
                 onChange={(rubricId) => setQuestions((current) => current.map((question) => question.id === item.id
                   ? { ...question, rubricId, gradingConfig: { evaluationType: 'RUBRIC', rubricId } } : question))} /> },
-            ...(!locked ? [{ title: 'Thao tác', render: (_: unknown, item: Question, index: number) => <Space wrap>
-              <Button size="small" aria-label="Đưa câu lên" disabled={!index} onClick={() => move(index, -1)}>↑</Button>
-              <Button size="small" aria-label="Đưa câu xuống" disabled={index === questions.length - 1} onClick={() => move(index, 1)}>↓</Button>
-              <Button size="small" disabled={!canChoose} onClick={() => showPicker(item)}>Đổi</Button>
-              <Button size="small" danger onClick={() => setQuestions((current) => current.filter((question) => question.id !== item.id))}>Gỡ</Button>
-            </Space> }] : []),
+            ...(!locked ? [{
+              title: 'Thao tác', width: 100, render: (_: unknown, item: Question, index: number) =>
+                <ActionMenu compact label={'Thao tác câu ' + (index + 1)} items={[
+                  { key: 'up', label: 'Đưa lên', disabled: index === 0, onClick: () => move(index, -1) },
+                  { key: 'down', label: 'Đưa xuống', disabled: index === questions.length - 1, onClick: () => move(index, 1) },
+                  { key: 'swap', label: 'Đổi câu hỏi', disabled: !canChoose, onClick: () => showPicker(item) },
+                  { key: 'remove', label: 'Gỡ khỏi đề', danger: true,
+                    onClick: () => setQuestions((current) => current.filter((question) => question.id !== item.id)) },
+                ]} />,
+            }] : []),
           ]} />
       </Card>}
-      {step === 2 && !initializing && !loadError && <Card title="Rà soát đề">
+      {step === 2 && !initializing && !loadError && <Card>
         <Descriptions column={1} items={[
           { key: 'class', label: 'Lớp', children: classroom?.name ?? 'Chưa chọn lớp' },
           { key: 'syllabus', label: 'Đề cương', children: syllabus ? `${syllabus.code} · ${syllabus.name} (v${syllabus.revision ?? 1})` : '—' },
           { key: 'exam', label: 'Tên đề', children: form.getFieldValue('title') || 'Chưa đặt tên' },
           { key: 'points', label: 'Số câu và điểm', children: `${questions.length} câu · ${total.toFixed(2)} / ${maxScore}` },
-          { key: 'schedule', label: 'Lịch thi', children: `${form.getFieldValue('opens') ?? 'Chưa mở'} → ${form.getFieldValue('closes') ?? 'Chưa đóng'}` },
+          { key: 'schedule', label: 'Lịch thi', children: `${formatSchedule(form.getFieldValue('opens'))} – ${formatSchedule(form.getFieldValue('closes'))}` },
         ]} />
         {!locked && blockers.length > 0 && <Alert type="warning" showIcon message="Cần kiểm tra trước khi xuất bản"
           description={<ul className="mb-0">{blockers.map((item) => <li key={item}>{item}</li>)}</ul>} />}
-        <Button className="mt-3" disabled={!questions.length} onClick={() => setPreview(true)}>Xem đề như sinh viên</Button>
+        <Button className="mt-3" disabled={!questions.length} onClick={() => { setPreviewIndex(0); setPreview(true); }}>Xem thử bài thi</Button>
       </Card>}
-      {!initializing && !loadError && <Space wrap>
+      {!initializing && !loadError && !locked && <Space wrap>
         {step > 0 && <Button onClick={() => setStep(step - 1)}>Bước trước</Button>}
         {!locked && <Button loading={busy} onClick={() => void save()}>Lưu nháp</Button>}
         {step < 2 && <Button type="primary" onClick={() => setStep(step + 1)}>Tiếp tục</Button>}
@@ -367,13 +405,6 @@ export const AssessmentBuilder = () => {
           setQuestions(result.mode === 'append' ? [...questions, ...result.questions] : result.questions);
           setPoints(result.mode === 'append' ? { ...points, ...result.scores } : result.scores);
         }} />}
-      <Modal title="Xem đề như sinh viên" open={preview} onCancel={() => setPreview(false)} footer={null} width={760}>
-        <Space direction="vertical" size="middle" className="w-100">
-          {questions.map((question, index) => <Card size="small" key={question.id} title={`Câu ${index + 1} · ${points[question.id] ?? 0} điểm`}>
-            <QuestionView question={question} />
-          </Card>)}
-        </Space>
-      </Modal>
       <Modal title="Xem trước CSV" open={Boolean(csv)} onCancel={() => setCsv(undefined)} onOk={() => void confirmCsv()}
         confirmLoading={busy} okText="Thêm vào đề" cancelText="Hủy"
         okButtonProps={{ disabled: !csv?.rows.length || csv.rows.some((row) => Boolean(row.error)) }}>
@@ -384,5 +415,6 @@ export const AssessmentBuilder = () => {
         {error && <Alert type="error" showIcon message={error} />}
       </Modal>
     </Space>
-  );
+    </div>
+  </>;
 };

@@ -1,5 +1,6 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
-import { Table, Typography, Button, Tooltip, Drawer, Tag, Space } from 'antd';
+import { Typography, Button, Tooltip, Drawer, Tag, Space } from 'antd';
 import { ArrowLeft, Eye, MessageSquare, ShieldCheck, CheckCircle2, ShieldAlert, FileText, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { gradingService } from '../../../api/services';
@@ -36,22 +37,13 @@ export const GradeReviews: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
-    },
-    {
       title: 'Bài thi đề nghị phúc khảo',
       dataIndex: 'assessmentTitle',
       key: 'assessmentTitle',
       width: 260,
       render: (title: string, record: GradeAppeal) => (
         <div>
-          <Text strong className="velica-cell-title text-truncate d-block cursor-pointer hover-text-brand" onClick={() => handleOpenDetail(record)}>
+          <Text strong className="velica-cell-title cursor-pointer hover-text-brand" onClick={() => handleOpenDetail(record)}>
             {title}
           </Text>
           <span className="velica-cell-desc d-block text-truncate">
@@ -162,12 +154,9 @@ export const GradeReviews: React.FC = () => {
 
       <div className="velica-page-header">
         <div className="velica-page-header-start">
-          <h2 className="velica-page-title">
+          <h1 className="velica-page-title">
             Lịch sử Đơn đề nghị Phúc khảo
-          </h2>
-          <p className="velica-page-desc">
-            Theo dõi tiến độ tiếp nhận đơn, quá trình giảng viên xem lại toàn bộ bài thi và kết quả chấm lại điểm số.
-          </p>
+          </h1>
         </div>
         <div className="velica-page-header-end">
           <Button
@@ -181,8 +170,7 @@ export const GradeReviews: React.FC = () => {
         </div>
       </div>
 
-      <div className="velica-table-container">
-        <Table
+        <RecordTable scroll={{ x: 690 }}
           dataSource={appeals}
           columns={columns}
           rowKey="id"
@@ -195,7 +183,6 @@ export const GradeReviews: React.FC = () => {
           }}
           tableLayout="fixed"
         />
-      </div>
 
       {/* Detail Slide-over Drawer */}
       <Drawer
@@ -207,7 +194,7 @@ export const GradeReviews: React.FC = () => {
         }
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        width={500}
+        width="min(500px, 100vw)"
       >
         {selectedAppeal && (
           <div className="d-flex flex-col gap-3">

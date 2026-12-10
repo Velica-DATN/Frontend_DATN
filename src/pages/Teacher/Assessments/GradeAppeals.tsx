@@ -1,11 +1,14 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
+import { ManualGrading } from './ManualGrading';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Descriptions, Drawer, Form, Input, InputNumber, Segmented, Select, Space, Table, Typography, message } from 'antd';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Alert, Button, Card, Descriptions, Form, Input, InputNumber, Segmented, Select, Space, Typography, message } from 'antd';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { APPEAL_STATUS } from '../../../constants/assessmentConstants';
 import { Assessment, GradeAppeal } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 
 type Filter = 'ALL' | 'PENDING' | 'RESOLVED';
 type Decision = typeof APPEAL_STATUS.APPROVED | typeof APPEAL_STATUS.REJECTED;
@@ -13,7 +16,6 @@ type Decision = typeof APPEAL_STATUS.APPROVED | typeof APPEAL_STATUS.REJECTED;
 export const GradeAppeals = () => {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const [exams, setExams] = useState<Assessment[]>([]);
   const [entries, setEntries] = useState<GradeAppeal[]>([]);
   const [examId, setExamId] = useState(id);
@@ -76,10 +78,54 @@ export const GradeAppeals = () => {
   const rows = entries.filter((entry) => filter === 'ALL' ||
     (filter === 'PENDING' ? entry.status === APPEAL_STATUS.PENDING : entry.status !== APPEAL_STATUS.PENDING));
 
+  if (selected) return <section className="velica-workspace">
+    <DetailHeading title={'Phúc khảo · ' + selected.studentName}
+      actions={<Button disabled={busy} onClick={() => setParams({})}>Về danh sách phúc khảo</Button>} />
+    <div className="velica-appeal-workspace">
+    <Card size="small" title="Đơn phúc khảo" className="velica-score-panel">
+      <Space direction="vertical" size="middle" className="w-100">
+          <Descriptions column={1} items={[
+            { key: 'exam', label: 'Bài thi', children: selected.assessmentTitle },
+            { key: 'score', label: 'Điểm khi gửi đơn', children: `${selected.currentScore} / ${selected.maxPoints}` },
+            { key: 'status', label: 'Trạng thái', children: <StatusBadge status={selected.status} /> },
+            ...(selected.updatedScore != null ? [{ key: 'new', label: 'Điểm sau quyết định', children: selected.updatedScore }] : []),
+          ]} />
+          <section className="velica-detail-section">
+            <h3>Yêu cầu của sinh viên</h3>
+            <Typography.Paragraph className="mb-0">{selected.reason}</Typography.Paragraph>
+          </section>
+          {block && <Alert type="info" showIcon message={block} />}
+          {decisionError && <Alert type="error" showIcon message={decisionError} />}
+          {canDecide ? <Form form={form} layout="vertical">
+            <Form.Item name="score" label={`Điểm sau quyết định / ${selected.maxPoints}`} extra="Giữ nguyên nếu quyết định không làm đổi điểm."
+              rules={[{ required: true }, { type: 'number', min: 0, max: selected.maxPoints }]}>
+              <InputNumber min={0} max={selected.maxPoints} precision={2} />
+            </Form.Item>
+            <Form.Item name="response" label="Lý do quyết định" rules={[{ required: true, whitespace: true, message: 'Hãy nhập lý do quyết định.' }]}>
+              <Input.TextArea rows={4} />
+            </Form.Item>
+          </Form> : selected.teacherResponse && <section className="velica-detail-section">
+            <h3>Phản hồi của giảng viên</h3>
+            <Typography.Paragraph className="mb-0">{selected.teacherResponse}</Typography.Paragraph>
+          </section>}
+
+      {canDecide && <div className="velica-page-header-end">
+        <Button danger disabled={busy} onClick={() => void decide(APPEAL_STATUS.REJECTED)}>Từ chối đơn</Button>
+        <Button type="primary" disabled={busy} onClick={() => void decide(APPEAL_STATUS.APPROVED)}>Chấp nhận đơn</Button>
+      </div>}
+      </Space>
+    </Card>
+    <section className="velica-appeal-evidence">
+      <h2 className="velica-section-title">Bài làm và rubric</h2>
+      <ManualGrading embeddedSubmissionId={selected.submissionId} />
+    </section>
+    </div>
+  </section>;
+
   return (
     <Space direction="vertical" size="large" className="w-100">
-      {id && <Button onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id))}>Về kết quả bài thi</Button>}
-      <Typography.Title level={3} className="m-0">Phúc khảo</Typography.Title>
+      <DetailHeading title="Phúc khảo" backTo={id ? ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id) : undefined}
+        backLabel="Về kết quả bài thi" />
       <Card size="small">
         <Space wrap>
           <Segmented<Filter> value={filter} onChange={setFilter} options={[
@@ -93,44 +139,15 @@ export const GradeAppeals = () => {
         </Space>
       </Card>
       {error && <Alert type="error" showIcon message={error} action={<Button onClick={() => void refresh(examId)}>Thử lại</Button>} />}
-      <Table<GradeAppeal> rowKey="id" dataSource={rows} loading={loading} scroll={{ x: 700 }}
+      <RecordTable<GradeAppeal> rowKey="id" dataSource={rows} loading={loading} scroll={{ x: 700 }}
         locale={{ emptyText: 'Chưa có đơn phù hợp.' }} columns={[
           { title: 'Sinh viên', dataIndex: 'studentName' },
           { title: 'Bài thi', dataIndex: 'assessmentTitle' },
           { title: 'Ngày gửi', render: (_, entry) => new Date(entry.createdAt).toLocaleDateString('vi-VN') },
           { title: 'Trạng thái', render: (_, entry) => <StatusBadge status={entry.status} /> },
-          { title: '', render: (_, entry) => <Button type={entry.status === APPEAL_STATUS.PENDING ? 'primary' : 'default'}
+          { title: 'Thao tác', width: 150, render: (_, entry) => <Button type={entry.status === APPEAL_STATUS.PENDING ? 'primary' : 'default'}
             onClick={() => setParams({ appealId: entry.id })}>{entry.status === APPEAL_STATUS.PENDING ? 'Mở đơn' : 'Xem quyết định'}</Button> },
         ]} />
-      <Drawer title={selected ? `Phúc khảo · ${selected.studentName}` : 'Phúc khảo'} open={Boolean(selected)} width="min(620px, 100vw)"
-        onClose={() => setParams({})} footer={canDecide && <Space wrap className="justify-content-end w-100">
-          <Button danger loading={busy} onClick={() => void decide(APPEAL_STATUS.REJECTED)}>Từ chối đơn</Button>
-          <Button type="primary" loading={busy} onClick={() => void decide(APPEAL_STATUS.APPROVED)}>Chấp nhận đơn</Button>
-        </Space>}>
-        {selected && <Space direction="vertical" size="middle" className="w-100">
-          <Descriptions column={1} items={[
-            { key: 'exam', label: 'Bài thi', children: selected.assessmentTitle },
-            { key: 'score', label: 'Điểm khi gửi đơn', children: `${selected.currentScore} / ${selected.maxPoints}` },
-            { key: 'status', label: 'Trạng thái', children: <StatusBadge status={selected.status} /> },
-            ...(selected.updatedScore != null ? [{ key: 'new', label: 'Điểm sau quyết định', children: selected.updatedScore }] : []),
-          ]} />
-          <Card size="small" title="Yêu cầu của sinh viên"><Typography.Paragraph className="mb-0">{selected.reason}</Typography.Paragraph></Card>
-          <Button onClick={() => navigate(`/teacher/submissions/${encodeURIComponent(selected.submissionId)}/grading?appealId=${encodeURIComponent(selected.id)}`)}>
-            Xem bài làm và rubric
-          </Button>
-          {block && <Alert type="info" showIcon message={block} />}
-          {decisionError && <Alert type="error" showIcon message={decisionError} />}
-          {canDecide ? <Form form={form} layout="vertical">
-            <Form.Item name="score" label={`Điểm sau quyết định / ${selected.maxPoints}`} extra="Giữ nguyên nếu quyết định không làm đổi điểm."
-              rules={[{ required: true }, { type: 'number', min: 0, max: selected.maxPoints }]}>
-              <InputNumber min={0} max={selected.maxPoints} precision={2} />
-            </Form.Item>
-            <Form.Item name="response" label="Lý do quyết định" rules={[{ required: true, whitespace: true, message: 'Hãy nhập lý do quyết định.' }]}>
-              <Input.TextArea rows={4} />
-            </Form.Item>
-          </Form> : selected.teacherResponse && <Card size="small" title="Phản hồi của giảng viên">{selected.teacherResponse}</Card>}
-        </Space>}
-      </Drawer>
     </Space>
   );
 };

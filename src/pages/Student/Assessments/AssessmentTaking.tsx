@@ -29,6 +29,9 @@ export const AssessmentTaking = () => {
   const [confirm, setConfirm] = useState(false);
   const [submittingUi, setSubmittingUi] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [pinRequired, setPinRequired] = useState(false);
+  const [pin, setPin] = useState('');
+  const pendingPin = useRef<string>();
 
   useEffect(() => {
     let cancelled = false;
@@ -36,6 +39,7 @@ export const AssessmentTaking = () => {
       setBusy(true);
       setError('');
       setAttempt(null);
+      setPinRequired(false);
       try {
         if (!id) throw new Error('Thiếu mã bài thi.');
         const [details, receipts] = await Promise.all([
@@ -48,7 +52,16 @@ export const AssessmentTaking = () => {
           navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', id), { replace: true });
           return;
         }
-        const activeAttempt = await assessmentService.startExam(id);
+        const providedPin = pendingPin.current;
+        pendingPin.current = undefined;
+        if (details.requiresExamPin && !(await assessmentService.getMyAttempt(id))) {
+          if (cancelled) return;
+          setPinRequired(true);
+          if (!providedPin) return;
+        }
+        const activeAttempt = await assessmentService.startExam(id, providedPin);
+        setPinRequired(false);
+        setPin('');
         const paper = await assessmentService.getExamQuestions(id);
         if (cancelled) return;
         if (!paper.length && Date.parse(activeAttempt.cutoffAt) > Date.now()) {
@@ -170,6 +183,23 @@ export const AssessmentTaking = () => {
   };
 
   if (busy) return <Spin className="m-4" aria-label="Đang mở lượt thi" />;
+  if (pinRequired) return <Card title="Nhập mã PIN vào thi" style={{ maxWidth: 440, margin: '24px auto' }}>
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      if (!/^\d{6}$/.test(pin)) { setError('Nhập đúng 6 chữ số.'); return; }
+      pendingPin.current = pin;
+      setRetry((value) => value + 1);
+    }}>
+      <label htmlFor="exam-entry-pin" className="d-block mb-2">Mã do giảng viên cung cấp</label>
+      <Input.Password id="exam-entry-pin" value={pin} inputMode="numeric" maxLength={6} autoComplete="off"
+        onChange={(event) => { setPin(event.target.value); setError(''); }} />
+      {error && <Alert showIcon type="error" className="mt-3" message={error} />}
+      <Space wrap className="mt-3">
+        <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}>Quay lại</Button>
+        <Button type="primary" htmlType="submit">Vào thi</Button>
+      </Space>
+    </form>
+  </Card>;
   if (!attempt || !assessment) {
     return <Result status="warning" title={error} extra={[
       <Button key="retry" onClick={() => setRetry((value) => value + 1)}>Thử lại</Button>,
@@ -188,8 +218,8 @@ export const AssessmentTaking = () => {
   return (
     <main className="container py-4">
       <Space direction="vertical" size="large" className="w-100">
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <Typography.Title level={3} className="m-0">{assessment.title}</Typography.Title>
+        <div className="velica-taking-header">
+          <h1 className="velica-page-title">{assessment.title}</h1>
           <Space wrap>
             <TimerDisplay totalSeconds={remaining} size="md" />
             <Button type="primary" disabled={!online} loading={submittingUi} onClick={() => setConfirm(true)}>
@@ -204,7 +234,7 @@ export const AssessmentTaking = () => {
           <Col xs={24} md={17}>
             <Card title={`Câu ${index + 1} / ${questions.length} · ${question.points ?? 0} điểm`}>
               <Space direction="vertical" size="large" className="w-100">
-                <QuestionPrompt content={question.content} imageUrl={question.imageUrl} />
+                <QuestionPrompt content={question.content} imageUrl={question.imageUrl} imageAlt={question.imageAlt} />
                 {question.type === QUESTION_TYPE.MULTI_CHOICE ? (
                   <Checkbox.Group className="d-flex flex-column gap-2" options={options} value={answerSelection(value, question.type)}
                     disabled={readOnly} onChange={(values) => answerQuestion(question.id, values.length ? JSON.stringify(values) : '')} />
@@ -216,7 +246,7 @@ export const AssessmentTaking = () => {
                   <Radio.Group className="d-flex flex-column gap-2" options={options} value={value}
                     disabled={readOnly} onChange={(event) => answerQuestion(question.id, event.target.value)} />
                 )}
-                <Space>
+                <Space wrap>
                   <Button disabled={index === 0 || !assessment.allowBackNavigation} onClick={() => setIndex(index - 1)}>Câu trước</Button>
                   <Button disabled={index >= questions.length - 1} onClick={() => setIndex(index + 1)}>Câu tiếp theo</Button>
                 </Space>
@@ -225,14 +255,15 @@ export const AssessmentTaking = () => {
           </Col>
           <Col xs={24} md={7}>
             <Card title={`Đã trả lời ${answered}/${questions.length}`}>
-              <Space wrap>
+              <div className="velica-taking-question-index">
                 {questions.map((entry, position) => (
-                  <Button key={entry.id} aria-label={`Câu ${position + 1}`}
+                  <Button key={entry.id} aria-label={`Câu ${position + 1}, ${draft.answers[entry.id]?.trim() ? 'đã trả lời' : 'chưa trả lời'}`}
+                    aria-current={position === index ? 'step' : undefined}
                     type={position === index ? 'primary' : draft.answers[entry.id]?.trim() ? 'default' : 'dashed'}
                     disabled={!assessment.allowBackNavigation && position !== index}
                     onClick={() => setIndex(position)}>{position + 1}</Button>
                 ))}
-              </Space>
+              </div>
             </Card>
           </Col>
         </Row>}

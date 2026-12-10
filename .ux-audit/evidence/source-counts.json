@@ -1,0 +1,13 @@
+{
+  "uc": 104,
+  "br": 96,
+  "route_declarations": 60,
+  "unique_paths": 59,
+  "ledger_rows": 65,
+  "src_files": 109,
+  "statuses": {
+    "Một phần - có khoảng trống xác định": 33,
+    "Chưa triển khai hành vi yêu cầu": 2,
+    "Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành": 69
+  }
+}

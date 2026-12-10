@@ -1,3 +1,4 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Alert,
@@ -137,15 +138,6 @@ export const AssessmentResults: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
-    },
-    {
       title: 'Sinh viên',
       dataIndex: 'studentName',
       key: 'studentName',
@@ -158,7 +150,7 @@ export const AssessmentResults: React.FC = () => {
           <div style={{ maxWidth: 260 }}>
             <div className="d-flex items-center gap-1.5 flex-wrap">
               <Tooltip title={name}>
-                <Text strong className="velica-cell-title text-truncate d-inline-block" style={{ maxWidth: 180 }}>
+                <Text strong className="velica-cell-title" style={{ maxWidth: 180 }}>
                   {name}
                 </Text>
               </Tooltip>
@@ -208,7 +200,9 @@ export const AssessmentResults: React.FC = () => {
         ),
     },
     {
-      title: 'Điểm số chính thức',
+      title: 'Điểm chính thức',
+      align: 'right' as const,
+      className: 'velica-table-number',
       dataIndex: 'score',
       key: 'score',
       render: (score: number | null, record: Submission) => {
@@ -367,21 +361,19 @@ export const AssessmentResults: React.FC = () => {
         onSearchChange={setSearch}
       />
 
-      <div className="velica-table-container">
-        <Table
+      <RecordTable showRowNumbers
           dataSource={filteredSubmissions}
           columns={columns}
           rowKey="id"
           loading={loading}
           pagination={{
-            pageSize: 8,
+            defaultPageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
             showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài nộp`,
           }}
           scroll={{ x: 'max-content' }}
         />
-      </div>
 
       {/* Override Grade Drawer (Domain 3 Item 13) */}
       <Drawer
@@ -604,15 +596,6 @@ export const AssessmentResults: React.FC = () => {
           rowKey="id"
           pagination={{ pageSize: 8, showSizeChanger: true }}
           columns={[
-            {
-              title: 'STT',
-              key: 'stt',
-              width: 55,
-              align: 'center' as const,
-              render: (_: unknown, __: unknown, idx: number) => (
-                <span className="font-semibold text-xs text-muted-color">#{idx + 1}</span>
-              ),
-            },
             {
               title: 'Thời gian',
               dataIndex: 'timestamp',

@@ -1,9 +1,13 @@
+import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
+import { RecordTable } from '../../../components/velica/RecordTable';
+import { RecordDrawer } from '../../../components/velica/RecordDrawer';
 ﻿import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Col, Collapse, Descriptions, Drawer, Form, Input, List, Modal, Popconfirm, Progress, Row, Space, Table, Tabs, Tag, Typography, message } from 'antd';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Alert, Button, Card, Collapse, Descriptions, Form, Input, List, Modal, Popconfirm, Progress, Select, Space, Tabs, Tag, Typography, message } from 'antd';
+import { useParams } from 'react-router-dom';
 import { assessmentService } from '../../../api/services';
 import { downloadCsv } from '../../../components/velica/downloadCsv';
 import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 import type { ExamOperationParticipant, ExamOperationsSnapshot } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
@@ -14,9 +18,9 @@ const statuses = {
 };
 
 const connections = {
-  RECENT: { label: 'Có tín hiệu gần đây', color: 'success' },
-  STALE: { label: 'Tín hiệu đã cũ', color: 'warning' },
-  UNKNOWN: { label: 'Chưa có tín hiệu', color: 'default' },
+  RECENT: { label: 'Có tín hiệu gần đây', status: 'ACTIVE' },
+  STALE: { label: 'Tín hiệu đã cũ', status: 'PENDING' },
+  UNKNOWN: { label: 'Chưa có tín hiệu', status: 'INACTIVE' },
 };
 
 const formatTime = (time?: string | null) => time ? new Date(time).toLocaleString('vi-VN') : '—';
@@ -29,7 +33,6 @@ const shortTime = (time?: string | null) => time
   ? new Date(time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
 
 function ExamMonitor({ id }: { id: string }) {
-  const navigate = useNavigate();
   const [snapshot, setSnapshot] = useState<ExamOperationsSnapshot>();
   const [refreshKey, setRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -157,38 +160,32 @@ function ExamMonitor({ id }: { id: string }) {
     ? { label: 'Đã đóng ca', color: 'default' } : snapshot.exam.startTime && Date.parse(snapshot.exam.startTime) > now
       ? { label: 'Chưa mở ca', color: 'default' } : { label: 'Đang mở ca', color: 'processing' };
 
+  if (selectedId && detailTab === 'paper') return <section className="velica-workspace">
+    <DetailHeading title={selected ? 'Bài đã chốt · ' + selected.studentName : 'Bài đã chốt'}
+      actions={<Button onClick={() => { setSelectedId(undefined); setDetailTab('observations'); }}>Về giám sát phòng thi</Button>} />
+    <Card size="small">
+      {paperError
+              ? <Alert type="error" showIcon message={paperError} action={<Button onClick={() => setPaperRetry((key) => key + 1)}>Thử lại</Button>} />
+              : <List loading={!paper && detailTab === 'paper'} dataSource={paper ?? []} renderItem={(answer, index) => <List.Item>
+                <List.Item.Meta title={<><MathRenderer content={`Câu ${index + 1} · ${answer.questionContent}`} />
+                  {answer.imageUrl && <img className="d-block" src={answer.imageUrl} alt={answer.imageAlt || 'Ảnh đính kèm câu hỏi'}
+                    style={{ maxWidth: '100%', maxHeight: 300, objectFit: 'contain' }} />}</>}
+                  description={<MathRenderer content={answer.studentAnswer || 'Chưa trả lời'} />} />
+              </List.Item>} />}
+    </Card>
+  </section>;
+
   return (
     <Space direction="vertical" size="large" className="w-100">
-      <div>
-        <Button type="link" className="px-0" onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}>Về danh sách đề thi</Button>
-        <div className="d-flex justify-content-between flex-wrap gap-3 align-items-start">
-          <div>
-            <Typography.Text type="secondary">Giám sát phòng thi</Typography.Text>
-            <Typography.Title level={3} className="mb-1">{snapshot?.exam.title ?? 'Ca thi'}</Typography.Title>
-            {snapshot && <Typography.Text type="secondary">{snapshot.className} · {formatTime(snapshot.exam.startTime)} → {formatTime(snapshot.exam.endTime)}</Typography.Text>}
-          </div>
-          <Space wrap>
-            {sessionState && <Tag color={sessionState.color}>{sessionState.label}</Tag>}
-            <Button loading={loading} onClick={refresh}>Cập nhật</Button>
-            <Button disabled={!snapshot || (!participants.length && !snapshot.notes.length)} onClick={() => void exportOperations()}>Xuất báo cáo ca thi</Button>
-          </Space>
-        </div>
-      </div>
+      <DetailHeading title={snapshot?.exam.title ?? 'Giám sát phòng thi'} backTo={ROUTE_PATHS.TEACHER.ASSESSMENTS} backLabel="Về danh sách đề thi"
+        metadata={snapshot && <>{sessionState && <Tag color={sessionState.color}>{sessionState.label}</Tag>}
+          <Typography.Text type="secondary">{snapshot.className} · {formatTime(snapshot.exam.startTime)} – {formatTime(snapshot.exam.endTime)}</Typography.Text></>}
+        actions={snapshot && <Button disabled={!participants.length && !snapshot.notes.length}
+          onClick={() => void exportOperations()}>Xuất báo cáo</Button>} />
       {error && <Alert type={snapshot ? 'warning' : 'error'} showIcon message={error}
         description={snapshot ? 'Danh sách đang hiển thị dữ liệu từ lần tải thành công gần nhất.' : undefined}
         action={<Button size="small" onClick={refresh}>Thử lại</Button>} />}
       {(snapshot || !error) && <>
-        <Row gutter={[10, 10]}>
-          {[{ key: 'attention' as const, label: 'Cần kiểm tra', count: attentionCount }, ...queues].map((entry) =>
-            <Col xs={12} lg={6} key={entry.key}>
-              <Button type={queue === entry.key ? 'primary' : 'default'} block aria-pressed={queue === entry.key}
-                style={{ height: 'auto', textAlign: 'left', padding: '8px 14px', display: 'block' }}
-                onClick={() => { setActiveTab('attempts'); setQueue((current) => current === entry.key ? undefined : entry.key); }}>
-                <span className="d-block fs-4 fw-semibold">{snapshot ? entry.count : '—'}</span>
-                <span>{entry.label}</span>
-              </Button>
-            </Col>)}
-        </Row>
         <Card>
         <Tabs activeKey={activeTab} onChange={setActiveTab} items={[
           { key: 'attempts', label: `Lượt thi (${participants.length})`, children: <>
@@ -196,29 +193,35 @@ function ExamMonitor({ id }: { id: string }) {
               <Space wrap>
                 <Input.Search aria-label="Tìm sinh viên" placeholder="Tìm theo tên sinh viên" allowClear value={query}
                   onChange={(event) => setQuery(event.target.value)} />
-                {queue && <Button onClick={() => setQueue(undefined)}>Xem tất cả lượt</Button>}
+                <Select<Queue | 'all'> aria-label="Lọc lượt thi" value={queue ?? 'all'}
+                  onChange={(value) => setQueue(value === 'all' ? undefined : value)} options={[
+                    { value: 'all', label: 'Tất cả lượt' },
+                    { value: 'attention', label: 'Cần kiểm tra (' + attentionCount + ')' },
+                    ...queues.map((entry) => ({ value: entry.key, label: entry.label + ' (' + entry.count + ')' })),
+                  ]} />
               </Space>
               {snapshot && <Typography.Text type="secondary">{visible.length}/{participants.length} lượt · Cập nhật {shortTime(snapshot.updatedAt)}</Typography.Text>}
             </div>
             {queue === 'attention' && <Alert className="mb-3" type="info" showIcon
               message="Gồm lượt có tín hiệu giám sát hoặc đang làm bài nhưng thiếu tín hiệu kết nối mới." />}
-            <Table<ExamOperationParticipant> rowKey="studentId" loading={loading && !snapshot}
-              dataSource={visible} scroll={{ x: 760 }} pagination={{ pageSize: 10 }}
+            <RecordTable<ExamOperationParticipant> rowKey="studentId" loading={loading && !snapshot}
+              dataSource={visible} scroll={{ x: 760 }}
               locale={{ emptyText: participants.length ? 'Không có lượt thi khớp bộ lọc.' : 'Chưa có sinh viên trong ca thi.' }}
               columns={[
                 { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="p-0" onClick={() => openParticipant(entry.studentId)}>{entry.studentName}</Button> },
-                { title: 'Trạng thái', render: (_, entry) => <Tag color={statuses[entry.status].color}>{statuses[entry.status].label}</Tag> },
+                { title: 'Trạng thái', render: (_, entry) => <StatusBadge status={entry.status} label={statuses[entry.status].label} /> },
                 { title: 'Tiến độ', render: (_, entry) => entry.status === 'NOT_STARTED' ? '—' : <div style={{ minWidth: 85 }}>
                   <Typography.Text>{entry.answeredCount}/{snapshot?.totalQuestions} câu</Typography.Text>
                   <Progress size="small" showInfo={false} percent={snapshot?.totalQuestions ? entry.answeredCount / snapshot.totalQuestions * 100 : 0} />
                 </div> },
-                { title: 'Kết nối', render: (_, entry) => entry.status === 'IN_PROGRESS'
-                  ? <Tag color={connections[entry.connection].color}>{connections[entry.connection].label}</Tag> : '—' },
-                { title: 'Gần nhất', render: (_, entry) => entry.submittedAt ? <span title={formatTime(entry.submittedAt)}>Nộp {shortTime(entry.submittedAt)}</span>
-                  : entry.acceptedAt ? <span title={formatTime(entry.acceptedAt)}>Lưu {shortTime(entry.acceptedAt)}</span> : '—' },
-                { title: 'Thao tác', render: (_, entry) => entry.status === 'SUBMITTED' && !entry.observations.length
+                { title: 'Kết nối / hoạt động', render: (_, entry) => <div className="velica-status-stack">
+                  {entry.status === 'IN_PROGRESS' && <StatusBadge status={connections[entry.connection].status} label={connections[entry.connection].label} />}
+                  <Typography.Text type="secondary" className="velica-table-metadata">{entry.submittedAt ? 'Nộp ' + shortTime(entry.submittedAt) :
+                    entry.acceptedAt ? 'Lưu ' + shortTime(entry.acceptedAt) : '—'}</Typography.Text>
+                </div> },
+                { title: 'Thao tác', width: 126, render: (_, entry) => entry.status === 'SUBMITTED' && !entry.observations.length
                   ? <Button size="small" onClick={() => openParticipant(entry.studentId, 'paper')}>Xem bài</Button>
-                  : <Button size="small" type={needsAttention(entry) ? 'primary' : 'default'} onClick={() => openParticipant(entry.studentId)}>
+                  : <Button size="small" type="default" onClick={() => openParticipant(entry.studentId)}>
                     {entry.observations.length ? `${entry.observations.length} tín hiệu` : needsAttention(entry) ? 'Kiểm tra' : 'Chi tiết'}
                   </Button> },
               ]} />
@@ -237,37 +240,30 @@ function ExamMonitor({ id }: { id: string }) {
         ]} />
         </Card>
       </>}
-      <Drawer open={Boolean(selectedId)} title={selected?.studentName ?? 'Chi tiết lượt thi'} width="min(580px, 100vw)"
+      <RecordDrawer open={Boolean(selectedId) && detailTab !== 'paper'} title={selected?.studentName ?? 'Chi tiết lượt thi'}
         onClose={() => setSelectedId(undefined)}
         extra={selected?.status === 'IN_PROGRESS' && <Button danger disabled={Boolean(error)}
           onClick={() => { form.resetFields(); setTarget(selected); }}>Chốt hộ</Button>}>
         {selected && <>
-          <Tag color={statuses[selected.status].color}>{statuses[selected.status].label}</Tag>
+          <StatusBadge status={selected.status} label={statuses[selected.status].label} />
           <Descriptions column={1} size="small" className="mt-3 mb-3" items={[
             { key: 'start', label: 'Bắt đầu', children: formatTime(selected.startedAt) },
             { key: 'save', label: 'Lưu bài gần nhất', children: formatTime(selected.acceptedAt) },
             { key: 'seen', label: 'Tín hiệu kết nối gần nhất', children: formatTime(selected.lastSeenAt) },
             { key: 'submit', label: 'Nộp bài', children: formatTime(selected.submittedAt) },
           ]} />
-          <Tabs activeKey={detailTab} onChange={setDetailTab} items={[
-            { key: 'observations', label: `Tín hiệu (${selected.observations.length})`, children: <Space direction="vertical" className="w-100">
-              <Typography.Text type="secondary">{snapshot?.exam.enableProctoring ? 'Dùng các tín hiệu để đối chiếu khi xem xét lượt thi.' : 'Ca thi này chưa bật ghi nhận tín hiệu giám sát.'}</Typography.Text>
-              {selected.observations.length ? <Collapse items={[...selected.observations].reverse().map((event) => ({
-                key: event.id, label: `${event.label} · ${formatTime(event.observedAt)}`, children: event.detail || 'Chưa có mô tả chi tiết.',
-              }))} /> : <Typography.Text>Chưa ghi nhận tín hiệu cho lượt này.</Typography.Text>}
-            </Space> },
-            ...(selected.status === 'SUBMITTED' ? [{ key: 'paper', label: 'Bài đã chốt', children: paperError
-              ? <Alert type="error" showIcon message={paperError} action={<Button onClick={() => setPaperRetry((key) => key + 1)}>Thử lại</Button>} />
-              : <List loading={!paper && detailTab === 'paper'} dataSource={paper ?? []} renderItem={(answer, index) => <List.Item>
-                <List.Item.Meta title={<><MathRenderer content={`Câu ${index + 1} · ${answer.questionContent}`} />
-                  {answer.imageUrl && <img className="d-block" src={answer.imageUrl} alt="Ảnh minh họa câu hỏi"
-                    style={{ maxWidth: '100%', maxHeight: 300, objectFit: 'contain' }} />}</>}
-                  description={<MathRenderer content={answer.studentAnswer || 'Chưa trả lời'} />} />
-              </List.Item>} /> }] : []),
-          ]} />
+          <Space direction="vertical" size="middle" className="w-100">
+            <Typography.Text strong>Tín hiệu giám sát ({selected.observations.length})</Typography.Text>
+            {selected.observations.length ? <Collapse items={[...selected.observations].reverse().map((event) => ({
+              key: event.id, label: event.label + ' · ' + formatTime(event.observedAt),
+              children: event.detail || 'Chưa có mô tả chi tiết.',
+            }))} /> : <Typography.Text>{snapshot?.exam.enableProctoring
+              ? 'Chưa ghi nhận tín hiệu cho lượt này.' : 'Ca thi này chưa bật ghi nhận tín hiệu.'}</Typography.Text>}
+            {selected.status === 'SUBMITTED' && <Button onClick={() => setDetailTab('paper')}>Xem bài đã chốt</Button>}
+          </Space>
         </>}
         {!selected && <Alert type="warning" showIcon message="Lượt thi không còn trong danh sách ca này." />}
-      </Drawer>
+      </RecordDrawer>
       <Modal title={noteDraft?.id ? 'Sửa ghi chú ca thi' : 'Thêm ghi chú ca thi'} open={Boolean(noteDraft)}
         onCancel={() => setNoteDraft(undefined)} onOk={() => void saveNote()} confirmLoading={noteBusy}
         okButtonProps={{ disabled: !noteDraft?.text.trim() }} okText="Lưu" cancelText="Hủy">

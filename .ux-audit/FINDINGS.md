@@ -1,84 +1,343 @@
-# Rà soát UX và kế hoạch sửa luồng nghiệp vụ Velica
+# Phát hiện audit Velica
 
-## Phạm vi và bằng chứng
+P0 là cổng phát hành. Các kết luận xác nhận trong mock chỉ áp dụng cho cấu hình hiện tại. Xem [ma trận UC](UC-MATRIX.md), [bằng chứng mock](evidence/mock-results.json) và [quy trình kiểm tra](metrics.md).
 
-- Phạm vi toàn bộ UC01–UC104 của Report 3, với năm luồng ưu tiên là đề cương, ngân hàng câu hỏi, soạn đề, chấm tự luận và phúc khảo. [Report 3](../docs/Report3_Software_Requirement_Specification.md) · [Danh mục use case](../docs/UC_List_Velica_Edu_De_Xuat_Gom.md)
-- Đã đối chiếu màn hình, điều hướng và các điều kiện kiểm tra trong mã. Chạy thử nghiệp vụ bằng mock trong một tiến trình độc lập, dùng dữ liệu trong bộ nhớ. Không chỉnh mã ứng dụng trong đợt rà soát.
-- Chưa thao tác trực tiếp trên trình duyệt. Đánh giá tải nhận thức và khả năng tìm nút dựa trên thứ tự, số lượng và trách nhiệm của các thành phần trong mã. Khoảng cách, độ tương phản, focus bàn phím, touch target và bố cục mobile cần xác nhận khi có bản chạy. [Ma trận UC01–UC104](UC-MATRIX.md)
+## BA-01 · FIX
 
-## Kết luận
+- **Mức độ** — P0
+- **Bằng chứng và độ tin cậy** — Cao, xác nhận trong mock
+- **Use Case** — UC02–04, UC07–08, UC98–99
+- **Actor, module và route** — Mọi vai trò · /auth/login, /profile/security-settings
+- **Vị trí source** — src/api/mocks/mockService.ts:536; src/pages/Auth/LoginPage.tsx:21
+- **Bằng chứng cụ thể** — E-SESSION ghi duplicateDenied=false và signedOut=true. Google ghi rõ mô phỏng. BR-3/4/5/78/81.
+- **Vấn đề** — Đăng nhập lặp chiếm cùng biến phiên và Google chưa xác minh danh tính.
+- **Nguyên nhân** — Không có nguồn phiên dùng chung để thực thi giới hạn và thu hồi.
+- **Ảnh hưởng nghiệp vụ** — Truy cập và thu hồi phiên chưa đạt hợp đồng nghiệp vụ.
+- **Ảnh hưởng UX** — Người dùng có thể nhận tín hiệu thành công với tình trạng phiên sai đặc tả.
+- **Phân loại** — FIX
+- **Cải thiện** — Tích hợp xác thực và vòng đời phiên theo kênh, giữ Google demo trong môi trường thử.
+- **Tiêu chí nghiệm thu** — Hai yêu cầu đồng thời cùng kênh chỉ một thành công; đăng xuất không chạm kênh kia; Google hủy/xung đột không cấp phiên; hết hạn và đổi mật khẩu được đối chiếu với BR-4/8.
+- **Công** — L
 
-Mô hình hiện tại đặt nhiều quyết định nghiệp vụ vào từng màn, khiến người dùng phải tự nhớ đề thuộc lớp nào, dùng phiên bản đề cương nào, câu nào hợp lệ, điểm nào đã chính thức và đơn nào còn xử lý được. Cùng một thao tác có thể cho kết quả khác khi đi từ đề cương, ngân hàng, trình soạn đề hoặc phúc khảo. Cần thống nhất quy tắc và nguồn dữ liệu trước khi tinh gọn giao diện.
+## BA-02 · FIX
 
-Bốn lỗi đã tái hiện trong tiến trình mock hoặc phép tính trích từ mã:
+- **Mức độ** — P0
+- **Bằng chứng và độ tin cậy** — Cao, xác nhận trong mock và source
+- **Use Case** — UC12–15, UC26–30, UC35–40, UC104
+- **Actor, module và route** — Student, Teacher, Admin · /teacher/syllabus, /teacher/lessons, /teacher/question-bank, /admin/audit-logs
+- **Vị trí source** — src/api/mocks/mockService.ts:1140,1219,1397,2390; src/router/AppRouter.tsx:138
+- **Bằng chứng cụ thể** — E-SCOPE trả đề cương ngoài lớp và nhật ký hệ thống dưới vai trò Student. Cùng ca thử chặn đọc ngân hàng Student.
+- **Vấn đề** — Router phân vai nhưng một số service không chốt actor và scope tài nguyên.
+- **Nguyên nhân** — Kiểm tra quyền nằm rải rác giữa router, service và UI.
+- **Ảnh hưởng nghiệp vụ** — Khi triển khai thật, đọc hoặc sửa ngoài phạm vi có thể ảnh hưởng dữ liệu học tập và nhật ký.
+- **Ảnh hưởng UX** — Người dùng có thể thấy dữ liệu khác phạm vi hoặc nhận lỗi muộn.
+- **Phân loại** — FIX
+- **Cải thiện** — Đưa kiểm tra quyền sở hữu/phân công vào mọi điểm đọc, ghi và subscription tại backend.
+- **Tiêu chí nghiệm thu** — Ma trận Guest/Student/Teacher/Admin và trong/ngoài phạm vi cho đọc, ghi, xuất và subscription đều khớp SRS. Lỗi quyền không đổi dữ liệu.
+- **Công** — L
 
-1. Cập nhật đề cương đang liên kết với danh sách CLO/hạng mục trống được chấp nhận. Sổ điểm lập tức mất các hạng mục. Sau khi xóa đề cương, lớp vẫn trỏ tới ID đã mất. [Mock service](../src/api/mocks/mockService.ts#L1018) · [Tính sổ điểm](../src/api/mocks/mockService.ts#L273)
-2. Mock nhận câu nhiều đáp án chỉ có một lựa chọn đúng. Một đề chứa cùng ID câu hỏi hai lần vẫn xuất bản khi tổng điểm khớp. [Ngân hàng câu hỏi](../src/pages/Teacher/QuestionBank/QuestionList.tsx#L199) · [Xuất bản](../src/api/mocks/mockService.ts#L1394)
-3. Khi yêu cầu 2 câu với tỷ lệ 25/25/25/25, ba ngăn đầu có đủ câu có thể trả tổng cộng 3 câu vì mỗi tỷ lệ 0,5 được làm tròn thành 1. Nhánh bù thiếu cũng có thể tự lấy từ mức Bloom khác. [Trình sinh đề](../src/components/velica/RandomExamGenerator/RandomExamGeneratorModal.tsx#L159)
-4. Mock chấp nhận một câu tự luận 0 điểm với bộ tiêu chí trống và chuyển bài sang Đã chấm. Màn chấm hiện gửi 0 qua đường lưu điểm khi chưa có lựa chọn. [Màn chấm](../src/pages/Teacher/Assessments/ManualGrading.tsx#L175) · [Ghi điểm](../src/api/mocks/mockService.ts#L1791)
+## BA-03 · ADD
 
-## Độ phủ và ranh giới kiểm tra
+- **Mức độ** — P0
+- **Bằng chứng và độ tin cậy** — Cao về kiến trúc, runtime đa máy chưa chạy
+- **Use Case** — UC57–65, UC70–74, UC77–88
+- **Actor, module và route** — Student/Teacher · /student/assessments/:id/take, /teacher/assessments/:id/monitor, /teacher/classes/:id
+- **Vị trí source** — README.md; src/api/services/assessmentService.ts:18; src/api/mocks/mockService.ts:1429; src/pages/Teacher/Assessments/AssessmentMonitor.tsx:62
+- **Bằng chứng cụ thể** — Store mock nằm trong bộ nhớ. Monitor gọi getOperations, không thấy nơi cấu hình WebSocket thật trong app.
+- **Vấn đề** — Mỗi client có trạng thái riêng; chưa có bản ghi xác nhận chung cho làm bài, giám sát và ghi điểm.
+- **Nguyên nhân** — Facade gọi mock; không có backend hoặc cơ chế lưu bền của phiên thi trong repo.
+- **Ảnh hưởng nghiệp vụ** — Mất tài nguyên/tiến độ khi tải lại và thiếu nhất quán giữa người thi và giám sát thật.
+- **Ảnh hưởng UX** — Thông báo đã lưu trong bản demo không chứng minh khôi phục trên phiên khác.
+- **Phân loại** — ADD
+- **Cải thiện** — Backend giữ attempt, revision, cutoff, receipt và sự kiện ca thi; client hiển thị theo bản server đã nhận.
+- **Tiêu chí nghiệm thu** — Tải lại trong ca khôi phục bản server xác nhận. Nộp và chốt hộ cạnh tranh trả cùng biên nhận, không chấm/ghi điểm hai lần. Giám thị thấy cập nhật của client sinh viên độc lập.
+- **Công** — L
 
-| Vai trò và vùng | Màn và trạng thái đã đọc | Bằng chứng | Kiểm tra còn lại |
-| --- | --- | --- | --- |
-| Khách, xác thực, hồ sơ | Đăng nhập, OTP, Google mô phỏng, thông báo, cập nhật hồ sơ và bảo mật | Route và điều kiện mock | Kiểm thử thông báo, form, phiên Web/Mobile và tích hợp xác thực |
-| Giảng viên, thiết lập học phần | Danh sách/chi tiết/sửa đề cương, bài giảng, lớp, ghi danh, thành viên | Route, biểu mẫu và gọi service. Tái hiện sửa/xóa đề cương đã gắn | Tạo lớp, tìm kiếm, nhập lỗi dòng, lưu trữ và quyền truy cập trên trình duyệt |
-| Giảng viên, ngân hàng và rubric | Danh sách, xem trước, tạo/sửa, Bloom, nhập/xuất, xóa | Mã form và dữ liệu. Tái hiện câu nhiều đáp án sai quy tắc | Bàn phím, ảnh/LaTeX, toàn bộ loại câu và mọi lỗi nhập |
-| Giảng viên, ra đề | Tạo/nhân bản/lưu/sửa/xuất bản, sinh/chọn/thay/nhập câu | Mã generator, builder và service. Tái hiện tính số lượng và đề có ID trùng | Đi xuyên luồng đề nháp, sửa lỗi, giữ ngữ cảnh và đối chiếu bản xuất bản |
-| Sinh viên, thi và nhận kết quả | Danh sách đề, hướng dẫn, làm bài, biên nhận, kết quả, đơn phúc khảo | Route, điều kiện tải đề, lưu câu và mở điểm | Mất mạng, hết giờ, nộp trùng, hết phiên và kích thước màn hình |
-| Giảng viên, vận hành và chấm | Giám sát, ghi chú, bài đã chốt, chấm, công bố, điều chỉnh và xử lý đơn | Mã màn và service. Tái hiện rubric trống thành đã chấm | Giám sát thời gian thực, đồng thời, công bố và xử lý đơn trong sổ khóa |
-| Giảng viên/sinh viên, sổ điểm và phân tích | Gán hạng mục, điểm ngoài, quyền hiển thị, khóa/mở, lịch sử, báo cáo CLO/CTT | Mã sổ điểm/phân tích và quan hệ đề cương | Không đủ mẫu, thiếu dữ liệu, điều chỉnh làm thay đổi tổng điểm và xuất báo cáo |
-| Quản trị viên | Tài khoản, CSV, vòng đời, dashboard và audit | Route, màn, service | Kích hoạt thật, phiên bị thu hồi, phạm vi số liệu và phiên bản export |
-| Demo UC | Chọn UC, chọn nhánh và mở màn nghiệp vụ theo vai trò | Catalog tĩnh và ánh xạ route | Kiểm tra từng nhánh bằng thao tác thực trên màn tương ứng. [Demo](../src/pages/Demo/DemoUseCases.tsx) |
+## BA-04 · FIX
 
-## Phát hiện ưu tiên cao
+- **Mức độ** — P1
+- **Bằng chứng và độ tin cậy** — Cao, tạo trùng xác nhận trong mock
+- **Use Case** — UC26–30, UC35–40, UC49–53
+- **Actor, module và route** — Teacher · /teacher/lessons và /teacher/syllabus/:id
+- **Vị trí source** — src/api/mocks/mockService.ts:1219–1242
+- **Bằng chứng cụ thể** — E-LESSON tạo thêm chủ đề có cùng thứ tự. updateLesson gộp trực tiếp, deleteLesson lọc mảng.
+- **Vấn đề** — Ràng buộc thứ tự và tính toàn vẹn bài giảng thiếu tại điểm ghi.
+- **Nguyên nhân** — Form và service chưa chia sẻ quy tắc BR-26 và kiểm tra tham chiếu.
+- **Ảnh hưởng nghiệp vụ** — Khó bảo đảm ngân hàng và nguồn ra đề vẫn truy vết đúng.
+- **Ảnh hưởng UX** — Danh sách có thể hiện hai mục cùng vị trí hoặc liên kết mất đích.
+- **Phân loại** — FIX
+- **Cải thiện** — Thực thi uniqueness trong đề cương, kiểm tra quan hệ CLO và điều kiện xóa từ SRS.
+- **Tiêu chí nghiệm thu** — Tạo/sửa trùng vị trí bị chặn và không đổi dữ liệu. Ca xóa có câu hỏi phụ thuộc bảo toàn quan hệ theo BR tương ứng; ca hợp lệ cập nhật danh sách.
+- **Công** — M
 
-| Mã | Mức | Bằng chứng và tác động | Kế hoạch và tiêu chí nghiệm thu | Công |
-| --- | --- | --- | --- | --- |
-| UX-01 | P0 | Editor có kiểm tra CLO và tổng trọng số, nhưng các thao tác tạo/sửa/xóa tại service chưa dùng chung ràng buộc, sổ điểm đọc đề cương hiện tại. Có thể mất dữ liệu quy chiếu của lớp. [Editor](../src/pages/Teacher/Syllabus/SyllabusEditorPage.tsx#L202) · [Danh sách](../src/pages/Teacher/Syllabus/SyllabusList.tsx#L60) · [Service](../src/api/mocks/mockService.ts#L1018) | Chuẩn hóa ID ổn định cho CLO/hạng mục. Dùng chung validate ở form và tầng nghiệp vụ. Hiện lớp/đề đang sử dụng, đóng băng phiên bản dùng cho lịch sử. Thử CLO trùng hoặc trống, trọng số sai, đổi/xóa CLO còn liên kết và sửa/xóa đề cương đang áp dụng. Lịch sử điểm giữ nguyên. | L |
-| UX-02 | P0 | Danh sách CLO và ánh xạ bài học được gắn cứng trong generator. Generator nhận cả ngân hàng, tính số câu bằng làm tròn từng mức, tự bù thiếu và đổi câu qua các mức ràng buộc. Khi áp dụng, builder thay cả danh sách và điểm đang có. [Generator](../src/components/velica/RandomExamGenerator/RandomExamGeneratorModal.tsx#L91) · [Áp dụng vào đề](../src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx#L4483) | Một bộ chọn chung cho thêm tay, sinh đề, đổi câu và rà CSV. Lọc trước theo đề cương phiên bản, chương, CLO, Bloom, loại câu, trạng thái và khả năng sử dụng. Xem số khả dụng từng ô, thiếu ô nào báo ô đó. Xem trước phương án và chênh lệch, giữ câu ghim, xác nhận rõ phần thêm/thay. Đúng số lượng, đúng tổng điểm, không trùng ID và không tự nới điều kiện. Tỷ lệ gợi ý UC49 lấy từ kết quả **chính thức của chính lớp**. | L |
-| UX-03 | P0 | Ngân hàng cho chọn một đáp án đúng cho nhiều lựa chọn. Form dùng lựa chọn Bloom cố định và danh sách bài giảng tải chung. Mock nhận câu không hợp lệ và xóa theo ID dù đề nháp còn tham chiếu. [Form](../src/pages/Teacher/QuestionBank/QuestionList.tsx#L199) · [Bloom và bài giảng](../src/pages/Teacher/QuestionBank/QuestionList.tsx#L621) · [Service](../src/api/mocks/mockService.ts#L1157) | Dùng một trình soạn câu cho ngân hàng và lối tắt trong đề. Cấu hình theo từng loại câu, hiện quy tắc đáp án, khớp điền khuyết, rubric và preview đúng vai trò. Có bộ lọc đề cương/CLO/Bloom/loại/trạng thái. Thử câu không hợp lệ qua tạo, sửa, CSV và soạn trong đề. Chặn xóa cứng khi còn tham chiếu, báo các đề đang dùng và giữ snapshot đề đã xuất bản. | L |
-| UX-04 | P0 | Màn chấm cộng thô các điểm tiêu chí rồi chặn bằng trần điểm. Trạng thái chưa chọn rubric có thể thành 0 và được đánh dấu đã chấm. Ô nhận xét chung đặt trong state riêng ngoài payload lưu. [Chấm bài](../src/pages/Teacher/Assessments/ManualGrading.tsx#L175) · [Nhận xét chung](../src/pages/Teacher/Assessments/ManualGrading.tsx#L698) · [Service](../src/api/mocks/mockService.ts#L1791) | Tách lưu tạm và hoàn tất. Tính từ rubric đóng băng có trọng số và hợp lệ đủ tiêu chí. Hiện trạng thái chưa chấm riêng khỏi 0 đã chọn. Lưu nhận xét chung rõ ràng nếu giữ trường này. Kiểm thử rubric 60/40, thang câu khác thang rubric, chấm thiếu một tiêu chí và nộp lại bản sửa. | L |
-| UX-05 | P1 | Builder bắt chọn hạng mục ở bước đầu. Report 3 đặt gán hạng mục từ sổ điểm khi có điểm chính thức. Builder có nhiều đường thêm câu, sửa, nhập và sinh. Publish tạo/lưu đề rồi gọi xuất bản riêng. Nếu xuất bản thất bại khi đang tạo mới, nháp đã được tạo trong mock nhưng màn chưa đổi sang ID nháp đó. [Bước đầu](../src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx#L649) · [Xuất bản](../src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx#L1873) | Ba bước gồm Thông tin và lịch, Cấu trúc đề, Rà soát. Một thao tác chính mỗi bước, thanh tóm tắt số câu/điểm/lỗi, điều hướng tới lỗi. Bỏ hạng mục điểm bắt buộc khi soạn. Sau lỗi phát hành, giữ đúng nháp và không sinh nháp trùng. Xác nhận màn xem trước sinh viên và kết quả khóa phiên bản. | L |
-| UX-06 | P1 | Có hai nơi ra quyết định cho cùng đơn, drawer của danh sách phúc khảo và chế độ phúc khảo trong màn chấm. Đơn đã xử lý vẫn hiện nhãn Chấm lại, trong khi service yêu cầu Pending. Sinh viên có điểm chính thức thấy nút gửi đơn trước khi service kiểm tra hạn, trùng và khóa sổ. [Danh sách phúc khảo](../src/pages/Teacher/Assessments/GradeAppeals.tsx#L257) · [Chấm bài](../src/pages/Teacher/Assessments/ManualGrading.tsx#L116) · [Service](../src/api/mocks/mockService.ts#L2023) | Một trang chi tiết đơn theo trạng thái, có bài đã nộp, điểm chính thức, lý do sinh viên, dự kiến trước/sau và một chỗ quyết định. Đơn đã xử lý mở ở chế độ xem. Giữ điều chỉnh hành chính ở kết quả bài thi khi không có đơn Pending. Mô phỏng sổ khóa, quá 72 giờ, gửi trùng và xác nhận đồng thời, điểm/audit phải khớp. | M |
-| UX-07 | P1 | Nút công bố chủ yếu dựa vào tồn tại đề và đã công bố hay chưa. Điều kiện hết ca, đã chấm và sổ còn mở kiểm tra ở service sau thao tác. Thiếu cách tới bài còn vướng từ chính màn công bố. [UI công bố](../src/pages/Teacher/Assessments/AssessmentResults.tsx#L84) · [Điều kiện service](../src/api/mocks/mockService.ts#L1280) | Hiện danh sách điều kiện ngay trên Kết quả, đếm bài thiếu, dẫn vào hàng chờ đã lọc. Có bản xem trước tác động công bố. Tách công bố điểm bài thi, công khai cột sổ điểm và công khai tổng kết. | M |
-| UX-08 | P2 | Một số thao tác quay lại danh sách chung hoặc dùng lịch sử trình duyệt, dù được mở từ lớp, hàng chờ hay đơn. Bộ lọc ngân hàng tìm chủ yếu theo nội dung, khó khoanh nhóm còn cần xử lý. [Quay lại chấm](../src/pages/Teacher/Assessments/ManualGrading.tsx#L244) · [Tìm ngân hàng](../src/pages/Teacher/QuestionBank/QuestionList.tsx#L316) | Đường dẫn giữ lớp, đề, tab và bộ lọc phù hợp. Danh sách có trạng thái rỗng, lỗi và chưa tải riêng. Kiểm tra browser Back, deep link và mở trực tiếp. | M |
+## BA-05 · ADD
 
-## Ma trận trùng lặp và lối tắt
+- **Mức độ** — P1
+- **Bằng chứng và độ tin cậy** — Cao, đối chiếu source với SRS
+- **Use Case** — UC38
+- **Actor, module và route** — Teacher · /teacher/question-bank
+- **Vị trí source** — src/pages/Teacher/QuestionBank/QuestionList.tsx:196; src/components/velica/CsvImport.tsx; src/api/mocks/mockService.ts:1274
+- **Bằng chứng cụ thể** — Report 3 UC38 ghi CSV, Excel và Word; uploader chỉ hỗ trợ CSV. Backlog cũ không thay thế Report 3.
+- **Vấn đề** — Chưa có hai định dạng nhập được mô tả.
+- **Nguyên nhân** — Chỉ triển khai parser và một số mẫu CSV demo.
+- **Ảnh hưởng nghiệp vụ** — Người dùng phải đổi nguồn dữ liệu trước khi nhập, có thể mất cấu trúc câu.
+- **Ảnh hưởng UX** — File hợp lệ theo đặc tả không có đường thực hiện.
+- **Phân loại** — ADD
+- **Cải thiện** — Hỗ trợ template Excel/Word hoặc cập nhật SRS khi Product Owner chốt thu hẹp V1.
+- **Tiêu chí nghiệm thu** — Mỗi định dạng đã duyệt có mẫu, preview theo dòng, lỗi/trùng không ghi dở; ghi xong hiển thị số câu tạo.
+- **Công** — L
 
-| Hai vị trí hiện tại | Nhận định | Quyết định |
-| --- | --- | --- |
-| Danh sách đề cương và trang biên tập đề cương | Trùng tác vụ tạo/sửa ở hai biểu mẫu | Dùng một editor, giữ nút tạo/sửa từ danh sách và chi tiết |
-| Ngân hàng câu hỏi, builder và khu thêm nhanh trong builder | Cùng chỉnh cấu trúc câu nhưng bối cảnh khác nhau | Dùng chung form/validator. Giữ lối tắt theo đề, phân biệt thêm câu sẵn, tạo vào ngân hàng và sửa câu nguồn |
-| Sinh đề, đổi câu và chọn thủ công | Cùng thay đổi tập câu, khác ý định | Giữ ba tác vụ dưới một khu Cấu trúc đề. Dùng chung nguồn đủ điều kiện và cảnh báo. Nới tiêu chí có xác nhận |
-| Danh sách đề trong lớp và danh sách đề toàn hệ thống | Hai điểm vào theo bối cảnh hữu ích | Giữ hai lối tắt cùng trỏ chi tiết đề chuẩn, trong đó có tab Vận hành, Chấm, Kết quả và Phúc khảo |
-| Hàng chờ chấm toàn bộ và hàng chờ theo đề | Phạm vi khác nhau | Dùng chung danh sách với bộ lọc ngữ cảnh. Quay lại đúng bộ lọc |
-| Drawer xử lý phúc khảo và chế độ phúc khảo của màn chấm | Trùng quyền quyết định và ghi điểm | Dồn quyết định về trang chi tiết đơn. Màn chấm cung cấp bài và rubric để tham chiếu |
-| Kết quả bài thi và sổ điểm lớp | Giá trị, phạm vi và thao tác công bố khác nhau | Giữ riêng, đặt tên nhất quán và dẫn chéo bằng đúng lớp/đề |
+## PM-06 · ADD
 
-## Luồng đề xuất
+- **Mức độ** — P1
+- **Bằng chứng và độ tin cậy** — Cao, source
+- **Use Case** — UC102–104
+- **Actor, module và route** — Admin · /admin/dashboard, /admin/stats
+- **Vị trí source** — src/pages/Admin/Dashboard/AdminDashboard.tsx:73; src/router/AppRouter.tsx:234
+- **Bằng chứng cụ thể** — SRS yêu cầu khoảng thời gian, lần cập nhật và xuất theo phạm vi. Dashboard tính tại client; route stats chỉ chuyển tiếp.
+- **Vấn đề** — Dashboard có tổng hợp nhưng thiếu điều khiển phạm vi ngày và hành động xuất thống kê tương ứng.
+- **Nguyên nhân** — Dashboard được xây quanh dữ liệu fixture và alias cũ.
+- **Ảnh hưởng nghiệp vụ** — Không đối chiếu được báo cáo theo kỳ hoặc tái lập cùng tập dữ liệu.
+- **Ảnh hưởng UX** — Người dùng không biết số liệu của khoảng nào và tìm xuất ở đâu.
+- **Phân loại** — ADD
+- **Cải thiện** — Chọn khoảng trên dashboard và dùng chung snapshot cho tải số liệu lẫn xuất.
+- **Tiêu chí nghiệm thu** — Hai khoảng có kết quả đúng fixture, hiển thị mốc cập nhật. Export khớp bộ lọc và quyền; lỗi giữ phạm vi.
+- **Công** — M
 
-1. **Chuẩn bị dữ liệu.** Mở đề cương → thông tin học phần → CLO → hạng mục điểm → rà lỗi và công bố phiên bản dùng cho lớp. Mở Ngân hàng câu hỏi từ môn/đề cương → chọn loại câu → viết nội dung → đáp án hoặc rubric → phân loại CLO/Bloom → xem trước → lưu. Màn chi tiết cho biết câu đã dùng trong đề nháp và bản đã phát hành.
-2. **Ra đề.** Lớp → Bài đánh giá → Tạo đề. Bước 1 chọn lớp, tên, thang và lịch. Bước 2 chọn hoặc sinh câu theo ô mục tiêu và số khả dụng. Bước 3 xem trước đúng vai trò sinh viên, kiểm tổng điểm, câu trùng, rubric, lịch, ràng buộc và xác nhận xuất bản. Nháp có điểm vào từ danh sách và giữ nguyên khi quay lại sửa.
-3. **Sinh đề.** Lấy phạm vi từ lớp và phiên bản đề cương. Cho chọn mục tiêu theo số câu hoặc tỷ lệ, làm tròn có tổng cố định, xử lý câu thuộc nhiều CLO mà chỉ lấy câu đó một lần. Preview liệt kê mục tiêu, số câu có thể dùng, số đã lấy, điểm và lý do thiếu. Cho thêm vào chỗ trống hoặc thay phần chọn. Hỗ trợ đề có câu tay ghim sẵn, câu thay thế giữ điều kiện của ô, tổng điểm tính theo đơn vị chính xác.
-4. **Làm bài và vận hành.** Danh sách đề theo trạng thái → hướng dẫn và giờ đóng → bắt đầu/tiếp tục → trả lời và xem trạng thái lưu → xác nhận nộp → biên nhận. Giám sát có danh sách lượt, quan sát mang tính tham khảo, ghi chú, xem bài đã chốt và chốt hộ có lý do.
-5. **Chấm và công bố.** Chọn đề → hàng chờ cần chấm → mở bài. Một vùng đọc bài, một vùng chọn tiêu chí theo rubric cố định, có tiến độ số câu cần chấm. Lưu tạm hoặc hoàn tất và đi bài tiếp theo. Kết quả chỉ bật công bố khi đạt điều kiện, cập nhật bản chính thức dùng cho sổ điểm và báo cáo.
-6. **Phúc khảo.** Sinh viên mở kết quả chính thức → kiểm tra hạn và điều kiện → gửi đơn → theo dõi. Giảng viên chọn đơn Pending → đọc yêu cầu, bài, rubric và điểm trước đó → ghi quyết định/lý do → xem tác động → xác nhận. Lịch sử lưu người thao tác, điểm trước/sau và đối tượng bị ảnh hưởng.
+## UX-07 · FIX
 
-## Thứ tự triển khai và điều kiện nghiệm thu
+- **Mức độ** — P1
+- **Bằng chứng và độ tin cậy** — Cao, source; thao tác browser chờ kiểm
+- **Use Case** — UC18, UC22, UC29, UC37, UC39
+- **Actor, module và route** — Teacher · /teacher/classes/:id/members và đường dẫn editor
+- **Vị trí source** — src/router/AppRouter.tsx:186; src/pages/Teacher/Classes/ClassDetail.tsx:85; src/router/constants/routePaths.ts
+- **Bằng chứng cụ thể** — Route members đưa ClassDetail, tab mặc định overview khi thiếu query. Có hằng route edit/create bài giảng/câu hỏi nhưng không khai báo trực tiếp.
+- **Vấn đề** — Deep link cũ hoặc URL chia sẻ có thể mở sai vùng, hoặc rơi về trang mặc định.
+- **Nguyên nhân** — Route alias và điều khiển tab/editor chưa cùng hợp đồng.
+- **Ảnh hưởng nghiệp vụ** — Demo, liên kết ngữ cảnh và tài liệu hướng dẫn có thể dẫn sai tác vụ.
+- **Ảnh hưởng UX** — Phải tìm lại đúng tab hoặc mất bản ghi đang sửa.
+- **Phân loại** — FIX
+- **Cải thiện** — Canonical hóa URL theo nhiệm vụ, ánh xạ alias có chủ ý, dùng trạng thái không tìm thấy riêng.
+- **Tiêu chí nghiệm thu** — Link thành viên mở đúng tab, Back giữ lớp và lọc; mỗi URL được quảng bá mở đúng tác vụ hoặc hiển thị 404 rõ.
+- **Công** — M
 
-| Đợt | Thay đổi | Điều kiện qua đợt |
-| --- | --- | --- |
-| 0. Sửa sai dữ liệu | Chặn xuất bản đề trùng hoặc sai thang, chặn hoàn tất rubric trống, bảo toàn đề cương đã áp dụng. Kiểm tra cạnh tranh thao tác ở tầng nghiệp vụ. | Tái hiện bốn lỗi ở trên và xác nhận bản sửa chặn được. Mọi lỗi chỉ rõ dữ liệu cần sửa. |
-| 1. Đề cương và Kho câu hỏi | Dùng chung model phiên bản, CLO, Bloom, hạng mục, rubric và validator. Gọn danh sách, editor theo loại câu, luồng nhập/xuất và trạng thái đang sử dụng. | Tạo hợp lệ, nhập lỗi dòng, chỉnh sửa khi có tham chiếu, quyền khác vai trò và dữ liệu cũ đều có tình huống kiểm thử. |
-| 2. Builder và Sinh đề | Một nguồn câu đủ điều kiện, một ma trận, một preview, một đường xuất bản. Thêm/đổi câu, CSV, điểm, câu ghim, kiểm tra lịch và đề đã xuất bản. | Chọn 2 câu ở tỷ lệ 25/25/25/25 ra đúng 2. Thiếu ô báo rõ. Câu đã ghim còn nguyên. Tổng điểm bằng thang 10/100. Sửa câu nguồn không đổi đề đã phát hành. |
-| 3. Chấm và Phúc khảo | Hàng chờ lọc theo việc cần làm. Chấm theo rubric có lưu tạm. Công bố có checklist. Đơn phúc khảo có chi tiết và audit. | Chấm thiếu, đánh giá 0 hợp lệ, lưu lỗi/kết nối gián đoạn, khóa sổ, phúc khảo trùng, quá hạn và đã xử lý đều có phản hồi đúng. |
-| 4. Kiểm tra các nhánh còn lại | Hoàn thiện các điểm giao với sinh viên, giám sát, sổ điểm, báo cáo, hồ sơ và admin theo ma trận. Tạo tình huống được điều khiển trong bộ nhớ cho demo. | Mỗi UC có màn và lối vào phù hợp hoặc ghi rõ còn cần tích hợp. Các nhánh thường, thay thế, ngoại lệ quan trọng có kết quả thao tác và bằng chứng. |
+## UX-08 · FIX
 
-Trong bản demo, giữ trạng thái cần cho thao tác trong bộ nhớ của tab. Dùng service có hợp đồng rõ cho sinh đề, kiểm tra hồ sơ và chuyển trạng thái. Trước khi nghiệm thu sản phẩm, xác nhận WebSocket, xác thực, gửi email, khôi phục bài sau tải lại và các thao tác đồng thời bằng dịch vụ backend.
+- **Mức độ** — P1
+- **Bằng chứng và độ tin cậy** — Trung bình, source; chưa tái hiện trên trình duyệt
+- **Use Case** — UC35–39, UC49–53
+- **Actor, module và route** — Teacher · ngân hàng câu hỏi và trình tạo đề
+- **Vị trí source** — src/pages/Teacher/QuestionBank/QuestionList.tsx:51; src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx:35
+- **Bằng chứng cụ thể** — Editor câu hỏi dùng state nội bộ. Luồng từ đề nháp có returnDraft; chưa có bằng chứng browser back, reload và focus phục hồi.
+- **Vấn đề** — Cần hợp đồng rõ khi rời màn có thay đổi chưa lưu.
+- **Nguyên nhân** — Editor dạng trang nhưng chuyển chế độ bằng state và nhiều đích điều hướng.
+- **Ảnh hưởng nghiệp vụ** — Giảng viên có thể phải nhập lại câu hỏi hoặc định vị lại bản nháp.
+- **Ảnh hưởng UX** — Khó dự đoán nút quay lại, refresh hay shortcut sẽ giữ gì.
+- **Phân loại** — FIX
+- **Cải thiện** — Giữ ngữ cảnh lớp/đề, cảnh báo thay đổi khi hủy, cập nhật ID bản nháp sau lưu và dùng cùng nguồn phạm vi.
+- **Tiêu chí nghiệm thu** — Thử Back, Hủy, quay về đề nháp và publish lỗi. Giữ đúng lớp/bước và input hợp lệ hoặc cảnh báo rõ trước khi mất. Tránh ghi nháp trùng.
+- **Công** — M
 
-### Các quyết định nghiệp vụ cần ghi nhận
+## UX-09 · RENAME
 
-- Report 3 mới là cơ sở về gán hạng mục điểm, phiên bản đề và đóng/mở sổ. Số câu theo từng ô, câu ghim và so sánh trước/sau là đề xuất UX để hiện rõ điều kiện.
-- Chính sách nhập thành viên có dòng lỗi, phạm vi quan sát công bố và lưu giữ ghi chú, ngưỡng báo cáo cần xác nhận theo mục pending của Report 3. Phần trăm Bloom gợi ý cần số liệu từ điểm chính thức của lớp, hoặc trạng thái chưa có dữ liệu.
-- Mức độ ưu tiên phản ánh tác động suy ra từ mã và yêu cầu. Khi có bản chạy, đi lại ít nhất theo ba vai trò, kiểm tra phím Tab, nút quay lại, desktop/mobile, rỗng/lỗi/thiếu quyền và các tình huống khóa phiên bản.
+- **Mức độ** — P2
+- **Bằng chứng và độ tin cậy** — Cao, source; tác động thị giác là giả thuyết
+- **Use Case** — UC60–66, UC89–93, UC102
+- **Actor, module và route** — Teacher/Admin · monitor, phân tích lớp, dashboard
+- **Vị trí source** — src/pages/Admin/Dashboard/AdminDashboard.tsx:425,643; src/pages/Teacher/Classes/components/ClassAnalyticsPanel.tsx:190
+- **Bằng chứng cụ thể** — Dashboard đếm PUBLISHED rồi dán nhãn Đang mở thi; UI phân tích trộn ngữ cảnh nhóm điểm/CLO với số liệu phụ.
+- **Vấn đề** — KPI thời gian và chỉ số học tập chưa luôn mang đúng tên/căn cứ.
+- **Nguyên nhân** — Nhãn trạng thái phát hành dùng thay điều kiện giờ thi; giải thích chỉ số phân bố nhiều chỗ.
+- **Ảnh hưởng nghiệp vụ** — Quản trị viên có thể hiểu số đề đã xuất bản là số ca đang mở.
+- **Ảnh hưởng UX** — Khó đọc nhanh có bao nhiêu ca cần phản ứng hoặc sinh viên cần hỗ trợ.
+- **Phân loại** — RENAME
+- **Cải thiện** — Đặt tên theo phép tính thật. Nếu cần ca đang mở thì tính theo cửa sổ thi. Gộp phạm vi, mẫu số và độ mới theo biểu đồ.
+- **Tiêu chí nghiệm thu** — Fixture đề đã xuất bản nhưng hết giờ không được tính là đang mở. Mỗi chỉ số CLO/CTT cho biết nguồn, mẫu số và trường hợp thiếu mẫu.
+- **Công** — M
+
+## UX-10 · SIMPLIFY
+
+- **Mức độ** — P2
+- **Bằng chứng và độ tin cậy** — Cao, source; chưa đo thời gian thao tác
+- **Use Case** — UC09–10, UC17, UC35, UC47, UC95
+- **Actor, module và route** — Mọi vai trò · shell, tìm kiếm, trang danh sách
+- **Vị trí source** — src/components/velica/FilterBar/FilterBar.tsx; src/components/layouts/MainLayout/MainLayout.tsx:199; src/components/velica/GlobalSearch/GlobalSearchModal.tsx
+- **Bằng chứng cụ thể** — FilterBar có state debounce nội bộ. Global search đi qua phím tắt, thiếu bằng chứng nút mở rõ ở shell.
+- **Vấn đề** — Khám phá và khôi phục trạng thái tìm kiếm không nhất quán.
+- **Nguyên nhân** — Điều khiển lọc, địa chỉ trang và lối tắt chưa dùng chung quy ước.
+- **Ảnh hưởng nghiệp vụ** — Tăng công rà lớp, đề, người dùng khi chuyển danh sách → chi tiết → quay lại.
+- **Ảnh hưởng UX** — Có khả năng lọc mất dấu hoặc người dùng không biết phím tắt.
+- **Phân loại** — SIMPLIFY
+- **Cải thiện** — Thống nhất tìm theo nội dung thuộc bảng; cho đường truy cập rõ tới Global Search nếu giữ.
+- **Tiêu chí nghiệm thu** — Gõ, xóa, lọc không kết quả và quay lại giữ cùng truy vấn theo hợp đồng; thao tác tìm kiếm khả dụng bàn phím và mobile.
+- **Công** — M
+
+## UX-11 · ADD
+
+- **Mức độ** — P2
+- **Bằng chứng và độ tin cậy** — Trung bình, source; chưa kiểm tra AT
+- **Use Case** — UC36–39, UC56–58, UC65, UC76
+- **Actor, module và route** — Student/Teacher · editor câu hỏi, làm bài, xem lại
+- **Vị trí source** — src/components/velica/QuestionView/QuestionView.tsx:43; src/components/velica/ImageFileField.tsx
+- **Bằng chứng cụ thể** — Ảnh nội dung tất cả dùng cùng alt chung. Chưa thấy trường mô tả ảnh tương đương trong editor.
+- **Vấn đề** — Ảnh là dữ liệu đề có thể không truyền tải được nghĩa cho người dùng screen reader.
+- **Nguyên nhân** — Mô hình ảnh tệp thiếu metadata mô tả theo tác giả.
+- **Ảnh hưởng nghiệp vụ** — Người không nhìn ảnh có nguy cơ không tiếp cận đầy đủ đề thi.
+- **Ảnh hưởng UX** — Trải nghiệm làm bài mất công bằng nếu ảnh chứa manh mối cần thiết.
+- **Phân loại** — ADD
+- **Cải thiện** — Cho mô tả nội dung ảnh và phân biệt ảnh trang trí, tiếp tục dùng tệp tải lên.
+- **Tiêu chí nghiệm thu** — Câu có ảnh mang nghĩa có văn bản thay thế phù hợp xuất hiện trong đề đã chốt; thử screen reader với ảnh, công thức và lựa chọn. Đối chiếu WCAG 1.1.1.
+- **Công** — M
+
+## UX-12 · REDESIGN
+
+- **Mức độ** — P2
+- **Bằng chứng và độ tin cậy** — Trung bình, source; reflow chưa đo
+- **Use Case** — UC36–39, UC49–53, UC61, UC70–78, UC95
+- **Actor, module và route** — Mọi vai trò · bảng, drawer, modal, wizard
+- **Vị trí source** — src/styles/components.css; src/components/velica/RecordTable.tsx; src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx
+- **Bằng chứng cụ thể** — Có token và bảng chung, vẫn tồn tại scroll ngang cấu hình khác nhau, nhiều Segmented/Tabs và nút dài.
+- **Vấn đề** — Các khung có thể thiếu phân cấp hoặc tràn ở viewport hẹp.
+- **Nguyên nhân** — Ant Design, Bootstrap utilities và CSS theo module cùng định kiểu.
+- **Ảnh hưởng nghiệp vụ** — Thao tác quan trọng có thể phải cuộn ngoài khung mới tìm thấy.
+- **Ảnh hưởng UX** — Rủi ro chồng nút, focus bị che, tên dài khó đọc.
+- **Phân loại** — REDESIGN
+- **Cải thiện** — Chuẩn hóa headline/form/dialog và thành phần thao tác; giữ bảng scroll ngang có chủ đích.
+- **Tiêu chí nghiệm thu** — Kiểm thử các viewport, 320 px và zoom 200%; không tràn trang do toolbar, focus thấy được, tên tiếng Việt dài không che hành động.
+- **Công** — M
+
+## UX-13 · FIX
+
+- **Mức độ** — P2
+- **Bằng chứng và độ tin cậy** — Cao, source; hành vi lỗi browser chờ kiểm
+- **Use Case** — UC17–18, UC26–31, UC72, UC88
+- **Actor, module và route** — Student/Teacher · chi tiết lớp, đề cương, kết quả
+- **Vị trí source** — src/pages/Student/Classes/StudentClassDetail.tsx:89; src/components/velica/SyllabusView/SyllabusView.tsx:62
+- **Bằng chứng cụ thể** — Chi tiết lớp tải Promise.all; đường lỗi không có catch/finally trong loader. Vùng chủ đề chỉ tắt loading khi promise resolve.
+- **Vấn đề** — Lỗi một nguồn có thể giữ trạng thái đang tải, làm mất các phần dữ liệu vẫn có thể hiển thị.
+- **Nguyên nhân** — Loading/error chưa tách theo vùng, thiếu xử lý lỗi chung.
+- **Ảnh hưởng nghiệp vụ** — Người dùng chưa tiếp tục được khi một module phụ lỗi.
+- **Ảnh hưởng UX** — Không rõ là đang tải, bị từ chối hay cần thử lại.
+- **Phân loại** — FIX
+- **Cải thiện** — Dùng trạng thái rõ theo nguồn, giữ dữ liệu đã tải và gắn thử lại nơi lỗi.
+- **Tiêu chí nghiệm thu** — Mô phỏng lỗi lớp, đề cương và danh sách chủ đề độc lập. Loading kết thúc, lỗi có nút thử lại, dữ liệu hợp lệ không bị xóa.
+- **Công** — M
+
+## PM-14 · RELOCATE
+
+- **Mức độ** — P1
+- **Bằng chứng và độ tin cậy** — Cao, source; phạm vi V1 cần duyệt
+- **Use Case** — UC01–104 · mặt demo và module ngoài đặc tả
+- **Actor, module và route** — Guest/Admin · /demo, /admin/roles, /admin/notifications, /admin/maintenance
+- **Vị trí source** — src/router/AppRouter.tsx:164,233–237; src/pages/Demo/DemoUseCases.tsx:162; backlog.md
+- **Bằng chứng cụ thể** — Route demo công khai được thiết kế để chọn role fixture. Router chuyển hướng cho roles/notifications/maintenance. Backlog cũ ghi các khả năng quản trị đó, Report 3 chốt role cố định.
+- **Vấn đề** — Ranh giới demo và V1 triển khai thật thiếu phân tách rõ tại build.
+- **Nguyên nhân** — Legacy route và helper demo cùng nằm trong bundle ứng dụng.
+- **Ảnh hưởng nghiệp vụ** — Nếu dùng bản này để triển khai, đường vào demo không có chỗ trong hợp đồng xác thực sản xuất.
+- **Ảnh hưởng UX** — Người dùng có thể nhầm quản trị quyền động/bảo trì là mục đang hỗ trợ.
+- **Phân loại** — RELOCATE
+- **Cải thiện** — Tách launcher demo theo môi trường. Giữ role cố định và canonical links theo Report 3.
+- **Tiêu chí nghiệm thu** — Build demo vẫn tới đủ UC fixtures. Build sản xuất không có lối chọn role demo. Alias cũ có đích và tài liệu giải thích.
+- **Công** — M
+
+## QA-15 · ADD
+
+- **Mức độ** — P1
+- **Bằng chứng và độ tin cậy** — Cao, khoảng trống kiểm thử xác định
+- **Use Case** — UC49–59, UC71–78, UC80–87
+- **Actor, module và route** — Teacher/Student · builder, take, results, appeals và gradebook
+- **Vị trí source** — package.json; src/api/mocks/mockService.ts:1646,1844,2325; .ux-audit/evidence/mock-results.json
+- **Bằng chứng cụ thể** — Không thấy bộ test e2e trong repository. Test mock chỉ chạy các bất biến nhỏ, chưa tạo được bằng chứng giao dịch đồng thời.
+- **Vấn đề** — Chuỗi quyết định ảnh hưởng điểm chưa có bộ kiểm thử hồi quy xuyên role và phiên.
+- **Nguyên nhân** — Demo UC catalog minh họa đường vào; thiếu harness browser/backend.
+- **Ảnh hưởng nghiệp vụ** — Dễ đưa thay đổi gây sai điểm, thiếu audit hoặc cho xử lý trong sổ khóa.
+- **Ảnh hưởng UX** — Lỗi chỉ xuất hiện ở cuối luồng hoặc khi hai người thao tác đồng thời.
+- **Phân loại** — ADD
+- **Cải thiện** — Gắn test theo thay đổi dữ liệu và nhánh hợp đồng trước khi phát hành.
+- **Tiêu chí nghiệm thu** — Kiểm tra draft xung đột, đúng snapshot, nộp lặp, rubric thiếu, công bố, gửi đơn trùng, sổ khóa, mở sổ và audit trước/sau. Mỗi ca có assert server và giao diện.
+- **Công** — L
+
+## QA-16 · ADD
+
+- **Mức độ** — P2
+- **Bằng chứng và độ tin cậy** — Trung bình, chưa đo runtime
+- **Use Case** — UC17, UC35, UC47, UC95, UC102
+- **Actor, module và route** — Mọi vai trò · landing theo role, bảng dài, dashboard
+- **Vị trí source** — vite.config.ts; src/router/AppRouter.tsx:29; src/pages/Admin/Dashboard/AdminDashboard.tsx:73
+- **Bằng chứng cụ thể** — Route lazy-load có sẵn. Build và thống kê bundle xem metrics; không có Lighthouse/RUM trong đợt này.
+- **Vấn đề** — Chưa có đường cơ sở để đánh giá độ trễ khi mở và thao tác.
+- **Nguyên nhân** — Chưa có phép đo theo route, thiết bị và tập dữ liệu.
+- **Ảnh hưởng nghiệp vụ** — Khó đặt ngưỡng chất lượng thực tế trước rollout.
+- **Ảnh hưởng UX** — Chậm tải hoặc tương tác là rủi ro chưa xác nhận.
+- **Phân loại** — ADD
+- **Cải thiện** — Đo từng route trọng điểm, cache lạnh/ấm, bộ dữ liệu nhỏ/lớn.
+- **Tiêu chí nghiệm thu** — Có log ba lần đo lab ghi phiên bản và cấu hình; ghi LCP/CLS, báo INP từ dữ liệu tương tác phù hợp; ghi riêng field khi có.
+- **Công** — M
+
+## UX-17 · SIMPLIFY
+
+- **Mức độ** — P3
+- **Bằng chứng và độ tin cậy** — Cao, source
+- **Use Case** — UC13, UC18, UC36, UC48, UC76, UC102
+- **Actor, module và route** — Các vai trò · shell, đề cương, kết quả, dashboard
+- **Vị trí source** — src/styles/design-tokens.css; src/components/velica/SyllabusView/SyllabusView.tsx; src/styles/auth.css
+- **Bằng chứng cụ thể** — Topbar đã bỏ tiêu đề lặp. Đề cương vẫn pha nhãn song ngữ, có heading hạng mục kiểu báo cáo và lớp tiện ích cục bộ.
+- **Vấn đề** — Giọng văn và nền tảng thị giác chưa đồng đều dù đã có cấu phần dùng chung.
+- **Nguyên nhân** — Một số màn kế thừa bản trình bày bảng biểu học vụ và nhãn demo.
+- **Ảnh hưởng nghiệp vụ** — Dễ hiểu sai thuật ngữ giữa mô-đun.
+- **Ảnh hưởng UX** — Tốn công quét tiêu đề và đọc giải thích trước tác vụ.
+- **Phân loại** — SIMPLIFY
+- **Cải thiện** — Dùng từ điển thống nhất và giữ thuật ngữ nguyên gốc khi có ích nghiệp vụ.
+- **Tiêu chí nghiệm thu** — Cùng trường và trạng thái dùng cùng nhãn trong ba vai trò; tiêu đề export giữ thuật ngữ theo tài liệu; kiểm tra vi-VN.
+- **Công** — S
+
+## UX-18 · KEEP
+
+- **Mức độ** — P3
+- **Bằng chứng và độ tin cậy** — Cao, source
+- **Use Case** — UC05/06, UC09/10, UC13, UC18, UC88
+- **Actor, module và route** — Mọi vai trò · menu cá nhân, thông báo, lớp, đề cương
+- **Vị trí source** — src/components/layouts/MainLayout/MainLayout.tsx; src/pages/Student/Classes/StudentClassDetail.tsx; src/components/velica/SyllabusView/SyllabusView.tsx
+- **Bằng chứng cụ thể** — Có các shortcut hữu ích. Tiêu đề topbar và danh sách chủ đề lặp đã được bỏ ở worktree hiện hành.
+- **Vấn đề** — Cần bảo vệ quyết định tinh gọn khỏi việc xóa lối vào theo ngữ cảnh.
+- **Nguyên nhân** — Tên giống nhau đôi khi dẫn đến cùng dữ liệu trong một tác vụ khác.
+- **Ảnh hưởng nghiệp vụ** — Mất đường đi nhanh nếu gom mọi entry point thành một.
+- **Ảnh hưởng UX** — Quay lại từ lớp/đơn/bài làm cần giữ ngữ cảnh đang đọc.
+- **Phân loại** — KEEP
+- **Cải thiện** — Giữ lối tắt có mục đích, dẫn về cùng nguồn chính thay vì nhân bản logic.
+- **Tiêu chí nghiệm thu** — Tab lớp, danh sách toàn hệ thống và liên kết thông báo có scope rõ. Header không sống lại nhãn lặp. Đích đến có một nguồn xử lý.
+- **Công** — S
+
+## BA-19 · ADD
+
+- **Mức độ** — P1
+- **Bằng chứng và độ tin cậy** — Cao, source
+- **Use Case** — UC56–57, BR-10
+- **Actor, module và route** — Student/Teacher · /student/assessments/:id/instructions, /student/assessments/:id/take
+- **Vị trí source** — src/api/mocks/mockService.ts:1434; src/pages/Student/Assessments/AssessmentInstructions.tsx; src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx
+- **Bằng chứng cụ thể** — UC57 E2 yêu cầu chặn PIN sai khi bật. Mã ứng dụng chưa thấy trường PIN, cấu hình đề hoặc đối số PIN trên startExam. useCases.json mô tả nhánh bằng text.
+- **Vấn đề** — Luồng PIN có điều kiện chưa được thực thi.
+- **Nguyên nhân** — Mô hình ca và kiểm tra vào thi chưa biểu diễn tùy chọn PIN.
+- **Ảnh hưởng nghiệp vụ** — Các ca cần PIN không thể nghiệm thu nhánh bắt buộc của UC57.
+- **Ảnh hưởng UX** — Sinh viên chưa có cách nhập, sửa mã sai hoặc biết lý do không vào được ca có PIN.
+- **Phân loại** — ADD
+- **Cải thiện** — Chốt cách bật PIN theo SRS hiện hành và thực thi phía server. Giữ luồng đánh giá không bật PIN.
+- **Tiêu chí nghiệm thu** — Ca bật PIN chặn mã thiếu/sai và giữ nguyên số attempt. Mã hợp lệ vào đúng một lượt. Ca tắt PIN không hiện trường nhập. Không đưa PIN vào payload hiển thị/lịch sử.
+- **Công** — M
+
+## BA-20 · ADD
+
+- **Mức độ** — P1
+- **Bằng chứng và độ tin cậy** — Cao, source
+- **Use Case** — UC26–30, BR-27
+- **Actor, module và route** — Teacher/Student · /teacher/lessons, /teacher/lessons/:id, /student/classes/:id?tab=syllabus
+- **Vị trí source** — src/interfaces/velica.interfaces.ts:133; src/pages/Teacher/Lessons/components/LessonFormDrawer.tsx; src/pages/Teacher/Lessons/LessonDetail.tsx
+- **Bằng chứng cụ thể** — BR-27 yêu cầu hiển thị định dạng hỗ trợ và tải tệp được cấp quyền. Mô hình Lesson chỉ có content; không thấy vòng đời attachment ở editor/service.
+- **Vấn đề** — Vòng đời tệp bài giảng và quyền tải chưa có đường thực thi.
+- **Nguyên nhân** — Mô hình và facade chỉ có chủ đề dạng nội dung.
+- **Ảnh hưởng nghiệp vụ** — Giảng viên chưa phát hành được học liệu đính kèm theo scope đề cương.
+- **Ảnh hưởng UX** — Sinh viên thiếu đường tải tài liệu từ ngữ cảnh lớp.
+- **Phân loại** — ADD
+- **Cải thiện** — Thực thi liên kết tệp và renderer đúng định dạng dự án, dùng dịch vụ tệp có kiểm scope.
+- **Tiêu chí nghiệm thu** — Tạo/chỉnh bài có tệp được xem và tải bởi thành viên đủ quyền. Ngoài lớp bị chặn. Xóa/đổi tệp giữ câu hỏi dùng chung theo BR-28. Hiển thị lỗi định dạng rõ.
+- **Công** — L

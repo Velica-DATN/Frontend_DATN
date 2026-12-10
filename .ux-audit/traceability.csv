@@ -1,0 +1,623 @@
+﻿UC,Tên,Module,Actor,Actor hỗ trợ,Đặc tả,PRE,Luồng chính,Luồng thay thế,Ngoại lệ,POST,BR,Route,Mã UI,Mã service,Kết luận,Lý do / khoảng trống,Test mock,Browser,Backend thực
+UC01,Register Account,Identity & Access,Guest,Email delivery service,docs/Report3_Software_Requirement_Specification.md#uc01,"PRE-1: The Guest can open the registration form.
+PRE-2: The Guest can receive messages at the email address they provide.","**A. Register Account**
+1. The Guest opens the registration form and enters the required details.
+2. The system validates the fields and checks email availability.
+3. The system records the account as pending and sends a verification code.
+4. The Guest enters the code.
+5. The system validates the code and activates the Student account.",**A5. Verification code expired.** The Guest requests a replacement under the resend policy and returns to step 4.,"E2. Invalid details or an existing email prevent creation.
+E5. An incorrect or consumed code leaves the account pending.",POST-1: The verified Student can sign in.,"BR-1, BR-2",/auth/sign-up,src/pages/Auth/SignUpPage.tsx,src/api/mocks/mockService.ts:841 (registerStudent),Một phần - có khoảng trống xác định,Email/OTP nội bộ; gửi email và vòng đời pending thực chưa có,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC02,Sign In,Identity & Access,Student / Teacher / Admin,,docs/Report3_Software_Requirement_Specification.md#uc02,"PRE-1: The user already has an account.
+PRE-2: The selected channel is Web or the mobile app.","**A. Sign In**
+1. The user enters credentials and selects Sign In.
+2. The system authenticates the account and verifies it is eligible.
+3. The system atomically checks the session slot for the current channel.
+4. The system creates the session and opens the permitted workspace.",A3. A valid session on the other channel does not block this login.,"**E2. Invalid sign-in.** The system denies the request for invalid credentials or an account that is pending or locked. The user may correct their inputs and return to step 1.
+**E3. Occupied channel.** The system denies the new session until the current session on that channel signs out or expires. Concurrent requests can claim only one slot.",POST-1: At most one Web session and one mobile app session are active for the account.,"BR-3, BR-4, BR-78, BR-81",/auth/login,src/pages/Auth/LoginPage.tsx,src/api/mocks/mockService.ts:536 (login),Một phần - có khoảng trống xác định,Đăng nhập theo vai trò; thiếu giữ chỗ nguyên tử giữa phiên Web/mobile và token,E-LOGIN-*; E-SESSION,Bị chặn,Chưa có backend tích hợp
+UC03,Sign In with Google,Identity & Access,Student / Teacher / Admin,Google identity provider,docs/Report3_Software_Requirement_Specification.md#uc03,PRE-1: Google sign-in is available on the selected channel.,"**A. Sign In with Google**
+1. The user chooses Google sign-in.
+2. Google returns the result of authentication.
+3. The system verifies it and resolves the account and its fixed type.
+4. The system acquires the same channel session slot used by UC02.
+5. The system opens the permitted workspace.",A3. An eligible unregistered Student is sent to UC01 before being issued a session.,"**E2. Provider error or cancellation.** The system issues no session. Return to step 1 if the user retries.
+**E3. Unlinked or conflicting account.** The system stops identity resolution and follows the approved account linking or registration path. It does not issue a session until the conflict is resolved.
+**E4. Channel slot occupied.** The existing session stays active. The new session is denied.",POST-1: A session is issued only for an eligible account after verification and slot acquisition.,"BR-3, BR-63, BR-78, BR-81",/auth/login,src/pages/Auth/LoginPage.tsx,Không thấy triển khai thật,Chưa triển khai hành vi yêu cầu,Mô phỏng lựa chọn tài khoản; chưa xác minh Google hoặc liên kết danh tính,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC04,Sign Out,Identity & Access,Student / Teacher / Admin,,docs/Report3_Software_Requirement_Specification.md#uc04,PRE-1: The user has a Web or mobile session.,"**A. Sign Out**
+1. The user selects Sign Out.
+2. The system identifies the current session.
+3. The system revokes its credentials and releases its slot.
+4. The system clears the client session and returns to sign-in.",A2. A repeated request after expiry returns the signed-out state.,E3. A stale logout must not close a newer session or invalidate the other channel.,POST-1: The current session is unusable. A valid session on the other channel remains active.,"BR-5, BR-78",Workspace → chuông/menu,src/components/layouts/MainLayout/MainLayout.tsx,src/api/mocks/mockService.ts:776 (logout),Một phần - có khoảng trống xác định,Xóa phiên trong tab; chưa thu hồi token theo kênh,E-SESSION,Bị chặn,Chưa có backend tích hợp
+UC05,View Personal Profile,Personal Profile,Student / Teacher / Admin,,docs/Report3_Software_Requirement_Specification.md#uc05,PRE-1: The user is signed in.,"**A. View Personal Profile**
+1. The user opens my profile.
+2. The system checks the active session and retrieves the owning account.
+3. The system displays the permitted profile fields.",,E2. The system requires authentication if the session has expired.,POST-1: The profile remains unchanged.,BR-6,/profile/personal-info,src/pages/Profile/ProfileInfo.tsx,src/api/mocks/mockService.ts:771 (getCurrentUser),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Đọc tài khoản hiện hành trong bộ nhớ; kiểm tra hết phiên qua Workspace,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC06,Update Personal Profile,Personal Profile,Student / Teacher / Admin,,docs/Report3_Software_Requirement_Specification.md#uc06,"PRE-1: The user has a valid session.
+PRE-2: The user's account exists and its profile is accessible through that session.","**A. Update Personal Profile**
+1. The user opens Edit Profile.
+2. The system loads the current values and identifies editable fields.
+3. The user changes the permitted fields and submits the form.
+4. The system verifies the session and validates submitted fields.
+5. The system saves the changes and retrieves the updated profile.
+6. The system displays confirmation and the new values.","A5. For a partial update, the system keeps omitted fields unchanged and continues at step 6.","E4a. A missing or expired session requires sign-in.
+E4b. Invalid data or an attempt to change a protected field prevents the update. Return to step 3 to correct editable fields.","POST-1: Only the validated, editable fields are saved.
+POST-2: The profile displays the current saved values and a success confirmation.","BR-6, BR-7",/profile/personal-info,src/pages/Profile/ProfileInfo.tsx,src/api/mocks/mockService.ts:911 (updateUser),Một phần - có khoảng trống xác định,Form có trường chỉ đọc; cần kiểm tra quyền cập nhật ở service,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC07,Change Password,Personal Profile,Student / Teacher / Admin,,docs/Report3_Software_Requirement_Specification.md#uc07,PRE-1: The user is signed in and knows the current password.,"**A. Change Password**
+1. The user opens Change Password.
+2. The user enters the current password, new password and confirmation.
+3. The system validates credentials and password policy.
+4. The system saves the new password and revokes older refresh credentials.
+5. The system confirms the change.",,"E3. A wrong current password, invalid new password or confirmation mismatch prevents any change.",POST-1: The new password applies and prior sessions are revoked per BR-8.,"BR-2, BR-8",/profile/security-settings,src/pages/Profile/SecuritySettings.tsx,src/api/mocks/mockService.ts:725 (changePassword),Một phần - có khoảng trống xác định,Kiểm tra mật khẩu và mã mock; thu hồi phiên liên kênh chưa có,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC08,Reset Forgotten Password,Identity & Access,Student / Teacher,Email delivery service,docs/Report3_Software_Requirement_Specification.md#uc08,PRE-1: The visitor can receive the account's email verification code.,"**A. Reset Forgotten Password**
+1. The user submits the email address on the recovery screen.
+2. The system acknowledges the request and sends a code if recovery is eligible.
+3. The user enters the code.
+4. The system verifies the code.
+5. The user enters and confirms a new password.
+6. The system updates the password, consumes the code and invalidates older sessions.",A2. Respond in the same way for an unknown address without disclosing account existence.,"E4. An invalid, expired or used code blocks reset.
+E6. Invalid password input leaves credentials unchanged.",POST-1: The code is consumed and prior sessions are revoked.,"BR-2, BR-8",/auth/forgot-password,src/pages/Auth/ForgotPasswordPage.tsx,src/api/mocks/mockService.ts:637 (resetPasswordWithToken),Một phần - có khoảng trống xác định,Luồng email→mã→mật khẩu; token/vòng đời và email thật chưa tích hợp,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC09,View Personal Notifications,Notifications,Student / Teacher / Admin,,docs/Report3_Software_Requirement_Specification.md#uc09,PRE-1: The caller is signed in.,"**A. View Personal Notifications**
+1. The user opens Notifications.
+2. The system queries only the current user's entries.
+3. The system presents the list with read status.
+4. The user selects an available item to view its destination.",A3. An empty list displays an empty state.,"E4. If the destination is unavailable, the system reports that the linked content cannot be opened.",POST-1: The caller can read their scoped list.,BR-9,Workspace → chuông/menu,src/components/layouts/MainLayout/MainLayout.tsx,src/api/mocks/mockService.ts:2358 (getMyNotifications),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Lọc theo người nhận; liên kết đích cần kiểm thử khi mất quyền,E-NOTIFY,Bị chặn,Chưa có backend tích hợp
+UC10,Mark Notifications as Read,Notifications,Student / Teacher / Admin,,docs/Report3_Software_Requirement_Specification.md#uc10,PRE-1: The caller owns the notification or personal list.,"**A. Mark Notifications as Read**
+1. The user selects one notification or Mark All as Read.
+2. The system checks ownership and the selected scope.
+3. The system sets the read state.
+4. The system returns the updated list or unread count.",A3. Repeating the action on already-read entries preserves the current count.,E2. An attempt to change another user's notification is denied.,POST-1: Only the caller's selected read states change.,BR-9,Workspace → chuông/menu,src/components/layouts/MainLayout/MainLayout.tsx,src/api/mocks/mockService.ts:2366 (markNotificationsRead),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Đánh dấu một/tất cả; mock có kiểm tra người nhận và thao tác lặp,E-NOTIFY,Bị chặn,Chưa có backend tích hợp
+UC11,Create Course Syllabus,Course Syllabus,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc11,PRE-1: The Teacher can author a syllabus.,"**A. Create Course Syllabus**
+1. The Teacher opens the syllabus editor and enters course details.
+2. The Teacher adds CLOs and defines grade items and weights.
+3. The Teacher submits the syllabus.
+4. The system checks required fields, CLO identifiers and weights.
+5. The system stores the initial version and opens its details.",,"E4. Missing CLOs, duplicate identifiers or a total other than 100% prevent creation.",POST-1: The first syllabus version is available in authorized scope.,"BR-21, BR-22",/teacher/syllabus/create; /teacher/syllabus/:id/edit,src/pages/Teacher/Syllabus/SyllabusEditorPage.tsx,src/api/mocks/mockService.ts:1148 (createSyllabus),Một phần - có khoảng trống xác định,Validate CLO và tổng trọng số; service thiếu chốt quyền tạo,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC12,View Course Syllabus List,Course Syllabus,Teacher / Student,,docs/Report3_Software_Requirement_Specification.md#uc12,PRE-1: The user can access at least the syllabus directory.,"**A. View Course Syllabus List**
+1. The user opens the syllabus list.
+2. The system loads the authorized scope.
+3. The user enters search terms or chooses filters.
+4. The system displays matching rows and available pages.","A4. With no matches, display an empty list and keep the filters visible.",E2. Records outside the caller's scope are omitted.,POST-1: Only accessible syllabuses are shown.,BR-23,/teacher/syllabus,src/pages/Teacher/Syllabus/SyllabusList.tsx,src/api/mocks/mockService.ts:1140 (getSyllabi),Một phần - có khoảng trống xác định,Danh sách đọc kho chung; thiếu giới hạn phiên bản theo actor,E-SCOPE,Bị chặn,Chưa có backend tích hợp
+UC13,View Course Syllabus Details,Course Syllabus,Teacher / Student,,docs/Report3_Software_Requirement_Specification.md#uc13,PRE-1: The selected syllabus is accessible.,"**A. View Course Syllabus Details**
+1. The user selects a syllabus from the list or class link.
+2. The system checks scope and resolves the relevant version.
+3. The system displays the overview, CLOs and grade items.","A2. From a class link, resolve the version the class is using.",E2. An inaccessible or missing version is unavailable.,POST-1: The authorized syllabus version is shown.,BR-23,/teacher/syllabus/:id; /teacher/syllabi/:id,src/pages/Teacher/Syllabus/SyllabusDetail.tsx,src/api/mocks/mockService.ts:1144 (getSyllabusById),Một phần - có khoảng trống xác định,Chi tiết đọc theo ID trực tiếp; thiếu giới hạn phiên bản được phép,E-SCOPE,Bị chặn,Chưa có backend tích hợp
+UC14,Update Course Syllabus,Course Syllabus,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc14,PRE-1: The Teacher can edit the syllabus.,"**A. Update Course Syllabus**
+1. The Teacher opens the current syllabus.
+2. The system displays the editable revision and its references.
+3. The Teacher changes content, CLOs or weights and submit.
+4. The system validates the revision and updates it under the version policy.
+5. The system displays the saved result.","A4. When an applied version needs preservation, record the revision without changing the version already in use.",E4. Invalid weights or a competing edit prevent the write.,POST-1: The revised syllabus is available according to version policy.,"BR-21, BR-22, BR-24",/teacher/syllabus/create; /teacher/syllabus/:id/edit,src/pages/Teacher/Syllabus/SyllabusEditorPage.tsx,src/api/mocks/mockService.ts:1166 (updateSyllabus),Một phần - có khoảng trống xác định,Có fork nếu lớp tham chiếu; cần kiểm tra cấp quyền và trường hợp chỉ có snapshot tham chiếu,E-SYLLABUS,Bị chặn,Chưa có backend tích hợp
+UC15,Delete Course Syllabus,Course Syllabus,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc15,PRE-1: The Teacher can retire the syllabus.,"**A. Delete Course Syllabus**
+1. The Teacher selects the syllabus and requests removal.
+2. The system checks class and version references.
+3. The Teacher confirms the permitted archival or deletion.
+4. The system applies the action and updates the list.","A2. If hard deletion is blocked, offer archival when allowed.","E3. If references prohibit the chosen action, the current version remains accessible under its original scope.",POST-1: The retired syllabus is unavailable for new assignments according to lifecycle rules.,BR-25,/teacher/syllabus,src/pages/Teacher/Syllabus/SyllabusList.tsx,src/api/mocks/mockService.ts:1197 (deleteSyllabus),Một phần - có khoảng trống xác định,Chặn bản có lớp/bài/phiên bản con; cần quyền và toàn bộ kiểu tham chiếu,E-SYLLABUS,Bị chặn,Chưa có backend tích hợp
+UC16,Create Classroom,Classrooms,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc16,PRE-1: The Teacher can create classes.,"**A. Create Classroom**
+1. The Teacher enters the classroom details and chooses the syllabus.
+2. The Teacher submits the form.
+3. The system validates the data and access to the selected syllabus.
+4. The system creates the class, records the primary Teacher and issues the join code.
+5. The system displays the classroom details.",,E3. Invalid fields or an unavailable syllabus prevent creation.,POST-1: The new class has a primary Teacher and an active join code.,"BR-10, BR-11, BR-23",/teacher/classes,src/pages/Teacher/Classes/ClassList.tsx,src/api/mocks/mockService.ts:993 (createClass),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Mã lớp, lớp tạo và giảng viên chính; verify mã duy nhất và điều kiện tham chiếu",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC17,View Classroom List,Classrooms,Teacher / Student,,docs/Report3_Software_Requirement_Specification.md#uc17,PRE-1: The user is signed in.,"**A. View Classroom List**
+1. The user opens the classroom list.
+2. The system applies role and membership scope.
+3. The user enters a search term or selects filters.
+4. The system displays eligible matching classes and pages.","A4. With no matches, display the empty state and preserve the filters.",E2. A class outside the caller's scope is omitted.,POST-1: Only authorized class summaries are returned.,"BR-12, BR-23",/teacher/classes; /student/classes,src/pages/Teacher/Classes/ClassList.tsx; src/pages/Student/Classes/StudentClasses.tsx,src/api/mocks/mockService.ts:977 (getClasses),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,UI và query có phân phạm vi; cần kiểm tra lớp được phân công và lớp lưu trữ,E-JOIN,Bị chặn,Chưa có backend tích hợp
+UC18,View Classroom Details,Classrooms,Teacher / Student,,docs/Report3_Software_Requirement_Specification.md#uc18,PRE-1: The user can access the selected class.,"**A. View Classroom Details**
+1. The user selects the class.
+2. The system checks access based on assignment or enrollment.
+3. The system loads the class details and its syllabus link.
+4. The user opens permitted content from the detail view.",,E2. A removed member or unassigned caller cannot open protected content.,POST-1: The class detail view reflects the caller's scope.,"BR-12, BR-23",/teacher/classes/:id; /teacher/classes/:id/grades; /teacher/classes/:id/gradebook; /teacher/classes/:id/members; /student/classes/:id,src/pages/Teacher/Classes/ClassDetail.tsx; src/pages/Student/Classes/StudentClassDetail.tsx,src/api/mocks/mockService.ts:987 (getClassById),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Trang lớp/tab tồn tại; kiểm tra truy cập trực tiếp theo lớp và tình trạng hội viên,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC19,Update Classroom Details,Classrooms,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc19,PRE-1: The Teacher controls the class.,"**A. Update Classroom Details**
+1. The Teacher opens the class editor.
+2. The system displays editable details and the available join-code action.
+3. The Teacher submits the requested changes.
+4. The system validates permission and class state and saves the update.
+5. The system displays the revised details.","A3. If rotating the join code, issue a replacement and invalidate the previous code only on save.","E4. If the class already has an assessment or gains one before the commit, block syllabus replacement.",POST-1: The class has updated details or one active replacement code.,"BR-10, BR-12, BR-24, BR-82",/teacher/classes/:id; /teacher/classes/:id/grades; /teacher/classes/:id/gradebook; /teacher/classes/:id/members,src/pages/Teacher/Classes/ClassDetail.tsx,src/api/mocks/mockService.ts:1014 (updateClass),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có update lớp; thử đổi đề cương khi dữ liệu học tập đã phát sinh,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC20,Enroll in Classroom by Join Code,Classrooms,Student,,docs/Report3_Software_Requirement_Specification.md#uc20,PRE-1: The Student is signed in and has a join code.,"**A. Enroll in Classroom by Join Code**
+1. The Student enters a join code.
+2. The system resolves the code and shows the eligible class.
+3. The Student confirms enrollment.
+4. The system rechecks the code, state and membership and records enrollment.
+5. The system opens the joined class.",,"E2. Invalid or replaced code is rejected.
+E4. An active membership, a closed class or a capacity limit prevents new enrollment. A Locked gradebook blocks membership changes.",POST-1: One enrollment grants access to the class.,"BR-10, BR-13, BR-15, BR-96",/student/classes,src/pages/Student/Classes/StudentClasses.tsx,src/api/mocks/mockService.ts:1063 (joinClass),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Mã sai có nhánh lỗi; thử hết chỗ, trùng và tái ghi danh",E-JOIN,Bị chặn,Chưa có backend tích hợp
+UC21,Update Classroom Status,Classrooms,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc21,PRE-1: The Teacher may change the class status.,"**A. Update Classroom Status**
+1. The Teacher selects Archive or Restore.
+2. The system displays the class state and applicable checks.
+3. The Teacher confirms the requested transition.
+4. The system rechecks open exam windows, attempts and pending finalization.
+5. The system updates the class status and returns the result.",A5. Restoration retains existing submissions and grades.,"E4. If an exam window, active attempt or finalization blocks the action, the class remains unchanged.",POST-1: Class state changes and academic history remains intact.,BR-14,/teacher/classes/:id; /teacher/classes/:id/grades; /teacher/classes/:id/gradebook; /teacher/classes/:id/members,src/pages/Teacher/Classes/ClassDetail.tsx,src/api/mocks/mockService.ts:1025 (deleteClass),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có lưu trữ/khôi phục; cần kiểm tra cửa sổ thi, bài đang chốt và chuyển trạng thái đồng thời",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC22,View Classroom Members,Class Membership,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc22,PRE-1: The Teacher is assigned to the class.,"**A. View Classroom Members**
+1. The Teacher opens the class roster.
+2. The system verifies scope and loads eligible members.
+3. The Teacher searches or filters by membership status.
+4. The system refreshes the roster with matching records.",A4. An empty result preserves the selected filter.,E2. Unassigned Teachers cannot access the roster.,POST-1: The scoped list is shown.,"BR-12, BR-15",/teacher/classes/:id; /teacher/classes/:id/grades; /teacher/classes/:id/gradebook; /teacher/classes/:id/members; /student/classes/:id,src/pages/Teacher/Classes/ClassDetail.tsx; src/pages/Student/Classes/StudentClassDetail.tsx,src/api/mocks/mockService.ts:1049 (getClassMembers),Một phần - có khoảng trống xác định,"Danh sách thành viên dùng trong lớp; route alias dễ mở sai tab, kiểm tra quyền/ghi danh",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC23,Add Student to Classroom,Class Membership,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc23,PRE-1: The Teacher can update the roster.,"**A. Add Student to Classroom**
+1. The Teacher searches for an existing Student from the roster.
+2. The system lists eligible matches.
+3. The Teacher selects an account and confirm.
+4. The system rechecks role and duplicate membership.
+5. The system saves enrollment and refreshes the roster.",,"E4. A missing, non-Student or already enrolled account cannot be added. A Locked gradebook blocks membership changes.",POST-1: The selected Student is enrolled once.,"BR-12, BR-15, BR-83, BR-96",/teacher/classes/:id; /teacher/classes/:id/grades; /teacher/classes/:id/gradebook; /teacher/classes/:id/members,src/pages/Teacher/Classes/ClassDetail.tsx,src/api/mocks/mockService.ts:1080 (addClassMember),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Thêm theo tài khoản; thử trùng, đủ chỗ, tài khoản không hợp lệ",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC24,Import Classroom Roster,Class Membership,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc24,PRE-1: The Teacher can update the class roster.,"**A. Import Classroom Roster**
+1. The Teacher selects roster import and upload the template.
+2. The system reads rows and identifies matching Student accounts.
+3. The system previews eligible and erroneous rows.
+4. The Teacher confirms the import under the agreed batch policy.
+5. The system rechecks permission and membership, then saves eligible enrollments.",A3. Correct the file and upload it again to get a new preview.,"E2. Invalid format stops processing.
+E3. Unknown accounts or duplicate rows receive diagnostics.
+E5. A stale preview must be revalidated before enrollment. A Locked gradebook blocks membership changes.",POST-1: Eligible Students can join through the confirmed import. No new account is provisioned.,"BR-12, BR-15, BR-83, BR-96",/teacher/classes/:id; /teacher/classes/:id/grades; /teacher/classes/:id/gradebook; /teacher/classes/:id/members,src/pages/Teacher/Classes/ClassDetail.tsx,src/api/mocks/mockService.ts:1121 (confirmRoster),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Preview và ghi CSV; kiểm tra định dạng SRS và ghi cả lô,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC25,Update Class Membership Status,Class Membership,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc25,PRE-1: The Teacher can update the roster.,"**A. Update Class Membership Status**
+1. The Teacher selects a member from the roster.
+2. The system displays available status actions.
+3. The Teacher selects Remove or Restore and confirms.
+4. The system verifies the current membership and exam eligibility before saving the transition. On removal it checks the assigned exam window and active attempt.
+5. The system refreshes the roster.",A3. Restore the same membership record and retain its academic history.,"E4. Block an invalid transition, removal of the primary Teacher or removal of a Student with an assigned open exam window or an active attempt. A Locked gradebook blocks membership changes.",POST-1: Access follows membership state and grade history is retained.,"BR-12, BR-15, BR-16, BR-96",/teacher/classes/:id; /teacher/classes/:id/grades; /teacher/classes/:id/gradebook; /teacher/classes/:id/members,src/pages/Teacher/Classes/ClassDetail.tsx,src/api/mocks/mockService.ts:1103 (removeClassMember),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có thay đổi tư cách; thử bảo vệ giảng viên chính, bảo toàn hồ sơ và tái kích hoạt",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC26,Create Lesson Material,Lesson Materials,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc26,PRE-1: The Teacher can edit the syllabus materials.,"**A. Create Lesson Material**
+1. The Teacher opens the lesson editor from the syllabus.
+2. The Teacher enters title, content and position and attaches files if needed.
+3. The Teacher submits the lesson.
+4. The system checks syllabus permission, order and attachments.
+5. The system stores the lesson and updates the material list.",A2. Save a text-only lesson when attachments are optional.,"E4. An unsupported file, invalid position or upload failure prevents the affected save.",POST-1: The lesson is available under the syllabus.,"BR-26, BR-27",/teacher/lessons,src/pages/Teacher/Lessons/LessonList.tsx,src/api/mocks/mockService.ts:1219 (createLesson),Một phần - có khoảng trống xác định,Tạo bài giảng có UI; mock nhận trùng thứ tự và không buộc quan hệ trong service; tệp đính kèm và quyền tải chưa có đường thực thi (BA-20),E-LESSON,Bị chặn,Chưa có backend tích hợp
+UC27,View Lesson Material List,Lesson Materials,Teacher / Student,,docs/Report3_Software_Requirement_Specification.md#uc27,PRE-1: The user can access the syllabus materials.,"**A. View Lesson Material List**
+1. The user opens the material list.
+2. The system loads materials from accessible courses or classes.
+3. The user enters search criteria or selects filters.
+4. The system presents matching authorized titles.",A4. Display the empty result when no material matches.,E2. Hidden or inaccessible material is omitted.,POST-1: Authorized material summaries are shown.,"BR-23, BR-27",/teacher/lessons,src/pages/Teacher/Lessons/LessonList.tsx,src/api/mocks/mockService.ts:1208 (getLessons),Một phần - có khoảng trống xác định,Danh sách lọc đề cương; mock trả rộng khi thiếu tham số; tệp đính kèm và quyền tải chưa có đường thực thi (BA-20),Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC28,View Lesson Material Details,Lesson Materials,Teacher / Student,,docs/Report3_Software_Requirement_Specification.md#uc28,PRE-1: The user can access the selected material.,"**A. View Lesson Material Details**
+1. The user selects the lesson.
+2. The system checks lesson scope and presents its content.
+3. The user opens or downloads a selected attachment.
+4. The system checks file authorization and serves the file.","A2. If the lesson has no attachments, it can still be read.","E2. Missing lesson is unavailable.
+E4. A removed or unauthorized attachment is unavailable.",POST-1: The selected material is displayed.,"BR-23, BR-27",/teacher/lessons/:id,src/pages/Teacher/Lessons/LessonDetail.tsx,src/api/mocks/mockService.ts:1215 (getLessonById),Một phần - có khoảng trống xác định,"Mở theo ID; kiểm tra quyền, bản đã xóa và đề cương liên kết; tệp đính kèm và quyền tải chưa có đường thực thi (BA-20)",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC29,Update Lesson Material,Lesson Materials,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc29,PRE-1: The Teacher can edit the material.,"**A. Update Lesson Material**
+1. The Teacher opens the lesson editor.
+2. The system fills the existing content, order and attachments.
+3. The Teacher edits the permitted details and submit.
+4. The system validates the current version and attachment changes.
+5. The system saves and displays the updated material.",A3. Unchanged attachments remain linked.,"E4. Invalid order, failed upload or a stale edit prevents the corresponding update.",POST-1: The revised material is shown.,"BR-26, BR-27",/teacher/lessons,src/pages/Teacher/Lessons/LessonList.tsx,src/api/mocks/mockService.ts:1232 (updateLesson),Một phần - có khoảng trống xác định,Update gộp dữ liệu trực tiếp; thiếu kiểm tra từ phía service với thứ tự và CLO; tệp đính kèm và quyền tải chưa có đường thực thi (BA-20),Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC30,Delete Lesson Material,Lesson Materials,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc30,PRE-1: The Teacher can remove the material.,"**A. Delete Lesson Material**
+1. The Teacher selects the lesson and chooses Remove.
+2. The system checks scope and linked resources.
+3. The Teacher confirms removal.
+4. The system removes the permitted link and updates the list.",A4. Shared files and bank questions remain available where referenced.,E2. Lack of permission leaves the lesson unchanged.,POST-1: The lesson is removed from the syllabus and bank questions are retained.,BR-28,/teacher/lessons,src/pages/Teacher/Lessons/LessonList.tsx,src/api/mocks/mockService.ts:1237 (deleteLesson),Một phần - có khoảng trống xác định,Xóa ngay theo ID; chưa kiểm tra câu hỏi tham chiếu tại điểm ghi; tệp đính kèm và quyền tải chưa có đường thực thi (BA-20),Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC31,View Cognitive Level List,Cognitive Levels,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc31,PRE-1: The Teacher can view cognitive levels.,"**A. View Cognitive Level List**
+1. The Teacher opens the cognitive-level list.
+2. The system retrieves accessible levels and their labels.
+3. The Teacher reviews the returned entries.","A2. With no entries, show an empty state.",,POST-1: The configured list is shown.,BR-30,/teacher/question-levels,src/pages/Teacher/QuestionBank/QuestionLevels.tsx,src/api/mocks/mockService.ts:1244 (getQuestionLevels),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Đọc thang Bloom và số dùng; kiểm tra mã và độ đầy đủ dữ liệu đếm,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC32,Create Bloom Cognitive Level,Cognitive Levels,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc32,PRE-1: The Teacher can configure cognitive levels.,"**A. Create Bloom Cognitive Level**
+1. The Teacher chooses Add Level and enters a code and name.
+2. The Teacher submits the form.
+3. The system validates the format and checks code uniqueness.
+4. The system creates the level and refreshes the list.",,E3. A duplicate code or invalid name prevents creation.,POST-1: The new level is available for classification.,BR-34,/teacher/question-levels,src/pages/Teacher/QuestionBank/QuestionLevels.tsx,src/api/mocks/mockService.ts:1248 (createQuestionLevel),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có tạo và kiểm tra mã; thử hệ số ngoài miền và va chạm đồng thời,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC33,Update Bloom Cognitive Level,Cognitive Levels,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc33,PRE-1: The Teacher can edit the level.,"**A. Update Bloom Cognitive Level**
+1. The Teacher selects the level and opens Edit.
+2. The system displays the permitted fields.
+3. The Teacher edits and submit.
+4. The system validates metadata and existing references.
+5. The system saves and displays the revised level.",,E4. Reject invalid fields or a code change disallowed by existing references.,POST-1: Future authoring uses the updated metadata.,BR-34,/teacher/question-levels,src/pages/Teacher/QuestionBank/QuestionLevels.tsx,src/api/mocks/mockService.ts:1258 (updateQuestionLevel),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có form sửa; kiểm tra khóa định danh khi được tham chiếu,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC34,Delete Bloom Cognitive Level,Cognitive Levels,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc34,PRE-1: The Teacher can remove the level.,"**A. Delete Bloom Cognitive Level**
+1. The Teacher selects a level and requests removal.
+2. The system checks question references.
+3. The Teacher confirms removal.
+4. The system rechecks references and deletes the eligible record.",,E2/E4. A level still referenced by a question cannot be removed.,POST-1: The unused level is removed.,BR-35,/teacher/question-levels,src/pages/Teacher/QuestionBank/QuestionLevels.tsx,src/api/mocks/mockService.ts:1263 (deleteQuestionLevel),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có bảo vệ mức đang dùng; thử tham chiếu đề nháp, dữ liệu đã chốt",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC35,View Question Bank,Question Bank,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc35,PRE-1: The Teacher has bank access.,"**A. View Question Bank**
+1. The Teacher opens the question bank.
+2. The system loads questions within the Teacher's scope.
+3. The Teacher searches or filters by configured criteria.
+4. The system displays the matching page.","A4. If no question matches, show an empty result and retain filters.",E2. Hidden or out-of-scope questions are excluded.,POST-1: Matching authorized questions are listed.,BR-64,/teacher/question-bank,src/pages/Teacher/QuestionBank/QuestionList.tsx,src/api/mocks/mockService.ts:1298 (getQuestions),Một phần - có khoảng trống xác định,"Có lọc nội dung, loại, Bloom, CLO; kiểm tra quyền trên ngân hàng được giao",E-SCOPE,Bị chặn,Chưa có backend tích hợp
+UC36,View Question Details,Question Bank,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc36,PRE-1: The Teacher has access to the selected question.,"**A. View Question Details**
+1. The Teacher selects a question from the bank list.
+2. The system verifies bank access and retrieves the saved question.
+3. The system displays the question, options and authorized scoring details.",,E2. Missing or unauthorized questions do not expose an answer key.,POST-1: The authorized question detail is displayed.,BR-64,/teacher/question-bank,src/pages/Teacher/QuestionBank/QuestionList.tsx,src/api/mocks/mockService.ts:1313 (getQuestionById),Một phần - có khoảng trống xác định,Drawer hiển thị prompt/đáp án; cần kiểm tra phạm vi theo tài nguyên,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC37,Create Assessment Question,Question Bank,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc37,PRE-1: The Teacher can author in the bank.,"**A. Create Assessment Question**
+1. The Teacher selects the question type.
+2. The Teacher enters the prompt, options or scoring criteria and classification.
+3. The Teacher submits the question.
+4. The system validates type-specific answers and associations.
+5. The system stores and displays the question.",A2. The editor shows fields for the selected question type.,"E4. Missing keys, malformed content or invalid CLO links prevent creation.",POST-1: A bank question and its stable code are available.,"BR-29, BR-30",/teacher/question-bank,src/pages/Teacher/QuestionBank/QuestionList.tsx,src/api/mocks/mockService.ts:1368 (createQuestion),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Validate dữ liệu và dùng File; kiểm tra các loại câu và quyền đối với bài học,E-QUESTION (cập nhật fixture),Bị chặn,Chưa có backend tích hợp
+UC38,Import Questions into Question Bank,Question Bank,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc38,"PRE-1: The Teacher has write access to the selected question bank.
+PRE-2: The source uses a supported CSV, Excel or Word template.","**A. Import Questions into Question Bank**
+1. The Teacher selects a bank and upload CSV, Excel or Word.
+2. The system parses the file and reports validation by row.
+3. The Teacher reviews the preview and confirms the validated batch.
+4. The system rechecks scope, contents and duplicates and commits the batch.
+5. The system shows the created-question count.","A3. If preview shows errors, correct the file and repeat from step 1.","E2/E4. Invalid rows, stale content or out-of-scope references cause no write. A repeated successful confirmation must not duplicate questions.","POST-1: A valid batch creates new questions in the selected bank.
+POST-2: A rejected confirmation leaves the bank unchanged.","BR-29, BR-30, BR-31",/teacher/question-bank,src/pages/Teacher/QuestionBank/QuestionList.tsx,src/api/mocks/mockService.ts:1278 (confirmQuestionImport),Một phần - có khoảng trống xác định,"Nhập CSV có preview; SRS còn Excel/Word, chưa có parser tương ứng",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC39,Update Assessment Question,Question Bank,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc39,PRE-1: The Teacher can edit the question.,"**A. Update Assessment Question**
+1. The Teacher opens the question editor.
+2. The system loads the current fields and revision.
+3. The Teacher edits permitted fields and submit.
+4. The system validates the content and saves the allowed update.
+5. The system displays the resulting revision.",A3. Use the same editor for permitted visibility changes.,E4. Invalid scoring data or a forbidden state change prevents the write. Published assessment content remains frozen.,POST-1: Future selection reflects the change. Published snapshots preserve the earlier content.,"BR-29, BR-32",/teacher/question-bank,src/pages/Teacher/QuestionBank/QuestionList.tsx,src/api/mocks/mockService.ts:1384 (updateQuestion),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Validate khi lưu; kiểm tra version và ảnh cũ khi lưu lỗi,E-QUESTION,Bị chặn,Chưa có backend tích hợp
+UC40,Delete Question from Bank,Question Bank,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc40,PRE-1: The Teacher can retire the question.,"**A. Delete Question from Bank**
+1. The Teacher selects the question and requests removal.
+2. The system checks current references and available actions.
+3. The Teacher confirms an allowed action.
+4. The system applies the action and refreshes the bank view.","A2. Where permitted, retire the source while retaining existing published content.",E2/E4. Resolve draft references before destructive deletion.,POST-1: Existing published versions remain usable even if the source is removed.,"BR-32, BR-33",/teacher/question-bank,src/pages/Teacher/QuestionBank/QuestionList.tsx,src/api/mocks/mockService.ts:1397 (deleteQuestion),Một phần - có khoảng trống xác định,Có chặn đề nháp; thao tác ghi còn thiếu kiểm tra actor,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC41,Export Question Bank,Question Bank,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc41,PRE-1: The Teacher can export from the bank.,"**A. Export Question Bank**
+1. The Teacher selects the bank and eligible export scope.
+2. The Teacher chooses CSV or Word and requests an export.
+3. The system validates authorization and prepares the file.
+4. The Teacher downloads the generated file.","A3. If no question matches, report the empty scope.",E3. Invalid access or a generation failure produces no downloadable export.,POST-1: The file contains only authorized questions.,BR-64,/teacher/question-bank,src/pages/Teacher/QuestionBank/QuestionList.tsx,src/api/mocks/mockService.ts:1298 (getQuestions),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Xuất danh sách đang lọc phía client; so trường xuất và scope với SRS,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC42,View Grading Rubric List,Scoring Rubrics,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc42,PRE-1: The caller has rubric-directory access.,"**A. View Grading Rubric List**
+1. The user opens the rubric list.
+2. The system loads authorized entries.
+3. The user applies search or filtering.
+4. The system displays the matching page.",A4. An empty result retains the selected filters.,E2. Rubrics outside scope are omitted.,POST-1: The scoped rubric list is visible.,BR-64,/teacher/rubrics,src/pages/Teacher/Rubrics/RubricList.tsx,src/api/mocks/mockService.ts:1702 (getRubrics),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Danh sách rubric tồn tại; kiểm tra chủ sở hữu/phạm vi,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC43,View Grading Rubric Details,Scoring Rubrics,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc43,PRE-1: The caller can access the rubric.,"**A. View Grading Rubric Details**
+1. The user selects a rubric from the list.
+2. The system checks entitlement and retrieves the requested rubric.
+3. The system displays criteria, levels and weights.",,E2. A missing or out-of-scope resource is unavailable.,POST-1: The requested rubric details are shown.,BR-64,/teacher/rubrics/:id,src/pages/Teacher/Rubrics/RubricDetailPage.tsx,src/api/mocks/mockService.ts:1714 (getRubricById),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Chi tiết tiêu chí và mức; kiểm tra bản dùng trong đề chốt,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC44,Create Grading Rubric,Scoring Rubrics,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc44,PRE-1: The caller has rubric authoring rights.,"**A. Create Grading Rubric**
+1. The user opens the rubric editor.
+2. The user enters criteria, levels and weights and submit.
+3. The system validates scoring ranges and total weight.
+4. The system saves the rubric and opens its detail.",,"E3. Missing criteria, invalid levels or a total weight other than 100% prevents saving.",POST-1: The new rubric is available for authorized authoring.,BR-69,/teacher/rubrics/create; /teacher/rubrics/:id/edit,src/pages/Teacher/Rubrics/RubricEditorPage.tsx,src/api/mocks/mockService.ts:1718 (createRubric),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Tạo từ form; probe trọng số, mức trùng và cho phép lưu",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC45,Update Grading Rubric,Scoring Rubrics,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc45,PRE-1: The caller can edit the rubric.,"**A. Update Grading Rubric**
+1. The user opens the rubric editor.
+2. The system retrieves the current revision.
+3. The user edits criteria, levels or weights and submit.
+4. The system validates and persists the revised rubric.
+5. The system displays the result.",A4. Published assessments continue to use their frozen copies.,E4. Invalid weights or a stale revision prevents saving.,POST-1: New authoring sees the revision. Published scoring keeps its frozen rubric.,"BR-69, BR-70",/teacher/rubrics/create; /teacher/rubrics/:id/edit,src/pages/Teacher/Rubrics/RubricEditorPage.tsx,src/api/mocks/mockService.ts:1731 (updateRubric),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có chỉnh sửa và snapshot ở đề; thử không làm đổi rubric của bản phát hành,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC46,Delete Grading Rubric,Scoring Rubrics,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc46,PRE-1: The caller can remove the rubric.,"**A. Delete Grading Rubric**
+1. The user selects the rubric and requests removal.
+2. The system checks active references.
+3. The user confirms an allowed deletion or archival.
+4. The system updates the rubric list.","A2. If policy allows archival for a referenced rubric, preserve the referenced information.",E2/E4. A live reference can block physical deletion. A missing permission blocks both actions.,POST-1: The rubric is retired from new use where allowed and historical scoring remains readable.,"BR-70, BR-71",/teacher/rubrics,src/pages/Teacher/Rubrics/RubricList.tsx,src/api/mocks/mockService.ts:1742 (deleteRubric),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có chặn tham chiếu nhất định; kiểm tra đề nháp, câu hỏi, phiên bản",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC47,View Teacher Assessment List,Assessment Authoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc47,PRE-1: The Teacher is assigned to the assessment's class.,"**A. View Teacher Assessment List**
+1. The Teacher opens the Teacher assessment list.
+2. The system loads assignments within the Teacher's class scope.
+3. The Teacher applies a name, class or lifecycle filter.
+4. The system displays the matching page.","A4. With no matches, display an empty result.",E2. Omit other Teachers' out-of-scope assessments.,POST-1: Authorized drafts and published assessments are shown.,BR-42,/teacher/assessments,src/pages/Teacher/Assessments/AssessmentList.tsx,src/api/mocks/mockService.ts:1551 (getAssessments),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Danh sách đề theo phân quyền; thử trạng thái, lọc, dữ liệu lớn",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC48,View Teacher Assessment Details,Assessment Authoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc48,PRE-1: The Teacher may view the assessment.,"**A. View Teacher Assessment Details**
+1. The Teacher selects an item from the Teacher list.
+2. The system verifies the class assignment and resolves the appropriate revision.
+3. The system displays configuration, question order and permitted data for that revision.","A2. For a published assessment, load the frozen version.",E2. An inaccessible assessment is denied. A stale draft can require refresh.,POST-1: The Teacher can inspect the scoped detail without changing the assessment.,"BR-32, BR-42",/teacher/assessments/builder; /teacher/assessments/:id/builder,src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx,src/api/mocks/mockService.ts:1568 (getAuthoringQuestions),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Builder dùng chế độ chỉ đọc khi khóa; thử snapshot đúng phiên bản,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC49,Create Assessment Draft,Assessment Authoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc49,PRE-1: The Teacher can author for the selected class.,"**A. Create Assessment Draft**
+1. The Teacher chooses a class and enters assessment details.
+2. The Teacher configures timing, structure and question selection.
+3. The system validates the selected items and offers difficulty suggestions when same-class official results exist.
+4. The Teacher accepts or revises the proposed mix and submits the draft.
+5. The system saves the draft and opens the editor.","A3. Without earlier official results, continue with manual authoring.
+A4. The Teacher can ignore the suggestion.",E3/E5. An insufficient question supply or invalid configuration prevents saving the invalid input.,POST-1: A draft can be edited or published later. Syllabus grade-item mapping is left to UC80.,"BR-36, BR-37, BR-38, BR-42",/teacher/assessments/builder; /teacher/assessments/:id/builder,src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx,src/api/mocks/mockService.ts:1588 (createAssessment),Một phần - có khoảng trống xác định,Có chọn/gợi ý/sinh theo phạm vi; dữ liệu mock và lỗi tồn draft qua reload,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC50,Duplicate Assessment as Draft,Assessment Authoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc50,PRE-1: The Teacher can access the source and author the copy.,"**A. Duplicate Assessment as Draft**
+1. The Teacher selects a source assessment and chooses Duplicate.
+2. The system checks permission to read the source and create the copy.
+3. The Teacher confirms duplication.
+4. The system creates a new draft ID and copies eligible structure and items.
+5. The system opens the new draft for editing.",,E2/E4. Unavailable links or uncopyable references require review. The original assessment is preserved.,POST-1: The original remains usable and the new draft can be edited with its own schedule.,"BR-36, BR-42, BR-84",/teacher/assessments,src/pages/Teacher/Assessments/AssessmentList.tsx,src/api/mocks/mockService.ts:1616 (duplicateAssessment),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Nhân bản thành draft; thử không mang trạng thái phát hành/điểm,E-AUTHOR,Bị chặn,Chưa có backend tích hợp
+UC51,Import Question List into Draft from CSV,Assessment Authoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc51,"PRE-1: The target is an editable draft in the Teacher’s scope.
+PRE-2: The CSV references existing questions from authorized banks.","**A. Import Question List into Draft from CSV**
+1. The Teacher opens the target draft and upload a CSV of question codes, sections, positions and points.
+2. The system resolves authorized questions and shows a preview with conflicts.
+3. The Teacher reviews and confirms the preview.
+4. The system checks the same draft revision and validates again.
+5. The system applies the append while retaining existing entries.","A3. Correct rows with errors and upload again before confirming.
+A4. Repeating a successful confirmation returns its existing outcome.","E2/E4. Unknown codes, access violations, duplicates, conflicting positions or stale preview prevent writes.","POST-1: The same draft contains the newly selected questions plus its previous items.
+POST-2: The question bank is unchanged.","BR-33, BR-42, BR-73",/teacher/assessments/builder; /teacher/assessments/:id/builder,src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx,src/api/mocks/mockService.ts:1634 (confirmDraftImport),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có preview dữ liệu và revision; thử thiếu ID, lặp, thay đổi giữa hai bước",E-AUTHOR,Bị chặn,Chưa có backend tích hợp
+UC52,Update Assessment Draft,Assessment Authoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc52,PRE-1: The Teacher can edit the current draft.,"**A. Update Assessment Draft**
+1. The Teacher opens the draft editor.
+2. The system loads its current revision and fields.
+3. The Teacher edits content, structure or timing and submit.
+4. The system validates ownership, state and revision.
+5. The system saves the draft and confirms the update.","A4. Before publication, the Teacher may create a separate replacement draft. A published assessment retains its schedule and content and has no in-product withdrawal flow in V1.",E4. A published or stale draft is not overwritten.,POST-1: The draft changes without changing grade-item mapping.,"BR-36, BR-38, BR-42",/teacher/assessments/builder; /teacher/assessments/:id/builder,src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx,src/api/mocks/mockService.ts:1601 (updateAssessment),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có save với revision; thử xung đột và giữ nội dung người dùng,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC53,Publish Assessment,Assessment Authoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc53,"PRE-1: The Teacher can publish the selected draft in the assigned class.
+PRE-2: The class gradebook is Editable.","**A. Publish Assessment**
+1. The Teacher opens the draft preview and check the paper, scoring and class.
+2. The Teacher confirms publication.
+3. The system verifies the current draft revision and Editable gradebook state at commit, then persists the frozen version and publication state.
+4. The system makes the published schedule available to eligible Students.",A3. A retry of a completed publication returns the recorded version.,"E3. Invalid configuration, a stale revision or a Locked gradebook prevents publication.","POST-1: The frozen question and scoring version is stored with the publication state.
+POST-2: Eligible Students can see the published schedule.","BR-32, BR-36, BR-41, BR-42, BR-94",/teacher/assessments/builder; /teacher/assessments/:id/builder,src/pages/Teacher/Assessments/AssessmentBuilder/AssessmentBuilder.tsx,src/api/mocks/mockService.ts:1646 (publishAssessment),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có kiểm tra và snapshot; chưa kiểm chứng giao dịch phát hành/đồng thời,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC54,Delete Assessment Draft,Assessment Authoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc54,PRE-1: The Teacher controls the selected draft.,"**A. Delete Assessment Draft**
+1. The Teacher selects a draft and requests removal.
+2. The system checks its current lifecycle state.
+3. The Teacher confirms deletion or archival.
+4. The system applies the permitted action and refreshes the list.",,E2/E4. A draft that has already been published is ineligible.,POST-1: The draft is no longer offered for authoring.,"BR-36, BR-42",/teacher/assessments,src/pages/Teacher/Assessments/AssessmentList.tsx,src/api/mocks/mockService.ts:1694 (deleteAssessment),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Xóa đòi draft; thử không xóa đề đã phát hành hoặc sai scope,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC55,View Student Assessment List,Assessment Access,Student,,docs/Report3_Software_Requirement_Specification.md#uc55,PRE-1: The Student is enrolled in an eligible class.,"**A. View Student Assessment List**
+1. The Student opens the Student assessment list.
+2. The system loads eligible assignments with schedule and the Student's attempt state.
+3. The Student searches or filters by class, availability or status.
+4. The system displays the matching assessments.","A4. When nothing matches, keep the selected filters and show an empty list.",E2. Drafts and exams outside the Student's scope do not appear.,POST-1: The Student sees only assigned assessments.,"BR-39, BR-50, BR-85",/student/assessments,src/pages/Student/Assessments/StudentAssessments.tsx,src/api/mocks/mockService.ts:1484 (getStudentAssessments),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Danh sách lớp đủ điều kiện; thử lịch, trạng thái hội viên và trang trống",E-ATTEMPT (Student fixture và đề khả dụng),Bị chặn,Chưa có backend tích hợp
+UC56,View Available Assessment Details,Assessment Access,Student,,docs/Report3_Software_Requirement_Specification.md#uc56,PRE-1: The Student can see the published assessment.,"**A. View Available Assessment Details**
+1. The Student selects an available assessment.
+2. The system checks scope and loads the published rules, time window and current attempt status.
+3. The system presents Start or Resume when allowed.
+4. The Student chooses the available action to continue to UC57.","A3. If the attempt is complete or entry is closed, show its state without an entry action.",E2. The system denies access when the assignment is invalid and does not expose scoring data in the lobby.,POST-1: The user can proceed to UC57 when eligible.,"BR-39, BR-50, BR-85",/student/assessments/:id/instructions,src/pages/Student/Assessments/AssessmentInstructions.tsx,src/api/mocks/mockService.ts:1479 (getStudentAssessment),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có hướng dẫn; kiểm tra trước giờ, sau giờ, PIN và dữ liệu chưa tải",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC57,Start or Resume Exam Attempt,Online Exam Taking,Student,,docs/Report3_Software_Requirement_Specification.md#uc57,"PRE-1: The Student is eligible for the published assessment.
+PRE-2: The entry or recovery window is open.
+PRE-3: Resume uses the same device and the existing attempt.","**A. Start or Resume Exam Attempt**
+1. The Student selects Start or Resume.
+2. The system checks eligibility and creates or loads the unique attempt, then returns the frozen paper and authoritative cutoff.
+3. The Student answers questions.
+4. The client retains pending edits locally until synchronization.
+5. The system validates and persists eligible answer revisions and acknowledges them.
+6. The client displays which answers the server has accepted.","**A2. Resume on the same device.** The server returns the existing attempt, its original cutoff and the last accepted answers. The Student continues at step 3.
+**A4. Connection lost.** The client keeps edited answers locally and identifies them as pending. When connectivity returns before cutoff, the client sends pending revisions to the server and continues at step 5.","E2. Ineligible access or an invalid required PIN prevents entry.
+E5. A stale revision or a write after cutoff is rejected. Show the current state or receipt.","POST-1: Resume retains the attempt ID and the original server cutoff.
+POST-2: Only answer revisions committed by the server before cutoff are eligible for finalization. A lost acknowledgement is resolved by reloading server state.","BR-39, BR-50, BR-51, BR-52, BR-53, BR-54, BR-55, BR-56, BR-85",/student/assessments/:id/take,src/pages/Student/Assessments/AssessmentTaking.tsx,src/api/mocks/mockService.ts:1434 (startExam),Một phần - có khoảng trống xác định,Resume chỉ trong mock runtime; không có phục hồi lần tải mới đủ tin cậy; thiếu nhánh PIN nếu bật (BA-19),E-ATTEMPT (cùng tiến trình),Bị chặn,Chưa có backend tích hợp
+UC58,Submit Exam,Online Exam Taking,Student,,docs/Report3_Software_Requirement_Specification.md#uc58,PRE-1: The attempt exists and is eligible for finalization or receipt retrieval.,"**A. Submit Exam**
+1. The Student requests submission.
+2. The system shows confirmation and the last known save state.
+3. The Student confirms submission.
+4. The server checks ownership and current attempt state, then finalizes the latest eligible committed revision exactly once.
+5. The server returns the stored receipt and the client displays confirmation.","**A4. Cutoff or simultaneous submission.** If the attempt is still open at cutoff, the server finalizes it through the same path. If finalization has already committed, the system returns its existing receipt. Continue at step 5 when the client next retrieves the outcome.","**E4. Invalid attempt or incorrect owner.** The server denies the request without changing the attempt.
+**E5. Confirmation was interrupted.** The client retrieves the stored state or receipt. It does not treat local pending edits as committed or create a second submission.","POST-1: Exactly one committed submission and one stable receipt exist for the finalized attempt.
+POST-2: The result is available for downstream grading.","BR-39, BR-55, BR-57",/student/assessments/:id/take,src/pages/Student/Assessments/AssessmentTaking.tsx,src/api/mocks/mockService.ts:1809 (submitExam),Một phần - có khoảng trống xác định,Có chốt/biên nhận mock; không có giao dịch lưu bền và tranh chấp nhiều client,E-ATTEMPT (nộp lặp cùng tiến trình),Bị chặn,Chưa có backend tích hợp
+UC59,Finalize Student Exam Attempt,Live Proctoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc59,"PRE-1: The Teacher is authorized to monitor and finalize the selected exam.
+PRE-2: The attempt was started and the Student cannot submit directly.","**A. Finalize Student Exam Attempt**
+1. The Teacher selects the active attempt in the monitor.
+2. The system checks exam scope and displays the most recent accepted revision.
+3. The Teacher enters a reason and confirms finalization.
+4. The system validates the request and invokes UC58's shared finalization.
+5. The system records the authorized action and returns the outcome.","A4. If the Student or timeout already finalized the attempt, return the original submission outcome and receipt.","E2/E4. An out-of-scope Teacher, invalid reason or ineligible attempt cannot be finalized through this action.","POST-1: The shared finalization path retains one submission and receipt.
+POST-2: When the Teacher action commits finalization, its reason is auditable.","BR-42, BR-57, BR-79, BR-92",/teacher/assessments/:id/monitor,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,src/api/mocks/mockService.ts:2026 (finalizeStudentAttempt),Một phần - có khoảng trống xác định,Chốt hộ có lý do và kiểm tra; chưa có nguyên tử liên client với UC58,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC60,View My Proctoring Summary,Live Proctoring,Student,,docs/Report3_Software_Requirement_Specification.md#uc60,PRE-1: The exam has closed and disclosure is permitted.,"**A. View My Proctoring Summary**
+1. The Student opens the exam's personal monitoring summary after closure.
+2. The system verifies ownership and disclosure eligibility.
+3. The system retrieves only permitted observations.
+4. The Student reviews the released summary.","A3. With no eligible observations, display the available empty state.",E2. Deny attempts belonging to other Students and withhold information before authorized disclosure.,POST-1: The Student can inspect released observations. The observations do not establish academic misconduct.,"BR-40, BR-59, BR-79",/student/assessments/:id/submission,src/pages/Student/Assessments/AssessmentSubmission.tsx,src/api/mocks/mockService.ts:1950 (getMyProctoringSummary),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có tóm tắt; kiểm tra công bố sau đóng ca và tin hiệu của chính mình,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC61,View Exam Attempt List,Live Proctoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc61,PRE-1: The Teacher is assigned to the assessment's class.,"**A. View Exam Attempt List**
+1. The Teacher opens the monitor for an assigned assessment.
+2. The system verifies scope and loads current attempt states.
+3. The Teacher applies a Student name or status filter.
+4. The system updates the list from scoped events and shows the latest progress, connection state and observation count.
+5. The Teacher selects an active or finalized attempt for a related workflow.","A4. On reconnect, reload the current state before processing newer events.",E2/E4. Deny out-of-scope access to both reads and subscriptions. Replayed or stale events must not inflate counts or overwrite newer state.,POST-1: The Teacher can select a Student's attempt for UC62.,"BR-40, BR-42, BR-58, BR-60",/teacher/assessments/:id/monitor,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,src/api/mocks/mockService.ts:1985 (getExamOperations),Một phần - có khoảng trống xác định,Monitor polling mock; không có nguồn chung giữa người thi và giám thị,E-OPERATIONS (snapshot và scope),Bị chặn,Chưa có backend tích hợp
+UC62,View Student Violation List,Live Proctoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc62,PRE-1: The Teacher can monitor the selected attempt.,"**A. View Student Violation List**
+1. The Teacher selects the Student attempt in the monitor.
+2. The system verifies assignment and resolves the chosen attempt.
+3. The system lists observation types and times.
+4. The Teacher selects one event to open UC63.","A3. With no events, display an empty list.",E2. An attempt outside the assigned exam is unavailable.,POST-1: Only events for the selected Student attempt are shown.,"BR-40, BR-42, BR-59",/teacher/assessments/:id/monitor,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,src/api/mocks/mockService.ts:1985 (getExamOperations),Một phần - có khoảng trống xác định,Có danh sách quan sát; kiểm tra nguồn dữ liệu nhiều client,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC63,View Student Violation Details,Live Proctoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc63,PRE-1: The Teacher can access the selected event through its attempt.,"**A. View Student Violation Details**
+1. The Teacher selects an observation in the list.
+2. The system verifies its exam and attempt relationships and retrieves the record.
+3. The system displays available details, signal type and timestamp.","A3. If optional metadata is absent, show the fields available for the event.",E2. Missing or unauthorized records are unavailable.,POST-1: The event detail is shown and does not change grades or attempt state.,"BR-40, BR-42, BR-59",/teacher/assessments/:id/monitor,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,src/api/mocks/mockService.ts:1985 (getExamOperations),Một phần - có khoảng trống xác định,"Có chi tiết theo sự kiện; kiểm tra scope, timestamp và phân biệt quan sát/kết luận",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC64,Export Exam Operations Report,Live Proctoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc64,PRE-1: The Teacher can monitor the selected exam.,"**A. Export Exam Operations Report**
+1. The Teacher chooses the exam and export scope.
+2. The system verifies access and prepares participation, submission-time, observation-count and relevant note data.
+3. The Teacher requests the report.
+4. The system generates and returns the file.
+5. The Teacher downloads the report.","A2. Where no reportable data exists, show the appropriate empty result.",E2/E4. Unauthorized scope or generation errors prevent the file from being issued.,POST-1: An authorized operational file is available.,"BR-42, BR-64, BR-86",/teacher/assessments/:id/monitor,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,src/api/mocks/mockService.ts:1985 (getExamOperations),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Xuất report thao tác; kiểm tra phạm vi và dữ liệu thực tế nhiều client,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC65,View Student Exam Submission,Live Proctoring,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc65,"PRE-1: The Teacher is assigned to the exam.
+PRE-2: The selected attempt has finalized.","**A. View Student Exam Submission**
+1. The Teacher selects a finalized attempt in the monitor.
+2. The system checks exam assignment and reads the stored submission and frozen question order.
+3. The system displays the received answers and unanswered items.
+4. The Teacher reviews the finalized content without changing it.",,"E2a. Deny active or out-of-scope attempts.
+E2b. If the submission is missing or the version is inconsistent, show that the finalized record cannot be displayed.","POST-1: The Teacher can read the authorized frozen response view.
+POST-2: Opening the submission does not change answers or grading.","BR-32, BR-42, BR-79, BR-85, BR-93",/teacher/assessments/:id/monitor,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,src/api/mocks/mockService.ts:1975 (getFinalizedExamAnswers),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có bài đã chốt; kiểm tra đúng bản đề và nhiều kiểu đáp án,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC66,View Exam Session Notes,Exam Operations,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc66,PRE-1: The Teacher has access to the exam's notes.,"**A. View Exam Session Notes**
+1. The Teacher opens Notes from the exam monitor.
+2. The system verifies scope and loads the notes.
+3. The system displays their content, timestamps and affected scope.","A3. With no notes, show an empty state.","E2. If the exam is outside the Teacher's scope, do not return notes.",POST-1: The authorized Teacher has the exam's operational notes.,"BR-42, BR-64, BR-87",/teacher/assessments/:id/monitor,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,src/api/mocks/mockService.ts:1985 (getExamOperations),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Tab ghi chú, snapshot đọc; kiểm tra scope lớp và đồng bộ",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC67,Create Exam Session Note,Exam Operations,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc67,PRE-1: The Teacher can write notes for the exam.,"**A. Create Exam Session Note**
+1. The Teacher opens the note editor for the exam.
+2. The Teacher enters incident time, affected scope and description.
+3. The Teacher submits the note.
+4. The system validates exam access and scope and stores the note.
+5. The system shows the record in the list.",,E4. Reject missing content or an affected scope outside the exam.,POST-1: The stored note can appear in handover or operational reporting.,"BR-42, BR-64, BR-87",/teacher/assessments/:id/monitor,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,src/api/mocks/mockService.ts:1958 (saveExamNote),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Modal thêm ghi chú; kiểm tra lỗi, quyền và ghi nhận tác giả",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC68,Update Exam Session Note,Exam Operations,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc68,PRE-1: The Teacher can edit the note.,"**A. Update Exam Session Note**
+1. The Teacher selects and opens the note.
+2. The system loads editable fields.
+3. The Teacher edits the description, time or scope and submit.
+4. The system validates the current record and permission.
+5. The system saves the edit and shows the updated note.",,"E4. A deleted note, stale edit or invalid scope prevents saving.",POST-1: The updated note remains linked to the same exam.,"BR-42, BR-64, BR-87",/teacher/assessments/:id/monitor,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,src/api/mocks/mockService.ts:1958 (saveExamNote),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Modal sửa; kiểm tra phối hợp khi nhiều người sửa,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC69,Delete Exam Session Note,Exam Operations,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc69,PRE-1: The Teacher has permission to remove the note.,"**A. Delete Exam Session Note**
+1. The Teacher selects the note and requests removal.
+2. The system checks access and applicable retention restrictions.
+3. The Teacher confirms the action.
+4. The system applies the permitted removal and updates the active list.",A4. An already removed note leaves the list unchanged.,E2/E4. Handling of notes used in retained reports follows the pending retention decision in [Policy Decisions Pending Confirmation](#pending-policy-decisions).,POST-1: The note is removed from the active list according to retention policy.,"BR-42, BR-64, BR-87",/teacher/assessments/:id/monitor,src/pages/Teacher/Assessments/AssessmentMonitor.tsx,src/api/mocks/mockService.ts:1968 (deleteExamNote),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có xóa và xác nhận; kiểm tra quyền/tính nhất quán sau lỗi,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC70,View Manual Grading Queue,Assessment Grading,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc70,PRE-1: The Teacher is assigned to grading for the assessment.,"**A. View Manual Grading Queue**
+1. The Teacher opens the manual grading queue.
+2. The system loads finalized submissions requiring manual scoring for assigned assessments.
+3. The Teacher chooses a status filter.
+4. The system refreshes matching submissions.
+5. The Teacher selects an eligible submission to open UC71.",A4. No matching work is shown as an empty queue.,E2. Objective-only or out-of-scope submissions are excluded.,POST-1: The list shows submissions and scoring progress.,"BR-42, BR-43",/teacher/assessments/:id/grading; /teacher/grading,src/pages/Teacher/Assessments/GradingQueue.tsx,src/api/mocks/mockService.ts:1753 (getSubmissions),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Hàng chờ lọc; kiểm tra đúng đối tượng đã nộp và còn cần chấm,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC71,Grade Essay Submission,Assessment Grading,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc71,"PRE-1: An assigned Teacher opens a finalized essay submission with the frozen rubric.
+PRE-2: The grade is provisional and the class gradebook is Editable.","**A. Grade Essay Submission**
+1. The Teacher opens a finalized essay submission.
+2. The system loads its answers, item limit and frozen rubric.
+3. The Teacher selects the performance levels and enters feedback.
+4. The system previews the resulting item score.
+5. The Teacher confirms the score.
+6. The system validates the score and revision, saves feedback and updates progress.",A3. The Teacher can change selections before confirming.,"E6. Missing criteria, out-of-range points, concurrent updates, a Locked gradebook or official publication prevent saving.",POST-1: Essay points and feedback are stored for publication review.,"BR-43, BR-44, BR-45, BR-94",/teacher/submissions/:submissionId/grading,src/pages/Teacher/Assessments/ManualGrading.tsx,src/api/mocks/mockService.ts:2040 (gradeSubmission),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có lưu nháp/hoàn tất với rubric; xác minh phiên bản, điểm và ghi đồng thời",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC72,View Assessment Results,Assessment Grading,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc72,PRE-1: The Teacher can review the selected assessment.,"**A. View Assessment Results**
+1. The Teacher selects the assessment and opens Results.
+2. The system verifies scope and loads current scores and scoring states.
+3. The Teacher reviews totals and the status of affected submissions.
+4. The system distinguishes provisional results from released results.",A3. Pending grading remains visible as incomplete.,E2. An assessment outside the Teacher's scope is denied.,POST-1: The Teacher sees the current result summary.,"BR-42, BR-47",/teacher/assessments/:id/results,src/pages/Teacher/Assessments/AssessmentResults.tsx,src/api/mocks/mockService.ts:1753 (getSubmissions),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Bảng kết quả/chi tiết; thử chưa chấm, lỗi và phạm vi lớp",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC73,Publish Official Exam Grades,Assessment Grading,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc73,"PRE-1: The assessment window has closed and applicable scoring is complete.
+PRE-2: The gradebook is Editable.","**A. Publish Official Exam Grades**
+1. The Teacher opens the result review.
+2. The system displays grading completeness and any confirmed absences or non-submissions.
+3. The Teacher confirms publication.
+4. The system rechecks revision, closure, grading and lock state. It saves the first official release and records its timestamp.
+5. The system exposes the official results to eligible views and refreshes downstream projections.",A4. A retry of an already committed publication returns the recorded revision.,"E2/E4. An open window, unfinished grading, stale results or a Locked gradebook prevents release.",POST-1: The official result is available to its owner and downstream gradebook and analytics.,"BR-46, BR-47, BR-88, BR-94, BR-95",/teacher/assessments/:id/results,src/pages/Teacher/Assessments/AssessmentResults.tsx,src/api/mocks/mockService.ts:1518 (publishGrades),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có readiness và phát hành mock; chưa xác minh phát hành tác động sổ và thông báo qua client thật,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC74,Override Student Grade,Assessment Grading,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc74,"PRE-1: The Teacher has authority to correct the selected grade and the gradebook is Editable.
+PRE-2: The selected result has no Pending appeal.","**A. Override Student Grade**
+1. The Teacher opens the Student's grade for the assigned assessment.
+2. The system shows the current score and adjustment permissions.
+3. The Teacher enters corrected points and a reason.
+4. The system checks bounds, current revision and gradebook rules.
+5. The system saves the permitted correction and displays the result.","A5. A provisional correction updates the grading view. An official correction updates eligible result views, affected mapped marks and analytics through the shared revision path.","E4. Reject an out-of-scope, stale or out-of-range change, a Locked gradebook or a Pending appeal. Route Pending appeals to UC78.","POST-1: The correction is recorded, with official revision and downstream recalculation when applicable.","BR-46, BR-49, BR-92, BR-94",/teacher/assessments/:id/results,src/pages/Teacher/Assessments/AssessmentResults.tsx,src/api/mocks/mockService.ts:2099 (overrideGrade),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có lý do, giới hạn và audit; kiểm tra sổ khóa, đơn Pending, xung đột",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC75,Export Assessment Grade Report,Assessment Grading,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc75,PRE-1: The Teacher can export the selected assessment results.,"**A. Export Assessment Grade Report**
+1. The Teacher chooses the assessment and export scope.
+2. The system verifies scope and retrieves the allowed results.
+3. The Teacher requests the export.
+4. The system generates and returns the file.",A2. Show that there are no available rows when the result set is empty.,E2/E4. An unauthorized or unavailable report is not issued.,POST-1: The file contains scoped results for that assessment.,"BR-42, BR-64, BR-86",/teacher/assessments/:id/results,src/pages/Teacher/Assessments/AssessmentResults.tsx,src/api/mocks/mockService.ts:1753 (getSubmissions),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có xuất CSV kết quả; kiểm tra phạm vi, cột và bản điểm chính thức",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC76,View Exam Results,Exam Results,Student,,docs/Report3_Software_Requirement_Specification.md#uc76,PRE-1: The Student owns a submission with published results.,"**A. View Exam Results**
+1. The Student opens the assessment result.
+2. The system resolves the caller's submitted attempt and released revision.
+3. The system displays points and available feedback.
+4. The Student opens the solutions if the review period allows.","A4. Before solutions are released, the Student can still view permitted official scores.",E2. An unpublished or another Student's result is unavailable and exposes no answer key.,POST-1: The Student sees the official result for their own attempt.,"BR-47, BR-64, BR-85, BR-88",/student/assessments/:id/review,src/pages/Student/Assessments/AssessmentSubmissionReview.tsx,src/api/mocks/mockService.ts:1488 (getMySubmissions),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Giao diện chặn nếu chưa công bố; thử scope theo sinh viên và ẩn đáp án,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC77,Submit Grade Appeal,Grade Appeals,Student,,docs/Report3_Software_Requirement_Specification.md#uc77,"PRE-1: The Student owns an eligible released result.
+PRE-2: The class gradebook is editable and the filing window is open.","**A. Submit Grade Appeal**
+1. The Student opens the assessment result.
+2. The system checks ownership, result eligibility, the filing window and gradebook state. It offers Appeal only when submission is permitted.
+3. The Student enters a reason and submits.
+4. The system rechecks the lock, filing window and duplicates, then records one Pending appeal and displays its status.",A4. The Student can later view the recorded request through UC79.,"**E2/E4. Gradebook locked.** The system refuses to create an appeal. If locking occurs after the form opens, do not save the request.
+**E4. Duplicate or expired request.** Leave the appeal records unchanged.",POST-1: The appeal is recorded and routed to the assigned Teacher.,"BR-48, BR-76, BR-80",/student/assessments/:id/review,src/pages/Student/Assessments/AssessmentSubmissionReview.tsx,src/api/mocks/mockService.ts:2304 (createAppeal),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có kiểm tra hạn/đơn trùng/sổ khóa; chưa kiểm chứng bằng browser,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC78,Resolve Student Grade Appeal,Grade Appeals,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc78,"PRE-1: The Teacher is assigned to the assessment and the appeal is Pending.
+PRE-2: The class gradebook is editable.","**A. Resolve Student Grade Appeal**
+1. The assigned Teacher opens the class appeal queue and selects a Pending appeal.
+2. The system verifies assignment, shows the official result and checks the class gradebook state.
+3. The Teacher reviews the submission, selects a decision and enters a reason and corrected points when applicable.
+4. The system rechecks lock, appeal state and current grade revision at confirmation.
+5. The system saves the decision once. Approval applies the shared official grade correction and refreshes affected editable class marks and analytics.",**A5. Appeal rejected.** Record the reason and retain both the exam and class grades.,"**E2/E4. Gradebook locked.** Block both approval and rejection. Keep the appeal and grades unchanged. An authorized Teacher must reopen in UC86 before retrying.
+**E4. Duplicate or stale decision.** Return the existing outcome for a completed retry or request refresh without saving.","POST-1: The decision and reason are recorded once.
+POST-2: Approval corrects the exam score and recalculates affected class marks using the existing gradebook path. Rejection preserves the scores.","BR-48, BR-49, BR-76, BR-89, BR-92, BR-94",/teacher/assessments/:id/appeals; /teacher/appeals,src/pages/Teacher/Assessments/GradeAppeals.tsx,src/api/mocks/mockService.ts:2325 (respondAppeal),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có luồng xử lý với điểm và lý do; thử cập nhật điểm/audit/sổ nhất quán,"E-LOCK (ID thiếu, chưa test sổ khóa)",Bị chặn,Chưa có backend tích hợp
+UC79,Track Grade Appeal Status,Grade Appeals,Student,,docs/Report3_Software_Requirement_Specification.md#uc79,PRE-1: The Student owns the original appeal.,"**A. Track Grade Appeal Status**
+1. The Student opens my appeals.
+2. The system lists the caller's records.
+3. The Student selects an appeal.
+4. The system displays its status, available decision and permitted corrected points.",A4. A pending appeal has no decision yet. A recorded decision may appear before an eligible correction is released.,E4. Other Students' appeals are unavailable.,POST-1: The owner sees the latest decision and applicable points.,"BR-48, BR-64",/student/grade-reviews,src/pages/Student/GradeReviews/GradeReviews.tsx,src/api/mocks/mockService.ts:2296 (getAppealBySubmissionId),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có danh sách đơn cá nhân; thử mở lại đơn đã quyết định từ thông báo,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC80,Map Assessments to Syllabus Grade Item,Classroom Gradebook,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc80,PRE-1: The Teacher controls the class and the gradebook is open.,"**A. Map Assessments to Syllabus Grade Item**
+1. The Teacher selects a syllabus grade item.
+2. The system lists same-class assessments with official results and shows their existing mappings.
+3. The Teacher selects eligible assessments and SINGLE, MAX or AVERAGE.
+4. The Teacher confirms the mapping.
+5. The system rechecks sources, rule, revisions and the lock state, saves the mapping and recalculates the affected marks.",A3. An item with offline values requires those values to be cleared through UC83 before mapping.,"E5. Reject a cross-class or unpublished result, an assessment already mapped to another item, an incompatible rule or a Locked gradebook.",POST-1: The mapping and aggregation rule are available to the gradebook.,"BR-74, BR-80, BR-95",/teacher/classes/:id?tab=gradebook,src/pages/Teacher/Classes/components/ClassGradebookTab.tsx,src/api/mocks/mockService.ts:1844 (changeGradebook),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có thao tác gán ở sổ; thử chỉ nhận kết quả đã công bố và hạng mục hợp lệ,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC81,View Classroom Gradebook,Classroom Gradebook,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc81,PRE-1: The Teacher is assigned to the class.,"**A. View Classroom Gradebook**
+1. The Teacher opens the class gradebook.
+2. The system verifies class scope and loads item sources, marks, visibility and lock state.
+3. The Teacher searches, filters or pages through the roster.
+4. The system displays computed and offline marks, missing inputs and readiness for the selected scope.",A2. Show pending recalculation if changes have not yet been applied to the classroom projection.,E2. Deny access outside the assigned class.,POST-1: The Teacher sees a consistent gradebook view with its current state and revision.,"BR-74, BR-80, BR-95",/teacher/classes/:id?tab=gradebook,src/pages/Teacher/Classes/components/ClassGradebookTab.tsx,src/api/mocks/mockService.ts:1822 (getGradebook),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Sổ đọc từ lớp và đề cương; kiểm tra phạm vi, số liệu chưa có và nhiều phiên bản",E-OPERATIONS (ID lạ bị chặn),Bị chặn,Chưa có backend tích hợp
+UC82,Set Gradebook Visibility,Classroom Gradebook,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc82,"PRE-1: The Teacher is assigned to the class and allowed to publish marks.
+PRE-2: The selected component exists or the current gradebook has a final total.","**A. Set Gradebook Visibility**
+1. The Teacher opens the visibility control for a component or the final total.
+2. The system shows the current setting, target and gradebook revision.
+3. The Teacher selects Public or Private and confirms.
+4. The system rechecks scope, target and revision. A final total can be made Public only in the Locked state.
+5. The system saves the setting, records the actor and before/after values, and displays the result.",A4. The submitted setting is already current. Return the current state without another audit entry.,E4. An editable total cannot be published. An unauthorized or stale request leaves visibility unchanged.,"POST-1: Visibility is saved for the selected target and the change is audited.
+POST-2: Student responses apply the updated state.","BR-75, BR-88, BR-89, BR-92",/teacher/classes/:id?tab=gradebook,src/pages/Teacher/Classes/components/ClassGradebookTab.tsx,src/api/mocks/mockService.ts:1844 (changeGradebook),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có Public/Private; kiểm tra quyền riêng của từng cột và tổng kết,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC83,Record Offline Gradebook Marks,Classroom Gradebook,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc83,"PRE-1: The Teacher may edit the class gradebook and it is Editable.
+PRE-2: The grade item has no mapped assessments.","**A. Record Offline Gradebook Marks**
+1. The Teacher selects an unmapped item and an eligible Student.
+2. The system displays the scale and current value, if any.
+3. The Teacher enters a mark and confirms. For a correction or removal, the Teacher supplies a reason.
+4. The system verifies eligibility, range, source, revision and lock state.
+5. The system saves the change, recalculates affected values and records audit evidence.",A3. The Teacher clears a value with a reason. The mark becomes missing and readiness is recalculated.,"E4. Invalid points, a mapped item, a locked gradebook or a concurrent change prevents the write.","POST-1: The entered marks and audit details are stored.
+POST-2: The system recalculates affected class totals and readiness.","BR-74, BR-80, BR-92, BR-95",/teacher/classes/:id?tab=gradebook,src/pages/Teacher/Classes/components/ClassGradebookTab.tsx,src/api/mocks/mockService.ts:1844 (changeGradebook),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có nhập điểm ngoài; thử trùng, khoảng điểm và sổ khóa",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC84,Export Classroom Gradebook,Classroom Gradebook,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc84,PRE-1: The Teacher can read the selected class gradebook.,"**A. Export Classroom Gradebook**
+1. The Teacher opens the gradebook and selects Excel or CSV.
+2. The system verifies class access and reads a consistent gradebook revision.
+3. The system generates the file, identifies the gradebook state and leaves missing marks distinguishable from 0.
+4. The Teacher downloads the file.",A2. An editable gradebook can be exported with its current state identified in the file.,"E2/E3. If access fails, data is still synchronizing, or file generation fails, report the reason and issue no file.",POST-1: A file reflecting the selected class and read revision is available to the Teacher.,"BR-19, BR-64",/teacher/classes/:id?tab=gradebook,src/pages/Teacher/Classes/components/ClassGradebookTab.tsx,src/api/mocks/mockService.ts:1822 (getGradebook),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có xuất sổ; kiểm tra đúng scope và đối chiếu BOM/Excel,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC85,Lock Final Classroom Gradebook,Classroom Gradebook,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc85,"PRE-1: The Teacher may lock the class gradebook.
+PRE-2: Published exams have closed and official results are released. Required marks and projections are complete and there are no Pending appeals.","**A. Lock Final Classroom Gradebook**
+1. The Teacher reviews readiness, including exams, marks, synchronization and Pending appeals.
+2. The system lists any blocking conditions and warns if a filing window is still open.
+3. The Teacher confirms locking, acknowledging any warning.
+4. The system rechecks readiness, prevents competing writes, commits the Locked state and audits the action.
+5. The system displays the locked gradebook and its current visibility.",A4. A repeated confirmation returns the existing locked state. UC82 publishes the eligible total separately.,"E4. Incomplete grading or required marks, a Pending appeal, a pending grade update or a competing edit prevents locking.","POST-1: The current gradebook is locked and the action is audited.
+POST-2: UC77 and UC78 are blocked. Existing results remain readable subject to visibility.","BR-74, BR-75, BR-80, BR-89, BR-92",/teacher/classes/:id?tab=gradebook,src/pages/Teacher/Classes/components/ClassGradebookTab.tsx,src/api/mocks/mockService.ts:1844 (changeGradebook),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có nhánh khóa và cảnh báo; chưa kiểm chứng tái kiểm tra khi có đơn đồng thời,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC86,Unlock Final Classroom Gradebook,Classroom Gradebook,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc86,"PRE-1: The Teacher has explicit permission to reopen the gradebook.
+PRE-2: A locked revision exists.","**A. Unlock Final Classroom Gradebook**
+1. The authorized Teacher selects Reopen.
+2. The system displays the locked state and explains that the final total will become Private.
+3. The Teacher enters a reason and confirms.
+4. The system rechecks permission and state and commits reopening, total visibility reset and audit together.",,"E4. Missing authority, missing reason or stale requests leave the locked revision unchanged.","POST-1: The current gradebook becomes Editable and the final total becomes Private.
+POST-2: Marks and component visibility are preserved. The system audits the Teacher, reason and time.","BR-76, BR-80, BR-89, BR-92",/teacher/classes/:id?tab=gradebook,src/pages/Teacher/Classes/components/ClassGradebookTab.tsx,src/api/mocks/mockService.ts:1844 (changeGradebook),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có mở lại với lý do; thử chuyển tổng kết về Private và không sửa điểm,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC87,View Classroom Grade Audit Trail,Classroom Gradebook,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc87,PRE-1: The Teacher is assigned to the class and has scoped grade-audit access.,"**A. View Classroom Grade Audit Trail**
+1. The user opens the gradebook audit.
+2. The system verifies scope and loads eligible records.
+3. The user filters by action or revision and selects an entry.
+4. The system displays the actor, time and available old and new values.",A4. Missing optional values are indicated explicitly.,E2. Other classes' or restricted records are omitted.,"POST-1: Mapping, visibility, locks and corrections are traceable.","BR-64, BR-67, BR-89, BR-92",/teacher/classes/:id?tab=gradebook,src/pages/Teacher/Classes/components/ClassGradebookTab.tsx,src/api/mocks/mockService.ts:1817 (getGradebookAudit),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có audit sổ; kiểm tra phân trang, quyền và lịch sử trước/sau",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC88,View My Classroom Performance,Classroom Analytics,Student,,docs/Report3_Software_Requirement_Specification.md#uc88,PRE-1: The Student is enrolled in the class.,"**A. View My Classroom Performance**
+1. The Student opens the enrolled classroom.
+2. The system checks enrollment and loads the caller's permitted gradebook data.
+3. The system displays Public components and the Public locked total when available.
+4. The Student reviews personal CLO evidence and progress.",A3. Show unpublished or unavailable values without including any Private values.,E2. Deny access to another Student's results or an ineligible classroom.,POST-1: The Student sees only their own released values and permitted progress.,"BR-17, BR-75, BR-88",/student/classes/:id,src/pages/Student/Classes/StudentClassDetail.tsx,src/api/mocks/mockService.ts:1826 (getMyGradebook),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Sinh viên thấy điểm/tiến độ cá nhân; thử phần chưa công khai và mẫu số bằng 0,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC89,Analyze Classroom Performance,Classroom Analytics,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc89,PRE-1: The Teacher has analytics access for the class.,"**A. Analyze Classroom Performance**
+1. The Teacher opens the class analytics dashboard.
+2. The system loads grade distribution and eligible risk alerts.
+3. The Teacher selects or clear a grade tier.
+4. The system updates the paginated Student list consistently with the selected tier.
+5. The Teacher inspects the matching learners and alert reasons.","A3. With no selected tier, show the full authorized list.",E2/E4. Show insufficient evidence separately and flag unavailable analytics data.,POST-1: The Teacher can identify groups or learners for follow-up.,"BR-18, BR-72, BR-77, BR-90",/teacher/classes/:id?tab=analytics,src/pages/Teacher/Classes/components/ClassAnalyticsPanel.tsx,src/api/mocks/mockService.ts:1920 (getClassResults),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có phổ điểm/hỗ trợ; thử số liệu chỉ dựa trên điểm chính thức,E-OPERATIONS (có report),Bị chặn,Chưa có backend tích hợp
+UC90,Analyze Classroom CLO Attainment,Classroom Analytics,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc90,PRE-1: The Teacher has classroom analytics access.,"**A. Analyze Classroom CLO Attainment**
+1. The Teacher opens the classroom CLO view.
+2. The system retrieves eligible outcome measurements.
+3. The Teacher chooses an outcome or carry forward the tier from UC89.
+4. The system displays evidence, attainment and the scoped paginated list.",A3. Clearing a tier restores all eligible Students.,E2/E4. An outcome with no evidence is distinguished from one that is below threshold.,POST-1: The current group and its CLO attainment are shown.,"BR-17, BR-18, BR-77, BR-90",/teacher/classes/:id?tab=analytics,src/pages/Teacher/Classes/components/ClassAnalyticsPanel.tsx,src/api/mocks/mockService.ts:1920 (getClassResults),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có CLO theo dữ liệu điểm; kiểm tra trọng số đông cứng, ngưỡng và thiếu mẫu",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC91,View Student Progress in Classroom,Classroom Analytics,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc91,PRE-1: The Teacher can access the selected Student in the class.,"**A. View Student Progress in Classroom**
+1. The Teacher selects the Student in the classroom analytics view.
+2. The system verifies the Teacher's class assignment and the Student's relationship to that class.
+3. The system displays eligible assessment history, released scores and CLO attainment.","A3. With no measurements, show an insufficient-evidence state.",E2. An out-of-scope learner or classroom is denied.,POST-1: The Student's class-scoped progress is shown to the Teacher.,"BR-12, BR-17, BR-75, BR-90",/teacher/classes/:id?tab=analytics,src/pages/Teacher/Classes/components/ClassAnalyticsPanel.tsx,src/api/mocks/mockService.ts:1920 (getClassResults),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Drawer sinh viên; kiểm tra tách điểm, CLO, bằng chứng cần hỗ trợ",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC92,Export Classroom Analytics Report,Classroom Analytics,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc92,PRE-1: The Teacher can export the class analytics report.,"**A. Export Classroom Analytics Report**
+1. The Teacher selects the class and report scope.
+2. The system checks access and prepares the current overview, distribution, CLO and available alerts.
+3. The Teacher requests the report.
+4. The system generates the planned Excel sheets from the same scope.
+5. The Teacher downloads the file.",A2. Report missing source data explicitly if a sheet cannot be populated.,E2/E4. Unauthorized scope or file generation errors prevent the export.,POST-1: The report contains only analytics from the allowed scope.,"BR-17, BR-64, BR-90",/teacher/classes/:id?tab=analytics,src/pages/Teacher/Classes/components/ClassAnalyticsPanel.tsx,src/api/mocks/mockService.ts:1920 (getClassResults),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có xuất workbook; đối chiếu bộ lọc và giá trị với màn,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC93,Analyze Exam Item Quality,Item Analysis,Teacher,,docs/Report3_Software_Requirement_Specification.md#uc93,PRE-1: The Teacher can access results for the assessment.,"**A. Analyze Exam Item Quality**
+1. The Teacher chooses an assessment and opens item analysis.
+2. The system verifies scope and retrieves indicators for the relevant version.
+3. The system shows item difficulty, discrimination, sample size and selection distribution.
+4. The Teacher selects the item to inspect its data.","A3. If sample requirements are not met, show insufficient evidence rather than a zero value.",E2. An unauthorized assessment or missing result source is unavailable.,POST-1: The Teacher can interpret stored indicators for the relevant assessment version.,"BR-20, BR-42, BR-90",/teacher/classes/:id?tab=analytics,src/pages/Teacher/Classes/components/ClassAnalyticsPanel.tsx,src/api/mocks/mockService.ts:1920 (getClassResults),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có P/D và cỡ mẫu; kiểm tra nhóm 27%, tie và ít hơn 5 bài",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC94,Provision User Account,User Administration,Admin,,docs/Report3_Software_Requirement_Specification.md#uc94,PRE-1: The Admin is authorized to provision within the applicable scope.,"**A. Provision Account**
+1. Open provisioning. Use UC95 to look up an existing account if needed.
+2. Enter the identity data and select Student or Teacher.
+3. Review and confirm.
+4. The system checks the type, unique email and scope again, creates the Pending account and records the audit entry.
+5. Send an expiring single-use activation link and show the result.","A1. For batch provisioning, open UC96.","E4. Reject Admin type, existing email, invalid data without mutating existing accounts.
+E5. If sending fails, keep the account Pending and permit resending under the activation policy.","POST-1: Eligible accounts are Pending email activation.
+POST-2: The system records provisioning and issues activation links.","BR-1, BR-61, BR-62, BR-63",/admin/users,src/pages/Admin/Users/UserManagement.tsx,src/api/mocks/mockService.ts:863 (createTeacher),Một phần - có khoảng trống xác định,Tạo giảng viên và vòng đời student; provisioning/email/kích hoạt sản xuất chưa có,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC95,View System User List,User Administration,Admin,,docs/Report3_Software_Requirement_Specification.md#uc95,PRE-1: The Admin has account-directory access.,"**A. View System User List**
+1. The Admin opens the user list.
+2. The system loads the permitted account summary fields.
+3. The Admin searches or filters by type and state.
+4. The system displays matching records and their current state.",A4. Keep filters and show an empty result when no account matches.,E2. Deny administrative listing to callers outside the required scope.,POST-1: Scoped account summaries are shown.,"BR-61, BR-64",/admin/users,src/pages/Admin/Users/UserManagement.tsx,src/api/mocks/mockService.ts:806 (getUsers),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Bảng tài khoản và bộ lọc; thử quyền Admin và dữ liệu lớn có phân trang,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC96,Import Teacher Accounts from CSV,User Administration,Admin,,docs/Report3_Software_Requirement_Specification.md#uc96,PRE-1: The Admin has permission to provision Teacher accounts.,"**A. Import Teacher Accounts from CSV**
+1. Upload the Teacher CSV.
+2. Validate rows and preview duplicate and invalid entries.
+3. Fix errors before confirming the preview.
+4. Recheck scope and uniqueness, commit the batch once and issue expiring single-use activation links.",A3. Fix malformed or duplicate rows and upload a fresh file before confirmation.,"E2/E4. Any invalid row, stale preview or concurrent duplicate prevents the batch write. Failed delivery leaves the affected account Pending and eligible for resend.",POST-1: All eligible Teacher accounts are Pending email activation. Activation requests are issued and provisioning is audited.,"BR-61, BR-62, BR-63, BR-91",/admin/users,src/pages/Admin/Users/UserManagement.tsx,src/api/mocks/mockService.ts:793 (confirmTeacherImport),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có preview và confirm; kiểm tra lỗi dòng, trùng và lô không ghi dở",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC97,Update User Account,User Administration,Admin,,docs/Report3_Software_Requirement_Specification.md#uc97,PRE-1: The Admin may edit the target account.,"**A. Update User Account**
+1. The Admin selects an account and opens its editor.
+2. The system verifies permission and loads allowed profile fields.
+3. The Admin edits the allowed values and submit.
+4. The system validates field rules and the current revision.
+5. The system saves the changes and retains the fixed account type.","A5. For partial edits, omitted fields remain unchanged.","E4. Reject protected fields, invalid values or stale edits.",POST-1: Profile changes apply while the fixed account type remains unchanged.,"BR-61, BR-63",/admin/users,src/pages/Admin/Users/UserManagement.tsx,src/api/mocks/mockService.ts:911 (updateUser),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,Có sửa hồ sơ; kiểm tra bất biến loại tài khoản và dữ liệu được phép,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC98,Set Account Access Status,User Administration,Admin,,docs/Report3_Software_Requirement_Specification.md#uc98,"PRE-1: The Admin can control access for an eligible, non-protected account.","**A. Set Account Access Status**
+1. The Admin selects an account and chooses Suspend or Activate.
+2. The system shows the current access status.
+3. The Admin confirms the transition.
+4. The system verifies permission and allowed state, then saves the change.
+5. The system revokes sessions on suspension and displays the result. Reactivation respects prior email verification and archive state.",A4. Repeating an already applied request leaves the status unchanged.,E4. Reject protected accounts or ineligible transitions.,POST-1: Sign-in eligibility follows the new state.,"BR-61, BR-62, BR-78",/admin/users,src/pages/Admin/Users/UserManagement.tsx,src/api/mocks/mockService.ts:834 (suspendUser),Một phần - có khoảng trống xác định,Có thay đổi truy cập; thử thu hồi phiên hiện hành ở client khác,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC99,Reset User Password,User Administration,Admin,,docs/Report3_Software_Requirement_Specification.md#uc99,PRE-1: The Admin is authorized to initiate recovery for the account.,"**A. Reset User Password**
+1. The Admin selects the target account and chooses Reset Password.
+2. The system validates scope and eligibility.
+3. The Admin confirms the request.
+4. The system initiates the approved recovery process.
+5. The system shows the request status.","A4. If an existing recovery request is still valid, return its status. Deliver a single-use recovery link to the account holder, who chooses the password.",E2/E4. An unauthorized or ineligible target or delivery error leaves current credentials protected.,POST-1: The account can proceed through the approved recovery path.,"BR-2, BR-61",/admin/users,src/pages/Admin/Users/UserManagement.tsx,src/api/mocks/mockService.ts:946 (resetUserCredentials),Một phần - có khoảng trống xác định,Reset mock; xác minh giao chuyển xác thực tạm và thu hồi phiên,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC100,Update Account Archive Status,User Administration,Admin,,docs/Report3_Software_Requirement_Specification.md#uc100,PRE-1: The Admin can archive or restore the account.,"**A. Update Account Archive Status**
+1. The Admin chooses Archive or Restore for an account.
+2. The system shows status and existing constraints.
+3. The Admin confirms the action.
+4. The system verifies permission and lifecycle rules and records the transition.
+5. The system updates the account list.",A4. Restore the same account with its pre-archive access restrictions and preserve its academic references.,"E4. Reject protected accounts, conflicting identifiers or invalid transitions.",POST-1: Account state changes while historical academic data is retained.,"BR-62, BR-65",/admin/users,src/pages/Admin/Users/UserManagement.tsx,src/api/mocks/mockService.ts:934 (setUserArchived),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Archive/restore mock; thử quyền, bảo vệ tài khoản và xung đột",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC101,Delete User Account,User Administration,Admin,,docs/Report3_Software_Requirement_Specification.md#uc101,"PRE-1: The Admin is authorized for the target.
+PRE-2: The Student or Teacher account is Archived, never activated, has no active sessions and has no present or historical business references.","**A. Delete User Account**
+1. Open the archived account and choose Delete permanently.
+2. Check scope, account type, history and business references, and show the eligible target.
+3. The Admin enters a reason and confirms.
+4. The system rechecks the revision and eligibility while excluding concurrent restoration, activation and reference creation.
+5. Commit deletion, invalidate authentication artifacts and retain the audit outcome.
+6. Show success and refresh the account list.","A2. If the account has been used, retain it through UC100 where eligible.
+A3. Cancel without changing the account.
+A4. A repeat confirmation returns the recorded outcome.","E2/E4. Deny Admin and protected targets, stale or unverified history, active sessions and any business reference.
+E5. A failed transaction preserves the account and returns a failure.","POST-1: The deleted identity disappears from account lists, and outstanding credentials and tokens are invalidated.
+POST-2: The account ID is retired and a minimal audit record is retained.","BR-61, BR-62, BR-65, BR-92, BR-97",/admin/users,src/pages/Admin/Users/UserManagement.tsx,src/api/mocks/mockService.ts:958 (deleteUser),Có đường nghiệp vụ demo - chưa chứng nhận hoàn thành,"Có kiểm tra một số ràng buộc; thử giao dịch dữ liệu, lịch sử và lệnh lặp",Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC102,View Platform Analytics Dashboard,System Operations,Admin,,docs/Report3_Software_Requirement_Specification.md#uc102,PRE-1: The Admin can view platform metrics.,"**A. View Platform Metrics**
+1. Open the dashboard.
+2. Select a date range.
+3. The system loads authorized aggregates and labels freshness.
+4. Review the results.",A3. Mark delayed sources as stale.,E3. Refuse unauthorized requests and indicate unavailable sources.,POST-1: Authorized aggregates and their data timestamps are shown.,"BR-64, BR-66",/admin/dashboard,src/pages/Admin/Dashboard/AdminDashboard.tsx,src/api/mocks/mockService.ts:806 (getUsers),Một phần - có khoảng trống xác định,Dashboard có đồ thị số liệu; không thấy chọn khoảng ngày và tải snapshot theo phạm vi,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC103,Export System Statistics,System Operations,Admin,,docs/Report3_Software_Requirement_Specification.md#uc103,PRE-1: The Admin can export platform statistics.,"**A. Export System Statistics**
+1. The Admin chooses the reporting scope and requests export.
+2. The system verifies access and prepares available statistics.
+3. The system generates the file.
+4. The Admin downloads the result.","A2. With no data, show the empty result rather than misleading totals.",E2/E3. Out-of-scope requests or generation failures do not produce a file.,POST-1: The export reflects the selected operational scope.,"BR-64, BR-66",/admin/dashboard,src/pages/Admin/Dashboard/AdminDashboard.tsx,Không thấy triển khai thật,Chưa triển khai hành vi yêu cầu,Không thấy hành động xuất thống kê theo khoảng và điều kiện UC103,Chưa chạy riêng,Bị chặn,Chưa có backend tích hợp
+UC104,View System Audit Trail,System Operations,Admin,,docs/Report3_Software_Requirement_Specification.md#uc104,PRE-1: The Admin has system audit read access.,"**A. View System Audit Trail**
+1. Open system audit.
+2. Filter by event type, time or resource.
+3. The system verifies read scope and loads account lifecycle, provisioning and assessment configuration events.
+4. Review actor, action, time, target identifier and outcome.",A3. Show an empty state when no event matches.,E3. Deny unauthorized queries and omit restricted metadata.,POST-1: Matching append-only event metadata is displayed.,"BR-64, BR-67, BR-92",/admin/audit-logs,src/pages/Admin/AuditLogs/AuditLogs.tsx,src/api/mocks/mockService.ts:2390 (getAuditLogs),Một phần - có khoảng trống xác định,"Có audit viewer; getAuditLogs trả kho rộng nếu gọi trực tiếp, cần thực thi quyền service",E-SCOPE,Bị chặn,Chưa có backend tích hợp

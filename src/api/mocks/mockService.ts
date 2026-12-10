@@ -145,8 +145,33 @@ function hasStudentMembership(classId: string) {
     member.classId === classId && member.userId === user.id && !member.isDeleted && !member.isBanned);
 }
 
+function requireRole(role: UserRole, message: string) {
+  if (mockService.getCurrentRole() !== role) throw new Error(message);
+}
+
+function canReadSyllabus(syllabusId: string) {
+  if (mockService.getCurrentRole() !== ROLE.STUDENT) return true;
+  return classesStore.some((entry) => entry.syllabusId === syllabusId && hasStudentMembership(entry.id));
+}
+
+function validateLesson(lesson: Pick<Lesson, 'syllabusId' | 'title' | 'orderIndex' | 'cloIds'>, id?: string) {
+  const syllabus = syllabiStore.find((entry) => entry.id === lesson.syllabusId);
+  if (!syllabus) throw new Error('Đề cương không còn khả dụng.');
+  if (!lesson.title.trim()) throw new Error('Hãy nhập tên chủ đề.');
+  if (!Number.isInteger(lesson.orderIndex) || lesson.orderIndex < 1) throw new Error('Thứ tự phải là số nguyên dương.');
+  if (lessonsStore.some((item) => item.id !== id && item.syllabusId === syllabus.id && item.orderIndex === lesson.orderIndex)) {
+    throw new Error('Thứ tự này đã được sử dụng trong đề cương.');
+  }
+  const codes = new Set(syllabus.learningObjectives.map((clo) => normalizeCode(clo.code)));
+  const selected = (lesson.cloIds ?? []).map(normalizeCode);
+  if (selected.some((code) => !codes.has(code))) throw new Error('Chuẩn đầu ra phải thuộc đề cương đã chọn.');
+  return { syllabusName: syllabus.name, cloIds: [...new Set(selected)] };
+}
+
 function studentAssessmentSummary(assessment: Assessment): Assessment {
-  return { ...assessment, questionIds: [], questionPoints: undefined, questionRubrics: undefined, absentStudentIds: undefined };
+  const { examPin, ...summary } = assessment;
+  return { ...summary, requiresExamPin: Boolean(examPin), questionIds: [], questionPoints: undefined,
+    questionRubrics: undefined, absentStudentIds: undefined };
 }
 
 function studentAssessments(): Assessment[] {
@@ -558,6 +583,9 @@ export const mockService = {
       return { status: 'SUSPENDED' as const, user, reason: user.rejectionReason };
     }
 
+    if (mockService.getSessionUser()?.id === user.id) {
+      throw new Error('Tài khoản đã có phiên Web đang hoạt động trong phiên demo này.');
+    }
     currentUserId = user.id;
     return { status: 'SUCCESS' as const, user, role: user.role };
   },
@@ -978,7 +1006,11 @@ export const mockService = {
     await mockDelay();
     const user = mockService.getCurrentUser();
     if (user.role === ROLE.STUDENT) return mockService.getStudentClasses();
-    return classesStore.filter((entry) => user.role === ROLE.ADMIN || entry.teacherId === user.id);
+    return classesStore.filter((entry) => user.role === ROLE.ADMIN || entry.teacherId === user.id).map((entry) => ({
+      ...entry,
+      memberCount: membersStore.filter((member) => member.classId === entry.id && member.role === 'STUDENT' && !member.isDeleted).length,
+      assessmentCount: assessmentsStore.filter((assessment) => assessment.classId === entry.id).length,
+    }));
   },
   getClassById: async (id: string) => {
     await mockDelay();
@@ -1135,14 +1167,15 @@ export const mockService = {
   // Syllabi
   getSyllabi: async () => {
     await mockDelay();
-    return [...syllabiStore];
+    return structuredClone(syllabiStore.filter((entry) => canReadSyllabus(entry.id)));
   },
   getSyllabusById: async (id: string) => {
     await mockDelay();
-    return syllabiStore.find((s) => s.id === id) || null;
+    return canReadSyllabus(id) ? structuredClone(syllabiStore.find((s) => s.id === id) ?? null) : null;
   },
   createSyllabus: async (data: Omit<Syllabus, 'id' | 'createdAt' | 'updatedAt' | 'lessonCount'>) => {
     await mockDelay();
+    requireRole(ROLE.TEACHER, 'Chỉ giảng viên được thực hiện thao tác này.');
     validateSyllabus(data);
     if (syllabiStore.some((entry) => normalizeCode(entry.code) === normalizeCode(data.code))) {
       throw new Error('Mã học phần đã có đề cương. Hãy tạo phiên bản từ đề cương hiện có.');
@@ -1161,6 +1194,7 @@ export const mockService = {
   },
   updateSyllabus: async (id: string, data: Partial<Syllabus>) => {
     await mockDelay();
+    requireRole(ROLE.TEACHER, 'Chỉ giảng viên được thực hiện thao tác này.');
     const current = syllabiStore.find((entry) => entry.id === id);
     if (!current) throw new Error('Đề cương không còn khả dụng.');
     const next = { ...current, ...data, id, versionOf: current.versionOf, updatedAt: new Date().toISOString() };
@@ -1192,6 +1226,7 @@ export const mockService = {
   },
   deleteSyllabus: async (id: string) => {
     await mockDelay();
+    requireRole(ROLE.TEACHER, 'Chỉ giảng viên được thực hiện thao tác này.');
     if (classesStore.some((entry) => entry.syllabusId === id) || lessonsStore.some((entry) => entry.syllabusId === id) ||
         syllabiStore.some((entry) => entry.versionOf === id)) {
       throw new Error('Đề cương đang được lớp, bài giảng hoặc phiên bản khác sử dụng.');
@@ -1203,40 +1238,55 @@ export const mockService = {
   // Lessons
   getLessons: async (syllabusId?: string) => {
     await mockDelay();
-    if (syllabusId) {
-      return lessonsStore.filter((l) => l.syllabusId === syllabusId);
-    }
-    return [...lessonsStore];
+    return structuredClone(lessonsStore.filter((lesson) =>
+      (!syllabusId || lesson.syllabusId === syllabusId) && canReadSyllabus(lesson.syllabusId))
+      .sort((first, second) => first.orderIndex - second.orderIndex));
   },
   getLessonById: async (id: string) => {
     await mockDelay();
-    return lessonsStore.find((l) => l.id === id) || null;
+    const lesson = lessonsStore.find((entry) => entry.id === id);
+    return lesson && canReadSyllabus(lesson.syllabusId) ? structuredClone(lesson) : null;
   },
   createLesson: async (lesson: Omit<Lesson, 'id' | 'createdAt' | 'questionCount'>) => {
     await mockDelay();
-    const syl = syllabiStore.find((s) => s.id === lesson.syllabusId);
+    requireRole(ROLE.TEACHER, 'Chỉ giảng viên được tạo chủ đề.');
     const newLesson: Lesson = {
-      ...lesson,
-      id: `les-${Date.now()}`,
-      syllabusName: syl ? syl.name : undefined,
-      questionCount: 0,
-      createdAt: new Date().toISOString(),
+      ...lesson, ...validateLesson(lesson), title: lesson.title.trim(),
+      id: crypto.randomUUID(), questionCount: 0, createdAt: new Date().toISOString(),
     };
     lessonsStore.push(newLesson);
-    return newLesson;
+    syllabiStore = syllabiStore.map((entry) => entry.id === lesson.syllabusId
+      ? { ...entry, lessonCount: lessonsStore.filter((item) => item.syllabusId === entry.id).length } : entry);
+    return structuredClone(newLesson);
   },
   updateLesson: async (id: string, updates: Partial<Lesson>) => {
     await mockDelay();
-    lessonsStore = lessonsStore.map((l) => (l.id === id ? { ...l, ...updates } : l));
-    return lessonsStore.find((l) => l.id === id) || null;
+    requireRole(ROLE.TEACHER, 'Chỉ giảng viên được sửa chủ đề.');
+    const current = lessonsStore.find((entry) => entry.id === id);
+    if (!current) throw new Error('Chủ đề không còn khả dụng.');
+    if (updates.syllabusId && updates.syllabusId !== current.syllabusId) {
+      throw new Error('Không thể chuyển chủ đề sang đề cương khác khi chỉnh sửa.');
+    }
+    const next = { ...current, title: updates.title?.trim() ?? current.title, description: updates.description ?? current.description,
+      content: updates.content ?? current.content, orderIndex: updates.orderIndex ?? current.orderIndex,
+      cloIds: updates.cloIds ?? current.cloIds };
+    const validated = { ...next, ...validateLesson(next, id) };
+    lessonsStore = lessonsStore.map((entry) => entry.id === id ? validated : entry);
+    return structuredClone(validated);
   },
   deleteLesson: async (id: string) => {
     await mockDelay();
-    lessonsStore = lessonsStore.filter((l) => l.id !== id);
+    requireRole(ROLE.TEACHER, 'Chỉ giảng viên được xóa chủ đề.');
+    const lesson = lessonsStore.find((entry) => entry.id === id);
+    if (!lesson) return true;
+    lessonsStore = lessonsStore.filter((entry) => entry.id !== id);
+    questionsStore = questionsStore.map((question) => question.lessonId === id
+      ? { ...question, lessonId: undefined, lessonTitle: undefined, cloId: undefined } : question);
+    syllabiStore = syllabiStore.map((entry) => entry.id === lesson.syllabusId
+      ? { ...entry, lessonCount: lessonsStore.filter((item) => item.syllabusId === entry.id).length } : entry);
     return true;
   },
 
-  // Question Levels
   getQuestionLevels: async () => {
     await mockDelay();
     return [...levelsStore];
@@ -1363,12 +1413,14 @@ export const mockService = {
   },
   createQuestion: async (question: Omit<Question, 'id' | 'createdAt' | 'updatedAt'>, image?: File | null) => {
     if (question.imageUrl !== undefined || question.imageName !== undefined) throw new Error('Hãy tải tệp ảnh minh họa lên.');
+    requireRole(ROLE.TEACHER, 'Chỉ giảng viên có thể tạo câu hỏi.');
+    if (image && !question.imageAlt?.trim()) throw new Error('Hãy mô tả nội dung ảnh.');
     const imageUrl = image ? await mockImageFile(image) : undefined;
     await mockDelay();
-    if (mockService.getCurrentRole() !== ROLE.TEACHER) throw new Error('Chỉ giảng viên có thể tạo câu hỏi.');
+    requireRole(ROLE.TEACHER, 'Chỉ giảng viên có thể tạo câu hỏi.');
     const newQ: Question = {
       ...question,
-      imageUrl, imageName: image?.name,
+      imageUrl, imageName: image?.name, imageAlt: image ? question.imageAlt?.trim() : undefined,
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -1379,6 +1431,8 @@ export const mockService = {
   },
   updateQuestion: async (id: string, updates: Partial<Question>, image?: File | null) => {
     if ('imageUrl' in updates || 'imageName' in updates) throw new Error('Hãy tải tệp ảnh minh họa lên.');
+    requireRole(ROLE.TEACHER, 'Chỉ giảng viên có thể chỉnh sửa câu hỏi.');
+    if (image && !updates.imageAlt?.trim()) throw new Error('Hãy mô tả nội dung ảnh.');
     const imageUrl = image ? await mockImageFile(image) : undefined;
     await mockDelay();
     if (mockService.getCurrentRole() !== ROLE.TEACHER) throw new Error('Chỉ giảng viên có thể chỉnh sửa câu hỏi.');
@@ -1386,12 +1440,14 @@ export const mockService = {
     if (!current) return null;
     const next = { ...current, ...updates, ...(image === undefined ? {} : { imageUrl, imageName: image?.name }),
       id, updatedAt: new Date().toISOString() };
+    if (!next.imageUrl) next.imageAlt = undefined;
     validateBankQuestion(next);
     questionsStore = questionsStore.map((entry) => entry.id === id ? next : entry);
     return questionsStore.find((q) => q.id === id) || null;
   },
   deleteQuestion: async (id: string) => {
     await mockDelay();
+    requireRole(ROLE.TEACHER, 'Chỉ giảng viên được thực hiện thao tác này.');
     const drafts = assessmentsStore.filter((entry) => entry.status === ASSESSMENT_STATUS.DRAFT && entry.questionIds.includes(id));
     if (drafts.length) throw new Error(`Câu hỏi đang dùng trong đề nháp: ${drafts.map((entry) => entry.title).join(', ')}.`);
     questionsStore = questionsStore.filter((q) => q.id !== id);
@@ -1427,7 +1483,7 @@ export const mockService = {
     const user = mockService.getCurrentUser();
     return user.role === ROLE.STUDENT ? getAttempts()[getAttemptKey(assessmentId, user.id)] ?? null : null;
   },
-  startExam: async (assessmentId: string) => {
+  startExam: async (assessmentId: string, pin?: string) => {
     await mockDelay();
     const assessment = studentAssessments().find((entry) => entry.id === assessmentId);
     const user = mockService.getCurrentUser();
@@ -1444,6 +1500,7 @@ export const mockService = {
     if (!isExamOpen(assessment) || !assessment.endTime || assessment.timeLimitMinutes <= 0) {
       throw new Error('Ca thi chưa mở hoặc đã kết thúc.');
     }
+    if (assessment.examPin && pin !== assessment.examPin) throw new Error('Mã PIN không chính xác.');
     const start = Date.now();
     const cutoff = Math.min(Date.parse(assessment.endTime), start + assessment.timeLimitMinutes * 60_000);
     const attempt: ExamAttempt = {
@@ -1649,6 +1706,7 @@ export const mockService = {
       throw new Error('Đề nháp đã thay đổi sau khi rà soát.');
     }
     requireEditableGradebook(assessment.classId);
+    if (assessment.examPin && !/^\d{6}$/.test(assessment.examPin)) throw new Error('Mã PIN phải có đúng 6 chữ số.');
     const questions = getAssessmentQuestions(assessment);
     if (!assessment.startTime || !assessment.endTime ||
         !(Date.parse(assessment.startTime) < Date.parse(assessment.endTime))) {
@@ -1976,6 +2034,7 @@ export const mockService = {
     const questions = new Map(getAssessmentQuestions(assessment).map((question) => [question.id, question]));
     return paper.answers.map(({ questionId, questionContent, studentAnswer }) => ({
       questionId, questionContent, studentAnswer, imageUrl: questions.get(questionId)?.imageUrl,
+      imageAlt: questions.get(questionId)?.imageAlt,
     }));
   },
   getExamOperations: async (assessmentId: string): Promise<ExamOperationsSnapshot> => {
@@ -2385,7 +2444,8 @@ export const mockService = {
   // Audit Logs
   getAuditLogs: async () => {
     await mockDelay();
-    return [...auditLogsStore];
+    requireRole(ROLE.ADMIN, 'Chỉ quản trị viên được xem nhật ký hệ thống.');
+    return structuredClone(auditLogsStore);
   },
   addAuditLog: (entry: { action: string; entityType: string; entityId: string; details: string }, actor?: User): void => {
     const user = actor ?? mockService.getCurrentUser();

@@ -1,3 +1,4 @@
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 import React, { useState, useEffect } from 'react';
 import {
   Card,
@@ -7,7 +8,6 @@ import {
   Space,
   Row,
   Col,
-  Divider,
   Alert,
   Tooltip,
   Badge,
@@ -15,7 +15,6 @@ import {
   message,
 } from 'antd';
 import {
-  ArrowLeft,
   CheckCircle2,
   XCircle,
   HelpCircle,
@@ -123,89 +122,32 @@ export const AssessmentSubmissionReview: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
-      {/* 1. Top Navigation Bar */}
-      <div className="velica-back-nav-bar d-flex items-center justify-between">
-        <Button
-          type="text"
-          icon={<ArrowLeft size={14} />}
-          onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}
-          className="velica-back-btn"
-        >
-          Quay lại danh sách bài thi
-        </Button>
-
-        <div className="d-flex items-center gap-2">
-          {appealState?.existingId ? <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.GRADE_REVIEWS)}>Theo dõi đơn</Button> : <Button
-            disabled={!appealState || Boolean(appealState.reason)}
-            type="primary"
-            icon={<ShieldAlert size={14} />}
-            onClick={() => setAppealModalOpen(true)}
-            className="velica-btn-primary text-xs"
-          >
-            Gửi đơn phúc khảo
-          </Button>}
-        </div>
+      <div className="mb-3">
+        <DetailHeading title={submission.assessmentTitle} backTo={ROUTE_PATHS.STUDENT.ASSESSMENTS}
+          backLabel="Về danh sách bài đánh giá"
+          metadata={<>
+            {submission.className && <Tag>{submission.className}</Tag>}
+            {submission.submittedAt && <Typography.Text type="secondary">
+              Nộp lúc {new Date(submission.submittedAt).toLocaleString('vi-VN')}
+            </Typography.Text>}
+          </>}
+          actions={appealState?.existingId
+            ? <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.GRADE_REVIEWS)}>Theo dõi đơn</Button>
+            : !appealState?.reason && appealState
+              ? <Button type="primary" icon={<ShieldAlert size={14} />} onClick={() => setAppealModalOpen(true)}>Gửi phúc khảo</Button>
+              : undefined} />
       </div>
-
-      {appealState?.reason ? <Alert className="mb-3" type="info" showIcon message={appealState.reason} />
-        : appealState?.deadline && <Typography.Paragraph type="secondary">
+      <Card size="small" className="mb-3 velica-score-panel" title="Điểm chính thức">
+        <Typography.Text strong className="text-xl">{submission.score == null
+          ? 'Chờ chấm' : submission.score + ' / ' + submission.maxScore}</Typography.Text>
+        <Typography.Paragraph type="secondary" className="mb-0 mt-1">
+          {correctCount} câu trắc nghiệm đúng · {totalQuestions} câu trong bài
+        </Typography.Paragraph>
+      </Card>
+      {appealState?.reason && !appealState.existingId ? <Alert className="mb-3" type="info" showIcon message={appealState.reason} />
+        : appealState?.deadline && !appealState.existingId && <Typography.Paragraph type="secondary">
           Hạn gửi phúc khảo: {new Date(appealState.deadline).toLocaleString('vi-VN')}
         </Typography.Paragraph>}
-      {/* 2. Hero Assessment Summary Banner */}
-      <div className="velica-hero-banner mb-4">
-        <div className="d-flex items-start justify-between flex-wrap gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="d-flex items-center gap-2 mb-2 flex-wrap">
-              <Tag color="geekblue" className="font-bold text-xs m-0">
-                {submission.subjectCode ?? assessment?.className}
-              </Tag>
-              <Tag className="velica-badge-gray m-0 text-xs">
-                {submission.className || 'Kiến Trúc Phần Mềm'}
-              </Tag>
-              <Tag color="green" className="font-semibold text-xs m-0">
-                ✓ Đã hoàn tất chấm điểm
-              </Tag>
-            </div>
-
-            <h1 className="velica-hero-title fs-22 mb-1">
-              Xem Lại Bài Làm: {submission.assessmentTitle}
-            </h1>
-
-            <p className="velica-hero-meta mb-0 text-xs">
-              <span>Học viên: <strong>{submission.studentName}</strong></span>
-              <span>• Thời gian nộp: <strong>{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString('vi-VN') : '10:30'}</strong></span>
-              <span>• Mã bài nộp: <strong>{submission.id}</strong></span>
-            </p>
-          </div>
-
-          {/* Big Score Card */}
-          <div className="d-flex items-center gap-4 p-3 bg-white border rounded-3 shadow-xs flex-shrink-0">
-            <div className="text-center px-2">
-              <div className="text-2xs uppercase tracking-wider text-muted-color font-bold">
-                Điểm Đạt Được
-              </div>
-              <div className="fs-28 font-bold text-brand-color line-height-1 mt-1">
-                {submission.score !== null ? `${submission.score}` : 'Chờ chấm'}
-                <span className="fs-16 text-muted-color font-normal"> / {submission.maxScore}đ</span>
-              </div>
-            </div>
-
-            <Divider type="vertical" orientationMargin={0} className="h-100 m-0" />
-
-            <div className="text-xs text-secondary-color d-flex flex-col gap-1">
-              <div>
-                Tỷ lệ đạt: <strong className="text-success">{Math.round(((submission.score || 0) / submission.maxScore) * 100)}%</strong>
-              </div>
-              <div>
-                Số câu trả lời: <strong>{totalQuestions} câu</strong>
-              </div>
-              <div>
-                Số câu đúng TN: <strong className="text-brand-color">{correctCount} câu</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Grade Override / Audit Transparency Alert Banner */}
       {(submission.isOverridden || submission.overrideReason) && (
@@ -241,7 +183,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
               <div className="d-flex items-center gap-2 flex-wrap mb-1">
                 <span>Điểm ban đầu: <del className="text-muted-color">{submission.originalScore !== null && submission.originalScore !== undefined ? `${submission.originalScore}đ` : '—'}</del></span>
                 <span>➔</span>
-                <span>Điểm sau điều chỉnh: <strong className="text-success">{submission.score}đ</strong></span>
+
                 <span>• Người thực hiện: <strong className="text-dark">{submission.overriddenBy ?? 'Chưa có thông tin'}</strong></span>
                 {submission.overriddenAt && <span>• Thời gian: {new Date(submission.overriddenAt).toLocaleString('vi-VN')}</span>}
               </div>

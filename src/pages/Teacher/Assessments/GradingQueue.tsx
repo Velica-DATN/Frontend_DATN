@@ -1,5 +1,6 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Alert, Table, Button, Space, Typography, Tag, Select, Tooltip, Dropdown } from 'antd';
+import { Alert, Button, Space, Typography, Tag, Select, Tooltip, Dropdown } from 'antd';
 import { ArrowLeft, CheckCircle2, Clock, Eye, Edit3, MoreVertical, FileText, ShieldAlert } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { gradingService } from '../../../api/services';
@@ -72,17 +73,6 @@ export const GradingQueue: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">
-          #{(page - 1) * pageSize + idx + 1}
-        </span>
-      ),
-    },
-    {
       title: 'Sinh viên nộp bài',
       dataIndex: 'studentName',
       key: 'studentName',
@@ -100,7 +90,7 @@ export const GradingQueue: React.FC = () => {
         return (
           <div style={{ maxWidth: 165 }}>
             <Tooltip title={name} placement="topLeft">
-              <span className="velica-cell-title velica-table-cell-ellipsis">{name}</span>
+              <span className="velica-cell-title">{name}</span>
             </Tooltip>
             <span className="velica-cell-desc-single text-xs">
               Nộp: {timeFormatted}
@@ -149,6 +139,7 @@ export const GradingQueue: React.FC = () => {
     },
     {
       title: 'Điểm hiện tại',
+      align: 'right' as const,
       dataIndex: 'score',
       key: 'score',
       width: 110,
@@ -165,7 +156,7 @@ export const GradingQueue: React.FC = () => {
       width: 110,
       align: 'center' as const,
       render: (count: number) =>
-        count > 0 ? <Tag color="error" className="m-0">{count} vi phạm</Tag> : <Tag color="success" className="m-0">0 vi phạm</Tag>,
+        count > 0 ? <Tag color="error" className="m-0">{count} vi phạm</Tag> : <span className="velica-table-metadata">0</span>,
     },
     {
       title: 'Thao tác chính',
@@ -254,9 +245,6 @@ export const GradingQueue: React.FC = () => {
           <h1 className="velica-page-title">
             Trung tâm Chấm điểm & Đánh giá Tự luận
           </h1>
-          <p className="velica-page-desc">
-            Trắc nghiệm tự động đồng bộ kết quả tức thì. Câu hỏi tự luận được điều phối theo tiêu chí Rubric minh bạch.
-          </p>
         </div>
       </div>
 
@@ -323,8 +311,7 @@ export const GradingQueue: React.FC = () => {
       </FilterBar>
 
       {loadError && <Alert className="mb-3" type="error" showIcon message={loadError} action={<Button onClick={() => void loadData()}>Thử lại</Button>} />}
-      <div className="velica-table-container">
-        <Table
+        <RecordTable showRowNumbers
           locale={{ emptyText: 'Chưa có bài nộp phù hợp với bộ lọc.' }}
           dataSource={filteredSubmissions}
           columns={columns}
@@ -343,7 +330,6 @@ export const GradingQueue: React.FC = () => {
           }}
           scroll={{ x: 1080 }}
         />
-      </div>
     </div>
   );
 };

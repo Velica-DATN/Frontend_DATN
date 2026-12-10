@@ -1,3 +1,5 @@
+import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
   Table,
@@ -85,23 +87,22 @@ export const ClassDetail: React.FC = () => {
   // Filter & Active tab states
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
-  const isGradebookRoute =
-    location.pathname.endsWith('/grades') ||
-    location.pathname.endsWith('/gradebook') ||
-    searchParams.get('tab') === 'gradebook';
   const rawTab = searchParams.get('tab');
   const rawSubView = searchParams.get('subView');
-  const activeTabKey = rawTab === 'gradebook' || (!rawTab && isGradebookRoute) ? 'analytics' : (rawTab || 'overview');
+  const isGradebookRoute = location.pathname.endsWith('/grades') || location.pathname.endsWith('/gradebook');
+  const legacyGradebook = rawTab === 'analytics' && rawSubView === 'GRADEBOOK';
+  const routeTab = isGradebookRoute ? 'gradebook' : location.pathname.endsWith('/members') ? 'members' : 'overview';
+  const activeTabKey = legacyGradebook ? 'gradebook' : rawTab || routeTab;
   const analyticsSubView = rawSubView === 'COMPARATIVE' && searchParams.get('focus') === 'clo' ? 'CLO' :
-    rawSubView ?? (isGradebookRoute ? 'GRADEBOOK' : 'COMPARATIVE');
+    rawSubView === 'CLO' || rawSubView === 'PSYCHOMETRICS' ? rawSubView : 'COMPARATIVE';
   const [memberSearch, setMemberSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
   const handleTabChange = (key: string) => setSearchParams((current) => {
     const next = new URLSearchParams(current);
-    next.set('tab', key === 'gradebook' ? 'analytics' : key);
-    if (key === 'gradebook') next.set('subView', 'GRADEBOOK');
+    next.set('tab', key);
+    if (next.get('subView') === 'GRADEBOOK') next.delete('subView');
     return next;
   });
   // Modals & Drawers
@@ -327,15 +328,6 @@ export const ClassDetail: React.FC = () => {
   // Table Columns: Members (#13 View Members, #14 Delete, #12 Ban, #15 Member Stats)
   const memberColumns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
-    },
-    {
       title: 'Sinh viên & Email',
       key: 'student',
       width: 280,
@@ -347,7 +339,7 @@ export const ClassDetail: React.FC = () => {
           <div style={{ minWidth: 0, overflow: 'hidden' }}>
             <div className="d-flex items-center gap-2">
               <AntdTooltip title={record.fullName}>
-                <Text strong className="velica-cell-title text-truncate" style={{ maxWidth: 200 }}>
+                <Text strong className="velica-cell-title" style={{ maxWidth: 200 }}>
                   {record.fullName}
                 </Text>
               </AntdTooltip>
@@ -415,16 +407,7 @@ export const ClassDetail: React.FC = () => {
   // Table Columns: Class Assessments (#8 View Class Assessments - Optimized like AssessmentList)
   const assessmentColumns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
-    },
-    {
-      title: 'Tên đề thi & Bài kiểm tra',
+      title: 'Bài đánh giá',
       dataIndex: 'title',
       key: 'title',
       ellipsis: true,
@@ -433,7 +416,7 @@ export const ClassDetail: React.FC = () => {
           <AntdTooltip title={`${title} (Bấm để xem chi tiết cấu hình và câu hỏi đề thi)`} placement="topLeft">
             <span
               onClick={() => navigate(assessmentDetailPath(record, true))}
-              className="velica-cell-title velica-table-cell-ellipsis cursor-pointer hover:text-brand-color d-block truncate font-semibold"
+              className="velica-cell-title cursor-pointer hover:text-brand-color font-semibold"
             >
               {title}
             </span>
@@ -450,12 +433,12 @@ export const ClassDetail: React.FC = () => {
       key: 'type',
       width: 120,
       render: (type: string) => {
-        if (type === 'HOMEWORK') return <Tag color="purple">Bài tập về nhà</Tag>;
-        if (type === 'QUIZ') return <Tag color="cyan">Trắc nghiệm</Tag>;
-        if (type === 'MIDTERM') return <Tag color="blue">Giữa kỳ</Tag>;
-        if (type === 'FINAL') return <Tag color="red">Cuối kỳ</Tag>;
-        if (type === 'ASSIGNMENT') return <Tag color="orange">Bài tập lớn</Tag>;
-        return <Tag color="geekblue">{type}</Tag>;
+        if (type === 'HOMEWORK') return <span>Bài tập về nhà</span>;
+        if (type === 'QUIZ') return <span>Trắc nghiệm</span>;
+        if (type === 'MIDTERM') return <span>Giữa kỳ</span>;
+        if (type === 'FINAL') return <span>Cuối kỳ</span>;
+        if (type === 'ASSIGNMENT') return <span>Bài tập lớn</span>;
+        return <span>{type}</span>;
       },
     },
     {
@@ -467,46 +450,10 @@ export const ClassDetail: React.FC = () => {
       render: (weight: number) => <span className="velica-cell-weight">{weight}%</span>,
     },
     {
-      title: 'Thời gian mở đề',
-      dataIndex: 'startTime',
-      key: 'startTime',
-      width: 140,
-      render: (startTime: string | null) => (
-        <span className="text-xs text-secondary-color">
-          {startTime
-            ? new Date(startTime).toLocaleString('vi-VN', {
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })
-            : 'Mở tự do'}
-        </span>
-      ),
-    },
-    {
-      title: 'Hạn nộp (Deadline)',
-      dataIndex: 'endTime',
-      key: 'endTime',
-      width: 150,
-      render: (endTime: string | null) => {
-        if (!endTime) {
-          return <span className="text-xs text-secondary-color">Không giới hạn</span>;
-        }
-        const isPast = new Date(endTime).getTime() < Date.now();
-        return (
-          <span className={`text-xs font-semibold ${isPast ? 'text-muted-color' : 'text-primary-color'}`}>
-            {new Date(endTime).toLocaleString('vi-VN', {
-              day: '2-digit',
-              month: '2-digit',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
-          </span>
-        );
-      },
+      title: 'Lịch',
+      key: 'schedule',
+      width: 205,
+      render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} />,
     },
     {
       title: 'Trạng thái',
@@ -644,11 +591,10 @@ export const ClassDetail: React.FC = () => {
             ),
             children: (
               <div>
-                <Card size="small" title={`Bài đánh giá · ${classAssessments.length}`} extra={!currentClass.isDeleted &&
+                <div className="velica-list-actions">{!currentClass.isDeleted &&
                   <Button type="primary" size="small" onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER +
-                    '?classId=' + encodeURIComponent(currentClass.id) + '&from=class')}>Tạo đề thi</Button>}>
-                  <div className="velica-table-container">
-                    <Table
+                    '?classId=' + encodeURIComponent(currentClass.id) + '&from=class')}>Tạo đề thi</Button>}</div>
+                  <RecordTable
                       dataSource={classAssessments}
                       columns={assessmentColumns}
                       rowKey="id"
@@ -661,8 +607,6 @@ export const ClassDetail: React.FC = () => {
                       loading={loading}
                       scroll={{ x: 1000 }}
                     />
-                  </div>
-                </Card>
               </div>
             ),
           },
@@ -670,7 +614,7 @@ export const ClassDetail: React.FC = () => {
             key: 'analytics',
             label: (
               <span className="d-inline-flex items-center gap-1 font-semibold">
-                <BarChart3 size={15} /> Phân tích & Sổ điểm
+                <BarChart3 size={15} /> Phân tích
               </span>
             ),
             children: (
@@ -688,25 +632,23 @@ export const ClassDetail: React.FC = () => {
                     { label: 'Tổng quan', value: 'COMPARATIVE' },
                     { label: 'Chuẩn đầu ra', value: 'CLO' },
                     { label: 'Câu hỏi', value: 'PSYCHOMETRICS' },
-                    { label: 'Sổ điểm', value: 'GRADEBOOK' },
                   ]} />
                 </div>
-                {analyticsSubView === 'GRADEBOOK' && (
-                  <ClassGradebookTab
-                    currentClass={currentClass}
-                  />
-                )}
-
-                {analyticsSubView !== 'GRADEBOOK' && <ClassAnalyticsPanel key={currentClass.id}
-                  classId={currentClass.id} classCode={currentClass.code} itemView={analyticsSubView === 'PSYCHOMETRICS'} outcomeView={analyticsSubView === 'CLO'} />}
+                <ClassAnalyticsPanel key={currentClass.id} classId={currentClass.id} classCode={currentClass.code}
+                  itemView={analyticsSubView === 'PSYCHOMETRICS'} outcomeView={analyticsSubView === 'CLO'} />
               </div>
             ),
+          },
+          {
+            key: 'gradebook',
+            label: 'Sổ điểm',
+            children: <ClassGradebookTab currentClass={currentClass} />,
           },
           {
             key: 'members',
             label: (
               <span className="d-inline-flex items-center gap-1 font-semibold">
-                <Users size={15} /> Thành viên ({filteredMembers.length})
+                <Users size={15} /> Thành viên
               </span>
             ),
             children: (

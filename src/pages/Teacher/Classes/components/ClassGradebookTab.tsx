@@ -1,3 +1,4 @@
+import { ActionMenu } from '../../../../components/velica/ActionMenu';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag, message } from 'antd';
 import { classService } from '../../../../api/services';
@@ -115,17 +116,25 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
           { title: 'Sinh viên', dataIndex: 'studentName', fixed: 'left' },
           ...gradeItems.map((item) => ({
             key: item.no,
-            title: <Space direction="vertical" size={2}>
-              <span>{item.category} ({item.weight}%)</span>
-              <Button size="small" disabled={settings.locked || pending} onClick={() => open({ type: 'MAP', item: item.no })}>Gán bài đánh giá</Button>
-              <Checkbox checked={settings.publicItems.includes(item.no)} disabled={pending}
-                onChange={(event) => void commit({ type: 'VISIBILITY', item: item.no, visible: event.target.checked })}>Công khai</Checkbox>
-            </Space>,
+            align: 'right' as const,
+            className: 'velica-table-number',
+            title: <div className="velica-grade-column-head">
+              <div>
+                <span>{item.category}</span>
+                <span className="velica-table-metadata">{item.weight}% · {settings.publicItems.includes(item.no) ? 'Công khai' : 'Riêng tư'}</span>
+              </div>
+              <ActionMenu compact label={'Thao tác hạng mục ' + item.category} items={[
+                { key: 'map', label: 'Gán bài đánh giá', disabled: settings.locked || pending,
+                  onClick: () => open({ type: 'MAP', item: item.no }) },
+                { key: 'visibility', label: settings.publicItems.includes(item.no) ? 'Chuyển sang riêng tư' : 'Công khai hạng mục',
+                  disabled: pending, onClick: () => void commit({ type: 'VISIBILITY', item: item.no, visible: !settings.publicItems.includes(item.no) }) },
+              ]} />
+            </div>,
             render: (_: unknown, row: ClassGradebookRow) => settings.locked || settings.mappings[item.no]?.assessmentIds.length
               ? showMark(row.marks[item.no])
               : <Button type="link" onClick={() => open({ type: 'MARK', item: item.no, student: row })}>{showMark(row.marks[item.no])}</Button>,
           })),
-          { title: `Tổng kết / ${book.scale}`, dataIndex: 'total', render: showMark },
+          { title: `Tổng kết / ${book.scale}`, dataIndex: 'total', align: 'right', className: 'velica-table-group-end velica-table-number', render: showMark },
         ]} />
       <Modal title="Lịch sử sổ điểm" open={Boolean(audit)} footer={null} width={720} onCancel={() => setAudit(undefined)}>
         <Table size="small" rowKey="id" dataSource={audit ?? []}

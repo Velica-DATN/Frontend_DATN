@@ -1,0 +1,134 @@
+[
+  {
+    "id": "E-LOGIN-STUDENT",
+    "uc": "UC02",
+    "expectation": "Đăng nhập fixture đúng vai trò; mật khẩu sai bị từ chối",
+    "actual": {
+      "role": "STUDENT",
+      "badPasswordDenied": true
+    }
+  },
+  {
+    "id": "E-LOGIN-TEACHER",
+    "uc": "UC02",
+    "expectation": "Đăng nhập fixture đúng vai trò; mật khẩu sai bị từ chối",
+    "actual": {
+      "role": "TEACHER",
+      "badPasswordDenied": true
+    }
+  },
+  {
+    "id": "E-LOGIN-ADMIN",
+    "uc": "UC02",
+    "expectation": "Đăng nhập fixture đúng vai trò; mật khẩu sai bị từ chối",
+    "actual": {
+      "role": "ADMIN",
+      "badPasswordDenied": true
+    }
+  },
+  {
+    "id": "E-SESSION",
+    "uc": "UC02/04",
+    "expectation": "Lần đăng nhập Web thứ hai phải bị từ chối; logout kết thúc phiên",
+    "actual": {
+      "duplicateDenied": false,
+      "signedOut": true
+    }
+  },
+  {
+    "id": "E-SCOPE",
+    "uc": "UC12/13/35/104",
+    "expectation": "Chỉ đọc tài nguyên đã được cấp quyền",
+    "actual": {
+      "questionBankDenied": true,
+      "foreignSyllabusReturned": true,
+      "systemAuditReturned": true
+    }
+  },
+  {
+    "id": "E-JOIN",
+    "uc": "UC17/20",
+    "expectation": "Mã sai không thêm lớp",
+    "actual": {
+      "rejected": true,
+      "unchanged": true
+    }
+  },
+  {
+    "id": "E-NOTIFY",
+    "uc": "UC09/10",
+    "expectation": "Chỉ đổi trạng thái đọc của chính mình; gọi lặp ổn định",
+    "actual": {
+      "fixtureCount": 2,
+      "allRead": true
+    }
+  },
+  {
+    "id": "E-SYLLABUS",
+    "uc": "UC14/15",
+    "expectation": "Từ chối bỏ toàn bộ CLO hoặc xóa bản đang áp dụng",
+    "actual": {
+      "invalidUpdateDenied": true,
+      "deleteDenied": true,
+      "stillPresent": true
+    }
+  },
+  {
+    "id": "E-LESSON",
+    "uc": "UC26/29",
+    "expectation": "Từ chối chủ đề trùng thứ tự trong một đề cương",
+    "actual": {
+      "duplicateOrderAccepted": true
+    }
+  },
+  {
+    "id": "E-QUESTION",
+    "uc": "UC37/39",
+    "expectation": "Câu nhiều lựa chọn chỉ có một đáp án đúng bị từ chối",
+    "actual": {
+      "invalidUpdateDenied": true
+    }
+  },
+  {
+    "id": "E-LOCK",
+    "uc": "UC77/78/85",
+    "expectation": "Dịch vụ phản hồi điều kiện trên đơn mẫu và từ chối mã đơn không tồn tại",
+    "actual": {
+      "missingAppealDenied": true,
+      "decisionStateType": "string"
+    }
+  },
+  {
+    "id": "E-ATTEMPT",
+    "uc": "UC55/57/58",
+    "expectation": "Resume giữ cùng lượt, revision cũ không ghi đè, nộp lặp trả cùng biên nhận",
+    "actual": {
+      "sameAttempt": true,
+      "hasQuestions": true,
+      "staleIgnored": true,
+      "sameReceipt": true,
+      "editDeniedAfterSubmit": true
+    }
+  },
+  {
+    "id": "E-AUTHOR",
+    "uc": "UC49/50/51/52/53",
+    "expectation": "Bản sao là nháp; CSV không hợp lệ bị từ chối",
+    "actual": {
+      "status": "DRAFT",
+      "rowFlag": true,
+      "invalidBatchDenied": true
+    }
+  },
+  {
+    "id": "E-OPERATIONS",
+    "uc": "UC61/65/81/89",
+    "expectation": "Giảng viên truy cập ca/lớp được giao; lớp và ca lạ bị từ chối",
+    "actual": {
+      "hasSnapshot": true,
+      "foreignMonitorDenied": true,
+      "foreignGradebookDenied": true,
+      "analyticsReturned": true
+    }
+  }
+]

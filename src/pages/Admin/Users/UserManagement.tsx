@@ -1,6 +1,8 @@
+import { ActionMenu, type ActionMenuItem } from '../../../components/velica/ActionMenu';
+import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
@@ -360,15 +362,6 @@ export const UserManagement: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 55,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
-    },
-    {
       title: 'Họ và tên & Thông tin',
       dataIndex: 'fullName',
       key: 'fullName',
@@ -376,7 +369,7 @@ export const UserManagement: React.FC = () => {
       render: (name: string, record: User) => (
         <div className="overflow-hidden">
           <div className="d-flex items-center gap-1.5">
-            <Text strong className="velica-cell-title text-truncate" title={name}>
+            <Text strong className="velica-cell-title" title={name}>
               {name}
             </Text>
             {record.academicTitle && (
@@ -412,208 +405,56 @@ export const UserManagement: React.FC = () => {
       title: 'Vai trò',
       dataIndex: 'role',
       key: 'role',
-      width: 140,
-      render: (role: UserRole) => {
-        const colors = {
-          [ROLE.ADMIN]: 'volcano',
-          [ROLE.TEACHER]: 'geekblue',
-          [ROLE.STUDENT]: 'cyan',
-        };
-        return (
-          <Tag color={colors[role]} className="velica-tag-pill font-medium">
-            {ROLE_LABELS[role]}
-          </Tag>
-        );
-      },
+      width: 130,
+      render: (role: UserRole) => ROLE_LABELS[role],
     },
     {
-      title: 'Trạng thái tài khoản',
+      title: 'Trạng thái',
       key: 'approvalStatus',
-      width: 170,
-      render: (_: unknown, record: User) => {
-        const status = record.approvalStatus || 'APPROVED';
-        if (status === 'PENDING') {
-          return (
-            <Tag color="gold" className="velica-tag-pill d-inline-flex items-center gap-1">
-              <Clock size={12} />
-              <span>Chờ duyệt (PENDING)</span>
-            </Tag>
-          );
-        }
-        if (status === 'REJECTED') {
-          return (
-            <Tooltip title="Nhấp để xem lý do từ chối">
-              <Tag
-                color="error"
-                className="velica-tag-pill d-inline-flex items-center gap-1 cursor-pointer"
-                onClick={() => handleViewReason(record)}
-              >
-                <XCircle size={12} />
-                <span>Bị từ chối (REJECTED)</span>
-              </Tag>
-            </Tooltip>
-          );
-        }
-        if (status === 'SUSPENDED') {
-          return (
-            <Tooltip title="Nhấp để xem lý do tạm khóa">
-              <Tag
-                color="purple"
-                className="velica-tag-pill d-inline-flex items-center gap-1 cursor-pointer"
-                onClick={() => handleViewReason(record)}
-              >
-                <AlertTriangle size={12} />
-                <span>Tạm khóa (SUSPENDED)</span>
-              </Tag>
-            </Tooltip>
-          );
-        }
-        return (
-          <Tag color="success" className="velica-tag-pill d-inline-flex items-center gap-1">
-            <CheckCircle2 size={12} />
-            <span>Đã duyệt (APPROVED)</span>
-          </Tag>
-        );
-      },
+      width: 146,
+      render: (_: unknown, record: User) => <StatusBadge
+        status={record.isArchived ? 'ARCHIVED' : record.approvalStatus || 'APPROVED'}
+        label={!record.isArchived && record.approvalStatus === 'PENDING' ? 'Chờ duyệt' : undefined} />,
     },
     {
       title: 'Thao tác',
       key: 'action',
-      width: 190,
-      fixed: 'right' as const,
-      align: 'center' as const,
+      width: 100,
+      align: 'right' as const,
       render: (_: unknown, record: User) => {
+        if (record.role === ROLE.ADMIN) return <span className="velica-table-metadata">Được bảo vệ</span>;
         const status = record.approvalStatus || 'APPROVED';
-
-        if (record.role === ROLE.ADMIN) return <Tag>Được bảo vệ</Tag>;
-        if (record.isArchived) return (
-          <Space wrap>
-            <Button size="small" onClick={() => void handleDelete(record.id)}>Khôi phục</Button>
-            {record.approvalStatus === 'PENDING' && !record.isEmailVerified &&
-              <Button size="small" danger onClick={() => confirmPermanentDeletion(record)}>Xóa vĩnh viễn</Button>}
-          </Space>
-        );
-
-        // PENDING accounts: Prioritize Approve / Reject
-        if (status === 'PENDING') {
-          return (
-            <Space size={4} wrap>
-              <Button size="small" onClick={() => void handleDelete(record.id)}>Lưu trữ</Button>
-              <Tooltip title="Duyệt tài khoản">
-                <Button
-                  type="primary"
-                  size="small"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-2"
-                  icon={<UserCheck size={14} />}
-                  onClick={() => handleApprove(record)}
-                >
-                  Duyệt
-                </Button>
-              </Tooltip>
-              <Tooltip title="Từ chối duyệt với lý do">
-                <Button
-                  danger
-                  size="small"
-                  className="font-medium text-xs px-2"
-                  icon={<XCircle size={14} />}
-                  onClick={() => handleOpenRejectModal(record)}
-                >
-                  Từ chối
-                </Button>
-              </Tooltip>
-            </Space>
-          );
+        const archive: ActionMenuItem = { key: 'archive', label: 'Lưu trữ', danger: true, onClick: () => {
+          if (status === 'PENDING') { void handleDelete(record.id); return; }
+          Modal.confirm({ title: 'Lưu trữ tài khoản?', content: record.fullName,
+            okText: 'Lưu trữ', cancelText: 'Hủy', okButtonProps: { danger: true },
+            onOk: () => handleDelete(record.id) });
+        } };
+        const edit: ActionMenuItem = { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(record) };
+        let items: ActionMenuItem[];
+        if (record.isArchived) {
+          items = [{ key: 'restore', label: 'Khôi phục', onClick: () => void handleDelete(record.id) }];
+          if (record.approvalStatus === 'PENDING' && !record.isEmailVerified) {
+            items.push({ key: 'delete', label: 'Xóa vĩnh viễn', danger: true, onClick: () => confirmPermanentDeletion(record) });
+          }
+        } else if (status === 'PENDING') {
+          items = [
+            { key: 'approve', label: 'Duyệt', onClick: () => handleApprove(record) },
+            { key: 'reject', label: 'Từ chối', danger: true, onClick: () => handleOpenRejectModal(record) },
+            archive,
+          ];
+        } else if (status === 'REJECTED' || status === 'SUSPENDED') {
+          items = [
+            { key: 'reason', label: 'Xem lý do', onClick: () => handleViewReason(record) },
+            { key: 'approve', label: 'Duyệt lại', onClick: () => handleApprove(record) }, edit, archive,
+          ];
+        } else {
+          items = [edit,
+            { key: 'suspend', label: 'Tạm khóa', onClick: () => handleOpenSuspendModal(record) },
+            { key: 'reset', label: 'Cấp lại mật khẩu', onClick: () => handleResetPassword(record) }, archive,
+          ];
         }
-
-        // REJECTED or SUSPENDED accounts: Allow re-approve
-        if (status === 'REJECTED' || status === 'SUSPENDED') {
-          return (
-            <Space size={4}>
-              <Tooltip title="Xem lý do & xét duyệt lại">
-                <Button
-                  type="text"
-                  className="btn-action-icon text-teal-700"
-                  icon={<Info size={16} />}
-                  onClick={() => handleViewReason(record)}
-                  aria-label="Xem lý do"
-                />
-              </Tooltip>
-              <Tooltip title="Duyệt lại tài khoản này">
-                <Button
-                  type="text"
-                  className="btn-action-icon text-success-color"
-                  icon={<UserCheck size={16} />}
-                  onClick={() => handleApprove(record)}
-                  aria-label="Duyệt lại"
-                />
-              </Tooltip>
-              <Tooltip title="Chỉnh sửa tài khoản">
-                <Button
-                  type="text"
-                  className="btn-action-icon"
-                  icon={<Edit size={16} className="text-brand-color" />}
-                  onClick={() => handleOpenEdit(record)}
-                  aria-label="Chỉnh sửa"
-                />
-              </Tooltip>
-              <Popconfirm
-                title={record.isArchived ? "Khôi phục tài khoản này?" : "Lưu trữ tài khoản này?"}
-                onConfirm={() => handleDelete(record.id)}
-                okText="Xác nhận"
-                cancelText="Hủy"
-                okButtonProps={{ danger: true }}
-              >
-                <Tooltip title="Lưu trữ / khôi phục tài khoản">
-                  <Button type="text" danger className="btn-action-icon" icon={<Trash2 size={16} />} aria-label={record.isArchived ? "Khôi phục" : "Lưu trữ"} />
-                </Tooltip>
-              </Popconfirm>
-            </Space>
-          );
-        }
-
-        // APPROVED accounts: Standard operations
-        return (
-          <Space size={4}>
-            <Tooltip title="Tạm khóa tài khoản">
-              <Button
-                type="text"
-                className="btn-action-icon"
-                icon={<Lock size={15} className="text-warning-color" />}
-                onClick={() => handleOpenSuspendModal(record)}
-                aria-label="Tạm khóa"
-              />
-            </Tooltip>
-            <Tooltip title="Cấp lại mật khẩu">
-              <Button
-                type="text"
-                className="btn-action-icon"
-                icon={<KeyRound size={15} className="text-muted-color" />}
-                onClick={() => handleResetPassword(record)}
-                aria-label="Cấp lại mật khẩu"
-              />
-            </Tooltip>
-            <Tooltip title="Chỉnh sửa tài khoản">
-              <Button
-                type="text"
-                className="btn-action-icon"
-                icon={<Edit size={16} className="text-brand-color" />}
-                onClick={() => handleOpenEdit(record)}
-                aria-label="Chỉnh sửa"
-              />
-            </Tooltip>
-            <Popconfirm
-              title={record.isArchived ? "Khôi phục tài khoản này?" : "Lưu trữ tài khoản này?"}
-              onConfirm={() => handleDelete(record.id)}
-              okText="Xác nhận"
-              cancelText="Hủy"
-              okButtonProps={{ danger: true }}
-            >
-              <Tooltip title="Lưu trữ / khôi phục tài khoản">
-                <Button type="text" danger className="btn-action-icon" icon={<Trash2 size={16} />} aria-label={record.isArchived ? "Khôi phục" : "Lưu trữ"} />
-              </Tooltip>
-            </Popconfirm>
-          </Space>
-        );
+        return <ActionMenu compact label={'Thao tác tài khoản ' + record.fullName} items={items} />;
       },
     },
   ];
@@ -622,12 +463,9 @@ export const UserManagement: React.FC = () => {
     <div className="animate-fade-in">
       <div className="velica-page-header">
         <div className="velica-page-header-start">
-          <Title level={4} className="velica-page-title">
+          <h1 className="velica-page-title">
             Quản trị Tài khoản & Phê duyệt Người dùng
-          </Title>
-          <Text type="secondary" className="velica-page-desc">
-            Phê duyệt đăng ký sinh viên mới, khởi tạo tài khoản giảng viên chính thức và kiểm soát trạng thái hoạt động trên toàn trường.
-          </Text>
+          </h1>
         </div>
         <Space size={8}>
           <CsvImport title="Nhập giảng viên CSV" header={['fullName', 'email']}
@@ -717,21 +555,19 @@ export const UserManagement: React.FC = () => {
         </Select>
       </FilterBar>
 
-      <div className="velica-table-container">
-        <Table
+      <RecordTable showRowNumbers
           dataSource={filteredUsers}
           columns={columns}
           rowKey="id"
           loading={loading}
           pagination={{
-            pageSize: 8,
+            defaultPageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
             showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} tài khoản`,
           }}
           scroll={{ x: 980 }}
         />
-      </div>
 
       {/* Modal: Admin creates Teacher Account */}
       <Modal

@@ -1,3 +1,4 @@
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Card,
@@ -5,6 +6,7 @@ import {
   Input,
   InputNumber,
   Button,
+  Modal,
   Select,
   Row,
   Col,
@@ -15,12 +17,10 @@ import {
   message,
   Alert,
   Tooltip,
-  Breadcrumb,
   Spin,
   Popconfirm,
 } from 'antd';
 import {
-  ArrowLeft,
   Save,
   Plus,
   Trash2,
@@ -35,7 +35,7 @@ import {
   Clock,
   ExternalLink,
 } from 'lucide-react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { questionService, classService } from '../../../api/services';
 import {
   Syllabus,
@@ -54,6 +54,7 @@ export const SyllabusEditorPage: React.FC = () => {
 
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [originalSyllabus, setOriginalSyllabus] = useState<Syllabus | null>(null);
   const [rubrics, setRubrics] = useState<Rubric[]>([]);
@@ -315,60 +316,22 @@ export const SyllabusEditorPage: React.FC = () => {
 
   return (
     <div className="velica-page-container">
-      {/* 1. Breadcrumbs & Top Navigation Bar */}
-      <div className="d-flex items-center justify-between flex-wrap gap-3 mb-4">
-        <div>
-          <Breadcrumb
-            items={[
-              { title: <Link to={ROUTE_PATHS.TEACHER.CLASSES}>Quản lý Lớp</Link> },
-              { title: <Link to={ROUTE_PATHS.TEACHER.SYLLABUS}>Đề cương Môn học</Link> },
-              {
-                title: isEditMode
-                  ? `Chỉnh sửa: ${originalSyllabus?.code || id}`
-                  : 'Tạo Đề cương mới',
-              },
-            ]}
-            className="mb-2"
-          />
-          <div className="d-flex items-center gap-3">
-            <Button
-              icon={<ArrowLeft size={16} />}
-              onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS)}
-              className="velica-btn-action"
-            >
-              Quay lại
-            </Button>
-            <div>
-              <h1 className="fs-22 font-bold text-primary-color m-0">
-                {isEditMode
-                  ? `Chỉnh sửa Đề cương: ${originalSyllabus?.name || id}`
-                  : 'Tạo Đề cương Môn học mới (Toàn trang)'}
-              </h1>
-              <p className="text-xs text-secondary-color m-0 mt-0.5">
-                Thiết kế cấu trúc học phần, chuẩn đầu ra (CLO) và thành phần đánh giá học tập.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="d-flex items-center gap-2">
-          <Button onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS)}>
-            Hủy bỏ
-          </Button>
-          <Button
-            type="primary"
-            icon={<Save size={16} />}
-            loading={saving}
-            onClick={handleSubmit}
-            className="velica-btn-primary"
-          >
-            {isEditMode ? 'Lưu thay đổi Đề cương' : 'Tạo Đề cương môn học'}
-          </Button>
-        </div>
+      <div className="mb-4">
+        <DetailHeading title={isEditMode ? 'Sửa đề cương' : 'Tạo đề cương'}
+          metadata={isEditMode && originalSyllabus?.name}
+          actions={<>
+            <Button disabled={saving} onClick={() => {
+              const exit = () => navigate(ROUTE_PATHS.TEACHER.SYLLABUS);
+              if (dirty) Modal.confirm({
+                title: 'Hủy các thay đổi chưa lưu?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: exit,
+              });
+              else exit();
+            }}>Hủy</Button>
+            <Button type="primary" icon={<Save size={16} />} loading={saving} onClick={handleSubmit}>Lưu đề cương</Button>
+          </>} />
       </div>
 
-      <Form form={form} layout="vertical" onFinish={handleSubmit}>
+      <Form form={form} layout="vertical" onValuesChange={() => setDirty(true)} onFinish={handleSubmit}>
         <Row gutter={[20, 20]}>
           {/* Main Content (Left 16 cols) */}
           <Col xs={24} lg={16}>
@@ -918,83 +881,9 @@ export const SyllabusEditorPage: React.FC = () => {
 
           {/* Sidebar Settings (Right 8 cols) */}
           <Col xs={24} lg={8}>
-            {/* Quick Actions & Status */}
-            <Card
-              title={<span className="font-bold text-sm">Trạng thái & Thao tác</span>}
-              className="velica-card mb-4"
-            >
-              <div className="mb-3">
-                <div className="text-xs text-secondary-color mb-1">Chế độ chỉnh sửa:</div>
-                <Tag color={isEditMode ? 'processing' : 'success'} className="font-bold text-xs py-1 px-2">
-                  {isEditMode ? `Cập nhật Đề cương ID: ${id}` : 'Tạo mới Đề cương học phần'}
-                </Tag>
-              </div>
-
-              <div className="mb-3">
-                <div className="text-xs text-secondary-color mb-1">Kiểm tra Trọng số Tổng:</div>
-                <div className="d-flex items-center gap-2">
-                  <div className="font-bold fs-20 text-brand-color">{totalWeight}%</div>
-                  {totalWeight === 100 ? (
-                    <Tag color="success">Hợp lệ (100%)</Tag>
-                  ) : (
-                    <Tag color="error">Cần chỉnh về 100%</Tag>
-                  )}
-                </div>
-              </div>
-
-              <Divider className="my-3" />
-
-              <Space direction="vertical" className="w-100">
-                <Button
-                  type="primary"
-                  block
-                  icon={<Save size={16} />}
-                  loading={saving}
-                  onClick={handleSubmit}
-                  className="velica-btn-primary"
-                >
-                  Lưu Đề cương Môn học
-                </Button>
-
-                <Button
-                  block
-                  onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS)}
-                >
-                  Hủy và Quay lại
-                </Button>
-              </Space>
-            </Card>
-
-            {/* Quick CLO Summary List in Sidebar */}
-            <Card
-              title={
-                <div className="d-flex items-center justify-between">
-                  <span className="font-bold text-sm">Danh mục CLO hiện có</span>
-                  <Tag color="blue">{availableCLOs.length}</Tag>
-                </div>
-              }
-              className="velica-card mb-4"
-            >
-              {availableCLOs.length === 0 ? (
-                <Text type="secondary" className="text-xs">
-                  Chưa có chuẩn CLO nào được khai báo ở Mục 2.
-                </Text>
-              ) : (
-                <div className="d-flex flex-column gap-2">
-                  {availableCLOs.map((c, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2 bg-light rounded border border-light text-xs"
-                    >
-                      <div className="font-bold text-brand-color">{c.code}</div>
-                      <div className="text-secondary-color line-clamp-2">
-                        {c.description || 'Chưa có mô tả chi tiết'}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
+            <Alert className="mb-3" showIcon type={totalWeight === 100 ? 'success' : 'warning'}
+              message={'Tổng trọng số đánh giá: ' + totalWeight + '%'}
+              description={totalWeight === 100 ? undefined : 'Điều chỉnh các hạng mục để tổng bằng 100%.'} />
 
             {/* Teaching Method & Requirements */}
             <Card
@@ -1003,7 +892,7 @@ export const SyllabusEditorPage: React.FC = () => {
             >
               <Form.Item
                 name="learningTeachingMethod"
-                label={<span className="text-xs">Phương pháp giảng dạy</span>}
+                label="Phương pháp giảng dạy"
               >
                 <Input.TextArea
                   rows={3}
@@ -1013,7 +902,7 @@ export const SyllabusEditorPage: React.FC = () => {
 
               <Form.Item
                 name="minAvgMarkToPass"
-                label={<span className="text-xs">Điểm trung bình tối thiểu để Đạt (Pass)</span>}
+                label="Điểm trung bình tối thiểu để Đạt (Pass)"
               >
                 <InputNumber min={0} max={10} step={0.5} className="w-100" />
               </Form.Item>

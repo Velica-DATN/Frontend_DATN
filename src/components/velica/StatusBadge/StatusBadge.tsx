@@ -29,6 +29,10 @@ interface StatusConfig {
 }
 
 const STATUS_CONFIGS: Record<string, StatusConfig> = {
+  ARCHIVED: { label: 'Đã lưu trữ', className: 'velica-badge-closed' },
+  SUSPENDED: { label: 'Tạm khóa', className: 'velica-badge-rejected' },
+  NOT_STARTED: { label: 'Chưa bắt đầu', className: 'velica-badge-draft' },
+  SUBMITTED: { label: 'Đã nộp', className: 'velica-badge-completed' },
   DRAFT: {
     label: 'Bản nháp',
     className: 'velica-badge-draft',

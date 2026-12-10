@@ -40,8 +40,8 @@ export const classService = {
     return mockService.getClassById(id);
   },
 
-  async getMembers(classId: string): Promise<ClassMember[]> {
-    return mockService.getClassMembers(classId);
+  async getMembers(classId: string, includeDeleted = true): Promise<ClassMember[]> {
+    return mockService.getClassMembers(classId, includeDeleted);
   },
 
   async getSyllabi(): Promise<Syllabus[]> {

@@ -127,12 +127,9 @@ export const ProfileInfo: React.FC = () => {
       {/* Header Title & Actions */}
       <div className="mb-4 d-flex items-center justify-between flex-wrap gap-2">
         <div>
-          <Title level={4} className="velica-page-title m-0">
+          <h1 className="velica-page-title m-0">
             Hồ Sơ Thông Tin Cá Nhân
-          </Title>
-          <Text type="secondary" className="velica-page-desc">
-            Quản lý thông tin liên hệ và hồ sơ cá nhân người dùng.
-          </Text>
+          </h1>
         </div>
 
         {/* Action Button: Chỉnh sửa vs Lưu / Hủy */}

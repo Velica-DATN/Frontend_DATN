@@ -1,10 +1,14 @@
+import { DetailHeading } from '../../../components/velica/DetailHeading';
+import { RecordTable } from '../../../components/velica/RecordTable';
+import { RecordDrawer } from '../../../components/velica/RecordDrawer';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Col, Collapse, Descriptions, Drawer, Form, Grid, Input, Popconfirm, Radio, Row, Segmented, Select, Space, Table, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Checkbox, Col, Collapse, Descriptions, Form, Grid, Input, Modal, Radio, Row, Segmented, Select, Space, Tag, Typography, message } from 'antd';
 import { Edit3, Eye, Plus, Trash2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { classService, questionService } from '../../../api/services';
 import { QUESTION_TYPE, QuestionType } from '../../../constants/assessmentConstants';
 import { CsvImport } from '../../../components/velica/CsvImport';
+import { ActionMenu } from '../../../components/velica/ActionMenu';
 import { downloadCsv } from '../../../components/velica/downloadCsv';
 import { ImageFileField, useImageFilePreview } from '../../../components/velica/ImageFileField';
 import { optionLetter, QUESTION_TYPE_LABELS as labels, QuestionView } from '../../../components/velica/QuestionView/QuestionView';
@@ -16,7 +20,7 @@ import './questionBank.css';
 
 const typeOptions = Object.entries(labels).map(([value, label]) => ({ value, label }));
 const makeOption = (text = '', isCorrect = false) => ({ id: crypto.randomUUID(), text, isCorrect });
-type QuestionFields = Pick<Question, 'content' | 'type' | 'difficulty' | 'lessonId' | 'cloId' | 'rubricId' | 'options' | 'explanation' | 'fillBlankMatch'>;
+type QuestionFields = Pick<Question, 'content' | 'type' | 'difficulty' | 'lessonId' | 'cloId' | 'rubricId' | 'options' | 'explanation' | 'fillBlankMatch' | 'imageAlt'>;
 
 function initialOptions(type: QuestionType) {
   if (type === QUESTION_TYPE.ESSAY) return [];
@@ -50,11 +54,13 @@ export const QuestionList = () => {
   const [editorPane, setEditorPane] = useState<'edit' | 'preview'>('edit');
   const [showPreviewAnswers, setShowPreviewAnswers] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [form] = Form.useForm<QuestionFields>();
   const type = Form.useWatch('type', form) ?? QUESTION_TYPE.MCQ;
   const lessonId = Form.useWatch('lessonId', form);
   const content = Form.useWatch('content', form);
+  const imageAlt = Form.useWatch('imageAlt', form);
   const rubricId = Form.useWatch('rubricId', form);
   const explanation = Form.useWatch('explanation', form);
   const fillBlankMatch = Form.useWatch('fillBlankMatch', form);
@@ -114,6 +120,7 @@ export const QuestionList = () => {
   }, [questions, query, typeFilter, levelFilter, cloFilter, syllabusFilter, lessons, syllabi, classScope, linkedLessonId]);
 
   const openEditor = (question: Question | 'new') => {
+    setDirty(false);
     setError('');
     setImageFile(undefined);
     setEditorPane('edit');
@@ -128,7 +135,14 @@ export const QuestionList = () => {
       : { ...question, cloId: displayClo(question), rubricId: question.gradingConfig?.rubricId ?? question.rubricId, options: question.options ?? [] });
   };
 
+  const closeEditor = () => {
+    const close = () => { setEditor(undefined); setImageFile(undefined); setDirty(false); };
+    if (!dirty && imageFile === undefined) { close(); return; }
+    Modal.confirm({ title: 'Hủy thay đổi câu hỏi?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: close });
+  };
+
   const save = async () => {
+    if (editorPane === 'preview' && !wide) setEditorPane('edit');
     const fields = await form.validateFields().catch(() => null);
     if (!fields || !editor) { setEditorPane('edit'); return; }
     setSaving(true);
@@ -136,6 +150,7 @@ export const QuestionList = () => {
     try {
       const item = {
         ...fields, content: fields.content.trim(),
+        imageAlt: imageFile === null ? undefined : fields.imageAlt?.trim() || undefined,
         options: fields.type === QUESTION_TYPE.FILL_BLANK ? fields.options?.map((option) => ({ ...option, isCorrect: true })) : fields.options,
         rubricId: fields.type === QUESTION_TYPE.ESSAY ? fields.rubricId : undefined,
         fillBlankMatch: fields.type === QUESTION_TYPE.FILL_BLANK ? fields.fillBlankMatch ?? 'IGNORE_CASE' as const : undefined,
@@ -176,16 +191,19 @@ export const QuestionList = () => {
       ? options.map((option, index) => ({ ...option, isCorrect: next === QUESTION_TYPE.MCQ ? firstCorrect === index : option.isCorrect }))
       : initialOptions(next));
   };
-  const selectAnswer = (index: number) => form.setFieldValue('options', options.map((option, current) => ({
+  const selectAnswer = (index: number) => {
+    setDirty(true);
+    form.setFieldValue('options', options.map((option, current) => ({
     ...option, isCorrect: type === QUESTION_TYPE.MULTI_CHOICE
       ? current === index ? !option.isCorrect : option.isCorrect
       : current === index,
   })));
-
+  };
 
   return <div className="animate-fade-in question-bank">
+    <div hidden={Boolean(editor)}>
     <div className="velica-page-header">
-      <Typography.Title level={4} className="velica-page-title">Ngân hàng câu hỏi</Typography.Title>
+      <h1 className="velica-page-title">Ngân hàng câu hỏi</h1>
       <Space wrap>
         {returnDraft && <Link to={ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER_EDIT.replace(':id', encodeURIComponent(returnDraft)) + '?step=questions'}>Về đề nháp</Link>}
         <CsvImport title="Nhập CSV" header={classId
@@ -193,10 +211,13 @@ export const QuestionList = () => {
           : ['content', 'optionA', 'optionB', 'answer', 'difficulty']}
           extendedHeader={classId ? undefined : ['content', 'optionA', 'optionB', 'answer', 'difficulty', 'lessonId', 'cloId']}
           preview={(rows) => questionService.previewImport(rows, classId ?? undefined)}
-          confirm={(rows) => questionService.confirmImport(rows, classId ?? undefined)} onComplete={() => void load()} />
-        <Button disabled={!visible.length} onClick={() => downloadCsv('ngan-hang-cau-hoi.csv', [
-          ['Mã', 'Nội dung', 'Loại', 'Bloom', 'CLO'], ...visible.map((item) => [item.id, item.content, labels[item.type], item.difficulty, displayClo(item)]),
-        ])}>Xuất CSV</Button>
+          confirm={(rows) => questionService.confirmImport(rows, classId ?? undefined)} onComplete={() => void load()}
+          renderTrigger={(show) => <ActionMenu label="Tệp CSV" items={[
+            { key: 'import', label: 'Nhập câu hỏi', onClick: show },
+            { key: 'export', label: 'Xuất danh sách đang lọc', disabled: !visible.length, onClick: () => downloadCsv('ngan-hang-cau-hoi.csv', [
+              ['Mã', 'Nội dung', 'Loại', 'Bloom', 'CLO'], ...visible.map((item) => [item.id, item.content, labels[item.type], item.difficulty, displayClo(item)]),
+            ]) },
+          ]} />} />
         <Button type="primary" className="velica-btn-primary" icon={<Plus size={16} />} disabled={loading || Boolean(loadError)}
           onClick={() => openEditor('new')}>Tạo câu hỏi</Button>
       </Space>
@@ -228,8 +249,7 @@ export const QuestionList = () => {
         <Select aria-label="CLO" placeholder="CLO" allowClear value={cloFilter} style={{ minWidth: 90 }} options={currentCloOptions} onChange={setCloFilter} />
       </Space>
     </div>
-    <div className="velica-table-container">
-      <Table<Question> key={[query, typeFilter, levelFilter, syllabusFilter, cloFilter, linkedLessonId].join('|')}
+    <RecordTable<Question> showRowNumbers key={[query, typeFilter, levelFilter, syllabusFilter, cloFilter, linkedLessonId].join('|')}
         dataSource={visible} rowKey="id" loading={loading} tableLayout="fixed" scroll={{ x: 660 }}
         pagination={{ defaultPageSize: 8, showSizeChanger: true, pageSizeOptions: [8, 15, 25],
           showTotal: (total, range) => range[0] + '–' + range[1] + ' / ' + total + ' câu hỏi' }}
@@ -240,28 +260,28 @@ export const QuestionList = () => {
               <span>{item.id}</span>{item.imageUrl && <span> · Có ảnh</span>}
             </div>
           </div> },
-          { title: 'Loại câu', width: 126, render: (_, item) => <Tag className="velica-tag-pill m-0">{labels[item.type]}</Tag> },
-          { title: 'Bloom / CLO', width: 170, render: (_, item) => <Space size={[5, 4]} wrap>
-            <Tag color="blue" className="m-0">{levels.find((level) => level.levelKey === item.difficulty)?.name ?? item.difficulty}</Tag>
-            {displayClo(item) && <Tag className="m-0">{displayClo(item)}</Tag>}
-          </Space> },
-          { title: 'Thao tác', width: 114, align: 'right', render: (_, item) => <Space size={2}>
-            <Button type="text" size="small" className="btn-action-icon" title="Xem chi tiết" aria-label="Xem chi tiết" icon={<Eye size={15} />}
-              onClick={() => setDetail(item.id)} />
-            <Button type="text" size="small" className="btn-action-icon" title="Sửa câu hỏi" aria-label="Sửa câu hỏi" icon={<Edit3 size={15} />}
-              onClick={() => openEditor(item)} />
-            <Popconfirm title="Xóa câu hỏi khỏi ngân hàng?" onConfirm={() => remove(item.id)} okText="Xóa" cancelText="Hủy" okButtonProps={{ danger: true }}>
-              <Button type="text" danger size="small" className="btn-action-icon" title="Xóa câu hỏi" aria-label="Xóa câu hỏi" icon={<Trash2 size={15} />} />
-            </Popconfirm>
-          </Space> },
+          { title: 'Loại câu', width: 126, render: (_, item) => labels[item.type] },
+          { title: 'Bloom / CLO', width: 170, render: (_, item) => <>
+            {levels.find((level) => level.levelKey === item.difficulty)?.name ?? item.difficulty}
+            {displayClo(item) && <span className="velica-table-metadata">{displayClo(item)}</span>}
+          </> },
+          { title: 'Thao tác', width: 92, align: 'right', render: (_, item) =>
+            <ActionMenu compact label={'Thao tác câu hỏi ' + item.id} items={[
+              { key: 'edit', label: 'Sửa câu hỏi', onClick: () => openEditor(item) },
+              { key: 'delete', label: 'Xóa câu hỏi', danger: true, onClick: () => Modal.confirm({
+                title: 'Xóa câu hỏi?', content: 'Câu hỏi sẽ được gỡ khỏi ngân hàng.',
+                okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true },
+                onOk: () => remove(item.id),
+              }) },
+            ]} /> },
         ]} />
-    </div>
 
-    <Drawer title="Chi tiết câu hỏi" open={Boolean(detailId)} onClose={() => setDetail()} width="min(690px, 100vw)"
+    <RecordDrawer title="Chi tiết câu hỏi" open={Boolean(detailId)} onClose={() => setDetail()}
       extra={preview && <Button type="primary" icon={<Edit3 size={15} />} onClick={() => { setDetail(); openEditor(preview); }}>Chỉnh sửa</Button>}>
       {detailId && loading && <Typography.Text>Đang tải câu hỏi…</Typography.Text>}
       {detailId && !loading && !preview && <Alert type="warning" showIcon message="Câu hỏi không còn khả dụng." />}
       {preview && <Space direction="vertical" size="large" className="w-100">
+        <QuestionView question={preview} showAnswers rubricName={rubricName(preview.gradingConfig?.rubricId ?? preview.rubricId)} />
         <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[
           { key: 'id', label: 'Mã câu', children: <Typography.Text code>{preview.id}</Typography.Text> },
           { key: 'type', label: 'Loại câu', children: labels[preview.type] },
@@ -269,21 +289,22 @@ export const QuestionList = () => {
           { key: 'clo', label: 'CLO', children: displayClo(preview) ?? 'Chưa gắn' },
           { key: 'lesson', label: 'Bài giảng', children: lessons.find((lesson) => lesson.id === preview.lessonId)?.title ?? 'Chưa gắn' },
         ]} />
-        <Card size="small" title="Nội dung và đáp án">
-          <QuestionView question={preview} showAnswers rubricName={rubricName(preview.gradingConfig?.rubricId ?? preview.rubricId)} />
-        </Card>
       </Space>}
-    </Drawer>
+    </RecordDrawer>
 
-    <Drawer title={editor === 'new' ? 'Tạo câu hỏi' : 'Chỉnh sửa câu hỏi'} open={Boolean(editor)}
-      onClose={() => { if (!saving) { setEditor(undefined); setImageFile(undefined); } }}
-      width="min(1120px, 100vw)" forceRender extra={<Button type="primary" loading={saving} onClick={() => void save()}>Lưu câu hỏi</Button>}>
+    </div>
+    <section hidden={!editor} className="velica-workspace">
+      {editor && <DetailHeading title={editor === 'new' ? 'Tạo câu hỏi' : 'Chỉnh sửa câu hỏi'}
+        actions={<>
+          <Button disabled={saving} onClick={closeEditor}>Về ngân hàng câu hỏi</Button>
+          <Button type="primary" loading={saving} onClick={() => void save()}>Lưu câu hỏi</Button>
+        </>} />}
       {error && <Alert className="mb-3" showIcon type="error" message={error} />}
       {!wide && <Segmented className="mb-3" value={editorPane} onChange={setEditorPane}
         options={[{ label: 'Chỉnh sửa', value: 'edit' }, { label: 'Xem trước', value: 'preview' }]} />}
       <div className="question-editor-grid">
         <div hidden={!wide && editorPane !== 'edit'}>
-          <Form form={form} layout="vertical" disabled={saving} className="velica-drawer-form">
+          <Form form={form} layout="vertical" disabled={saving} onValuesChange={() => setDirty(true)} className="velica-drawer-form">
             <Card size="small" title="Nội dung" className="mb-3">
               <Row gutter={12}>
                 <Col xs={24} sm={12}><Form.Item name="type" label="Loại câu hỏi" rules={[{ required: true }]}>
@@ -302,6 +323,12 @@ export const QuestionList = () => {
               </details>
               {editor && <ImageFileField label="Ảnh minh họa" value={imageFile} onChange={setImageFile} disabled={saving}
                 current={existingImage ? { src: existingImage, name: editor !== 'new' ? editor.imageName : undefined } : undefined} />}
+              {imageFile !== null && (chosenImage || existingImage) && <Form.Item name="imageAlt"
+                label="Mô tả nội dung ảnh"
+                rules={imageFile ? [{ required: true, whitespace: true, message: 'Nhập mô tả để người dùng hiểu nội dung ảnh.' }] : []}>
+                <Input maxLength={300} />
+              </Form.Item>}
+
             </Card>
             <Card size="small" title={type === QUESTION_TYPE.ESSAY ? 'Chấm tự luận' : type === QUESTION_TYPE.FILL_BLANK ? 'Đáp án được chấp nhận' : 'Các phương án'} className="mb-3">
               {type === QUESTION_TYPE.ESSAY ? <Form.Item name="rubricId" label="Rubric chấm" rules={[{ required: true }]}>
@@ -355,13 +382,13 @@ export const QuestionList = () => {
           {editor && <Card className="question-editor-preview" size="small" title="Xem trước">
             <Segmented className="mb-3" value={showPreviewAnswers ? 'answers' : 'student'}
               onChange={(value) => setShowPreviewAnswers(value === 'answers')}
-              options={[{ label: 'Sinh viên', value: 'student' }, { label: 'Đáp án', value: 'answers' }]} />
+              options={[{ label: 'Sinh viên thấy', value: 'student' }, { label: 'Kèm đáp án', value: 'answers' }]} />
             <QuestionView question={{ content: content ?? '', type, options, explanation, fillBlankMatch,
-              imageUrl: imageFile === null ? undefined : chosenImage ?? existingImage }}
+              imageUrl: imageFile === null ? undefined : chosenImage ?? existingImage, imageAlt }}
               showAnswers={showPreviewAnswers} rubricName={rubricName(rubricId)} />
           </Card>}
         </aside>
       </div>
-    </Drawer>
+    </section>
   </div>;
 };

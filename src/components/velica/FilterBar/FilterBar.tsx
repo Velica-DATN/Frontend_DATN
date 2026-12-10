@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Input, Button } from 'antd';
 import { Search, X } from 'lucide-react';
 
@@ -18,14 +18,16 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   hasActiveFilters = false,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const notifySearch = useRef(onSearchChange);
+  useEffect(() => { notifySearch.current = onSearchChange; }, [onSearchChange]);
 
   // 300ms debounce
   useEffect(() => {
     const timer = setTimeout(() => {
-      onSearchChange(searchTerm);
+      notifySearch.current(searchTerm);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchTerm, onSearchChange]);
+  }, [searchTerm]);
 
   const handleClear = () => {
     setSearchTerm('');
@@ -40,7 +42,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         <div className="velica-filterbar-search-wrap">
           <Input
             placeholder={placeholder}
-            prefix={<Search size={16} className="text-brand-color" />}
+            aria-label={placeholder}
+            prefix={<Search size={16} aria-hidden />}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             allowClear
@@ -50,7 +53,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         {children}
       </div>
 
-      {(hasActiveFilters || searchTerm) && (
+      {onClearFilters && hasActiveFilters && (
         <Button
           type="text"
           onClick={handleClear}

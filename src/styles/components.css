@@ -5,39 +5,61 @@
    ========================================================================== */
 .velica-page-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
   justify-content: space-between;
   margin-bottom: 20px;
   gap: 16px;
-}
-
-@media (max-width: 991px) {
-  .velica-page-header {
-    flex-wrap: wrap;
-  }
 }
 
 .velica-page-header-start {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 min(280px, 100%);
 }
 
 .velica-page-header-end {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
   flex-wrap: wrap;
+}
+
+.velica-detail-heading .velica-page-header {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.velica-detail-heading .velica-page-title {
+  overflow-wrap: anywhere;
+}
+
+.velica-detail-heading .velica-page-header-start {
+  flex-basis: min(280px, 100%);
+}
+
+.velica-compact-action.ant-btn {
+  min-width: 36px;
+}
+
+@media (pointer: coarse) {
+  .velica-compact-action.ant-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .velica-page-title {
   margin: 0 !important;
   color: var(--velica-text-primary) !important;
   font-weight: 700 !important;
-  font-size: var(--velica-font-2xl) !important;
+  font-size: var(--velica-page-heading-size) !important;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
   line-height: 1.3 !important;
 }
 
@@ -133,15 +155,22 @@
 /* ==========================================================================
    Table Cell Components
    ========================================================================== */
+/* Keep record names readable when a narrow table has long Vietnamese titles. */
 .velica-cell-title {
   color: var(--velica-text-primary) !important;
   font-weight: 600 !important;
-  font-size: var(--velica-font-sm) !important;
-  display: block;
+  font-size: var(--velica-font-base) !important;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
   max-width: 100%;
+}
+
+a.velica-cell-title:hover {
+  text-decoration: underline;
 }
 
 .velica-cell-desc {
@@ -552,3 +581,186 @@
 }
 
 
+
+.velica-workspace > * + * {
+  margin-block-start: 16px;
+}
+
+.velica-preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.velica-preview-toolbar .ant-select {
+  min-width: min(160px, 100%);
+}
+
+.velica-section-title {
+  font-size: var(--velica-font-lg);
+}
+
+.velica-table-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.velica-table-container .ant-table-cell {
+  overflow-wrap: anywhere;
+}
+
+.velica-table-container .ant-pagination {
+  row-gap: 8px;
+  flex-wrap: wrap;
+}
+
+.velica-filterbar-left,
+.velica-filterbar-left > :not(.velica-filterbar-search-wrap) {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.velica-table-container .ant-table-cell,
+.ant-form-item .ant-form-item-label > label,
+.ant-form-item-explain-error {
+  font-size: var(--velica-font-base);
+}
+
+.ant-card .ant-card-head-title,
+.ant-drawer .ant-drawer-title,
+.ant-modal .ant-modal-title {
+  font-size: var(--velica-font-lg);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ant-card .ant-card-head-wrapper,
+.ant-drawer .ant-drawer-header-title {
+  gap: 8px;
+}
+
+.ant-card .ant-card-head-wrapper {
+  flex-wrap: wrap;
+}
+
+.velica-page-header-end > *,
+.ant-drawer-extra,
+.ant-modal-footer {
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 575px) {
+  .ant-drawer .ant-drawer-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ant-drawer .ant-drawer-extra {
+    margin-inline-start: auto;
+  }
+}
+
+.velica-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.velica-list-actions:empty {
+  display: none;
+}
+
+.velica-appeal-workspace {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+}
+
+.velica-appeal-evidence {
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .velica-appeal-workspace {
+    grid-template-columns: minmax(290px, 1fr) minmax(0, 2fr);
+  }
+}
+
+.velica-grade-column-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: start;
+}
+
+.velica-table-schedule {
+  display: grid;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.velica-table-schedule > div > span {
+  display: inline-block;
+  min-width: 2rem;
+  color: var(--velica-text-muted);
+  font-size: var(--velica-font-xs);
+}
+
+.velica-detail-section {
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--velica-border);
+}
+
+.velica-detail-section h3 {
+  margin: 0 0 8px;
+  font-size: var(--velica-font-base) !important;
+  font-weight: 600;
+}
+
+.velica-score-panel {
+  font-variant-numeric: tabular-nums;
+}
+
+.velica-taking-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.velica-taking-question-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+}
+
+.velica-taking-question-index .ant-btn {
+  padding-inline: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.velica-table-container :is(a, button, input):focus-visible {
+  outline: 2px solid var(--velica-primary);
+  outline-offset: 2px;
+}
+
+.velica-status-stack {
+  display: grid;
+  justify-items: start;
+  align-items: start;
+  gap: 4px;
+}
+
+.velica-cell-title.ant-btn {
+  max-width: 100%;
+  height: auto;
+  text-align: start;
+  white-space: normal;
+}

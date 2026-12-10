@@ -3,6 +3,7 @@ import { Alert, Button, Card, Col, Empty, Input, Radio, Row, Select, Space, Spin
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { gradingService } from '../../../api/services';
 import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { answerSelection, QuestionPrompt, QuestionView } from '../../../components/velica/QuestionView/QuestionView';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import { rubricQuestionScore } from '../../../domain/assessmentRules';
@@ -13,8 +14,9 @@ type EssayEntry = { rubricScores: Record<string, number>; feedback: string };
 
 const blankGrade: EssayEntry = { rubricScores: {}, feedback: '' };
 
-export const ManualGrading = () => {
-  const { submissionId } = useParams();
+export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?: string } = {}) => {
+  const route = useParams();
+  const submissionId = embeddedSubmissionId ?? route.submissionId;
   const [params] = useSearchParams();
   const appealId = params.get('appealId');
   const navigate = useNavigate();
@@ -52,7 +54,7 @@ export const ManualGrading = () => {
   if (!data) return <Alert showIcon type="error" message={error || 'Không tìm thấy bài nộp.'} />;
 
   const { paper, questions, rubrics } = data;
-  const allowEdit = data.editable && !appealId;
+  const allowEdit = data.editable && !appealId && !embeddedSubmissionId;
   const answer = paper.answers[answerIndex];
   const question = questions.find((item) => item.id === answer?.questionId);
   const findRubric = (id: string) => {
@@ -103,21 +105,18 @@ export const ManualGrading = () => {
 
   return (
     <Space direction="vertical" size="large" className="w-100">
-      <Button onClick={() => navigate(target)}>{appealId ? 'Về đơn phúc khảo' : 'Về hàng chờ chấm'}</Button>
-      <div>
-        <Typography.Title level={3} className="mb-1">{paper.studentName}</Typography.Title>
-        <Typography.Text type="secondary">{paper.assessmentTitle}{paper.className && ` · ${paper.className}`}</Typography.Text>
-      </div>
-      {!allowEdit && <Alert showIcon type="info" message={appealId ? 'Xem bài làm để xử lý đơn phúc khảo.' : data.readOnlyReason} />}
-      <Space wrap>
-        <Select value={answerIndex} aria-label="Chọn câu" style={{ minWidth: 205 }} onChange={setAnswerIndex}
+      {!embeddedSubmissionId && <DetailHeading title={paper.studentName} backTo={target} backLabel={appealId ? 'Về đơn phúc khảo' : 'Về hàng chờ chấm'}
+        metadata={<Typography.Text type="secondary">{paper.assessmentTitle}{paper.className && ` · ${paper.className}`}</Typography.Text>} />}
+      {!embeddedSubmissionId && !allowEdit && <Alert showIcon type="info" message={appealId ? 'Xem bài làm để xử lý đơn phúc khảo.' : data.readOnlyReason} />}
+      <div className="velica-preview-toolbar">
+        <Select value={answerIndex} aria-label="Chọn câu" style={{ minWidth: 'min(205px, 100%)' }} onChange={setAnswerIndex}
           options={paper.answers.map((item, index) => ({
             value: index, label: `Câu ${index + 1} · ${item.questionType === QUESTION_TYPE.ESSAY ? essayScore(item) === null ? 'Chưa đủ tiêu chí' : 'Đã chọn rubric' : 'Chấm tự động'}`,
           }))} />
         <Button disabled={answerIndex === 0} onClick={() => setAnswerIndex(answerIndex - 1)}>Câu trước</Button>
         <Button disabled={answerIndex >= paper.answers.length - 1} onClick={() => setAnswerIndex(answerIndex + 1)}>Câu sau</Button>
         <Tag>{numberReady}/{essays.length} câu tự luận đủ tiêu chí</Tag>
-      </Space>
+      </div>
       {!answer ? <Empty description="Bài nộp chưa có câu trả lời." /> : (
         <Row gutter={[16, 16]}>
           <Col xs={24} lg={12}>
@@ -125,11 +124,11 @@ export const ManualGrading = () => {
               {question ? <QuestionView question={question} review showAnswers selected={answerSelection(answer.studentAnswer, question.type)} />
                 : <QuestionPrompt content={answer.questionContent} />}
               <Typography.Title level={5} className="mt-3">Bài làm</Typography.Title>
-              <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><MathRenderer content={response} /></div>
+              <div className="question-prompt" style={{ whiteSpace: 'pre-wrap' }}><MathRenderer content={response} /></div>
             </Card>
           </Col>
           <Col xs={24} lg={12}>
-            <Card title={rubric?.title ?? 'Điểm câu hỏi'} extra={<Tag>{score == null ? 'Chưa đủ tiêu chí' : `${score} / ${answer.maxPoints}`}</Tag>}>
+            <Card title={rubric?.title ?? 'Điểm câu hỏi'} extra={<Typography.Text strong className="velica-table-number">{score == null ? 'Chưa đủ tiêu chí' : `${score} / ${answer.maxPoints}`}</Typography.Text>}>
               {answer.questionType === QUESTION_TYPE.ESSAY ? (
                 <Space direction="vertical" className="w-100" size="middle">
                   {!rubric && <Alert type="warning" showIcon message="Câu tự luận chưa có rubric khả dụng." />}

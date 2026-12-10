@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo } from 'react';
-import { Drawer, Form, Input, Select, InputNumber, Button, Space } from 'antd';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Alert, Drawer, Form, Input, Select, InputNumber, Button, Space } from 'antd';
 import { Lesson, Syllabus } from '../../../../interfaces/velica.interfaces';
 
 export interface LessonFormValues {
@@ -18,7 +18,7 @@ interface LessonFormDrawerProps {
   editingLesson: Lesson | null;
   syllabi: Syllabus[];
   defaultSyllabusId?: string;
-  defaultOrderIndex: number;
+  nextOrderBySyllabus: ReadonlyMap<string, number>;
 }
 
 export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
@@ -28,32 +28,36 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
   editingLesson,
   syllabi,
   defaultSyllabusId,
-  defaultOrderIndex,
+  nextOrderBySyllabus,
 }) => {
   const [form] = Form.useForm<LessonFormValues>();
+  const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const watchedSyllabusId = Form.useWatch('syllabusId', form);
 
   // Sync form values when drawer opens or editingLesson changes
   useEffect(() => {
     if (open) {
+      setSubmitError('');
+      form.resetFields();
       if (editingLesson) {
         form.setFieldsValue({
           syllabusId: editingLesson.syllabusId,
           title: editingLesson.title,
           description: editingLesson.description,
+          content: editingLesson.content,
           orderIndex: editingLesson.orderIndex,
           cloIds: editingLesson.cloIds ?? [],
         });
       } else {
-        form.resetFields();
         form.setFieldsValue({
-          orderIndex: defaultOrderIndex,
+          orderIndex: defaultSyllabusId ? nextOrderBySyllabus.get(defaultSyllabusId) ?? 1 : undefined,
           syllabusId: defaultSyllabusId,
           cloIds: [],
         });
       }
     }
-  }, [open, editingLesson, defaultOrderIndex, defaultSyllabusId, syllabi, form]);
+  }, [open, editingLesson, nextOrderBySyllabus, defaultSyllabusId, form]);
 
   // Compute CLO options based on currently selected syllabus
   const cloOptions = useMemo(() => {
@@ -70,36 +74,33 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
   }, [syllabi, watchedSyllabusId, defaultSyllabusId]);
 
   const handleSubmit = async () => {
+    const values = await form.validateFields().catch(() => undefined);
+    if (!values || saving) return;
+    setSaving(true);
+    setSubmitError('');
     try {
-      const values = await form.validateFields();
       await onSubmit(values);
-    } catch {
-      // validation error caught by AntD form
+    } catch (cause) {
+      setSubmitError(cause instanceof Error ? cause.message : 'Không thể lưu chủ đề.');
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <Drawer
-      title={
-        <div>
-          <h2 className="velica-drawer-title fs-16 m-0">
-            {editingLesson ? 'Chỉnh sửa Chủ đề Đề cương' : 'Tạo Chủ đề mới cho Đề cương'}
-          </h2>
-          <p className="velica-drawer-subtitle m-0 text-xs text-muted-color">
-            Thiết lập chủ đề bài giảng thuộc đề cương môn học, gắn chuẩn CLO tương ứng và quản lý khảo thí.
-          </p>
-        </div>
-      }
+      title={editingLesson ? 'Sửa chủ đề bài giảng' : 'Tạo chủ đề bài giảng'}
       open={open}
-      onClose={onClose}
-      width={580}
+      onClose={() => { if (!saving) onClose(); }}
+      width="min(580px, 100vw)"
       extra={
-        <Space>
-          <Button onClick={onClose} aria-label="Hủy chỉnh sửa">
+        <Space wrap>
+          <Button disabled={saving} onClick={onClose} aria-label="Hủy chỉnh sửa">
             Hủy
           </Button>
           <Button
             type="primary"
+            loading={saving}
             onClick={handleSubmit}
             className="velica-btn-primary"
             aria-label={editingLesson ? 'Lưu thay đổi chủ đề' : 'Thêm chủ đề mới'}
@@ -109,7 +110,8 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
         </Space>
       }
     >
-      <Form form={form} layout="vertical" className="velica-drawer-form">
+      {submitError && <Alert type="error" showIcon className="mb-3" message={submitError} />}
+      <Form form={form} layout="vertical" disabled={saving} onValuesChange={() => setSubmitError('')} className="velica-drawer-form">
         <Form.Item
           name="syllabusId"
           label="Đề cương môn học (Syllabus)"
@@ -118,7 +120,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
           <Select
             placeholder="Chọn đề cương môn học..."
             disabled={Boolean(editingLesson)}
-            onChange={() => form.setFieldValue('cloIds', [])}
+            onChange={(id: string) => form.setFieldsValue({ cloIds: [], orderIndex: nextOrderBySyllabus.get(id) ?? 1 })}
             showSearch
             optionFilterProp="children"
             aria-label="Chọn đề cương môn học"
@@ -140,7 +142,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
           >
             <InputNumber
               min={1}
-              max={99}
+              precision={0}
               className="w-100"
               placeholder="VD: 1"
               aria-label="Thứ tự bài học"
@@ -184,6 +186,9 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
             placeholder="Mô tả chi tiết nội dung kiến thức, công nghệ tiếp cận và mục tiêu đánh giá sinh viên..."
             aria-label="Mô tả chủ đề"
           />
+        </Form.Item>
+        <Form.Item name="content" label="Nội dung bài giảng">
+          <Input.TextArea rows={6} />
         </Form.Item>
       </Form>
     </Drawer>

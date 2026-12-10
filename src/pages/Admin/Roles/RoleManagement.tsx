@@ -1,6 +1,6 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
@@ -224,15 +224,6 @@ export const RoleManagement: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
-    },
-    {
       title: 'Tên vai trò',
       dataIndex: 'name',
       key: 'name',
@@ -365,13 +356,10 @@ export const RoleManagement: React.FC = () => {
       {/* Page Header */}
       <div className="velica-page-header">
         <div className="velica-page-header-start">
-          <Title level={4} className="velica-page-title d-flex items-center gap-2">
+          <h1 className="velica-page-title d-flex items-center gap-2">
             <ShieldCheck size={22} className="text-brand-color" />
             Quản Lý Danh Mục Vai Trò (Role Management)
-          </Title>
-          <Text type="secondary" className="velica-page-desc">
-            Quản lý tập trung các vai trò người dùng trong hệ sinh thái Velica. Hỗ trợ thêm, sửa, xóa và theo dõi phân bổ tài khoản.
-          </Text>
+          </h1>
         </div>
         <Button
           type="primary"
@@ -461,8 +449,7 @@ export const RoleManagement: React.FC = () => {
       </Card>
 
       {/* Roles Table */}
-      <div className="velica-table-container">
-        <Table
+      <RecordTable
           dataSource={filteredRoles}
           columns={columns}
           rowKey="id"
@@ -474,7 +461,6 @@ export const RoleManagement: React.FC = () => {
           }}
           scroll={{ x: 900 }}
         />
-      </div>
 
       {/* Create / Edit Drawer (Opening from the side for UX consistency) */}
       <Drawer

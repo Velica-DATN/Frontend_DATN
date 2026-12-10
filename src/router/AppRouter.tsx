@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
-import { Spin } from 'antd';
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useParams } from 'react-router-dom';
+import { Result, Spin } from 'antd';
 import { ROUTE_PATHS } from './constants/routePaths';
 import { MainLayout } from '../components/layouts/MainLayout/MainLayout';
 import { AssessmentLayout } from '../components/layouts/AssessmentLayout/AssessmentLayout';
@@ -222,7 +222,6 @@ export const AppRouter: React.FC = () => {
             <Route path={ROUTE_PATHS.STUDENT.ASSESSMENTS} element={<StudentAssessments />} />
             <Route path="/student/assessments/:id/instructions" element={<AssessmentInstructions />} />
             <Route path="/student/assessments/:id/submission" element={<AssessmentSubmission />} />
-            <Route path="/student/assessments/:id/review" element={<AssessmentSubmissionReview />} />
             <Route path={ROUTE_PATHS.STUDENT.ASSESSMENT_REVIEW} element={<AssessmentSubmissionReview />} />
             <Route path={ROUTE_PATHS.STUDENT.RESULTS} element={<Navigate to={ROUTE_PATHS.STUDENT.ASSESSMENTS} replace />} />
             <Route path={ROUTE_PATHS.STUDENT.GRADE_REVIEWS} element={<GradeReviews />} />
@@ -242,7 +241,8 @@ export const AppRouter: React.FC = () => {
           </Route>
 
           {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Result status="404" title="Không tìm thấy trang"
+            subTitle="Đường dẫn có thể đã thay đổi hoặc không còn khả dụng." extra={<Link to="/">Về trang chính</Link>} />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

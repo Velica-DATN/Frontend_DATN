@@ -1,5 +1,9 @@
+import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
+import { DetailHeading } from '../../../components/velica/DetailHeading';
+import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
+  Alert,
   Card,
   Row,
   Col,
@@ -19,7 +23,6 @@ import {
   Tooltip,
 } from 'antd';
 import {
-  ArrowLeft,
   BookOpen,
   Calendar,
   FileCheck2,
@@ -49,7 +52,6 @@ import {
   Syllabus,
   Assessment,
   Submission,
-  Lesson,
   GradeAuditLog,
 } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -63,13 +65,12 @@ const { TextArea } = Input;
 export const StudentClassDetail: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [currentClass, setCurrentClass] = useState<ClassRoom | null>(null);
   const [syllabus, setSyllabus] = useState<Syllabus | null>(null);
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [lessons, setLessons] = useState<Lesson[]>([]);
   const [members, setMembers] = useState<ClassMember[]>([]);
   const [memberSearch, setMemberSearch] = useState('');
   const [gradeAudits, setGradeAudits] = useState<GradeAuditLog[]>([]);
@@ -85,41 +86,53 @@ export const StudentClassDetail: React.FC = () => {
   const [isSubmittingAppeal, setIsSubmittingAppeal] = useState(false);
 
   // Active tab control
-  const defaultTab = searchParams.get('tab') || 'assessments';
-  const [activeTab, setActiveTab] = useState(defaultTab);
+  const requestedTab = searchParams.get('tab');
+  const activeTab = requestedTab && ['assessments', 'syllabus', 'gradebook', 'members'].includes(requestedTab)
+    ? requestedTab : 'assessments';
+  const [loadErrors, setLoadErrors] = useState<string[]>([]);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [book, setBook] = useState<Awaited<ReturnType<typeof classService.getMyGradebook>>>(null);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadErrors([]);
     const loadClassData = async () => {
-      setLoading(true);
-      const [clsList, sylList, asmList, subList, lesList, memList] = await Promise.all([
-        classService.getForStudent(),
-        classService.getSyllabi(),
-        assessmentService.getForStudent(),
-        gradingService.getMySubmissions(),
-        classService.getLessons(),
-        id ? classService.getMembers(id) : [],
-      ]);
-
-      const foundCls = clsList.find((c) => c.id === id);
-      setCurrentClass(foundCls ?? null);
-
-      const foundSyl = sylList.find((s) => s.id === foundCls?.syllabusId);
-      setSyllabus(foundSyl ?? null);
-
-      setAssessments(asmList.filter((entry) => entry.classId === foundCls?.id));
-      setSubmissions(subList.filter((entry) => asmList.some((assessment) =>
-        assessment.id === entry.assessmentId && assessment.classId === foundCls?.id)));
-      setLessons(lesList.filter((entry) => entry.syllabusId === foundSyl?.id));
-      setMembers(foundCls ? memList : []);
+      const classroom = id ? await classService.getById(id) : null;
+      if (!active) return;
+      setCurrentClass(classroom);
+      setSyllabus(null);
+      setAssessments([]);
+      setSubmissions([]);
+      setMembers([]);
+      setBook(null);
       setGradeAudits([]);
-      setBook(foundCls ? await classService.getMyGradebook(foundCls.id) : null);
+      if (!classroom) return;
 
-      setLoading(false);
+      const results = await Promise.allSettled([
+        classroom.syllabusId ? classService.getSyllabusById(classroom.syllabusId) : Promise.resolve(null),
+        assessmentService.getForStudent(), gradingService.getMySubmissions(),
+        classService.getMembers(classroom.id, false), classService.getMyGradebook(classroom.id),
+      ] as const);
+      if (!active) return;
+      const [curriculum, exams, papers, roster, gradebook] = results;
+      const scopedExams = exams.status === 'fulfilled' ? exams.value.filter((entry) => entry.classId === classroom.id) : [];
+      const examIds = new Set(scopedExams.map((entry) => entry.id));
+      if (curriculum.status === 'fulfilled') setSyllabus(curriculum.value);
+      setAssessments(scopedExams);
+      if (papers.status === 'fulfilled') setSubmissions(papers.value.filter((entry) => examIds.has(entry.assessmentId)));
+      if (roster.status === 'fulfilled') setMembers(roster.value);
+      if (gradebook.status === 'fulfilled') setBook(gradebook.value);
+      const sections = ['đề cương', 'bài đánh giá', 'bài nộp', 'thành viên', 'sổ điểm'];
+      setLoadErrors(sections.filter((_, index) => results[index].status === 'rejected'));
     };
-
-    loadClassData();
-  }, [id]);
+    void loadClassData().catch(() => {
+      if (active) setLoadErrors(['thông tin lớp']);
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [id, loadAttempt]);
 
   const handleOpenReview = (submission: Submission) => {
     navigate(`/student/assessments/${submission.assessmentId}/review`);
@@ -132,16 +145,7 @@ export const StudentClassDetail: React.FC = () => {
   // Assessment table columns
   const assessmentColumns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-xs text-secondary-color">#{idx + 1}</span>
-      ),
-    },
-    {
-      title: 'Tên bài kiểm tra / Đề thi',
+      title: 'Bài đánh giá',
       dataIndex: 'title',
       key: 'title',
       width: 270,
@@ -149,7 +153,7 @@ export const StudentClassDetail: React.FC = () => {
       render: (title: string, record: Assessment) => (
         <div style={{ maxWidth: 250 }}>
           <Tooltip title={title} placement="topLeft">
-            <span className="velica-cell-title velica-table-cell-ellipsis">{title}</span>
+            <span className="velica-cell-title">{title}</span>
           </Tooltip>
           <span className="velica-cell-desc-single text-xs">
             Trọng số: <strong>{record.weight}%</strong> • {record.totalQuestions} câu hỏi
@@ -163,62 +167,19 @@ export const StudentClassDetail: React.FC = () => {
       key: 'type',
       width: 110,
       render: (type: string) => {
-        if (type === 'HOMEWORK') return <Tag color="purple">Bài tập về nhà</Tag>;
-        if (type === 'QUIZ') return <Tag color="cyan">Trắc nghiệm</Tag>;
-        if (type === 'MIDTERM') return <Tag color="blue">Giữa kỳ</Tag>;
-        if (type === 'FINAL') return <Tag color="red">Cuối kỳ</Tag>;
-        if (type === 'ASSIGNMENT') return <Tag color="orange">Bài tập lớn</Tag>;
-        return <Tag color="geekblue">{type}</Tag>;
+        if (type === 'HOMEWORK') return <span>Bài tập về nhà</span>;
+        if (type === 'QUIZ') return <span>Trắc nghiệm</span>;
+        if (type === 'MIDTERM') return <span>Giữa kỳ</span>;
+        if (type === 'FINAL') return <span>Cuối kỳ</span>;
+        if (type === 'ASSIGNMENT') return <span>Bài tập lớn</span>;
+        return <span>{type}</span>;
       },
     },
     {
-      title: 'Thời gian thi',
-      dataIndex: 'timeLimitMinutes',
-      key: 'timeLimitMinutes',
-      width: 110,
-      render: (mins: number) => <span>{mins > 0 ? `${mins} phút` : 'Tự do'}</span>,
-    },
-    {
-      title: 'Thời gian mở đề',
-      dataIndex: 'startTime',
-      key: 'startTime',
-      width: 145,
-      render: (startTime: string | null) => (
-        <span className="text-xs text-secondary-color">
-          {startTime
-            ? new Date(startTime).toLocaleString('vi-VN', {
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })
-            : 'Mở tự do'}
-        </span>
-      ),
-    },
-    {
-      title: 'Hạn nộp (Deadline)',
-      dataIndex: 'endTime',
-      key: 'endTime',
-      width: 150,
-      render: (endTime: string | null) => {
-        if (!endTime) {
-          return <span className="text-xs text-secondary-color">Không giới hạn</span>;
-        }
-        const isPast = new Date(endTime).getTime() < Date.now();
-        return (
-          <span className={`text-xs font-semibold ${isPast ? 'text-muted-color' : 'text-primary-color'}`}>
-            {new Date(endTime).toLocaleString('vi-VN', {
-              day: '2-digit',
-              month: '2-digit',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
-          </span>
-        );
-      },
+      title: 'Lịch',
+      key: 'schedule',
+      width: 205,
+      render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} showDuration />,
     },
     {
       title: 'Điểm số & Tình trạng',
@@ -293,15 +254,6 @@ export const StudentClassDetail: React.FC = () => {
 
   const studentMemberColumns = [
     {
-      title: 'STT',
-      key: 'index',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, idx: number) => (
-        <span className="font-semibold text-secondary-color">#{idx + 1}</span>
-      ),
-    },
-    {
       title: 'Họ và tên thành viên',
       dataIndex: 'fullName',
       key: 'fullName',
@@ -343,66 +295,35 @@ export const StudentClassDetail: React.FC = () => {
   return (
     <div className="animate-fade-in">
       {/* 1. Back button row */}
-      <div className="velica-back-nav-bar">
-        <Button
-          type="text"
-          icon={<ArrowLeft size={14} />}
-          onClick={() => navigate(ROUTE_PATHS.STUDENT.CLASSES)}
-          className="velica-back-btn"
-        >
-          Quay lại danh sách lớp học
-        </Button>
-      </div>
-
-      {/* 2. Hero Header Banner */}
-      <div className="velica-page-header">
-        <div className="velica-page-header-start">
-          <div className="d-flex items-center gap-2 mb-1 flex-wrap">
-            <Tag color="geekblue" className="font-bold">
-              {currentClass?.code}
-            </Tag>
-          </div>
-          <h2 className="velica-page-title">
-            {currentClass?.name || 'Kiến Trúc Phần Mềm Hiện Đại'}
-          </h2>
-          <p className="velica-page-desc">
-            Giảng viên phụ trách: <strong>{currentClass?.teacherName}</strong> • Đề cương: {currentClass?.syllabusName}
-          </p>
-        </div>
-      </div>
+      <DetailHeading title={currentClass?.name ?? 'Chi tiết lớp'}
+        backTo={ROUTE_PATHS.STUDENT.CLASSES} backLabel="Về danh sách lớp"
+        metadata={currentClass && <><Tag>{currentClass.code}</Tag><Text type="secondary">{currentClass.teacherName}</Text></>} />
+      {loadErrors.length > 0 && <Alert type="error" showIcon className="mb-3"
+        message={'Không thể tải ' + loadErrors.join(', ') + '.'}
+        action={<Button size="small" onClick={() => setLoadAttempt((value) => value + 1)}>Thử lại</Button>} />}
+      {!currentClass && !loading && !loadErrors.length && <Typography.Paragraph>Không tìm thấy lớp trong danh sách của bạn.</Typography.Paragraph>}
 
       {/* 3. Class Tabs */}
       <Tabs
         activeKey={activeTab}
-        onChange={setActiveTab}
-        type="card"
-        className="velica-detail-tabs"
+        onChange={(tab) => setSearchParams((current) => {
+          const next = new URLSearchParams(current);
+          next.set('tab', tab);
+          return next;
+        })}
+        className="velica-tabs-nav"
         items={[
           {
             key: 'assessments',
             label: (
               <span className="d-flex items-center gap-2">
                 <FileCheck2 size={16} />
-                <span>Bài thi & Kiểm tra ({assessments.length})</span>
+                <span>Bài đánh giá</span>
               </span>
             ),
             children: (
-              <div className="velica-table-container">
-                <Table
-                  dataSource={assessments}
-                  columns={assessmentColumns}
-                  rowKey="id"
-                  loading={loading}
-                  pagination={{
-                    pageSize: 8,
-                    showSizeChanger: true,
-                    pageSizeOptions: ['8', '15', '25'],
-                    showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài thi`,
-                  }}
-                  size="middle"
-                  scroll={{ x: 1040 }}
-                />
-              </div>
+              <RecordTable dataSource={assessments} columns={assessmentColumns}
+                loading={loading} scroll={{ x: 1040 }} />
             ),
           },
           {
@@ -410,61 +331,10 @@ export const StudentClassDetail: React.FC = () => {
             label: (
               <span className="d-flex items-center gap-2">
                 <BookOpen size={16} />
-                <span>Đề cương & Chuẩn đầu ra (Syllabus)</span>
+                <span>Đề cương</span>
               </span>
             ),
-            children: (
-              <div>
-                <SyllabusView syllabus={syllabus} classData={currentClass} />
-
-                {/* Integrated CLO Topics List */}
-                <Card
-                  className="mt-4"
-                  title={
-                    <div className="d-flex items-center justify-between flex-wrap gap-2">
-                      <div>
-                        <div className="font-bold text-sm text-primary-color">
-                          Danh mục Chủ đề kiến thức theo chuẩn đầu ra (CLO) ({lessons.length})
-                        </div>
-                        <div className="text-xs text-muted-color font-normal">
-                          Các phân loại danh mục (category) kiến thức tương ứng với chuẩn đầu ra CLO để xây dựng ngân hàng câu hỏi và sinh đề thi.
-                        </div>
-                      </div>
-                      <Tag color="blue" className="font-semibold">{lessons.length} chủ đề CLO</Tag>
-                    </div>
-                  }
-                >
-                  <List
-                    itemLayout="horizontal"
-                    dataSource={lessons}
-                    renderItem={(item, index) => (
-                      <List.Item>
-                        <List.Item.Meta
-                          avatar={
-                            <div className="velica-task-item-icon velica-task-item-icon-blue">
-                              <span className="font-bold text-xs text-brand-color">#{index + 1}</span>
-                            </div>
-                          }
-                          title={
-                            <div className="d-flex items-center gap-2 flex-wrap">
-                              <span className="font-semibold text-primary-color">
-                                Chủ đề {index + 1}: {item.title}
-                              </span>
-                              {(item.cloIds ?? []).map((clo) => (
-                                <Tag key={clo} color="blue" className="text-xs font-semibold m-0">
-                                  {clo}
-                                </Tag>
-                              ))}
-                            </div>
-                          }
-                          description={item.description}
-                        />
-                      </List.Item>
-                    )}
-                  />
-                </Card>
-              </div>
-            ),
+            children: <SyllabusView syllabus={syllabus} embedded />,
           },
           {
             key: 'gradebook',
@@ -563,15 +433,6 @@ export const StudentClassDetail: React.FC = () => {
             pagination={{ pageSize: 8, showSizeChanger: true }}
             size="middle"
             columns={[
-              {
-                title: 'STT',
-                key: 'stt',
-                width: 55,
-                align: 'center' as const,
-                render: (_: unknown, __: unknown, idx: number) => (
-                  <span className="font-semibold text-xs text-muted-color">#{idx + 1}</span>
-                ),
-              },
               {
                 title: 'Thời gian',
                 dataIndex: 'timestamp',
