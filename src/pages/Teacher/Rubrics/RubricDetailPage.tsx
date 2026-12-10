@@ -1,5 +1,6 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Collapse, Empty, List, Popconfirm, Space, Spin, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Collapse, Empty, List, Popconfirm, Space, Tag, Typography, message } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import { questionService } from '../../../api/services';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -44,12 +45,12 @@ export const RubricDetailPage = () => {
       </>}
       actions={rubric && <>
         <Button type="primary" onClick={() => navigate(ROUTE_PATHS.TEACHER.RUBRICS_EDIT.replace(':id', rubric.id))}>Chỉnh sửa</Button>
-        <Popconfirm title="Xóa rubric này?" onConfirm={remove} okText="Xóa" cancelText="Hủy" okButtonProps={{ danger: true }}>
+        <Popconfirm icon={null} title="Xóa rubric này?" onConfirm={remove} okText="Xóa" cancelText="Hủy" okButtonProps={{ danger: true }}>
           <Button danger>Xóa</Button>
         </Popconfirm>
       </>} />
     {error ? <Alert type="error" message={error} action={<Button size="small" onClick={() => setRetry((key) => key + 1)}>Thử lại</Button>} />
-      : rubric === undefined ? <Spin aria-label="Đang tải rubric" />
+      : rubric === undefined ? <LoadingState label="Đang tải rubric" />
         : rubric === null ? <Empty description="Không tìm thấy rubric." /> :
           <Space direction="vertical" size="middle" className="w-100">
             {rubric.description && <Card size="small" title="Mô tả"><Typography.Paragraph className="mb-0">{rubric.description}</Typography.Paragraph></Card>}

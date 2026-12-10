@@ -216,7 +216,8 @@ export const GradingQueue: React.FC = () => {
             </Button>
 
             <Dropdown menu={moreItems} trigger={['click']}>
-              <Button type="text" size="small" icon={<MoreVertical size={16} />} />
+              <Button size="small" className="velica-compact-action" aria-label="Thêm thao tác"
+                icon={<MoreVertical size={16} aria-hidden />} />
             </Dropdown>
           </Space>
         );

@@ -1,6 +1,7 @@
 import { Button, Modal, Table, type TableProps } from 'antd';
 import { isValidElement, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useListViewState } from '../../router/useListViewState';
+import { LoadingState } from './LoadingState';
 
 type RecordColumn<Row extends object> = NonNullable<TableProps<Row>['columns']>[number];
 
@@ -18,7 +19,7 @@ function columnName<Row extends object>(column: RecordColumn<Row>) {
 }
 
 export function RecordTable<Row extends object>({
-  pagination, locale, columns, onChange, scroll, embedded = false,
+  pagination, locale, columns, onChange, scroll, loading, embedded = false,
   keepHorizontal = false, primaryColumn, ...props
 }: RecordTableProps<Row>) {
   const container = useRef<HTMLDivElement>(null);
@@ -31,6 +32,8 @@ export function RecordTable<Row extends object>({
   const pageSize = paging?.pageSize ?? size;
   const total = paging?.total ?? props.dataSource?.length ?? 0;
   const currentPage = Math.min(paging?.current ?? page, Math.max(1, Math.ceil(total / pageSize)));
+  const isLoading = typeof loading === 'object' ? Boolean(loading.spinning ?? true) : Boolean(loading);
+  const showSkeleton = isLoading && !props.dataSource?.length;
   const offset = pagination === false ? 0 : (currentPage - 1) * pageSize;
   const horizontalWidth = typeof scroll?.x === 'number' ? scroll.x + numberColumnWidth : undefined;
   const canFit = !keepHorizontal && !props.summary && Boolean(horizontalWidth);
@@ -86,7 +89,7 @@ export function RecordTable<Row extends object>({
   }), ...(compact ? [{
     title: 'Chi tiết', key: 'row-details', width: detailsColumnWidth,
     render: (_: unknown, record: Row, index: number) =>
-      <Button type="link" size="small" className="velica-row-details-btn"
+      <Button size="small" className="velica-row-details-btn"
         aria-label={'Xem chi tiết dòng ' + (offset + index + 1)}
         onClick={(event) => {
           event.stopPropagation();
@@ -95,7 +98,8 @@ export function RecordTable<Row extends object>({
   }] : [])] : columns;
 
   return <div ref={container} className={embedded ? 'velica-table-container velica-table-container--embedded' : 'velica-table-container'}>
-    <Table<Row> size="middle" rowKey="id" tableLayout={embedded && typeof scroll?.x !== 'number' ? 'auto' : 'fixed'}
+    {showSkeleton ? <LoadingState variant="table" label="Đang tải dữ liệu bảng" />
+      : <Table<Row> size="middle" rowKey="id" loading={loading} tableLayout={embedded && typeof scroll?.x !== 'number' ? 'auto' : 'fixed'}
       columns={tableColumns}
       scroll={narrow ? { ...scroll, x: undefined } : horizontalWidth ? { ...scroll, x: horizontalWidth } : scroll}
       onChange={(next, filters, sorter, extra) => {
@@ -113,7 +117,7 @@ export function RecordTable<Row extends object>({
         showTotal: (total, [first, last]) => `${first}–${last} / ${total}`,
         ...pagination,
       }}
-      {...props} />
+      {...props} />}
     {rowDetails && <Modal title="Chi tiết bản ghi" open footer={null} onCancel={() => setRowDetails(undefined)}>
       <dl className="velica-table-record-details">
         {rowDetails.columns.map((column, index) => {

@@ -40,6 +40,7 @@ import {
   Send,
   History,
   ShieldCheck,
+  ArrowRight,
 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService, classService, gradingService } from '../../../api/services';
@@ -479,7 +480,8 @@ export const StudentClassDetail: React.FC = () => {
                 render: (_: unknown, r: GradeAuditLog) => (
                   <div className="text-xs">
                     <del className="text-muted-color">{r.oldScore !== null ? `${r.oldScore}đ` : '—'}</del>
-                    {' ➔ '}
+                    <span className="visually-hidden"> thành </span>
+                  <ArrowRight size={13} className="mx-1 text-muted-color" aria-hidden />
                     <strong className="text-brand-color">{r.newScore}đ</strong>
                   </div>
                 ),

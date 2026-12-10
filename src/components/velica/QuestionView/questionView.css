@@ -143,8 +143,11 @@
   font-weight: 700;
 }
 
-.submitted-question-score.ant-tag {
+.submitted-question-score {
   margin-inline-start: auto;
+}
+
+.submitted-question-score .ant-tag {
   margin-inline-end: 0;
 }
 

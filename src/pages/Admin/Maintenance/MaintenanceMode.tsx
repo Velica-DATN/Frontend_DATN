@@ -1,5 +1,6 @@
+import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import React, { useState } from 'react';
-import { Card, Typography, Switch, Input, Button, Alert, message, Tag } from 'antd';
+import { Card, Typography, Switch, Input, Button, Alert, message } from 'antd';
 import { ShieldAlert, CheckCircle2 } from 'lucide-react';
 import { systemService } from '../../../api/services';
 
@@ -44,9 +45,9 @@ export const MaintenanceMode: React.FC = () => {
                 Kích hoạt Chế độ Bảo trì (Maintenance Mode)
               </span>
               {enabled ? (
-                <Tag color="error" className="velica-tag-pill">ĐANG BẬT</Tag>
+                <StatusBadge status="MAINTENANCE" />
               ) : (
-                <Tag color="success" className="velica-tag-pill">ĐANG TẮT</Tag>
+                <StatusBadge status="ACTIVE" label="Hệ thống đang hoạt động" />
               )}
             </div>
             <Text type="secondary" className="velica-cell-desc">

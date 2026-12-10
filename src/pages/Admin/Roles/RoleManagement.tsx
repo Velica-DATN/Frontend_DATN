@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
@@ -273,21 +274,14 @@ export const RoleManagement: React.FC = () => {
       dataIndex: 'status',
       key: 'status',
       width: 118,
-      render: (status: 'ACTIVE' | 'INACTIVE', record: SystemRoleItem) => (
-        <Tooltip title={record.isSystem ? 'Vai trò hệ thống luôn duy trì trạng thái hoạt động' : 'Bấm để đổi trạng thái'}>
-          <Tag
-            color={status === 'ACTIVE' ? 'success' : 'default'}
-            className={`velica-tag-pill font-medium m-0 ${!record.isSystem ? 'cursor-pointer select-none' : ''}`}
-            onClick={() => {
-              if (!record.isSystem) {
-                handleToggleStatus(record);
-              }
-            }}
-          >
-            {status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm ngừng'}
-          </Tag>
-        </Tooltip>
-      ),
+      render: (status: 'ACTIVE' | 'INACTIVE', record: SystemRoleItem) => {
+        const badge = <StatusBadge status={status} label={status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm ngừng'} size="sm" />;
+        return record.isSystem
+          ? <Tooltip title="Vai trò hệ thống luôn duy trì trạng thái hoạt động"><span>{badge}</span></Tooltip>
+          : <Tooltip title="Đổi trạng thái"><Button type="text" size="small" className="p-0"
+            aria-label={status === 'ACTIVE' ? 'Tạm ngừng vai trò' : 'Kích hoạt vai trò'}
+            onClick={() => handleToggleStatus(record)}>{badge}</Button></Tooltip>;
+      },
     },
     {
       title: 'Ngày tạo',
@@ -324,6 +318,7 @@ export const RoleManagement: React.FC = () => {
             </Tooltip>
           ) : (
             <Popconfirm
+              icon={null}
               title="Xác nhận xóa vai trò"
               description={
                 record.userCount > 0

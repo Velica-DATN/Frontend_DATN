@@ -1,5 +1,6 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
 import React, { useState, useEffect } from 'react';
-import { Alert, Button, Empty, Spin } from 'antd';
+import { Alert, Button, Empty } from 'antd';
 import { useParams } from 'react-router-dom';
 import { classService } from '../../../api/services';
 import { Syllabus } from '../../../interfaces/velica.interfaces';
@@ -30,7 +31,7 @@ export const SyllabusDetail: React.FC = () => {
       {!loading && !error && syllabus ? <SyllabusView syllabus={syllabus} editable backTo={ROUTE_PATHS.TEACHER.SYLLABUS} /> : <>
         <DetailHeading title="Chi tiết đề cương" parent={{ to: ROUTE_PATHS.TEACHER.SYLLABUS, label: 'Đề cương' }}  />
         {error ? <Alert type="error" message={error} action={<Button onClick={() => setRetry((key) => key + 1)}>Thử lại</Button>} />
-          : loading ? <Spin aria-label="Đang tải đề cương" /> : <Empty description="Không tìm thấy đề cương." />}
+          : loading ? <LoadingState label="Đang tải đề cương" /> : <Empty description="Không tìm thấy đề cương." />}
       </>}
     </div>
   );

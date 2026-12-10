@@ -2,6 +2,7 @@ import { Tag, Typography } from 'antd';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import type { Submission } from '../../../interfaces/velica.interfaces';
 import { MathRenderer } from '../MathRenderer/MathRenderer';
+import { StatusBadge } from '../StatusBadge/StatusBadge';
 import { QUESTION_TYPE_LABELS, QuestionView, resolveAnswerSelection, type QuestionContent } from './QuestionView';
 
 type Answer = Pick<Submission['answers'][number], 'questionContent' | 'questionType' | 'studentAnswer' | 'pointsAwarded' | 'maxPoints' | 'feedback'>;
@@ -23,9 +24,13 @@ export function SubmittedQuestion({ answer, question, number, showAnswers = fals
     <header className="submitted-question-header">
       <h2>Câu {number}</h2>
       <Tag>{QUESTION_TYPE_LABELS[type]}</Tag>
-      {showScore && <Tag className="submitted-question-score" color={answer.pointsAwarded == null ? 'default' : answer.pointsAwarded === answer.maxPoints ? 'success' : 'processing'}>
-        {answer.pointsAwarded == null ? 'Chờ chấm' : answer.pointsAwarded} / {answer.maxPoints} điểm
-      </Tag>}
+      {showScore && <div className="submitted-question-score">
+        {answer.pointsAwarded == null
+          ? <StatusBadge status="PENDING_MANUAL" label="Chờ chấm" size="sm" />
+          : <Tag color={answer.pointsAwarded === answer.maxPoints ? 'success' : 'default'}>
+            {answer.pointsAwarded} / {answer.maxPoints} điểm
+          </Tag>}
+      </div>}
     </header>
     <div className="submitted-question-body">
       <QuestionView question={{ ...question, content: question?.content || answer.questionContent, type }}

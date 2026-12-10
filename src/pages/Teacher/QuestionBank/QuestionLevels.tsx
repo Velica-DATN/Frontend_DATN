@@ -83,7 +83,7 @@ export const QuestionLevels: React.FC = () => {
     if (lvl.inUseCount > 0) {
       Modal.error({
         title: 'Không thể xóa mức độ câu hỏi!',
-        icon: <AlertCircle size={22} color="#DC2626" />,
+        icon: <AlertCircle size={22} className="text-danger-color" aria-hidden />,
         content: `Mức độ "${lvl.name}" hiện đang được sử dụng trong ${lvl.inUseCount} câu hỏi trong ngân hàng. Bạn cần điều chỉnh các câu hỏi này sang mức độ khác trước khi xóa.`,
         okText: 'Đã hiểu',
       });

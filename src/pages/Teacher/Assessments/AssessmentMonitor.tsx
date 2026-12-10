@@ -1,8 +1,9 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { RecordDrawer } from '../../../components/velica/RecordDrawer';
 ﻿import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Collapse, Descriptions, Form, Input, List, Modal, Popconfirm, Progress, Select, Space, Spin, Tabs, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Collapse, Descriptions, Form, Input, List, Modal, Popconfirm, Progress, Select, Space, Tabs, Typography, message } from 'antd';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService } from '../../../api/services';
 import { downloadCsv } from '../../../components/velica/downloadCsv';
@@ -12,9 +13,9 @@ import type { ExamOperationParticipant, ExamOperationsSnapshot } from '../../../
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
 const statuses = {
-  NOT_STARTED: { label: 'Chưa vào thi', color: 'default' },
-  IN_PROGRESS: { label: 'Đang làm bài', color: 'processing' },
-  SUBMITTED: { label: 'Đã nộp', color: 'success' },
+  NOT_STARTED: { label: 'Chưa vào thi' },
+  IN_PROGRESS: { label: 'Đang làm bài' },
+  SUBMITTED: { label: 'Đã nộp' },
 };
 
 const connections = {
@@ -163,13 +164,13 @@ function ExamMonitor({ id }: { id: string }) {
     .sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)) ||
       Number(b.status === 'IN_PROGRESS') - Number(a.status === 'IN_PROGRESS') || a.studentName.localeCompare(b.studentName, 'vi'));
   const readable = snapshot && !error;
-  const queues = (Object.entries(statuses) as [ExamOperationParticipant['status'], { label: string; color: string }][]).map(([key, entry]) =>
+  const queues = (Object.entries(statuses) as [ExamOperationParticipant['status'], { label: string }][]).map(([key, entry]) =>
     ({ key, label: entry.label, count: participants.filter((row) => row.status === key).length }));
   const attentionCount = participants.filter(needsAttention).length;
   const now = snapshot && Date.parse(snapshot.updatedAt);
   const sessionState = !snapshot || !now ? undefined : snapshot.exam.endTime && Date.parse(snapshot.exam.endTime) <= now
-    ? { label: 'Đã đóng ca', color: 'default' } : snapshot.exam.startTime && Date.parse(snapshot.exam.startTime) > now
-      ? { label: 'Chưa mở ca', color: 'default' } : { label: 'Đang mở ca', color: 'processing' };
+    ? { label: 'Đã đóng ca', status: 'CLOSED' } : snapshot.exam.startTime && Date.parse(snapshot.exam.startTime) > now
+      ? { label: 'Chưa mở ca', status: 'NOT_STARTED' } : { label: 'Đang mở ca', status: 'IN_PROGRESS' };
 
   if (paperStudent) return <section className="velica-workspace submitted-paper-page">
     <DetailHeading title={paperOwner ? 'Bài làm của ' + paperOwner.studentName : 'Bài đã chốt'} currentLabel="Bài đã chốt"
@@ -178,13 +179,13 @@ function ExamMonitor({ id }: { id: string }) {
       metadata={snapshot?.exam.title} />
     {paperError ? <Alert type="error" message={paperError}
       action={<Button onClick={() => setPaperRetry((key) => key + 1)}>Thử lại</Button>} />
-      : paper ? <SubmittedPaper entries={paper} showScore={false} /> : <Spin aria-label="Đang tải bản nộp" />}
+      : paper ? <SubmittedPaper entries={paper} showScore={false} /> : <LoadingState label="Đang tải bản nộp" />}
   </section>;
 
   return (
     <Space direction="vertical" size="large" className="w-100">
       <DetailHeading title={snapshot?.exam.title ?? 'Giám sát phòng thi'} parent={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
-        metadata={snapshot && <>{sessionState && <Tag color={sessionState.color}>{sessionState.label}</Tag>}
+        metadata={snapshot && <>{sessionState && <StatusBadge status={sessionState.status} label={sessionState.label} />}
           <Typography.Text type="secondary">{snapshot.className} · {formatTime(snapshot.exam.startTime)} – {formatTime(snapshot.exam.endTime)}</Typography.Text></>}
         actions={snapshot && <Button disabled={!participants.length && !snapshot.notes.length}
           onClick={() => void exportOperations()}>Xuất báo cáo</Button>} />
@@ -214,7 +215,7 @@ function ExamMonitor({ id }: { id: string }) {
               dataSource={visible} scroll={{ x: 650 }}
               locale={{ emptyText: participants.length ? 'Không có lượt thi khớp bộ lọc.' : 'Chưa có sinh viên trong ca thi.' }}
               columns={[
-                { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="p-0" onClick={() => openParticipant(entry.studentId)}>{entry.studentName}</Button> },
+                { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="velica-inline-nav p-0" onClick={() => openParticipant(entry.studentId)}>{entry.studentName}</Button> },
                 { title: 'Trạng thái', width: 130, render: (_, entry) => <StatusBadge status={entry.status} label={statuses[entry.status].label} /> },
                 { title: 'Tiến độ', width: 108, render: (_, entry) => entry.status === 'NOT_STARTED' ? '—' : <div style={{ minWidth: 85 }}>
                   <Typography.Text>{entry.answeredCount}/{snapshot?.totalQuestions} câu</Typography.Text>
@@ -236,11 +237,11 @@ function ExamMonitor({ id }: { id: string }) {
             <Button type="primary" className="mb-3" disabled={!snapshot || Boolean(error)} onClick={() => setNoteDraft({ text: '' })}>Thêm ghi chú</Button>
             <List dataSource={snapshot?.notes ?? []} locale={{ emptyText: 'Chưa có ghi chú cho ca thi này.' }}
               renderItem={(note) => <List.Item actions={[
-                <Button key="edit" type="link" disabled={!readable} onClick={() => setNoteDraft({ id: note.id, text: note.text })}>Sửa</Button>,
-                <Popconfirm key="remove" title="Xóa ghi chú này?" okText="Xóa" cancelText="Hủy" onConfirm={async () => {
+                <Button key="edit" type="text" size="small" disabled={!readable} onClick={() => setNoteDraft({ id: note.id, text: note.text })}>Sửa</Button>,
+                <Popconfirm icon={null} key="remove" title="Xóa ghi chú này?" okText="Xóa" cancelText="Hủy" onConfirm={async () => {
                   try { await assessmentService.deleteExamNote(id, note.id); refresh(); }
                   catch (cause) { message.error(cause instanceof Error ? cause.message : 'Không thể xóa ghi chú.'); }
-                }}><Button danger type="link" disabled={!readable}>Xóa</Button></Popconfirm>,
+                }}><Button danger type="text" size="small" disabled={!readable}>Xóa</Button></Popconfirm>,
               ]}><List.Item.Meta title={note.text} description={`${note.author} · ${formatTime(note.updatedAt)}`} /></List.Item>} />
           </> },
         ]} />

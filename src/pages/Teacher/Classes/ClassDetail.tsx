@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
 import { TableValidationCell } from '../../../components/velica/TableValidationCell';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -116,6 +117,7 @@ export const ClassDetail: React.FC = () => {
 
   const handleDeleteAssessment = async (asmId: string) => {
     Modal.confirm({
+      icon: null,
       title: 'Xác nhận xóa Đề thi?',
       content: 'Bạn có chắc chắn muốn xóa đề thi này không? Dữ liệu bài làm chưa hoàn tất có thể bị ảnh hưởng.',
       okText: 'Xóa đề thi',
@@ -194,6 +196,7 @@ export const ClassDetail: React.FC = () => {
   const handleDeleteClass = () => {
     if (!currentClass) return;
     Modal.confirm({
+      icon: null,
       title: `Lưu trữ lớp "${currentClass.name}"?`,
       content: 'Lớp sẽ giữ lịch sử học tập và có thể được khôi phục.',
       okText: 'Lưu trữ', cancelText: 'Hủy',
@@ -247,6 +250,7 @@ export const ClassDetail: React.FC = () => {
   // =========================================================================
   const handleDeleteMember = (member: ClassMember) => {
     Modal.confirm({
+      icon: null,
       title: `Ngừng tư cách thành viên của "${member.fullName}"?`,
       content: 'Lịch sử học tập và các bài nộp sẽ được giữ lại.',
       okText: 'Ngừng tư cách', cancelText: 'Hủy',
@@ -357,7 +361,7 @@ export const ClassDetail: React.FC = () => {
       width: 132,
       render: (_: unknown, record: ClassMember) => {
         if (record.isDeleted) {
-          return <Tag color="default">Đã xóa mềm</Tag>;
+          return <StatusBadge status="ARCHIVED" label="Đã xóa mềm" size="sm" />;
         }
         if (record.isBanned) {
           return <Tag color="error">Đình chỉ lớp này</Tag>;
@@ -548,7 +552,8 @@ export const ClassDetail: React.FC = () => {
 
   const activeMembersCount = members.filter((m) => !m.isDeleted).length;
 
-  if (!currentClass) return <Alert type={loading ? 'info' : 'warning'} message={loading ? 'Đang tải lớp học…' : 'Không tìm thấy lớp học.'} />;
+  if (!currentClass) return loading ? <LoadingState variant="page" label="Đang tải lớp học" />
+    : <Alert type="warning" message="Không tìm thấy lớp học." />;
 
   return (
     <div className="animate-fade-in">
@@ -567,7 +572,7 @@ export const ClassDetail: React.FC = () => {
           <Tag color="blue">{currentClass.code}</Tag>
           <Text type="secondary">{activeMembersCount} sinh viên</Text>
           {currentClass.joinCode && <Text type="secondary">Mã tham gia <Text copyable code>{currentClass.joinCode}</Text></Text>}
-          {currentClass.isDeleted && <Tag>Đã lưu trữ</Tag>}
+          {currentClass.isDeleted && <StatusBadge status="ARCHIVED" />}
         </>}
         actions={currentClass.isDeleted ? <Button type="primary" onClick={handleRestoreClass}>Khôi phục lớp</Button>
           : <ActionMenu label="Quản lý lớp" items={[

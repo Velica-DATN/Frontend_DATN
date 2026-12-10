@@ -1,5 +1,49 @@
 /* Velica Component Classes - Modern Minimalist SaaS UI Components */
 
+.velica-loading-state--page {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 32px);
+}
+
+.velica-loading-body {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--velica-neutral-border);
+  border-radius: var(--radius-lg);
+  background: var(--velica-bg-surface);
+}
+
+.velica-loading-state--page .velica-loading-body {
+  margin-block-start: 16px;
+}
+
+.velica-loading-state--table .velica-loading-body {
+  border: 0;
+  border-radius: 0;
+  padding: 18px 14px;
+}
+
+.velica-loading-table-head {
+  height: 44px;
+  background: var(--velica-table-header-bg);
+}
+
+.velica-loading-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  color: var(--velica-text-secondary);
+  font-size: var(--velica-font-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .velica-loading-state .ant-skeleton :is(.ant-skeleton-title, .ant-skeleton-paragraph li)::after {
+    animation: none;
+  }
+}
+
 /* ==========================================================================
    Page Headers & Navigation
    ========================================================================== */
@@ -332,6 +376,52 @@ a.velica-cell-title:hover {
   outline-offset: 2px;
 }
 
+/* Button tone follows the action. Text and link variants keep their inline treatment. */
+.ant-btn.ant-btn-default.ant-btn-variant-outlined:not(:where(.ant-btn-dangerous, .ant-btn-background-ghost, :disabled, .ant-btn-disabled)) {
+  background-color: var(--velica-button-bg);
+  border-color: var(--velica-button-border);
+  color: var(--velica-neutral-text);
+}
+
+.ant-btn.ant-btn-default.ant-btn-variant-outlined:not(:where(.ant-btn-dangerous, .ant-btn-background-ghost, :disabled, .ant-btn-disabled)):hover {
+  background-color: var(--velica-brand-bg);
+  border-color: var(--velica-border-focus);
+  color: var(--velica-brand-text);
+}
+
+.ant-btn.ant-btn-default.ant-btn-variant-outlined:not(:where(.ant-btn-dangerous, .ant-btn-background-ghost, :disabled, .ant-btn-disabled)):active {
+  background-color: var(--velica-primary-light-hover);
+  border-color: var(--velica-primary-hover);
+  color: var(--velica-brand-text);
+}
+
+.ant-btn.ant-btn-default.ant-btn-variant-outlined.ant-btn-dangerous:not(:where(.ant-btn-background-ghost, :disabled, .ant-btn-disabled)) {
+  background-color: var(--velica-error-bg);
+  border-color: var(--velica-error);
+  color: var(--velica-error-text);
+}
+
+.ant-btn.ant-btn-default.ant-btn-variant-outlined.ant-btn-dangerous:not(:where(.ant-btn-background-ghost, :disabled, .ant-btn-disabled)):is(:hover, :active) {
+  background-color: var(--velica-error-border);
+  border-color: var(--velica-error-text);
+  color: var(--velica-error-text);
+}
+
+.ant-btn.ant-btn-dangerous:is(.ant-btn-text, .ant-btn-link):not(:where(:disabled, .ant-btn-disabled)):is(:hover, :active) {
+  background-color: var(--velica-error-bg);
+  color: var(--velica-error-text);
+}
+
+.ant-btn:is(.ant-btn-default, .ant-btn-primary):is(.ant-btn-variant-solid, .ant-btn-variant-outlined):is(:disabled, .ant-btn-disabled) {
+  background-color: var(--velica-bg-muted);
+  border-color: var(--velica-neutral-border);
+  color: var(--velica-text-muted);
+}
+
+.ant-btn.velica-inline-nav:hover {
+  text-decoration: underline;
+}
+
 /* Long labels can wrap within a panel without clipping at narrow widths. */
 :is(.velica-page-header-end, .ant-drawer-extra, .ant-drawer-footer, .ant-modal-footer) .ant-btn:not(.ant-btn-icon-only) {
   block-size: auto;
@@ -343,6 +433,7 @@ a.velica-cell-title:hover {
 
 :is(.velica-page-header-end, .ant-drawer-extra, .ant-drawer-footer, .ant-modal-footer) .ant-btn-sm:not(.ant-btn-icon-only) {
   min-block-size: 32px;
+  padding-block: 4px;
 }
 
 :is(.velica-page-header-end, .ant-drawer-extra, .ant-drawer-footer, .ant-modal-footer) .ant-btn-lg:not(.ant-btn-icon-only) {
@@ -374,12 +465,17 @@ a.velica-cell-title:hover {
 }
 
 @media (pointer: coarse) {
-  .ant-btn-icon-only.btn-action-icon,
-  .ant-btn-icon-only.velica-compact-action,
-  .velica-top-header .ant-btn-icon-only {
+  .ant-btn-icon-only.btn-action-icon {
     inline-size: 40px;
     min-inline-size: 40px;
     block-size: 40px;
+  }
+
+  .velica-top-header .ant-btn-icon-only,
+  .ant-btn-icon-only.velica-compact-action {
+    inline-size: 44px;
+    min-inline-size: 44px;
+    block-size: 44px;
   }
 }
 
@@ -438,6 +534,14 @@ a.velica-cell-title:hover {
 }
 
 /* Ant Design tags and alerts share the status badge palette. */
+:where(.ant-tag),
+.velica-badge-pill[data-tone="neutral"] {
+  --velica-tone-bg: var(--velica-neutral-bg);
+  --velica-tone-text: var(--velica-neutral-text);
+  --velica-tone-border: var(--velica-neutral-border);
+}
+
+.velica-badge-pill[data-tone="success"],
 .ant-tag.ant-tag-success,
 .ant-tag.ant-tag-green,
 .ant-alert.ant-alert-success {
@@ -446,6 +550,7 @@ a.velica-cell-title:hover {
   --velica-tone-border: var(--velica-success-border);
 }
 
+.velica-badge-pill[data-tone="warning"],
 .ant-tag:is(.ant-tag-warning, .ant-tag-gold, .ant-tag-orange),
 .ant-alert.ant-alert-warning {
   --velica-tone-bg: var(--velica-warning-bg);
@@ -453,6 +558,7 @@ a.velica-cell-title:hover {
   --velica-tone-border: var(--velica-warning-border);
 }
 
+.velica-badge-pill[data-tone="error"],
 .ant-tag:is(.ant-tag-error, .ant-tag-red, .ant-tag-volcano),
 .ant-alert.ant-alert-error {
   --velica-tone-bg: var(--velica-error-bg);
@@ -460,14 +566,15 @@ a.velica-cell-title:hover {
   --velica-tone-border: var(--velica-error-border);
 }
 
-.ant-tag:is(.ant-tag-blue, .ant-tag-geekblue, .ant-tag-indigo, .ant-tag-processing),
+.velica-badge-pill[data-tone="info"],
+.ant-tag.ant-tag-processing,
 .ant-alert.ant-alert-info {
   --velica-tone-bg: var(--velica-info-bg);
   --velica-tone-text: var(--velica-info-text);
   --velica-tone-border: var(--velica-info-border);
 }
 
-.ant-tag.ant-tag-cyan {
+.ant-tag:is(.ant-tag-blue, .ant-tag-geekblue, .ant-tag-indigo, .ant-tag-cyan) {
   --velica-tone-bg: var(--velica-brand-bg);
   --velica-tone-text: var(--velica-brand-text);
   --velica-tone-border: var(--velica-brand-border);
@@ -943,14 +1050,22 @@ a.velica-cell-title:hover {
   min-block-size: 32px;
   block-size: auto;
   padding-block: 4px;
+  padding-inline: 10px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 .velica-row-details-btn.ant-btn {
   max-width: 100%;
-  padding-inline: 0;
+  padding-inline: 8px;
   white-space: normal;
+}
+
+@media (pointer: coarse) {
+  .velica-row-details-btn.ant-btn,
+  .velica-table-actions .ant-btn:not(.ant-btn-icon-only) {
+    min-block-size: 44px;
+  }
 }
 
 .velica-table-record-details {
@@ -983,10 +1098,6 @@ a.velica-cell-title:hover {
 }
 
 @container (max-width: 500px) {
-  .velica-row-details-btn.ant-btn {
-    min-block-size: 44px;
-  }
-
   .velica-table-container .ant-table-cell {
     padding-inline: 8px;
   }

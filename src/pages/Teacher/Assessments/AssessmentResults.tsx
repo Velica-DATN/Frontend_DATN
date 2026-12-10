@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -20,6 +21,7 @@ import {
 import {
   Award,
   AlertTriangle,
+  ArrowRight,
 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
@@ -88,11 +90,11 @@ export const AssessmentResults: React.FC = () => {
   // Backlog Domain 3 Item 12: Confirm official results
   const handleConfirmOfficial = () => {
     Modal.confirm({
+      icon: null,
       title: 'Xác nhận & Công bố Điểm chính thức?',
       content: 'Sau khi chốt điểm chính thức, sinh viên có thể xem điểm và nộp đơn phúc khảo nếu có thắc mắc.',
       okText: 'Chốt điểm',
       cancelText: 'Hủy',
-      okButtonProps: { style: { backgroundColor: '#10B981', borderColor: '#10B981', borderRadius: '8px' } },
       cancelButtonProps: { style: { borderRadius: '8px' } },
       onOk: async () => {
         if (!id) return;
@@ -190,7 +192,7 @@ export const AssessmentResults: React.FC = () => {
       dataIndex: 'isLate',
       key: 'isLate',
       render: (isLate: boolean) =>
-        isLate ? <Tag color="warning" className="rounded-2">Nộp muộn</Tag> : <Tag color="success" className="rounded-2">Đúng giờ</Tag>,
+        <StatusBadge status={isLate ? 'LATE' : 'ON_TIME'} size="sm" />,
     },
     {
       title: 'Vi phạm phòng thi',
@@ -224,9 +226,9 @@ export const AssessmentResults: React.FC = () => {
             </span>
             {hasOverride && (
               <Tooltip title="Điểm số đã từng được điều chỉnh bởi Giảng viên">
-                <Tag color="purple" className="m-0 text-2xs cursor-pointer" onClick={openAudit}>
-                  Đã điều chỉnh
-                </Tag>
+                <Button type="text" size="small" className="p-0" onClick={openAudit} aria-label="Xem lịch sử điều chỉnh điểm">
+                  <StatusBadge status="ADJUSTED" size="sm" />
+                </Button>
               </Tooltip>
             )}
           </div>
@@ -246,14 +248,12 @@ export const AssessmentResults: React.FC = () => {
         return (
           <Space size={[4, 4]} wrap className="velica-table-actions">
             <Button
-              type="text"
               size="small"
               onClick={() => {
                 navigate(
                   `/teacher/submissions/${encodeURIComponent(record.id)}/grading?view=results`
                 );
               }}
-              className="text-brand-color font-medium"
             >
               Xem bài làm
             </Button>
@@ -312,9 +312,7 @@ export const AssessmentResults: React.FC = () => {
     {!auditOpen && <div className="animate-fade-in">
       <DetailHeading title={assessment ? assessment.title : "Kết quả đề thi"}
         parent={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
-        metadata={<Tag color={assessment?.gradesPublishedAt ? "success" : "default"}>
-          {assessment?.gradesPublishedAt ? 'Đã công bố điểm' : 'Chưa công bố điểm'}
-        </Tag>}
+        metadata={<StatusBadge status={assessment?.gradesPublishedAt ? 'GRADES_RELEASED' : 'UNPUBLISHED'} />}
         actions={assessment && <>
           <ActionMenu items={[
             { key: 'appeals', label: appeals.length ? 'Xem phúc khảo (' + appeals.length + ')' : 'Xem phúc khảo',
@@ -510,7 +508,8 @@ export const AssessmentResults: React.FC = () => {
               render: (_: unknown, r: GradeAuditLog) => (
                 <div className="text-xs">
                   <del className="text-muted-color">{r.oldScore !== null ? `${r.oldScore}đ` : '—'}</del>
-                  {' ➔ '}
+                  <span className="visually-hidden"> thành </span>
+                  <ArrowRight size={13} className="mx-1 text-muted-color" aria-hidden />
                   <strong className="text-success">{r.newScore}đ</strong>
                 </div>
               ),

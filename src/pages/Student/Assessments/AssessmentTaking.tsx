@@ -1,5 +1,7 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
+import { TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Col, Input, Modal, Radio, Result, Row, Space, Spin, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Col, Input, Modal, Radio, Result, Row, Space, Typography } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { Assessment, ExamAttempt, Question } from '../../../interfaces/velica.interfaces';
@@ -182,7 +184,7 @@ export const AssessmentTaking = () => {
     setSaveMessage('Đang chờ đồng bộ câu trả lời');
   };
 
-  if (busy) return <Spin className="m-4" aria-label="Đang mở lượt thi" />;
+  if (busy) return <LoadingState label="Đang mở lượt thi" variant="page" />;
   if (pinRequired) return <Card title="Nhập mã PIN vào thi" style={{ maxWidth: 440, margin: '24px auto' }}>
     <form onSubmit={(event) => {
       event.preventDefault();
@@ -201,7 +203,7 @@ export const AssessmentTaking = () => {
     </form>
   </Card>;
   if (!attempt || !assessment) {
-    return <Result status="warning" title={error} extra={[
+    return <Result status="warning" icon={<TriangleAlert size={46} className="text-warning-color" aria-hidden />} title={error} extra={[
       <Button key="retry" onClick={() => setRetry((value) => value + 1)}>Thử lại</Button>,
       <Button key="back" onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}>Về danh sách bài thi</Button>,
     ]} />;

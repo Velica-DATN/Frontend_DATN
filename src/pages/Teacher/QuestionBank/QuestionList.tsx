@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
 import { useListViewState } from '../../../router/useListViewState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -154,7 +155,7 @@ export const QuestionList = () => {
       setDirty(false);
     };
     if (!dirty && imageFile === undefined) { close(); return; }
-    Modal.confirm({ title: 'Hủy thay đổi câu hỏi?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: close });
+    Modal.confirm({ icon: null, title: 'Hủy thay đổi câu hỏi?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: close });
   };
 
   const save = async () => {
@@ -285,6 +286,7 @@ export const QuestionList = () => {
             <ActionMenu compact label={'Thao tác câu hỏi ' + item.id} items={[
               { key: 'edit', label: 'Sửa câu hỏi', onClick: () => openEditor(item) },
               { key: 'delete', label: 'Xóa câu hỏi', danger: true, onClick: () => Modal.confirm({
+                icon: null,
                 title: 'Xóa câu hỏi?', content: 'Câu hỏi sẽ được gỡ khỏi ngân hàng.',
                 okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true },
                 onOk: () => remove(item.id),
@@ -299,7 +301,7 @@ export const QuestionList = () => {
           <Tag>{levels.find((level) => level.levelKey === preview.difficulty)?.name ?? 'Chưa xác định Bloom'}</Tag>
           {displayClo(preview) && <Tag>{displayClo(preview)}</Tag>}</>}
         actions={preview && <Button type="primary" onClick={() => openEditor(preview)}>Chỉnh sửa</Button>} />
-      {loading ? <Typography.Text>Đang tải câu hỏi…</Typography.Text>
+      {loading ? <LoadingState label="Đang tải câu hỏi" />
         : !preview ? <Alert type="warning" message="Câu hỏi không còn khả dụng." />
         : <>
           <div className="submitted-question submitted-question-body">

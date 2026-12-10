@@ -29,6 +29,7 @@ import {
   Activity,
   History,
   FileSpreadsheet,
+  ArrowRight,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { gradingService, classService, systemService } from '../../../api/services';
@@ -612,7 +613,7 @@ export const AuditLogs: React.FC = () => {
                         : '—'}
                     </div>
                   </div>
-                  <div className="text-xl text-muted-color font-light">➔</div>
+                  <ArrowRight size={18} className="text-muted-color" aria-hidden />
                   <div>
                     <div className="text-xs text-secondary-color">Điểm sau điều chỉnh</div>
                     <div className="text-3xl font-extrabold text-brand-color">

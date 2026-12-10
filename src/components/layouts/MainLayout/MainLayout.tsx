@@ -1,3 +1,4 @@
+import { LoadingState } from '../../velica/LoadingState';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ListViewStateContext } from '../../../router/useListViewState';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
@@ -17,7 +18,6 @@ import {
   Popover,
   Alert,
   Grid,
-  Spin,
 } from 'antd';
 import {
   LayoutDashboard,
@@ -441,7 +441,7 @@ const getOpenKeysForPath = (p: string): string[] => {
       action={<Button size="small" onClick={() => void loadNotifications()}>Tải lại</Button>} />}
     {unread > 0 && <Button size="small" disabled={marking || notificationLoading}
       onClick={() => void readNotifications()}>Đánh dấu tất cả đã đọc</Button>}
-    {notificationLoading && !notifications.length ? <Spin size="small" aria-label="Đang tải thông báo" /> :
+    {notificationLoading && !notifications.length ? <LoadingState label="Đang tải thông báo" variant="inline" /> :
       !notificationError && !notifications.length && <p className="mb-0">Chưa có thông báo.</p>}
     {notifications.length > 0 && <ul className="velica-notification-items">
       {notifications.map((entry) => <li key={entry.id}>

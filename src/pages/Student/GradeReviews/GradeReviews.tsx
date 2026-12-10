@@ -69,9 +69,7 @@ export const GradeReviews: React.FC = () => {
           )}
           {record.status === APPEAL_STATUS.APPROVED && (
             <div className="mt-1">
-              <Tag color="cyan" className="m-0 text-2xs font-semibold">
-                ✓ Đã cập nhật bảng điểm
-              </Tag>
+              <StatusBadge status="ADJUSTED" label="Đã cập nhật bảng điểm" size="sm" />
             </div>
           )}
         </div>

@@ -208,6 +208,7 @@ export const LessonList: React.FC = () => {
             { key: 'view', label: 'Xem câu hỏi', onClick: () => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id), { state: { syllabusId: selectedSyllabus } }) },
             { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(record) },
             { key: 'delete', label: 'Xóa chủ đề', danger: true, onClick: () => Modal.confirm({
+              icon: null,
               title: 'Xóa chủ đề ' + record.title + '?', content: 'Chủ đề sẽ bị xóa khỏi đề cương.',
               okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true }, onOk: () => handleDelete(record.id),
             }) },

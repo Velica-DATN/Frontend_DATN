@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import React, { useState, useEffect } from 'react';
 import {
@@ -11,7 +12,6 @@ import {
   Alert,
   Tooltip,
   Badge,
-  Spin,
   message,
 } from 'antd';
 import {
@@ -73,13 +73,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
     loadReviewData();
   }, [id, subIdParam]);
 
-  if (loading) {
-    return (
-      <div className="text-center py-5">
-        <Spin size="large" tip="Đang tải chi tiết bài làm..." />
-      </div>
-    );
-  }
+  if (loading) return <LoadingState label="Đang tải chi tiết bài làm" variant="page" />;
 
   if (submission && !assessment?.gradesPublishedAt) {
     return (
@@ -169,7 +163,6 @@ export const AssessmentSubmissionReview: React.FC = () => {
             <div className="mt-1">
               <div className="d-flex items-center gap-2 flex-wrap mb-1">
                 <span>Điểm ban đầu: <del className="text-muted-color">{submission.originalScore !== null && submission.originalScore !== undefined ? `${submission.originalScore}đ` : '—'}</del></span>
-                <span>➔</span>
 
                 <span>• Người thực hiện: <strong className="text-dark">{submission.overriddenBy ?? 'Chưa có thông tin'}</strong></span>
                 {submission.overriddenAt && <span>• Thời gian: {new Date(submission.overriddenAt).toLocaleString('vi-VN')}</span>}

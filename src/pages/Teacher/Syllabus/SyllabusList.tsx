@@ -89,6 +89,7 @@ export const SyllabusList: React.FC = () => {
             <ActionMenu compact label={`Thao tác đề cương ${item.code}`} items={[
               { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(item) },
               { key: 'delete', label: 'Xóa đề cương', danger: true, onClick: () => Modal.confirm({
+                icon: null,
                 title: `Xóa đề cương ${item.code}?`,
                 content: 'Đề cương đang được sử dụng có thể không đủ điều kiện xóa.',
                 okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true },

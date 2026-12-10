@@ -17,7 +17,6 @@ lerna-debug.log*
 *.njsproj
 *.sln
 *.sw?
-.agents/
 .gemini/
 docs
 # Dependency directories

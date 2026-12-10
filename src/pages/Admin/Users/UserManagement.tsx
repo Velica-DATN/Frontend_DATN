@@ -11,7 +11,6 @@ import {
   Form,
   Input,
   Select,
-  Tag,
   Popconfirm,
   message,
   Modal,
@@ -145,7 +144,7 @@ export const UserManagement: React.FC = () => {
       });
       setTeacherSubmitting(false);
       setIsTeacherModalOpen(false);
-      Modal.info({ title: `Đã cấp tài khoản cho ${result.account.fullName}`, content: <code>{result.temporaryPassword}</code> });
+      Modal.info({ icon: null, title: `Đã cấp tài khoản cho ${result.account.fullName}`, content: <code>{result.temporaryPassword}</code> });
       loadData();
     } catch {
       // form error
@@ -298,12 +297,13 @@ export const UserManagement: React.FC = () => {
 
   const handleResetPassword = (user: User) => {
     Modal.confirm({
+      icon: null,
       title: `Cấp lại mật khẩu cho ${user.fullName}?`,
       okText: 'Cấp lại mật khẩu', cancelText: 'Hủy',
       onOk: async () => {
         try {
           const result = await userService.resetCredentials(user.id);
-          Modal.info({ title: 'Đã tiếp nhận yêu cầu khôi phục', content: `Kênh email mô phỏng: ${result.email}.` });
+          Modal.info({ icon: null, title: 'Đã tiếp nhận yêu cầu khôi phục', content: `Kênh email mô phỏng: ${result.email}.` });
         } catch (cause) {
           message.error(cause instanceof Error ? cause.message : 'Không thể cấp lại mật khẩu.');
           throw cause;
@@ -315,6 +315,7 @@ export const UserManagement: React.FC = () => {
   const confirmPermanentDeletion = (user: User) => {
     let reason = '';
     Modal.confirm({
+      icon: null,
       title: `Xóa vĩnh viễn tài khoản ${user.fullName}?`,
       content: <Input.TextArea aria-label="Lý do xóa tài khoản" placeholder="Nhập lý do xóa" onChange={(event) => { reason = event.target.value; }} />,
       okText: 'Xóa vĩnh viễn',
@@ -396,7 +397,7 @@ export const UserManagement: React.FC = () => {
             {email}
           </span>
           <span className="text-2xs text-teal-600">
-            {record.isEmailVerified ? '✓ Đã xác minh email' : 'Chưa xác minh'}
+            {record.isEmailVerified ? 'Đã xác minh email' : 'Chưa xác minh'}
           </span>
         </div>
       ),
@@ -426,7 +427,7 @@ export const UserManagement: React.FC = () => {
         const status = record.approvalStatus || 'APPROVED';
         const archive: ActionMenuItem = { key: 'archive', label: 'Lưu trữ', danger: true, onClick: () => {
           if (status === 'PENDING') { void handleDelete(record.id); return; }
-          Modal.confirm({ title: 'Lưu trữ tài khoản?', content: record.fullName,
+          Modal.confirm({ icon: null, title: 'Lưu trữ tài khoản?', content: record.fullName,
             okText: 'Lưu trữ', cancelText: 'Hủy', okButtonProps: { danger: true },
             onOk: () => handleDelete(record.id) });
         } };
@@ -525,7 +526,7 @@ export const UserManagement: React.FC = () => {
               className="text-amber-700 font-semibold text-xs p-0"
               onClick={() => setStatusFilter('PENDING')}
             >
-              ⚡ Có {pendingCount} sinh viên đang chờ duyệt tài khoản
+              Có {pendingCount} sinh viên đang chờ duyệt tài khoản
             </Button>
           )}
         </div>
@@ -818,17 +819,8 @@ export const UserManagement: React.FC = () => {
               </div>
               <div>
                 <strong>Trạng thái:</strong>{' '}
-                <Tag
-                  color={
-                    selectedUserForReason.approvalStatus === 'REJECTED'
-                      ? 'error'
-                      : selectedUserForReason.approvalStatus === 'SUSPENDED'
-                      ? 'purple'
-                      : 'gold'
-                  }
-                >
-                  {selectedUserForReason.approvalStatus}
-                </Tag>
+                <StatusBadge status={selectedUserForReason.approvalStatus ?? 'APPROVED'}
+                  label={selectedUserForReason.approvalStatus === 'PENDING' ? 'Chờ duyệt' : undefined} />
               </div>
             </div>
 

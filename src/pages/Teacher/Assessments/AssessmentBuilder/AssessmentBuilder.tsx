@@ -1,7 +1,8 @@
+import { LoadingState } from '../../../../components/velica/LoadingState';
 import { TableValidationCell } from '../../../../components/velica/TableValidationCell';
 import { RecordTable } from '../../../../components/velica/RecordTable';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, InputNumber, Modal, Segmented, Select, Space, Spin, Steps, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, InputNumber, Modal, Segmented, Select, Space, Steps, Tag, Typography, message } from 'antd';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService, classService, questionService, userService } from '../../../../api/services';
 import { ASSESSMENT_STATUS, ASSESSMENT_TYPE, QUESTION_TYPE } from '../../../../constants/assessmentConstants';
@@ -270,7 +271,7 @@ export const AssessmentBuilder = () => {
     <Space direction="vertical" size="large" className="w-100">
       <DetailHeading title={locked ? 'Chi tiết đề thi' : id ? 'Sửa đề nháp' : 'Tạo đề thi'}
         parent={builderParent} />
-      {initializing && <Spin aria-label="Đang tải trình soạn đề" />}
+      {initializing && <LoadingState label="Đang tải trình soạn đề" />}
       {loadError && <Alert type="error" message={loadError} />}
       {error && <Alert type="error" message={error} />}
       {!initializing && !loadError && (locked
@@ -316,7 +317,7 @@ export const AssessmentBuilder = () => {
           {!classId ? <Alert type="info" message="Chọn lớp để lấy đề cương và ngân hàng câu hỏi."
             action={<Button size="small" onClick={() => setStep(0)}>Chọn lớp</Button>} /> :
             scopeError ? <Alert type="error" message={scopeError} action={<Button size="small" onClick={() => setScopeRetry((value) => value + 1)}>Tải lại</Button>} /> :
-              !scope ? <Spin aria-label="Đang tải phạm vi đề cương" /> :
+              !scope ? <LoadingState label="Đang tải phạm vi đề cương" variant="inline" /> :
                 !syllabus ? <Alert type="warning" message={`Lớp ${scope.classroom.code} chưa được gán đề cương.`}
                   action={<Button size="small" onClick={() => setStep(0)}>Thông tin lớp</Button>} /> :
                   <Alert type={bank.length ? 'info' : 'warning'}
@@ -381,6 +382,7 @@ export const AssessmentBuilder = () => {
         {!locked && <Button loading={busy} onClick={() => void save()}>Lưu nháp</Button>}
         {step < 2 && <Button type="primary" onClick={() => setStep(step + 1)}>Tiếp tục</Button>}
         {step === 2 && !locked && <Button type="primary" loading={busy} disabled={blockers.length > 0} onClick={() => Modal.confirm({
+          icon: null,
           title: 'Xuất bản đề thi?', content: 'Nội dung đề, lịch và rubric sẽ được chốt cho ca thi.', okText: 'Xuất bản', cancelText: 'Quay lại', onOk: publish,
         })}>Xuất bản</Button>}
       </Space>}

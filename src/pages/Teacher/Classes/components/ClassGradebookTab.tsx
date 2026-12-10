@@ -1,7 +1,9 @@
+import { LoadingState } from '../../../../components/velica/LoadingState';
+import { StatusBadge } from '../../../../components/velica/StatusBadge/StatusBadge';
 import { RecordTable } from '../../../../components/velica/RecordTable';
 import { ActionMenu } from '../../../../components/velica/ActionMenu';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Switch, Tag, message } from 'antd';
+import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Switch, message } from 'antd';
 import { classService } from '../../../../api/services';
 import { ClassGradebookChange, ClassGradebookRow, ClassRoom } from '../../../../interfaces/velica.interfaces';
 
@@ -93,7 +95,8 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
     URL.revokeObjectURL(url);
   };
 
-  if (!book) return <Alert type={error ? 'error' : 'info'} message={error || 'Đang tải sổ điểm…'} />;
+  if (!book) return error ? <Alert type="error" message={error} />
+    : <LoadingState variant="table" label="Đang tải sổ điểm" />;
   const { gradeItems, rows, settings } = book;
   const title = edit?.type === 'MARK' ? `Nhập điểm · ${edit.student.studentName}` :
     edit?.type === 'MAP' ? 'Gán bài đánh giá' : edit?.type === 'LOCK' ? 'Khóa sổ điểm' : 'Mở lại sổ điểm';
@@ -101,7 +104,7 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
   return (
     <Space direction="vertical" size="large" className="w-100">
       <Space wrap>
-        <Tag color={settings.locked ? 'gold' : 'green'}>{settings.locked ? 'Đã khóa' : 'Đang mở'}</Tag>
+        <StatusBadge status={settings.locked ? 'LOCKED' : 'OPEN'} />
         <Button onClick={() => open({ type: settings.locked ? 'REOPEN' : 'LOCK' })}>
           {settings.locked ? 'Mở lại sổ' : 'Khóa sổ'}
         </Button>

@@ -1,6 +1,8 @@
+import { LoadingState } from '../components/velica/LoadingState';
+import { FileQuestion } from 'lucide-react';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useParams } from 'react-router-dom';
-import { Result, Spin } from 'antd';
+import { Result } from 'antd';
 import { ROUTE_PATHS } from './constants/routePaths';
 import { MainLayout } from '../components/layouts/MainLayout/MainLayout';
 import { AssessmentLayout } from '../components/layouts/AssessmentLayout/AssessmentLayout';
@@ -8,22 +10,7 @@ import { assessmentService, userService } from '../api/services';
 import { ROLE } from '../constants/roleConstants';
 
 // Academic Loading Fallback for Suspense Code-Splitting
-const PageFallback: React.FC = () => (
-  <div
-    className="d-flex items-center justify-center w-full p-5"
-    style={{ minHeight: '50vh' }}
-    role="status"
-    aria-live="polite"
-    aria-label="Đang tải dữ liệu trang..."
-  >
-    <div className="text-center">
-      <Spin size="large" />
-      <div className="mt-3 text-secondary-color text-xs font-medium">
-        Đang tải giao diện học thuật Velica...
-      </div>
-    </div>
-  </div>
-);
+const PageFallback = () => <LoadingState variant="page" label="Đang tải trang" />;
 
 // Helper for dynamic imports of named exports
 const lazyNamed = <T extends React.ComponentType<unknown>>(
@@ -241,7 +228,7 @@ export const AppRouter: React.FC = () => {
           </Route>
 
           {/* Fallback */}
-          <Route path="*" element={<Result status="404" title="Không tìm thấy trang"
+          <Route path="*" element={<Result status="404" icon={<FileQuestion size={46} className="text-muted-color" aria-hidden />} title="Không tìm thấy trang"
             subTitle="Đường dẫn có thể đã thay đổi hoặc không còn khả dụng." extra={<Link to="/">Về trang chính</Link>} />} />
         </Routes>
       </Suspense>

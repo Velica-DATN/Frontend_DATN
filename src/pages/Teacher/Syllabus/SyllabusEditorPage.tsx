@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -17,7 +18,6 @@ import {
   message,
   Alert,
   Tooltip,
-  Spin,
   Popconfirm,
 } from 'antd';
 import {
@@ -32,6 +32,8 @@ import {
   FileText,
   Clock,
   ExternalLink,
+  Check,
+  Plus,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { questionService, classService } from '../../../api/services';
@@ -304,13 +306,7 @@ export const SyllabusEditorPage: React.FC = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="text-center py-5">
-        <Spin size="large" tip="Đang tải dữ liệu đề cương..." />
-      </div>
-    );
-  }
+  if (loading) return <LoadingState label="Đang tải đề cương" variant="page" />;
 
   return (
     <div className="velica-page-container">
@@ -322,6 +318,7 @@ export const SyllabusEditorPage: React.FC = () => {
             if (saving) return;
             const exit = () => navigate(to);
             if (dirty) Modal.confirm({
+              icon: null,
               title: 'Hủy các thay đổi chưa lưu?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: exit,
             });
             else exit();
@@ -485,6 +482,7 @@ export const SyllabusEditorPage: React.FC = () => {
                         </Form.Item>
 
                         <Popconfirm
+                          icon={null}
                           title="Xóa chuẩn CLO này?"
                           onConfirm={() => remove(name)}
                           okText="Xóa"
@@ -589,6 +587,7 @@ export const SyllabusEditorPage: React.FC = () => {
                             </div>
 
                             <Popconfirm
+                              icon={null}
                               title="Xóa thành phần đánh giá này?"
                               onConfirm={() => remove(name)}
                               okText="Xóa"
@@ -752,7 +751,10 @@ export const SyllabusEditorPage: React.FC = () => {
                                       }`}
                                       onClick={() => handleToggleCLO(name, clo.code)}
                                     >
-                                      {isSelected ? `✓ ${clo.code}` : `+ ${clo.code}`}
+                                      <span className="d-inline-flex align-items-center gap-1">
+                                        {isSelected ? <Check size={12} aria-hidden /> : <Plus size={12} aria-hidden />}
+                                        {clo.code}
+                                      </span>
                                     </Tag>
                                   </Tooltip>
                                 );
@@ -773,13 +775,13 @@ export const SyllabusEditorPage: React.FC = () => {
                                   showSearch
                                   allowClear
                                   options={[
-                                    { value: 'Nộp file bài tập / Đồ án', label: '📁 Nộp file bài tập / Đồ án (File Submission)' },
-                                    { value: 'Làm Quiz trắc nghiệm trực tuyến', label: '📝 Làm Quiz trắc nghiệm (Online Quiz)' },
-                                    { value: 'Bài kiểm tra tự luận trực tuyến', label: '✍️ Bài kiểm tra tự luận (Online Essay)' },
-                                    { value: 'Vấn đáp / Thuyết trình bảo vệ', label: '🗣️ Vấn đáp / Thuyết trình (Oral Defense)' },
-                                    { value: 'Thực hành Lab / Coding', label: '💻 Thực hành Lab / Coding (Hands-on)' },
-                                    { value: 'Practical coding & Report', label: '💻 Practical coding & Report' },
-                                    { value: 'End-to-end System Implementation & Defense', label: '🚀 System Implementation & Defense' },
+                                    { value: 'Nộp file bài tập / Đồ án', label: 'Nộp file bài tập / Đồ án (File Submission)' },
+                                    { value: 'Làm Quiz trắc nghiệm trực tuyến', label: 'Làm Quiz trắc nghiệm (Online Quiz)' },
+                                    { value: 'Bài kiểm tra tự luận trực tuyến', label: 'Bài kiểm tra tự luận (Online Essay)' },
+                                    { value: 'Vấn đáp / Thuyết trình bảo vệ', label: 'Vấn đáp / Thuyết trình (Oral Defense)' },
+                                    { value: 'Thực hành Lab / Coding', label: 'Thực hành Lab / Coding (Hands-on)' },
+                                    { value: 'Practical coding & Report', label: 'Practical coding & Report' },
+                                    { value: 'End-to-end System Implementation & Defense', label: 'System Implementation & Defense' },
                                   ]}
                                   onChange={(val) => {
                                     if (val === 'Nộp file bài tập / Đồ án' && rubrics.length > 0) {
@@ -826,20 +828,20 @@ export const SyllabusEditorPage: React.FC = () => {
                                   allowClear
                                   options={[
                                     {
-                                      label: '📋 Thang tiêu chí Rubric tự luận',
+                                      label: 'Thang tiêu chí Rubric tự luận',
                                       options: rubrics.map((r) => ({
                                         value: `Theo Rubric: ${r.title}`,
-                                        label: `📋 ${r.title} (${r.criteria?.length || 0} tiêu chí)`,
+                                        label: `${r.title} (${r.criteria?.length || 0} tiêu chí)`,
                                       })),
                                     },
                                     {
-                                      label: '⚡ Hướng dẫn hệ thống',
+                                      label: 'Hướng dẫn hệ thống',
                                       options: [
-                                        { value: 'Chấm tự động qua hệ thống khảo thí Velica', label: '⚡ Chấm tự động qua hệ thống khảo thí Velica' },
-                                        { value: 'Chấm theo thang đáp án chuẩn & Rubric bộ môn', label: '📝 Chấm theo thang đáp án chuẩn & Rubric bộ môn' },
-                                        { value: 'Đánh giá trực tiếp tại buổi thuyết trình / Vấn đáp', label: '🗣️ Đánh giá trực tiếp tại buổi thuyết trình / Vấn đáp' },
-                                        { value: 'Continuous evaluation through GitHub commits and final report presentation', label: '💻 Continuous evaluation through GitHub commits and report' },
-                                        { value: 'Team demonstration, architecture evaluation & individual Q&A defense', label: '👥 Team demonstration & individual Q&A defense' },
+                                        { value: 'Chấm tự động qua hệ thống khảo thí Velica', label: 'Chấm tự động qua hệ thống khảo thí Velica' },
+                                        { value: 'Chấm theo thang đáp án chuẩn & Rubric bộ môn', label: 'Chấm theo thang đáp án chuẩn & Rubric bộ môn' },
+                                        { value: 'Đánh giá trực tiếp tại buổi thuyết trình / Vấn đáp', label: 'Đánh giá trực tiếp tại buổi thuyết trình / Vấn đáp' },
+                                        { value: 'Continuous evaluation through GitHub commits and final report presentation', label: 'Continuous evaluation through GitHub commits and report' },
+                                        { value: 'Team demonstration, architecture evaluation & individual Q&A defense', label: 'Team demonstration & individual Q&A defense' },
                                       ],
                                     },
                                   ]}

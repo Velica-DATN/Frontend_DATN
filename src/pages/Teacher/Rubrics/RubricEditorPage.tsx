@@ -267,6 +267,7 @@ export const RubricEditorPage: React.FC = () => {
             if (saving) return;
             const exit = returnUrl ? handleCancelBack : () => navigate(to);
             if (dirty) Modal.confirm({
+              icon: null,
               title: 'Hủy các thay đổi chưa lưu?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: exit,
             });
             else exit();
@@ -378,6 +379,7 @@ export const RubricEditorPage: React.FC = () => {
                                 </Tooltip>
                                 {criteriaFields.length > 1 && (
                                   <Popconfirm
+                                    icon={null}
                                     title="Xóa tiêu chí này?"
                                     onConfirm={() => removeCriterion(cName)}
                                     okText="Xóa"

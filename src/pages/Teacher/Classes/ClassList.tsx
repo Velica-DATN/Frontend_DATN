@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
@@ -105,6 +106,7 @@ export const ClassList: React.FC = () => {
 
   const handleDelete = async (cls: ClassRoom) => {
     Modal.confirm({
+      icon: null,
       title: `Lưu trữ lớp "${cls.name}"?`,
       content: 'Lớp sẽ chuyển sang danh sách lưu trữ và vẫn giữ lịch sử học tập.',
       okText: 'Lưu trữ', cancelText: 'Hủy',
@@ -143,7 +145,7 @@ export const ClassList: React.FC = () => {
       render: (code: string, record: ClassRoom) => (
         <Space>
           <Tag color="geekblue" className="font-semibold">{code}</Tag>
-          {record.isDeleted && <Tag color="error">Đã lưu trữ</Tag>}
+          {record.isDeleted && <StatusBadge status="ARCHIVED" size="sm" />}
         </Space>
       ),
     },

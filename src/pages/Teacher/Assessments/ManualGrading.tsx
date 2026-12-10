@@ -1,5 +1,7 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
+import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Col, Empty, Input, Radio, Row, Select, Space, Spin, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Col, Empty, Input, Radio, Row, Select, Space, Tag, Typography, message } from 'antd';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { gradingService } from '../../../api/services';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -51,7 +53,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
     return () => { active = false; };
   }, [submissionId]);
 
-  if (loading) return <Spin aria-label="Đang tải bài nộp" />;
+  if (loading) return <LoadingState label="Đang tải bài nộp" variant="page" />;
   if (!data) return <Alert type="error" message={error || 'Không tìm thấy bài nộp.'} />;
 
   const { paper, questions, rubrics } = data;
@@ -102,7 +104,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
       ancestor={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
       parent={{ to: ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', paper.assessmentId), label: 'Kết quả bài thi' }}
       metadata={<><Typography.Text type="secondary">{paper.assessmentTitle}</Typography.Text>
-        <Tag color={paper.score == null ? 'default' : 'processing'}>{paper.score == null ? 'Chờ chấm' : paper.score + ' / ' + paper.maxScore + ' điểm'}</Tag>
+        {paper.score == null ? <StatusBadge status="PENDING_MANUAL" label="Chờ chấm" /> : <Tag>{paper.score} / {paper.maxScore} điểm</Tag>}
         <Typography.Text type="secondary">Nộp lúc {new Date(paper.submittedAt).toLocaleString('vi-VN')}</Typography.Text></>} />
     <SubmittedPaper entries={paper.answers.map((entry) => ({ answer: entry, question: questions.find((item) => item.id === entry.questionId) }))}
       showAnswers />

@@ -109,6 +109,7 @@ export const AssessmentList: React.FC = () => {
   }, [queryAuditId, assessments, openAuditDrawer]);
 
   const handleDelete = (id: string) => Modal.confirm({
+    icon: null,
     title: 'Xóa đề nháp?', okText: 'Xóa đề nháp', cancelText: 'Hủy', okButtonProps: { danger: true },
     onOk: async () => {
       try {

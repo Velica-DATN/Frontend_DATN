@@ -33,7 +33,6 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   return (
     <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
       <Button
-        type={compact ? 'text' : 'default'}
         size={compact ? 'small' : 'middle'}
         className={compact ? 'velica-compact-action' : undefined}
         aria-label={label}

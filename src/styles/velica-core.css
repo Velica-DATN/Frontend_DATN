@@ -159,16 +159,6 @@
   }
 }
 
-.velica-filterbar-clear-btn {
-  color: var(--velica-text-secondary) !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  background-color: var(--velica-bg-muted) !important;
-  border-radius: var(--radius-md) !important;
-  height: 32px !important;
-  border: none !important;
-}
-
 /* ==========================================================================
    EmptyState Component
    ========================================================================== */
@@ -281,13 +271,17 @@
   align-items: center;
   border-radius: var(--radius-full);
   font-weight: 600;
-  border: none;
+  background: var(--velica-tone-bg, var(--velica-neutral-bg));
+  border: 1px solid var(--velica-tone-border, var(--velica-neutral-border));
+  color: var(--velica-tone-text, var(--velica-neutral-text));
   line-height: 1.25;
-  white-space: nowrap;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   letter-spacing: 0.01em;
 }
 
-.velica-badge-pill-sm {
+.velica-badge-pill-sm,
+.ant-table-cell .velica-badge-pill {
   gap: 5px;
   padding: 2px 9px;
   font-size: var(--velica-font-2xs);
@@ -301,50 +295,6 @@
 
 
 
-
-/* Status colors reflect the action required by each state. */
-.velica-badge-draft,
-.velica-badge-open,
-.velica-badge-inactive,
-.velica-badge-closed {
-  background: var(--velica-neutral-bg);
-  color: var(--velica-neutral-text);
-  border: 1px solid var(--velica-neutral-border);
-}
-
-.velica-badge-scheduled,
-.velica-badge-in_progress {
-  background: var(--velica-info-bg);
-  color: var(--velica-info-text);
-  border: 1px solid var(--velica-info-border);
-}
-
-.velica-badge-published,
-.velica-badge-active,
-.velica-badge-approved,
-.velica-badge-graded,
-.velica-badge-auto_graded,
-.velica-badge-healthy,
-.velica-badge-completed {
-  background: var(--velica-success-bg);
-  color: var(--velica-success-text);
-  border: 1px solid var(--velica-success-border);
-}
-
-.velica-badge-pending,
-.velica-badge-pending_manual,
-.velica-badge-renovation {
-  background: var(--velica-warning-bg);
-  color: var(--velica-warning-text);
-  border: 1px solid var(--velica-warning-border);
-}
-
-.velica-badge-rejected,
-.velica-badge-at_risk {
-  background: var(--velica-error-bg);
-  color: var(--velica-error-text);
-  border: 1px solid var(--velica-error-border);
-}
 
 /* ==========================================================================
    TimerDisplay Component

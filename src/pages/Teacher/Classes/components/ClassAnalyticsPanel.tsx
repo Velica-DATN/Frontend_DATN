@@ -1,6 +1,7 @@
+import { LoadingState } from '../../../../components/velica/LoadingState';
 import { RecordTable } from '../../../../components/velica/RecordTable';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Drawer, Empty, Input, List, Modal, Select, Space, Spin, Tabs, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Drawer, Empty, Input, List, Modal, Select, Space, Tabs, Tag, Typography, message } from 'antd';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from 'recharts';
 import { useSearchParams } from 'react-router-dom';
 import { classService } from '../../../../api/services';
@@ -34,7 +35,7 @@ export function ClassAnalyticsPanel({ classId, classCode, itemView, outcomeView 
     return () => { active = false; };
   }, [classId, reload]);
   if (error) return <Alert type="error" message={error} action={<Button onClick={() => setReload((value) => value + 1)}>Thử lại</Button>} />;
-  if (!report) return <Spin aria-label="Đang tải dữ liệu phân tích" />;
+  if (!report) return <LoadingState label="Đang tải dữ liệu phân tích" />;
   return itemView ? <ItemAnalysis key={classId} report={report} classCode={classCode} /> : <LearningAnalysis report={report} classCode={classCode} outcomeView={outcomeView} />;
 }
 
@@ -83,7 +84,7 @@ function ExamScoreChart({ exams, cohortSize, onReview }: {
       renderItem={(exam) => <List.Item>
         <div className="class-analytics-exam-row">
           <div className="class-analytics-exam-heading">
-            <Button type="link" className="p-0" onClick={() => onReview(exam.id)} title={'Phân tích câu hỏi · ' + exam.title}>{exam.title}</Button>
+            <Button type="link" className="velica-inline-nav p-0" onClick={() => onReview(exam.id)} title={'Phân tích câu hỏi · ' + exam.title}>{exam.title}</Button>
             <strong>{exam.cohortAverage === null ? '—' : exam.cohortAverage.toFixed(2) + '/10'}</strong>
           </div>
           <div className="class-analytics-exam-track" aria-hidden="true">
@@ -247,7 +248,7 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
       </div>
       <RecordTable embedded size="small" rowKey="code" dataSource={selectedOutcome ? [selectedOutcome] : outcomes}
         pagination={false} scroll={{ x: 520 }} locale={{ emptyText: 'Chưa có chuẩn đầu ra.' }} columns={[
-          { title: 'Chuẩn đầu ra', render: (_, row) => <Button type="link" className="p-0" onClick={() => update('clo', row.code)}>{row.code}</Button> },
+          { title: 'Chuẩn đầu ra', render: (_, row) => <Button size="small" onClick={() => update('clo', row.code)}>{row.code}</Button> },
           { title: 'Mức đạt của nhóm', width: 138, render: (_, row) => percent(row.attainment) },
           { title: 'Số sinh viên đạt', width: 136, render: (_, row) => row.measured ? row.mastered + '/' + row.measured + ' có dữ liệu' : 'Chưa có dữ liệu' },
           { title: 'Chưa có dữ liệu', width: 112, align: 'right', className: 'velica-table-number', dataIndex: 'missing' },
@@ -282,7 +283,7 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
         pagination={{ current: pagination.view === listView ? pagination.page : 1, pageSize: pagination.size,
           onChange: (page, size) => setPagination({ view: listView, page: size === pagination.size ? page : 1, size }) }}
         locale={{ emptyText: 'Không có sinh viên khớp bộ lọc.' }} columns={[
-          { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="p-0" onClick={() => setLearner(entry)}>{entry.name}</Button> },
+          { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="velica-inline-nav p-0" onClick={() => setLearner(entry)}>{entry.name}</Button> },
           { title: 'Điểm trung bình', width: 114, align: 'right', className: 'velica-table-number', render: (_, entry) => score(entry.average) },
           outcomeView ? { title: selectedClo?.code ?? 'Tiến độ CLO', render: (_, entry) => {
             const data = entry.clo.filter((clo) => !selectedClo || clo.code === selectedClo.code);
@@ -320,7 +321,7 @@ function ClassLearnerDetails({ memberId, outcomeView }: { memberId: string; outc
     return () => { active = false; };
   }, [memberId]);
   if (error) return <Alert type="error" message={error} />;
-  if (!details) return <Spin aria-label="Đang tải tiến độ sinh viên" />;
+  if (!details) return <LoadingState label="Đang tải tiến độ sinh viên" />;
   return <LearnerProgress learner={details.progress} threshold={details.cloThreshold} initialTab={outcomeView ? 'clo' : 'history'} />;
 }
 
@@ -472,7 +473,7 @@ function ItemAnalysis({ report, classCode }: { report: ClassAnalyticsReport; cla
       <RecordTable embedded key={selected.id} rowKey="id" size="small" dataSource={items} pagination={{ defaultPageSize: 8 }} scroll={{ x: 660 }}
         locale={{ emptyText: 'Không có câu hỏi khớp bộ lọc.' }} columns={[
           { title: 'Câu hỏi', render: (_, row) => <div className="class-analytics-item-cell">
-            <Button type="link" className="d-block p-0" onClick={() => setItem(row)}>Câu {row.number}</Button>
+            <Button type="link" size="small" className="velica-inline-nav d-block p-0" onClick={() => setItem(row)}>Câu {row.number}</Button>
             <div className="class-analytics-item-preview"><MathRenderer content={row.content} /></div>
           </div> },
           { title: 'CLO', width: 92, render: (_, row) => row.cloCodes.join(', ') || 'Chưa gắn' },

@@ -62,9 +62,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 
       {onClearFilters && hasActiveFilters && (
         <Button
-          type="text"
+          size="small"
           onClick={handleClear}
-          className="velica-filterbar-clear-btn"
         >
           Xóa bộ lọc
         </Button>

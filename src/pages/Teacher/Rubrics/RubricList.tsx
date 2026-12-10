@@ -107,6 +107,7 @@ export const RubricList: React.FC = () => {
           { key: 'view', label: 'Xem chi tiết', onClick: () => navigate(ROUTE_PATHS.TEACHER.RUBRICS_DETAIL.replace(':id', record.id)) },
           { key: 'edit', label: 'Chỉnh sửa', onClick: () => navigate(ROUTE_PATHS.TEACHER.RUBRICS_EDIT.replace(':id', record.id)) },
           { key: 'delete', label: 'Xóa rubric', danger: true, onClick: () => Modal.confirm({
+            icon: null,
             title: 'Xóa rubric?', content: 'Không thể hoàn tác sau khi xóa.',
             okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true },
             onOk: () => handleDelete(record.id),

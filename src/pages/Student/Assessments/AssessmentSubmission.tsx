@@ -1,6 +1,8 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
+import { CircleCheck, Info } from 'lucide-react';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { useEffect, useState } from 'react';
-import { Button, Card, Descriptions, Result, Spin } from 'antd';
+import { Button, Card, Descriptions, Result } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -29,7 +31,7 @@ export const AssessmentSubmission = () => {
     return () => { cancelled = true; };
   }, [id]);
 
-  if (loading) return <Spin aria-label="Đang tải biên nhận" />;
+  if (loading) return <LoadingState label="Đang tải biên nhận" variant="page" />;
 
   return (
     <section className="velica-workspace">
@@ -37,6 +39,8 @@ export const AssessmentSubmission = () => {
     <Card className="velica-submission-card">
       <Result
         status={submission && !error ? 'success' : 'info'}
+        icon={submission && !error ? <CircleCheck size={46} className="text-success-color" aria-hidden />
+          : <Info size={46} className="text-brand-color" aria-hidden />}
         title={error ? 'Không thể tải biên nhận' : submission ? 'Đã nhận bài nộp' : 'Chưa có biên nhận'}
         subTitle={submission?.assessmentTitle}
         extra={[

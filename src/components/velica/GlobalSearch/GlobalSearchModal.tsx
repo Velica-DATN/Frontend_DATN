@@ -1,3 +1,4 @@
+import { LoadingState } from '../LoadingState';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Modal, Input, Tag, Badge } from 'antd';
 import {
@@ -296,12 +297,12 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
         {/* Results List */}
         <div className="velica-command-results-list max-h-460 overflow-y-auto p-2 bg-light">
-          {filteredItems.length === 0 ? (
+          {filteredItems.length === 0 && recordStatus === 'loading' ? <LoadingState variant="inline" label="Đang tải kết quả" /> : filteredItems.length === 0 ? (
             <div className="text-center py-5 text-muted-color">
               <Search size={28} className="text-muted mb-2 opacity-50" />
               <div className="font-semibold text-sm">Không tìm thấy kết quả phù hợp</div>
               <div className="text-xs text-muted-color mt-1">
-                {recordStatus === 'loading' ? 'Đang tải kết quả...' : recordStatus === 'error'
+                {recordStatus === 'error'
                   ? 'Không tải được dữ liệu. Hãy mở lại ô tìm kiếm.' : 'Thử tên lớp, đề thi, câu hỏi hoặc rubric.'}
               </div>
             </div>

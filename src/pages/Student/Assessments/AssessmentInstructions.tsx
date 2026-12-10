@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import React, { useState, useEffect } from 'react';
 import { Card, Typography, Button, Space, Tag, Alert, Row, Col, Divider, Tooltip } from 'antd';
@@ -34,7 +35,7 @@ export const AssessmentInstructions: React.FC = () => {
     return () => { cancelled = true; };
   }, [id]);
 
-  if (loading) return <Alert message="Đang tải thông tin bài thi…" type="info" />;
+  if (loading) return <LoadingState label="Đang tải thông tin bài thi" variant="page" />;
   if (!assessment) return <Alert message="Bài thi không khả dụng với tài khoản của bạn." type="warning" />;
 
   const handleStartExam = () => {

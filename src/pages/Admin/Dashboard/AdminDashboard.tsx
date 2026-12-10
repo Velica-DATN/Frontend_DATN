@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import type { Dayjs } from 'dayjs';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -424,7 +425,7 @@ export const AdminDashboard: React.FC = () => {
         <DatePicker.RangePicker aria-label="Khoảng thời gian thống kê" format="DD/MM/YYYY"
           placeholder={['Từ ngày', 'Đến ngày']} value={period}
           onChange={(dates) => setPeriod(dates?.[0] && dates[1] ? [dates[0], dates[1]] : null)} />
-        <Text type="secondary">{loadedAt ? 'Cập nhật ' + loadedAt.toLocaleString('vi-VN') : 'Đang tải dữ liệu'}</Text>
+        {loadedAt && <Text type="secondary">Cập nhật {loadedAt.toLocaleString('vi-VN')}</Text>}
       </Space>
       {loadError && <Alert type="error" className="mb-3" message="Không thể tải thống kê vận hành."
         description={loadedAt ? 'Đang hiển thị bản dữ liệu tải thành công gần nhất.' : undefined} />}
@@ -439,6 +440,8 @@ export const AdminDashboard: React.FC = () => {
         />
       )}
 
+      {loading && !loadedAt && <LoadingState label="Đang tải thống kê vận hành" />}
+      {loadedAt && hasData && <>
       {/* 2. Core Operational Metrics (Real System Data) */}
       <Row gutter={[12, 12]} className="mb-4">
         <Col xs={24} sm={12} lg={6}>
@@ -932,6 +935,7 @@ export const AdminDashboard: React.FC = () => {
           size="middle"
         />
       </Card>
+      </>}
     </div>
   );
 };

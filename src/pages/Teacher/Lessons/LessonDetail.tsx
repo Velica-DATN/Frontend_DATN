@@ -1,6 +1,7 @@
+import { LoadingState } from '../../../components/velica/LoadingState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, Empty, Popconfirm, Space, Spin, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Empty, Popconfirm, Space, Tag, Typography, message } from 'antd';
 import { Trash2 } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { classService, questionService } from '../../../api/services';
@@ -60,7 +61,7 @@ export const LessonDetail = () => {
         <Button type="primary" onClick={() => navigate(bankLink)}>Mở ngân hàng câu hỏi</Button>
       </>} />
     {error ? <Alert type="error" message={error} action={<Button size="small" onClick={() => void load()}>Thử lại</Button>} />
-      : loading && !lesson ? <Spin aria-label="Đang tải bài giảng" />
+      : loading && !lesson ? <LoadingState label="Đang tải bài giảng" />
         : !lesson ? <Empty description="Không tìm thấy bài giảng." /> : <Space direction="vertical" size="middle" className="w-100">
           {lesson.description && <Card size="small" title="Mô tả bài giảng">
             <Typography.Paragraph className="mb-0">{lesson.description}</Typography.Paragraph>
@@ -77,7 +78,7 @@ export const LessonDetail = () => {
                   </Button> },
                   { title: 'Loại câu', width: 112, render: (_, question) => QUESTION_TYPE_LABELS[question.type] },
                   { title: 'Bloom', width: 108, render: (_, question) => levels.find((level) => level.levelKey === question.difficulty)?.name ?? question.difficulty },
-                  { title: 'Thao tác', width: 92, align: 'right', render: (_, question) => <Popconfirm title="Gỡ liên kết với bài giảng?"
+                  { title: 'Thao tác', width: 92, align: 'right', render: (_, question) => <Popconfirm icon={null} title="Gỡ liên kết với bài giảng?"
                     description="Câu hỏi vẫn nằm trong ngân hàng." onConfirm={() => unlink(question.id)} okText="Gỡ" cancelText="Hủy">
                     <Button type="text" danger aria-label="Gỡ liên kết" icon={<Trash2 size={15} />} />
                   </Popconfirm> },
