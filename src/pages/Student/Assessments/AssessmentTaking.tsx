@@ -353,7 +353,7 @@ export const AssessmentTaking = () => {
               </div>
               <div className="velica-taking-question-index">
                 {visibleQuestions.map(({ entry, position }) => (
-                  <SystemTooltip title={translateUI('Câu {number} · {status}', { number: position + 1, status: questionStatus[statusOf(entry.id)] })}><Button key={entry.id} className="velica-exam-state" data-state={statusOf(entry.id)}
+                  <SystemTooltip key={entry.id} title={translateUI('Câu {number} · {status}', { number: position + 1, status: questionStatus[statusOf(entry.id)] })}><Button className="velica-exam-state" data-state={statusOf(entry.id)}
                     aria-label={translateUI('Câu {number} · {status}', { number: position + 1, status: questionStatus[statusOf(entry.id)] })
                       + (marked.has(entry.id) ? ' · ' + translateUI('Đã đánh dấu xem lại') : '')}
                     aria-current={position === index ? 'step' : undefined}
