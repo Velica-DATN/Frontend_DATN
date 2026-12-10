@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, Form, Input, Modal, Select, Space, Typography, message } from 'antd';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { userService } from '../../api/services';
+import { demoService, type DemoGoogleScenario } from '../../api/services/demoService';
 import { ROLE, ROLE_LABELS } from '../../constants/roleConstants';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
 import { AuthHeroPane } from './components/AuthHeroPane';
@@ -17,26 +18,14 @@ export const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [googleOpen, setGoogleOpen] = useState(params.get('provider') === 'google');
-  const [googleChoice, setGoogleChoice] = useState<string>(ROLE.STUDENT);
+  const [googleOpen, setGoogleOpen] = useState(demoService.enabled && params.get('provider') === 'google');
+  const [googleChoice, setGoogleChoice] = useState<DemoGoogleScenario>(demoService.defaultGoogleScenario);
   const [googleError, setGoogleError] = useLocalizedError();
   const continueGoogle = () => {
     setGoogleError('');
-    if (googleChoice === 'NEW') {
-      navigate(ROUTE_PATHS.AUTH.REGISTER);
-      return;
-    }
-    if (googleChoice === 'DENIED' || googleChoice === 'UNLINKED' || googleChoice === 'OCCUPIED') {
-      const detail = googleChoice === 'DENIED' ? 'Google không cấp quyền. Bạn có thể thử lại.' :
-        googleChoice === 'UNLINKED' ? 'Không thể đối chiếu tài khoản với email Google.' :
-        'Tài khoản đang có một phiên Web hoạt động.';
-      setGoogleError(detail);
-      return;
-    }
     try {
-      if (googleChoice !== ROLE.ADMIN && googleChoice !== ROLE.TEACHER && googleChoice !== ROLE.STUDENT) return;
-      userService.enterDemoRole(googleChoice);
-      navigate(ROUTE_PATHS.HOME, { replace: true });
+      const outcome = demoService.signInWithGoogle(googleChoice);
+      navigate(outcome === 'REGISTER' ? ROUTE_PATHS.AUTH.REGISTER : ROUTE_PATHS.HOME, { replace: outcome === 'SUCCESS' });
     } catch (cause) {
       setGoogleError(cause, "Không thể đăng nhập demo.");
     }
@@ -68,7 +57,7 @@ export const LoginPage = () => {
         <div className="velica-auth-form-content">
           <div className="d-flex justify-content-end mb-3"><LanguageSwitcher /></div>
           <Typography.Title level={2}>{translateUI("Đăng nhập")}</Typography.Title>
-          <Link to={ROUTE_PATHS.DEMO}>{translateUI("Mở demo use case")}</Link>
+          {demoService.enabled && <Link to={ROUTE_PATHS.DEMO}>{translateUI("Mở demo use case")}</Link>}
           <Form<SignInFields> layout="vertical" onFinish={(fields) => void signIn(fields)} requiredMark={false}>
             <Form.Item name="usernameOrEmail" label={translateUI("Tên đăng nhập hoặc email")} rules={[{ required: true }]}>
               <Input autoComplete="username" size="large" />
@@ -78,24 +67,23 @@ export const LoginPage = () => {
             </Form.Item>
             <Button type="primary" htmlType="submit" block size="large" loading={loading}>{translateUI("Đăng nhập")}</Button>
           </Form>
+          {demoService.enabled && <>
           <Button block className="mt-3" onClick={() => { setGoogleError(''); setGoogleOpen(true); }}>{translateUI("Đăng nhập bằng Google (mô phỏng)")}</Button>
           <Modal title={translateUI("Đăng nhập Google · Mô phỏng")} open={googleOpen} onOk={continueGoogle}
             onCancel={() => setGoogleOpen(false)} okText={translateUI("Tiếp tục")} cancelText={translateUI("Hủy")}>
             <Space direction="vertical" className="w-100">
               <Select aria-label={translateUI("Tình huống đăng nhập Google")} style={{ width: '100%' }} value={googleChoice}
                 onChange={(choice) => { setGoogleChoice(choice); setGoogleError(''); }}
-                options={[
-                  ...Object.values(ROLE).map((role) => ({
-                    value: role, label: translateUI('Đã liên kết · {role}', { role: translateUI(ROLE_LABELS[role]) }),
-                  })),
-                  { value: 'NEW', label: translateUI("Sinh viên chưa đăng ký") },
-                  { value: 'DENIED', label: translateUI("Nhà cung cấp từ chối") },
-                  { value: 'UNLINKED', label: translateUI("Email chưa liên kết hoặc bị trùng") },
-                  { value: 'OCCUPIED', label: translateUI("Đã có phiên Web hoạt động") },
-                ]} />
+                options={demoService.googleScenarios.map((scenario) => ({
+                  value: scenario.value,
+                  label: 'role' in scenario
+                    ? translateUI('Đã liên kết · {role}', { role: translateUI(ROLE_LABELS[scenario.role]) })
+                    : translateUI(scenario.label),
+                }))} />
               {googleError && <Alert type="error" message={googleError} />}
             </Space>
           </Modal>
+          </>}
           <div className="d-flex justify-content-between gap-3 mt-3">
             <Link to={ROUTE_PATHS.AUTH.FORGOT_PASSWORD}>{translateUI("Quên mật khẩu?")}</Link>
             <Link to={ROUTE_PATHS.AUTH.REGISTER}>{translateUI("Đăng ký sinh viên")}</Link>

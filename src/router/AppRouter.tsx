@@ -1,3 +1,4 @@
+import { demoService } from '../api/services/demoService';
 import { useI18n } from "../i18n/I18n";
 import { LoadingState } from '../components/velica/LoadingState';
 import { FileQuestion } from 'lucide-react';
@@ -152,7 +153,7 @@ export const AppRouter: React.FC = () => {
     <BrowserRouter>
       <Suspense fallback={<PageFallback />}>
         <Routes>
-          <Route path={ROUTE_PATHS.DEMO} element={<DemoUseCases />} />
+          {demoService.enabled && <Route path={ROUTE_PATHS.DEMO} element={<DemoUseCases />} />}
           {/* Auth Routes */}
           <Route path={ROUTE_PATHS.AUTH.LOGIN} element={<LoginPage />} />
           <Route path={ROUTE_PATHS.AUTH.REGISTER} element={<SignUpPage />} />

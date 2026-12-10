@@ -1,3 +1,4 @@
+import { demoService } from '../../api/services/demoService';
 import { LanguageSwitcher, useI18n } from "../../i18n/I18n";
 import React, { useState, useEffect } from 'react';
 import { Form, Input, Button, Typography, message, Steps, Alert } from 'antd';
@@ -20,8 +21,6 @@ import { userService } from '../../api/services';
 const { Title, Paragraph, Text } = Typography;
 
 // Anti-Spam Business Rule Constants
-const COOLDOWN_SECONDS = 60; // 60s cooldown between requests
-const OTP_EXPIRY_SECONDS = 300; // 5 minutes expiration
 const MAX_RESEND_ATTEMPTS = 3; // Maximum 3 OTP requests per session
 const MAX_FAILED_ATTEMPTS = 5; // Maximum 5 failed verification attempts
 
@@ -36,9 +35,9 @@ export const ForgotPasswordPage: React.FC = () => {
 
   // Anti-Spam State Management
   const [resendCount, setResendCount] = useState(1);
-  const [cooldown, setCooldown] = useState(COOLDOWN_SECONDS);
+  const [cooldown, setCooldown] = useState(0);
   const [isCooldownActive, setIsCooldownActive] = useState(false);
-  const [otpExpiresIn, setOtpExpiresIn] = useState(OTP_EXPIRY_SECONDS);
+  const [otpExpiresIn, setOtpExpiresIn] = useState(0);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [isLockedByBruteforce, setIsLockedByBruteforce] = useState(false);
 
@@ -92,13 +91,13 @@ export const ForgotPasswordPage: React.FC = () => {
       setFailedAttempts(0);
       setIsLockedByBruteforce(false);
       setOtpExpiresIn(res.expiresIn);
-      setCooldown(COOLDOWN_SECONDS);
+      setCooldown(res.resendAfterSeconds);
       setIsCooldownActive(true);
       setLoading(false);
       setCurrentStep(1);
 
       message.success(translateUI("Đã gửi mã xác thực đặt lại mật khẩu đến \"{email}\".", { email: inputEmail }));
-      if (res.otpCode) message.info({
+      if (demoService.enabled && res.otpCode) message.info({
         content: translateUI("[Hộp thư mô phỏng] Mã OTP đặt lại mật khẩu của bạn là: {code} (Hiệu lực: 5 phút)", { code: res.otpCode }),
         duration: 8,
       });
@@ -131,13 +130,13 @@ export const ForgotPasswordPage: React.FC = () => {
       setResetToken(res.token);
       setOtpValue('');
       setOtpExpiresIn(res.expiresIn);
-      setCooldown(COOLDOWN_SECONDS);
+      setCooldown(res.resendAfterSeconds);
       setIsCooldownActive(true);
       setFailedAttempts(0);
       setIsLockedByBruteforce(false);
 
       message.success(translateUI("Đã gửi lại mã xác thực mới ({current}/{maximum}).", { current: nextCount, maximum: MAX_RESEND_ATTEMPTS }));
-      if (res.otpCode) message.info({
+      if (demoService.enabled && res.otpCode) message.info({
         content: translateUI("[Hộp thư mô phỏng] Mã xác thực mới của bạn là: {code}", { code: res.otpCode }),
         duration: 8,
       });

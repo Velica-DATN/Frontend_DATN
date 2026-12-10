@@ -1,3 +1,4 @@
+import { SYLLABUS_ASSESSMENT_FORMATS, SYLLABUS_GRADING_GUIDES } from '../../../constants/syllabusAssessmentOptions';
 import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
@@ -772,25 +773,7 @@ export const SyllabusEditorPage: React.FC = () => {
                                   placeholder={translateUI("Chọn hình thức đánh giá...")}
                                   showSearch
                                   allowClear
-                                  options={[
-                                    { value: 'Nộp file bài tập / Đồ án', label: translateUI("Nộp file bài tập / Đồ án (File Submission)") },
-                                    { value: 'Làm Quiz trắc nghiệm trực tuyến', label: translateUI("Làm Quiz trắc nghiệm (Online Quiz)") },
-                                    { value: 'Bài kiểm tra tự luận trực tuyến', label: translateUI("Bài kiểm tra tự luận (Online Essay)") },
-                                    { value: 'Vấn đáp / Thuyết trình bảo vệ', label: translateUI("Vấn đáp / Thuyết trình (Oral Defense)") },
-                                    { value: 'Thực hành Lab / Coding', label: translateUI("Thực hành Lab / Coding (Hands-on)") },
-                                    { value: 'Practical coding & Report', label: 'Practical coding & Report' },
-                                    { value: 'End-to-end System Implementation & Defense', label: 'System Implementation & Defense' },
-                                  ]}
-                                  onChange={(val) => {
-                                    if (val === 'Nộp file bài tập / Đồ án' && rubrics.length > 0) {
-                                      const currentGuide = form.getFieldValue(['assessments', name, 'gradingGuide']);
-                                      if (!currentGuide || currentGuide.includes('tự động')) {
-                                        form.setFieldValue(['assessments', name, 'gradingGuide'], `Theo Rubric: ${rubrics[0].title}`);
-                                      }
-                                    } else if (val === 'Làm Quiz trắc nghiệm trực tuyến') {
-                                      form.setFieldValue(['assessments', name, 'gradingGuide'], 'Chấm tự động qua hệ thống khảo thí Velica');
-                                    }
-                                  }}
+                                  options={SYLLABUS_ASSESSMENT_FORMATS.map(({ value, label }) => ({ value, label: translateUI(label) }))}
                                 />
                               </Form.Item>
                             </Col>
@@ -834,13 +817,7 @@ export const SyllabusEditorPage: React.FC = () => {
                                     },
                                     {
                                       label: translateUI("Hướng dẫn hệ thống"),
-                                      options: [
-                                        { value: 'Chấm tự động qua hệ thống khảo thí Velica', label: translateUI("Chấm tự động qua hệ thống khảo thí Velica") },
-                                        { value: 'Chấm theo thang đáp án chuẩn & Rubric bộ môn', label: translateUI("Chấm theo thang đáp án chuẩn & Rubric bộ môn") },
-                                        { value: 'Đánh giá trực tiếp tại buổi thuyết trình / Vấn đáp', label: translateUI("Đánh giá trực tiếp tại buổi thuyết trình / Vấn đáp") },
-                                        { value: 'Continuous evaluation through GitHub commits and final report presentation', label: 'Continuous evaluation through GitHub commits and report' },
-                                        { value: 'Team demonstration, architecture evaluation & individual Q&A defense', label: 'Team demonstration & individual Q&A defense' },
-                                      ],
+                                      options: SYLLABUS_GRADING_GUIDES.map(({ value, label }) => ({ value, label: translateUI(label) })),
                                     },
                                   ]}
                                 />

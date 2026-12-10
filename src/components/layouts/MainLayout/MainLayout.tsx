@@ -1,3 +1,4 @@
+import { demoService } from '../../../api/services/demoService';
 import { SystemTooltip } from "../../velica/SystemTooltip";
 import { LoadingState } from '../../velica/LoadingState';
 import { LanguageSwitcher, useI18n } from '../../../i18n/I18n';
@@ -348,7 +349,7 @@ const getOpenKeysForPath = (p: string): string[] => {
           key: 'security',
           label: <Link to={ROUTE_PATHS.PROFILE.SECURITY}>{translateUI("Bảo mật & Mật khẩu")}</Link>,
         },
-        { key: 'demo', label: <Link to={ROUTE_PATHS.DEMO}>Demo use case</Link> },
+        ...(demoService.enabled ? [{ key: 'demo', label: <Link to={ROUTE_PATHS.DEMO}>Demo use case</Link> }] : []),
         { type: 'divider' as const },
         {
           key: 'logout',

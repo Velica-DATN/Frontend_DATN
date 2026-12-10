@@ -18,4 +18,8 @@
 - **Data Visualization & Charts:** [Recharts 3](https://recharts.org/)
 - **Data Management & State:** Mock Service dùng dữ liệu mẫu trong bộ nhớ của tab đang mở. Tải lại trang sẽ kết thúc phiên demo.
 
+Giao diện gọi các service trong `src/api/services`. Khi tích hợp backend, thay các lời gọi mock ở lớp service bằng API thật và ánh xạ lỗi theo hợp đồng trong `src/api/ERROR_CONTRACT.md`.
+
+Đặt `VITE_ENABLE_DEMO_UI=false` trước khi build để ẩn trang demo, đăng nhập Google mô phỏng và thông báo hiển thị OTP mẫu. Cấu hình này chỉ điều khiển giao diện. Nguồn dữ liệu của bản build vẫn là mock cho đến khi các service được nối với backend.
+
 ---

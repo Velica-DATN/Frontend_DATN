@@ -31,7 +31,6 @@ export const userService = {
 
   previewTeacherImport: mockService.previewTeacherImport,
   confirmTeacherImport: mockService.confirmTeacherImport,
-  enterDemoRole: mockService.enterDemoRole,
   getSessionUser: mockService.getSessionUser,
   login: mockService.login,
   logout: mockService.logout,

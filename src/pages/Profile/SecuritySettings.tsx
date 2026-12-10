@@ -1,3 +1,4 @@
+import { demoService } from '../../api/services/demoService';
 import { useI18n } from "../../i18n/I18n";
 import React, { useState, useEffect } from 'react';
 import {
@@ -52,9 +53,9 @@ export const SecuritySettings: React.FC = () => {
       const res = await userService.sendProfileSecurityOtp(currentUser.id);
       setOtpLoading(false);
       setOtpSent(true);
-      setCountdown(60);
+      setCountdown(res.resendAfterSeconds);
       message.success(translateUI("Mã OTP xác thực bảo mật đã được gửi đến email {email}", { email: currentUser.email }));
-      message.info({
+      if (demoService.enabled && res.otpCode) message.info({
         content: translateUI("[Email Bảo Mật] Mã xác thực đổi mật khẩu của bạn là: {code} (Hiệu lực: 5 phút)", { code: res.otpCode }),
         duration: 8,
       });

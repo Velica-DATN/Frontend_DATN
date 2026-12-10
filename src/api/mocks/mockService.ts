@@ -139,6 +139,8 @@ interface PendingOtpRecord {
   type: 'PASSWORD_RESET' | 'STUDENT_REGISTER' | 'PROFILE_SECURITY';
 }
 
+const OTP_RESEND_COOLDOWN_SECONDS = 60;
+const PASSWORD_RESET_OTP_EXPIRY_SECONDS = 300;
 const otpStore = new Map<string, PendingOtpRecord>();
 
 function hasStudentMembership(classId: string) {
@@ -622,13 +624,14 @@ export const mockService = {
     const user = usersStore.find((u) => u.email.trim().toLowerCase() === normalized);
     if (!user || user.role === ROLE.ADMIN || user.approvalStatus === 'REJECTED' ||
         user.approvalStatus === 'SUSPENDED' || !user.isEmailVerified) {
-      return { success: true, email: normalized, expiresIn: 300, token: crypto.randomUUID(), otpCode: undefined };
+      return { success: true, email: normalized, expiresIn: PASSWORD_RESET_OTP_EXPIRY_SECONDS, resendAfterSeconds: OTP_RESEND_COOLDOWN_SECONDS, token: crypto.randomUUID(), otpCode: undefined };
     }
 
     const now = Date.now();
     const existing = otpStore.get(`reset_${normalized}`);
-    if (existing && !existing.isLocked && existing.expiresAt - now > 240000) {
-      const waitSecs = Math.ceil((existing.expiresAt - 240000 - now) / 1000);
+    if (existing && !existing.isLocked) {
+      const resendAt = existing.expiresAt - (PASSWORD_RESET_OTP_EXPIRY_SECONDS - OTP_RESEND_COOLDOWN_SECONDS) * 1000;
+      const waitSecs = Math.ceil((resendAt - now) / 1000);
       if (waitSecs > 0) {
         throw new ApiError('OTP_COOLDOWN', { seconds: waitSecs });
       }
@@ -639,7 +642,7 @@ export const mockService = {
 
     otpStore.set(`reset_${normalized}`, {
       code: newCode,
-      expiresAt: now + 5 * 60 * 1000,
+      expiresAt: now + PASSWORD_RESET_OTP_EXPIRY_SECONDS * 1000,
       attempts: 0,
       isLocked: false,
       token: generatedToken,
@@ -649,7 +652,8 @@ export const mockService = {
     return {
       success: true,
       email: normalized,
-      expiresIn: 300,
+      expiresIn: PASSWORD_RESET_OTP_EXPIRY_SECONDS,
+      resendAfterSeconds: OTP_RESEND_COOLDOWN_SECONDS,
       token: generatedToken,
       otpCode: newCode,
     };
@@ -735,7 +739,7 @@ export const mockService = {
       isLocked: false,
       type: 'STUDENT_REGISTER',
     });
-    return { success: true, email: normalized, otpCode: newCode };
+    return { success: true, email: normalized, otpCode: newCode, resendAfterSeconds: OTP_RESEND_COOLDOWN_SECONDS };
   },
 
   verifyRegistrationOtp: async (email: string, otp: string) => {
@@ -772,7 +776,7 @@ export const mockService = {
       isLocked: false,
       type: 'PROFILE_SECURITY',
     });
-    return { success: true, email: user.email, otpCode: newCode };
+    return { success: true, email: user.email, otpCode: newCode, resendAfterSeconds: OTP_RESEND_COOLDOWN_SECONDS };
   },
 
   changePassword: async (userId: string, currentPassword: string, newPassword: string, otp: string) => {

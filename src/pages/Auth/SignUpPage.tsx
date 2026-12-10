@@ -1,3 +1,4 @@
+import { demoService } from '../../api/services/demoService';
 import { LanguageSwitcher, useI18n } from "../../i18n/I18n";
 import React, { useState, useEffect } from 'react';
 import { Form, Input, Button, Typography, message, Checkbox, Row, Col, Alert, Steps } from 'antd';
@@ -37,7 +38,7 @@ export const SignUpPage: React.FC = () => {
 
   // OTP Verification state
   const [otpValue, setOtpValue] = useState('');
-  const [otpCooldown, setOtpCooldown] = useState(60);
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const [isCooldownActive, setIsCooldownActive] = useState(false);
 
   useEffect(() => {
@@ -67,10 +68,10 @@ export const SignUpPage: React.FC = () => {
 
       setLoading(false);
       setCurrentStep(1);
-      setOtpCooldown(60);
+      setOtpCooldown(res.resendAfterSeconds);
       setIsCooldownActive(true);
       message.success(translateUI("Mã xác thực email đã được gửi đến: {email}", { email }));
-      message.info({
+      if (demoService.enabled && res.otpCode) message.info({
         content: translateUI("[Hộp thư Sinh viên] Mã xác thực Velica của bạn: {code} (Hiệu lực: 10 phút)", { code: res.otpCode }),
         duration: 8,
       });
@@ -90,10 +91,10 @@ export const SignUpPage: React.FC = () => {
       setLoading(true);
       const res = await userService.sendRegistrationCode(studentData.email);
       setLoading(false);
-      setOtpCooldown(60);
+      setOtpCooldown(res.resendAfterSeconds);
       setIsCooldownActive(true);
       message.success(translateUI("Đã gửi lại mã xác minh mới vào email của bạn."));
-      message.info({
+      if (demoService.enabled && res.otpCode) message.info({
         content: translateUI("[Hộp thư Sinh viên] Mã xác minh Velica mới: {code}", { code: res.otpCode }),
         duration: 8,
       });

@@ -1,8 +1,9 @@
+import { demoService } from '../../api/services/demoService';
 import viVN from 'antd/locale/vi_VN';
 import { useState } from 'react';
 import { Alert, Button, Card, Col, ConfigProvider, Empty, Input, List, Row, Select, Space, Steps, Tag, Typography } from 'antd';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { assessmentService, classService, gradingService, userService } from '../../api/services';
+import { assessmentService, classService, gradingService } from '../../api/services';
 import { ROLE, ROLE_LABELS, UserRole } from '../../constants/roleConstants';
 import { ASSESSMENT_STATUS } from '../../constants/assessmentConstants';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
@@ -160,7 +161,7 @@ export const DemoUseCases = () => {
     setBusy(true);
     setError('');
     try {
-      userService.enterDemoRole(role);
+      demoService.enterRole(role);
       navigate(await workArea(selected, role));
     } catch {
       setError("Không mở được khu vực demo.");
