@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { useListViewState } from '../../../router/useListViewState';
@@ -158,10 +159,10 @@ export const ClassList: React.FC = () => {
       ellipsis: true,
       render: (name: string, record: ClassRoom) => (
         <div className="overflow-hidden min-w-0">
-          {record.isDeleted ? <Text strong>{name}</Text> : <Button type="link" className="velica-cell-title p-0" title={name}
-            onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id))}>{name}</Button>}
+          {record.isDeleted ? <Text strong>{name}</Text> : <SystemTooltip title={name}><Button type="link" className="velica-cell-title p-0"
+            onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id))}>{name}</Button></SystemTooltip>}
           {record.description && (
-            <Text type="secondary" className="velica-cell-desc text-truncate d-block" title={record.description}>{record.description}</Text>
+            <SystemTooltip title={record.description}><Text type="secondary" className="velica-cell-desc text-truncate d-block">{record.description}</Text></SystemTooltip>
           )}
         </div>
       ),
@@ -172,8 +173,8 @@ export const ClassList: React.FC = () => {
       key: 'syllabusName',
       width: 190,
       ellipsis: true,
-      render: (name: string, record: ClassRoom) => name && record.syllabusId ? <Button type="link" className="velica-cell-title p-0" title={name}
-        onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', record.syllabusId))}>{name}</Button>
+      render: (name: string, record: ClassRoom) => name && record.syllabusId ? <SystemTooltip title={name}><Button type="link" className="velica-cell-title p-0"
+        onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', record.syllabusId))}>{name}</Button></SystemTooltip>
         : <Text type="secondary">{translateUI("Chưa gán")}</Text>,
     },
     {

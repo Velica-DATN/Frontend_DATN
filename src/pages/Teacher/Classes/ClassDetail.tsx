@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { TableValidationCell } from '../../../components/velica/TableValidationCell';
@@ -23,7 +24,7 @@ import {
   Segmented,
   Progress,
   Alert,
-  Tooltip as AntdTooltip,
+
 } from 'antd';
 import { ProgressBar as BsProgressBar } from 'react-bootstrap';
 import {
@@ -343,17 +344,17 @@ export const ClassDetail: React.FC = () => {
           </Avatar>
           <div style={{ minWidth: 0, overflow: 'hidden' }}>
             <div className="d-flex items-center gap-2">
-              <AntdTooltip title={record.fullName}>
+              <SystemTooltip title={record.fullName}>
                 <Text strong className="velica-cell-title" style={{ maxWidth: 200 }}>
                   {record.fullName}
                 </Text>
-              </AntdTooltip>
+              </SystemTooltip>
             </div>
-            <AntdTooltip title={record.email}>
+            <SystemTooltip title={record.email}>
               <span className="velica-cell-email text-truncate" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: 220, fontSize: 12, color: '#64748B' }}>
                 <Mail size={12} /> {record.email}
               </span>
-            </AntdTooltip>
+            </SystemTooltip>
           </div>
         </div>
       ),
@@ -416,14 +417,14 @@ export const ClassDetail: React.FC = () => {
       ellipsis: true,
       render: (title: string, record: Assessment) => (
         <div className="overflow-hidden min-w-0">
-          <AntdTooltip title={translateUI("{name} (Bấm để xem chi tiết cấu hình và câu hỏi đề thi)", { name: title })} placement="topLeft">
+          <SystemTooltip title={translateUI("{name} (Bấm để xem chi tiết cấu hình và câu hỏi đề thi)", { name: title })}>
             <span
               onClick={() => navigate(assessmentDetailPath(record, true))}
               className="velica-cell-title cursor-pointer hover:text-brand-color font-semibold"
             >
               {title}
             </span>
-          </AntdTooltip>
+          </SystemTooltip>
           <span className="velica-cell-desc-single text-xs text-muted-color d-block truncate">
             {record.totalQuestions} {translateUI("câu hỏi •")} {record.timeLimitMinutes > 0 ? translateUI("{minutes} phút", { minutes: record.timeLimitMinutes }) : translateUI("Tự do")}
           </span>

@@ -1,3 +1,4 @@
+import { SystemTooltip } from "./SystemTooltip";
 import { useI18n } from "../../i18n/I18n";
 import { Button, Modal, Table, type TableProps } from 'antd';
 import { isValidElement, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -104,7 +105,7 @@ export function RecordTable<Row extends object>({
       ...column,
       ellipsis: false,
       render: (value: ReactNode) => typeof value === 'string'
-        ? <span className="velica-table-cell-text" title={value}>{value}</span> : value,
+        ? <SystemTooltip title={value}><span className="velica-table-cell-text">{value}</span></SystemTooltip> : value,
     };
   }), ...(compact ? [{
     title: translateUI('Chi tiết'), key: 'row-details', width: detailsColumnWidth,

@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { RecordTable } from '../RecordTable';
 import React, { useState, useEffect } from 'react';
@@ -118,9 +119,9 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       key: 'category',
       ellipsis: true,
       render: (cat: string) => (
-        <Text strong className="text-primary-color" title={cat}>
+        <SystemTooltip title={cat}><Text strong className="text-primary-color">
           {cat}
-        </Text>
+        </Text></SystemTooltip>
       ),
     },
     {
@@ -184,9 +185,9 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       width: 126,
       ellipsis: true,
       render: (qType?: string) => (
-        <span className="velica-table-cell-text" title={qType || translateUI('Tự luận / Đồ án')}>
+        <SystemTooltip title={qType || translateUI('Tự luận / Đồ án')}><span className="velica-table-cell-text">
           {qType || translateUI('Tự luận / Đồ án')}
-        </span>
+        </span></SystemTooltip>
       ),
     },
     {
@@ -205,7 +206,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       width: 112,
       align: 'center' as const,
       render: (crit?: string) => (
-        <span className="velica-table-cell-text" title={crit || '> 0'}>{crit || '> 0'}</span>
+        <SystemTooltip title={crit || '> 0'}><span className="velica-table-cell-text">{crit || '> 0'}</span></SystemTooltip>
       ),
     },
     {
@@ -214,8 +215,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       key: 'gradingGuide',
       ellipsis: true,
       render: (guide?: string) => (
-        <span
-          title={guide || translateUI('Theo quy chế khảo thí')}
+        <SystemTooltip title={guide || translateUI('Theo quy chế khảo thí')}><span
           className={`text-xs ${
             guide?.startsWith('Theo Rubric')
               ? 'text-brand-color font-semibold'
@@ -223,7 +223,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           }`}
         >
           {guide || translateUI('Theo quy chế khảo thí')}
-        </span>
+        </span></SystemTooltip>
       ),
     },
   ];

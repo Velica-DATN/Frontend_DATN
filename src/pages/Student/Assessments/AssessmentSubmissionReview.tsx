@@ -13,7 +13,6 @@ import {
   Row,
   Col,
   Alert,
-  Tooltip,
   Badge,
   message,
 } from 'antd';

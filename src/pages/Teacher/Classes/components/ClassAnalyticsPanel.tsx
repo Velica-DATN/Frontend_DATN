@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../../components/velica/SystemTooltip";
 import { useI18n, useLocalizedError } from "../../../../i18n/I18n";
 import { LoadingState } from '../../../../components/velica/LoadingState';
 import { RecordTable } from '../../../../components/velica/RecordTable';
@@ -87,8 +88,7 @@ function ExamScoreChart({ exams, cohortSize, onReview }: {
       renderItem={(exam) => <List.Item>
         <div className="class-analytics-exam-row">
           <div className="class-analytics-exam-heading">
-            <Button className="class-analytics-exam-link" size="small" onClick={() => onReview(exam.id)}
-              title={translateUI('Phân tích câu hỏi · {exam}', { exam: exam.title })}>{exam.title}</Button>
+            <SystemTooltip title={translateUI('Phân tích câu hỏi · {exam}', { exam: exam.title })}><Button className="class-analytics-exam-link" size="small" onClick={() => onReview(exam.id)}>{exam.title}</Button></SystemTooltip>
             <strong>{exam.cohortAverage === null ? '—' : exam.cohortAverage.toFixed(2) + '/10'}</strong>
           </div>
           <div className="class-analytics-exam-track" aria-hidden="true">

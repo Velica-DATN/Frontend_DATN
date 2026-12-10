@@ -619,11 +619,52 @@
   margin-bottom: 0 !important;
 }
 
-/* Tooltip styling */
-.ant-tooltip-inner {
-  max-width: 320px !important;
-  font-size: 12.5px !important;
-  line-height: 1.5 !important;
+/* Shared appearance for UI hints and chart data overlays. */
+:root {
+  --velica-tooltip-bg: var(--velica-table-header-bg);
+  --velica-tooltip-color: var(--velica-table-header-text);
+  --velica-tooltip-width: min(320px, calc(100vw - 24px));
+}
+
+.ant-tooltip.ant-tooltip {
+  --antd-arrow-background-color: var(--velica-tooltip-bg);
+  max-width: var(--velica-tooltip-width);
+}
+
+.ant-tooltip .ant-tooltip-inner,
+.recharts-tooltip-wrapper .recharts-default-tooltip,
+.recharts-tooltip-wrapper .velica-chart-tooltip,
+.recharts-tooltip-wrapper .class-analytics-tooltip {
+  max-width: var(--velica-tooltip-width);
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--velica-tooltip-bg);
+  color: var(--velica-tooltip-color);
+  box-shadow: var(--velica-shadow-md);
+  font-size: var(--velica-font-xs);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* Recharts supplies inline defaults for the standard data overlay. */
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: var(--velica-tooltip-bg) !important;
+  border: 0 !important;
+  padding: 7px 10px !important;
+  white-space: normal !important;
+}
+
+.recharts-tooltip-wrapper :is(.recharts-tooltip-label, .recharts-tooltip-item, .velica-chart-tooltip-title, .velica-chart-tooltip-item) {
+  color: var(--velica-tooltip-color) !important;
+}
+
+.velica-action-trigger {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* ==========================================================================

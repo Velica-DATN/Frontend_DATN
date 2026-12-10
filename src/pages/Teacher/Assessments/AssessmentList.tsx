@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
@@ -12,7 +13,6 @@ import {
   message,
   Modal,
   Drawer,
-  Tooltip,
   Select,
 } from 'antd';
 import {
@@ -147,14 +147,14 @@ export const AssessmentList: React.FC = () => {
       ellipsis: true,
       render: (title: string, record: Assessment) => (
         <div className="overflow-hidden min-w-0">
-          <Tooltip title={translateUI("{name} (Bấm để xem chi tiết cấu hình và câu hỏi đề thi)", { name: title })} placement="topLeft">
+          <SystemTooltip title={translateUI("{name} (Bấm để xem chi tiết cấu hình và câu hỏi đề thi)", { name: title })}>
             <span
               onClick={() => navigate(assessmentDetailPath(record))}
               className="velica-cell-title cursor-pointer hover:text-brand-color font-semibold"
             >
               {title}
             </span>
-          </Tooltip>
+          </SystemTooltip>
           <span className="velica-cell-desc-single text-xs text-muted-color d-block truncate">
             {record.totalQuestions} {translateUI("câu hỏi •")} {record.timeLimitMinutes > 0 ? translateUI("{minutes} phút", { minutes: record.timeLimitMinutes }) : translateUI("Tự do")}
           </span>
@@ -168,7 +168,7 @@ export const AssessmentList: React.FC = () => {
       width: 134,
       ellipsis: true,
       render: (clsName: string, record: Assessment) => (
-        <Tooltip title={translateUI("Bấm để mở Lớp {name}", { name: clsName ?? translateUI("Chưa có tên lớp") })} placement="topLeft">
+        <SystemTooltip title={translateUI("Bấm để mở Lớp {name}", { name: clsName ?? translateUI("Chưa có tên lớp") })}>
           <Tag
             color="blue"
             className="cursor-pointer font-semibold text-xs m-0 velica-table-cell-ellipsis hover:opacity-80"
@@ -177,7 +177,7 @@ export const AssessmentList: React.FC = () => {
           >
             {clsName ?? translateUI("Chưa có tên lớp")}
           </Tag>
-        </Tooltip>
+        </SystemTooltip>
       ),
     },
     {

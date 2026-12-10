@@ -6,12 +6,12 @@ import React, { useState, useEffect } from 'react';
 import {
   Segmented,
   Input,
-  Tooltip,
+
 } from 'antd';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { Assessment, Submission } from '../../../interfaces/velica.interfaces';
-import { StudentAssessmentAction, StudentAssessmentStatus } from './StudentAssessmentRow';
+import { StudentAssessmentAction, StudentAssessmentName, StudentAssessmentStatus } from './StudentAssessmentRow';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 
 
@@ -81,40 +81,14 @@ export const StudentAssessments: React.FC = () => {
 
   const columns = [
     {
-      title: 'Bài đánh giá',
-      dataIndex: 'title',
-      key: 'title',
-      ellipsis: true,
-      render: (title: string, record: Assessment) => (
-        <div className="overflow-hidden min-w-0">
-          <Tooltip title={title} placement="topLeft">
-            <span className="velica-cell-title font-semibold">{title}</span>
-          </Tooltip>
-          <span className="velica-cell-desc-single text-xs text-muted-color d-block truncate">
-            {record.className ?? translateUI("Chưa có tên lớp")} {translateUI("• Trọng số:")} <strong>{record.weight}%</strong> • {record.totalQuestions} {translateUI("câu hỏi")}
-          </span>
-        </div>
-      ),
-    },
-    {
-      title: 'Hình thức',
-      dataIndex: 'type',
-      key: 'type',
-      width: 112,
-      render: (type: string) => {
-        if (type === 'HOMEWORK') return <span>{translateUI("Bài tập về nhà")}</span>;
-        if (type === 'QUIZ') return <span>{translateUI('Bài kiểm tra')}</span>;
-        if (type === 'MIDTERM') return <span>{translateUI("Giữa kỳ")}</span>;
-        if (type === 'FINAL') return <span>{translateUI("Cuối kỳ")}</span>;
-        if (type === 'ASSIGNMENT') return <span>{translateUI("Bài tập lớn")}</span>;
-        return <span>{type}</span>;
-      },
+      title: 'Bài đánh giá', dataIndex: 'title', key: 'title',
+      render: (_: string, record: Assessment) => <StudentAssessmentName assessment={record} showClass />,
     },
     {
       title: 'Lịch',
       key: 'schedule',
-      width: 185,
-      render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} showDuration />,
+      width: 164,
+      render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} showDuration compact />,
     },
     {
       title: 'Điểm số & Tình trạng', key: 'scoreStatus', width: 146,
@@ -183,7 +157,7 @@ export const StudentAssessments: React.FC = () => {
             },
           }}
           size="middle"
-          scroll={{ x: 722 }}
+          scroll={{ x: 610 }}
         />
 
     </div>

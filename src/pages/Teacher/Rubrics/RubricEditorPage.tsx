@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { RubricMatrix } from '../../../components/velica/RubricMatrix';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -15,7 +16,6 @@ import {
   message,
   Tabs,
   Popconfirm,
-  Tooltip,
   Divider,
   Row,
   Col,
@@ -373,12 +373,12 @@ export const RubricEditorPage: React.FC = () => {
                               </Space>
 
                               <Space size={[8, 6]} wrap>
-                                <Tooltip title={translateUI("Tự động tính và điền 4 mức điểm 100%, 75%, 50%, 25% dựa trên điểm tối đa")}>
+                                <SystemTooltip title={translateUI("Tự động tính và điền 4 mức điểm 100%, 75%, 50%, 25% dựa trên điểm tối đa")}>
                                   <Button
                                     size="small"
                                     onClick={() => handleQuickFillStandardLevels(cName)}
                                   >{translateUI("Điền 4 mức chuẩn")}</Button>
-                                </Tooltip>
+                                </SystemTooltip>
                                 {criteriaFields.length > 1 && (
                                   <Popconfirm
                                     icon={null}

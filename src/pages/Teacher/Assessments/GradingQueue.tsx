@@ -1,9 +1,10 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Alert, Button, Space, Typography, Tag, Select, Tooltip, Dropdown } from 'antd';
+import { Alert, Button, Space, Typography, Tag, Select,  Dropdown } from 'antd';
 import { CheckCircle2, Clock, Eye, MoreVertical, FileText, ShieldAlert } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { gradingService } from '../../../api/services';
@@ -93,9 +94,9 @@ export const GradingQueue: React.FC = () => {
           : '—';
         return (
           <div style={{ maxWidth: 165 }}>
-            <Tooltip title={name} placement="topLeft">
+            <SystemTooltip title={name}>
               <span className="velica-cell-title">{name}</span>
-            </Tooltip>
+            </SystemTooltip>
             <span className="velica-cell-desc-single text-xs">
               {translateUI("Nộp:")} {timeFormatted}
             </span>
@@ -112,11 +113,11 @@ export const GradingQueue: React.FC = () => {
       render: (cls: string, record: Submission) => {
         const cName = record.className ?? 'Chưa có tên lớp';
         return (
-          <Tooltip title={cName} placement="topLeft">
+          <SystemTooltip title={cName}>
             <Tag color="blue" className="font-semibold text-xs m-0 velica-table-cell-ellipsis" style={{ maxWidth: 140 }}>
               {cName}
             </Tag>
-          </Tooltip>
+          </SystemTooltip>
         );
       },
     },
@@ -126,11 +127,11 @@ export const GradingQueue: React.FC = () => {
       key: 'assessmentTitle',
       ellipsis: true,
       render: (title: string) => (
-        <Tooltip title={title} placement="topLeft">
+        <SystemTooltip title={title}>
           <span className="text-brand-color font-medium velica-table-cell-ellipsis" style={{ maxWidth: 200 }}>
             {title}
           </span>
-        </Tooltip>
+        </SystemTooltip>
       ),
     },
     {

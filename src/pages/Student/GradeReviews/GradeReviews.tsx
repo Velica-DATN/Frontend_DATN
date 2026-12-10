@@ -1,8 +1,9 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
-import { Typography, Button, Tooltip, Drawer, Tag, Space } from 'antd';
+import { Typography, Button,  Drawer, Tag, Space } from 'antd';
 import { MessageSquare, ShieldCheck, CheckCircle2, FileText, ArrowRight } from 'lucide-react';
 import { gradingService } from '../../../api/services';
 import { GradeAppeal } from '../../../interfaces/velica.interfaces';
@@ -83,14 +84,14 @@ export const GradeReviews: React.FC = () => {
       key: 'reason',
       ellipsis: true,
       render: (reason: string, record: GradeAppeal) => (
-        <Tooltip title={reason} placement="topLeft">
+        <SystemTooltip title={reason}>
           <span
             className="velica-cell-desc text-truncate d-block cursor-pointer"
             onClick={() => handleOpenDetail(record)}
           >
             {reason}
           </span>
-        </Tooltip>
+        </SystemTooltip>
       ),
     },
     {
@@ -107,7 +108,7 @@ export const GradeReviews: React.FC = () => {
       width: 176,
       ellipsis: true,
       render: (resp?: string, record?: GradeAppeal) => (
-        <Tooltip title={resp || translateUI("Đang chờ giảng viên xem lại bài thi và chấm điểm...")} placement="topLeft">
+        <SystemTooltip title={resp || translateUI("Đang chờ giảng viên xem lại bài thi và chấm điểm...")}>
           <span
             className={`cursor-pointer text-truncate d-block ${
               resp ? 'velica-score-high font-semibold' : 'velica-cell-desc'
@@ -116,7 +117,7 @@ export const GradeReviews: React.FC = () => {
           >
             {resp || translateUI("Chờ giảng viên chấm lại...")}
           </span>
-        </Tooltip>
+        </SystemTooltip>
       ),
     },
     {

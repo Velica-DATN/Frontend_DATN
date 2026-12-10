@@ -1,8 +1,9 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { Bookmark, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Col, Input, Modal, Progress, Radio, Result, Row, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Col, Input, Modal, Progress, Radio, Result, Row, Space, Typography } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { Assessment, ExamAttempt, Question } from '../../../interfaces/velica.interfaces';
@@ -10,6 +11,7 @@ import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { TimerDisplay } from '../../../components/velica/TimerDisplay/TimerDisplay';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import { answerSelection, QuestionOptionLabel, QuestionPrompt } from '../../../components/velica/QuestionView/QuestionView';
+import logoImg from '../../../assets/logo.png';
 import './studentAssessment.css';
 
 type AnswerRevision = Pick<ExamAttempt, 'answers' | 'revision'>;
@@ -271,25 +273,31 @@ export const AssessmentTaking = () => {
   })) ?? [];
 
   return (
-    <section className="velica-student-taking">
-      <Space direction="vertical" size="large" className="w-100">
-        <div className="velica-taking-header velica-exam-toolbar">
-          <h1 className="velica-page-title">{assessment.title}</h1>
-          <Space wrap>
+    <>
+      <header className="velica-exam-toolbar">
+        <div className="velica-exam-toolbar-inner">
+          <img className="velica-exam-logo" src={logoImg} alt="Velica" width={36} height={36} />
+          <SystemTooltip title={assessment.title}><h1 className="velica-exam-title">{assessment.title}</h1></SystemTooltip>
+          <div className="velica-exam-toolbar-actions">
             {questions.length > 0 && <Button className="velica-exam-nav-link" href="#exam-question-navigation">{translateUI('Câu hỏi')}</Button>}
             <TimerDisplay totalSeconds={remaining} size="md" />
             <Button type="primary" disabled={!online} loading={submittingUi} onClick={() => setConfirm(true)}>
               {remaining > 0 ? translateUI("Nộp bài") : translateUI("Lấy biên nhận")}
             </Button>
-          </Space>
+          </div>
         </div>
+      </header>
+      <main className="velica-student-taking">
+      <Space direction="vertical" size="large" className="w-100">
         {!online && <Alert type="warning" message={translateUI("Mất kết nối. Giữ màn làm bài mở để đồng bộ khi có mạng.")} />}
         {error && <Alert type="error" message={translateUI(error)} />}
         {question && <Row gutter={[16, 16]}>
           <Col xs={24} lg={17}>
             <div ref={questionRef} className="velica-exam-question"><Card className="velica-reading-panel" title={translateUI('Câu {current} / {total} · {points} điểm', {
               current: index + 1, total: questions.length, points: question.points ?? 0,
-            })} extra={<Tag className="m-0 velica-exam-state" data-state={statusOf(question.id)}>{questionStatus[statusOf(question.id)]}</Tag>}>
+            })} extra={<span className="velica-exam-save-indicator" data-state={statusOf(question.id)} role="status">
+              {questionStatus[statusOf(question.id)]}
+            </span>}>
               <Space direction="vertical" size="large" className="w-100">
                 <QuestionPrompt content={question.content} imageUrl={question.imageUrl} imageAlt={question.imageAlt} />
                 {question.type === QUESTION_TYPE.MULTI_CHOICE ? (
@@ -333,28 +341,27 @@ export const AssessmentTaking = () => {
               </div>
               <div className="velica-taking-question-index">
                 {visibleQuestions.map(({ entry, position }) => (
-                  <Button key={entry.id} className="velica-exam-state" data-state={statusOf(entry.id)}
-                    title={translateUI('Câu {number} · {status}', { number: position + 1, status: questionStatus[statusOf(entry.id)] })}
+                  <SystemTooltip title={translateUI('Câu {number} · {status}', { number: position + 1, status: questionStatus[statusOf(entry.id)] })}><Button key={entry.id} className="velica-exam-state" data-state={statusOf(entry.id)}
                     aria-label={translateUI('Câu {number} · {status}', { number: position + 1, status: questionStatus[statusOf(entry.id)] })
                       + (marked.has(entry.id) ? ' · ' + translateUI('Đã đánh dấu xem lại') : '')}
                     aria-current={position === index ? 'step' : undefined}
                     disabled={!assessment.allowBackNavigation && position !== index}
-                    onClick={() => moveToQuestion(position)}>{position + 1}{marked.has(entry.id) && <Bookmark size={12} fill="currentColor" aria-hidden />}</Button>
+                    onClick={() => moveToQuestion(position)}>{position + 1}{marked.has(entry.id) && <Bookmark size={12} fill="currentColor" aria-hidden />}</Button></SystemTooltip>
                 ))}
               </div>
               {!visibleQuestions.length && <Typography.Text type="secondary">{translateUI('Chưa có câu đánh dấu xem lại.')}</Typography.Text>}
               <div className="velica-exam-legend">
-                {(['saved', 'pending', 'empty'] as const).map((state) => <Tag key={state} className="velica-exam-state" data-state={state}>{questionStatus[state]}</Tag>)}
+                {(['saved', 'pending', 'empty'] as const).map((state) => <span key={state} className="velica-exam-save-indicator" data-state={state}>{questionStatus[state]}</span>)}
               </div>
-              <div className="velica-exam-save" role="status">
-                {pendingCount > 0
-                  ? translateUI('{count} câu có thay đổi chưa đồng bộ.', { count: pendingCount })
-                  : acceptedAt ? translateUI('Lần lưu gần nhất: {time}', { time: new Date(acceptedAt).toLocaleTimeString(locale) })
-                    : translateUI('Câu trả lời được lưu tự động.')}
-                {pendingCount > 0 && <Button size="small" loading={savingAnswers} disabled={!online || readOnly}
-              onClick={() => void synchronize().catch(() => setSaveMessage('Chưa thể lưu. Hãy thử lại.'))}>{translateUI('Lưu câu trả lời')}</Button>}
-                {pendingCount > 0 && saveMessage && <Typography.Text type="secondary">{translateUI(saveMessage)}</Typography.Text>}
-              </div>
+              {(pendingCount > 0 || acceptedAt) && <div className="velica-exam-save">
+                <span role="status">{pendingCount > 0
+                  ? translateUI(saveMessage || 'Chờ đồng bộ')
+                  : acceptedAt && translateUI('Đã lưu lúc {time}', {
+                    time: new Date(acceptedAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+                  })}</span>
+                {pendingCount > 0 && <Button type="link" size="small" loading={savingAnswers} disabled={!online || readOnly}
+                  onClick={() => void synchronize().catch(() => setSaveMessage('Chưa thể lưu. Hãy thử lại.'))}>{translateUI('Lưu ngay')}</Button>}
+              </div>}
             </Card>
           </Col>
         </Row>}
@@ -368,6 +375,7 @@ export const AssessmentTaking = () => {
           ? 'Hệ thống sẽ đồng bộ câu trả lời trước khi nộp.'
           : 'Đã hết giờ. Hệ thống chỉ chốt các câu trả lời đã nhận.')}</div>}
       </Modal>
-    </section>
+      </main>
+    </>
   );
 };

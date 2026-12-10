@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../velica/SystemTooltip";
 import { LoadingState } from '../../velica/LoadingState';
 import { LanguageSwitcher, useI18n } from '../../../i18n/I18n';
 import React, { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
@@ -11,7 +12,6 @@ import {
   Badge,
   Tag,
   Button,
-  Tooltip,
   Modal,
   Drawer,
   message,
@@ -559,7 +559,7 @@ const getOpenKeysForPath = (p: string): string[] => {
                   }
 
                   return (
-                    <Tooltip key={group.key} placement="right" title={translateUI(group.title)}>
+                    <SystemTooltip key={group.key} placement="right" title={translateUI(group.title)}>
                       <div
                         role="button"
                         tabIndex={0}
@@ -575,7 +575,7 @@ const getOpenKeysForPath = (p: string): string[] => {
                       >
                         {group.icon}
                       </div>
-                    </Tooltip>
+                    </SystemTooltip>
                   );
                 })}
               </div>
@@ -594,7 +594,7 @@ const getOpenKeysForPath = (p: string): string[] => {
 
           {/* Footer Toggle Button */}
           <div className={collapsed ? "velica-sider-footer-collapsed" : "velica-sider-footer"}>
-            <Button
+            <SystemTooltip title={collapsed ? translateUI("Mở rộng menu") : translateUI("Thu gọn menu")}><Button
               type="text"
               onClick={toggleSidebarCollapse}
               icon={
@@ -605,10 +605,9 @@ const getOpenKeysForPath = (p: string): string[] => {
                 )
               }
               className="velica-sider-toggle-btn"
-              title={collapsed ? translateUI("Mở rộng menu") : translateUI("Thu gọn menu")}
             >
               {!collapsed && translateUI("Thu gọn menu")}
-            </Button>
+            </Button></SystemTooltip>
           </div>
         </div>
       </Sider>
@@ -655,13 +654,13 @@ const getOpenKeysForPath = (p: string): string[] => {
                 width="min(420px, 100vw)">{notificationList}</Drawer>
             </>}
             {/* Profile Dropdown */}
-            <Dropdown menu={userMenu} placement="bottomRight" trigger={['click']}>
+            <SystemTooltip title={currentUser.fullName}><span className="velica-action-trigger">
+              <Dropdown menu={userMenu} placement="bottomRight" trigger={['click']}>
               <div
                 role="button"
                 tabIndex={0}
                 aria-label={translateUI("Tài khoản: {name}", { name: currentUser.fullName })}
                 className="velica-header-user-btn"
-                title={currentUser.fullName}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -676,7 +675,8 @@ const getOpenKeysForPath = (p: string): string[] => {
                   {currentUser.fullName}
                 </span>
               </div>
-            </Dropdown>
+              </Dropdown>
+            </span></SystemTooltip>
           </div>
         </Header>
 

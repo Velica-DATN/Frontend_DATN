@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { ActionMenu } from '../../../components/velica/ActionMenu';
@@ -9,7 +10,7 @@ import {
   Tag,
   Modal,
   message,
-  Tooltip,
+
 } from 'antd';
 import {
   Award,
@@ -60,16 +61,15 @@ export const RubricList: React.FC = () => {
       ellipsis: true,
       render: (title: string, record: Rubric) => (
         <div className="overflow-hidden min-w-0">
-          <Link
+          <SystemTooltip title={title}><Link
             className="velica-cell-title"
             to={ROUTE_PATHS.TEACHER.RUBRICS_DETAIL.replace(':id', encodeURIComponent(record.id))}
-            title={title}
           >
             {title}
-          </Link>
-          <span className="velica-cell-desc d-block text-truncate text-muted-color" title={record.description}>
+          </Link></SystemTooltip>
+          <SystemTooltip title={record.description}><span className="velica-cell-desc d-block text-truncate text-muted-color">
             {record.description}
-          </span>
+          </span></SystemTooltip>
         </div>
       ),
     },

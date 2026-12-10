@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { ActionMenu } from '../../../components/velica/ActionMenu';
@@ -140,12 +141,11 @@ export const LessonList: React.FC = () => {
             >
               {title}
             </button>
-            <span
+            <SystemTooltip title={record.description}><span
               className="velica-cell-desc text-muted-color d-block truncate"
-              title={record.description}
             >
               {record.description}
-            </span>
+            </span></SystemTooltip>
           </div>
         ),
       },

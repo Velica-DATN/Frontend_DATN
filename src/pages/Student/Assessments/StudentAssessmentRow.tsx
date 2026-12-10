@@ -1,12 +1,34 @@
-import { Button, Typography } from 'antd';
+import { Button } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
+import { SystemTooltip } from '../../../components/velica/SystemTooltip';
 import { useI18n } from '../../../i18n/I18n';
 import type { Assessment, Submission } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import './studentAssessment.css';
 
 type Props = { assessment: Assessment; submission?: Submission };
+
+const assessmentTypes: Record<string, string> = {
+  HOMEWORK: 'Bài tập về nhà', QUIZ: 'Bài kiểm tra', MIDTERM: 'Giữa kỳ',
+  FINAL: 'Cuối kỳ', ASSIGNMENT: 'Bài tập lớn', PRACTICE: 'Luyện tập',
+};
+
+export function StudentAssessmentName({ assessment, showClass }: { assessment: Assessment; showClass?: boolean }) {
+  const { t } = useI18n();
+  const type = t(assessmentTypes[assessment.type] ?? assessment.type);
+  const className = showClass ? assessment.className : undefined;
+  return <SystemTooltip title={<div>
+    <strong>{assessment.title}</strong>
+    {className && <div>{className}</div>}
+    <div>{type} · {t('Trọng số')}: {assessment.weight}% · {assessment.totalQuestions} {t('câu hỏi')}</div>
+  </div>}>
+    <div className="velica-student-assessment-name" tabIndex={0}>
+      <span className="velica-cell-title">{assessment.title}</span>
+      <span className="velica-cell-desc-single">{[className, type].filter(Boolean).join(' · ')}</span>
+    </div>
+  </SystemTooltip>;
+}
 
 function getWindowStatus(assessment: Assessment) {
   const now = Date.now();
@@ -19,14 +41,8 @@ export function StudentAssessmentStatus({ assessment, submission }: Props) {
   const { t } = useI18n();
   if (!submission) return <StatusBadge status={getWindowStatus(assessment)} size="sm" />;
   return assessment.gradesPublishedAt && submission.score != null
-    ? <div className="velica-status-stack">
-      <strong className="velica-score-high">{submission.score} / {submission.maxScore}</strong>
-      <StatusBadge status="GRADES_RELEASED" size="sm" />
-    </div>
-    : <div className="velica-status-stack">
-      <StatusBadge status="SUBMITTED" size="sm" />
-      <Typography.Text type="secondary">{t('Chờ công bố điểm')}</Typography.Text>
-    </div>;
+    ? <strong className="velica-score-high">{submission.score} / {submission.maxScore}</strong>
+    : <StatusBadge status="UNPUBLISHED" label={t('Chờ công bố điểm')} size="sm" />;
 }
 
 export function StudentAssessmentAction({ assessment, submission }: Props) {

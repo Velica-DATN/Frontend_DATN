@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -16,7 +17,6 @@ import {
   Radio,
   Row,
   Col,
-  Tooltip,
   Select,
 } from 'antd';
 import {
@@ -239,9 +239,9 @@ export const RoleManagement: React.FC = () => {
               </Tag>
             )}
           </div>
-          <div className="text-secondary-color text-xs mt-1 leading-normal text-truncate" title={record.description}>
+          <SystemTooltip title={record.description}><div className="text-secondary-color text-xs mt-1 leading-normal text-truncate">
             {record.description}
-          </div>
+          </div></SystemTooltip>
         </div>
       ),
     },
@@ -277,10 +277,10 @@ export const RoleManagement: React.FC = () => {
       render: (status: 'ACTIVE' | 'INACTIVE', record: SystemRoleItem) => {
         const badge = <StatusBadge status={status} label={status === 'ACTIVE' ? translateUI("Đang hoạt động") : translateUI("Tạm ngừng")} size="sm" />;
         return record.isSystem
-          ? <Tooltip title={translateUI("Vai trò hệ thống luôn duy trì trạng thái hoạt động")}><span>{badge}</span></Tooltip>
-          : <Tooltip title={translateUI("Đổi trạng thái")}><Button type="text" size="small" className="p-0"
+          ? <SystemTooltip title={translateUI("Vai trò hệ thống luôn duy trì trạng thái hoạt động")}><span>{badge}</span></SystemTooltip>
+          : <SystemTooltip title={translateUI("Đổi trạng thái")}><Button type="text" size="small" className="p-0"
             aria-label={status === 'ACTIVE' ? translateUI("Tạm ngừng vai trò") : translateUI("Kích hoạt vai trò")}
-            onClick={() => handleToggleStatus(record)}>{badge}</Button></Tooltip>;
+            onClick={() => handleToggleStatus(record)}>{badge}</Button></SystemTooltip>;
       },
     },
     {
@@ -298,24 +298,24 @@ export const RoleManagement: React.FC = () => {
       align: 'right' as const,
       render: (_: unknown, record: SystemRoleItem) => (
         <Space size={4}>
-          <Tooltip title={translateUI("Chỉnh sửa vai trò")}>
+          <SystemTooltip title={translateUI("Chỉnh sửa vai trò")}>
             <Button
               type="text"
               size="small"
               icon={<Edit size={16} className="text-brand-color" />}
               onClick={() => handleOpenEdit(record)}
             />
-          </Tooltip>
+          </SystemTooltip>
 
           {record.isSystem ? (
-            <Tooltip title={translateUI("Vai trò hệ thống mặc định không thể xóa")}>
+            <SystemTooltip title={translateUI("Vai trò hệ thống mặc định không thể xóa")}>
               <Button
                 type="text"
                 size="small"
                 disabled
                 icon={<Trash2 size={16} className="text-muted-color opacity-30" />}
               />
-            </Tooltip>
+            </SystemTooltip>
           ) : (
             <Popconfirm
               icon={null}
@@ -330,14 +330,14 @@ export const RoleManagement: React.FC = () => {
               cancelText={translateUI("Hủy")}
               okButtonProps={{ danger: true }}
             >
-              <Tooltip title={translateUI("Xóa vai trò tùy chỉnh")}>
+              <SystemTooltip title={translateUI("Xóa vai trò tùy chỉnh")}>
                 <Button
                   type="text"
                   size="small"
                   danger
                   icon={<Trash2 size={16} />}
                 />
-              </Tooltip>
+              </SystemTooltip>
             </Popconfirm>
           )}
         </Space>

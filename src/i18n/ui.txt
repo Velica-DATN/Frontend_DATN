@@ -2023,7 +2023,7 @@ Cần chấm|Needs grading
 Đã đủ tiêu chí|Rubric complete
 Cần chấm ({count})|Needs grading ({count})
 Không còn câu tự luận cần chấm.|No written responses left to grade.
-Chờ công bố điểm|Awaiting grade release
+Chờ công bố điểm|Awaiting grades
 Điểm sẽ hiển thị sau khi giảng viên công bố.|Your grade will appear after the instructor releases the results.
 Chờ kết nối để lưu|Waiting for connection
 Chờ đồng bộ|Pending sync
@@ -2043,3 +2043,5 @@ Hệ thống sẽ đồng bộ câu trả lời trước khi nộp.|Answers will
 Đã hết giờ. Hệ thống chỉ chốt các câu trả lời đã nhận.|Time is up. Only answers already received will be submitted.
 {count}/{total} câu đạt điểm tối đa|{count}/{total} questions received full credit
 Đang lưu|Saving
+Đã lưu lúc {time}|Saved at {time}
+Lưu ngay|Save now

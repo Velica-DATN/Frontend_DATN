@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
@@ -21,7 +22,7 @@ import {
   Select,
   message,
   Avatar,
-  Tooltip,
+
 } from 'antd';
 import {
   BookOpen,
@@ -56,7 +57,7 @@ import {
   GradeAuditLog,
 } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { StudentAssessmentAction, StudentAssessmentStatus } from '../Assessments/StudentAssessmentRow';
+import { StudentAssessmentAction, StudentAssessmentName, StudentAssessmentStatus } from '../Assessments/StudentAssessmentRow';
 import { SyllabusView } from '../../../components/velica/SyllabusView/SyllabusView';
 import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/GradeAppealModal';
 
@@ -143,40 +144,14 @@ export const StudentClassDetail: React.FC = () => {
   // Assessment table columns
   const assessmentColumns = [
     {
-      title: 'Bài đánh giá',
-      dataIndex: 'title',
-      key: 'title',
-      ellipsis: true,
-      render: (title: string, record: Assessment) => (
-        <div style={{ maxWidth: 250 }}>
-          <Tooltip title={title} placement="topLeft">
-            <span className="velica-cell-title">{title}</span>
-          </Tooltip>
-          <span className="velica-cell-desc-single text-xs">
-            {translateUI("Trọng số:")} <strong>{record.weight}%</strong> • {record.totalQuestions} {translateUI("câu hỏi")}
-          </span>
-        </div>
-      ),
-    },
-    {
-      title: 'Hình thức',
-      dataIndex: 'type',
-      key: 'type',
-      width: 110,
-      render: (type: string) => {
-        if (type === 'HOMEWORK') return <span>{translateUI("Bài tập về nhà")}</span>;
-        if (type === 'QUIZ') return <span>{translateUI("Trắc nghiệm")}</span>;
-        if (type === 'MIDTERM') return <span>{translateUI("Giữa kỳ")}</span>;
-        if (type === 'FINAL') return <span>{translateUI("Cuối kỳ")}</span>;
-        if (type === 'ASSIGNMENT') return <span>{translateUI("Bài tập lớn")}</span>;
-        return <span>{type}</span>;
-      },
+      title: 'Bài đánh giá', dataIndex: 'title', key: 'title',
+      render: (_: string, record: Assessment) => <StudentAssessmentName assessment={record} />,
     },
     {
       title: 'Lịch',
       key: 'schedule',
-      width: 174,
-      render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} showDuration />,
+      width: 164,
+      render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} showDuration compact />,
     },
     {
       title: 'Điểm số & Tình trạng', key: 'scoreStatus', width: 146,
@@ -212,9 +187,9 @@ export const StudentClassDetail: React.FC = () => {
             {name.charAt(name.lastIndexOf(' ') + 1) || name.charAt(0)}
           </Avatar>
           <div className="overflow-hidden">
-            <Tooltip title={name} placement="topLeft">
+            <SystemTooltip title={name}>
               <span className="font-semibold text-primary-color velica-table-cell-ellipsis">{name}</span>
-            </Tooltip>
+            </SystemTooltip>
             <span className="text-xs text-muted-color velica-table-cell-ellipsis">{record.email}</span>
           </div>
         </div>

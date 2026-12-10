@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { useListViewState } from '../../../router/useListViewState';
@@ -16,7 +17,6 @@ import {
   Input,
   InputNumber,
   message,
-  Tooltip,
   Segmented,
 } from 'antd';
 import {
@@ -170,13 +170,13 @@ export const AssessmentResults: React.FC = () => {
         return (
           <div>
             <div className="d-flex items-center gap-1.5 flex-wrap">
-              <Tooltip title={name}>
+              <SystemTooltip title={name}>
                 <Text strong className="velica-cell-title">
                   {name}
                 </Text>
-              </Tooltip>
+              </SystemTooltip>
               {studentAppeal && (
-                <Tooltip title={translateUI("Có đơn phúc khảo: \"{reason}\"", { reason: studentAppeal.reason })}>
+                <SystemTooltip title={translateUI("Có đơn phúc khảo: \"{reason}\"", { reason: studentAppeal.reason })}>
                   <Tag
                     color="purple"
                     className="m-0 text-2xs font-bold cursor-pointer"
@@ -188,7 +188,7 @@ export const AssessmentResults: React.FC = () => {
                   >
                     {translateUI("Có đơn phúc khảo")}
                   </Tag>
-                </Tooltip>
+                </SystemTooltip>
               )}
             </div>
             <Text type="secondary" className="velica-cell-desc text-truncate d-block">
@@ -213,11 +213,11 @@ export const AssessmentResults: React.FC = () => {
       key: 'violationCount',
       render: (v: number) =>
         v > 0 ? (
-          <Tooltip title={translateUI("{count} lần ghi nhận rời tab thi hoặc thoát toàn màn hình (Proctoring Log)", { count: v })}>
+          <SystemTooltip title={translateUI("{count} lần ghi nhận rời tab thi hoặc thoát toàn màn hình (Proctoring Log)", { count: v })}>
             <Tag color="warning" className="rounded-2 d-inline-flex items-center gap-1">
               <AlertTriangle size={12} /> {v} {translateUI("lần")}
             </Tag>
-          </Tooltip>
+          </SystemTooltip>
         ) : (
           <span className="text-muted-color">{translateUI("0 lần")}</span>
         ),
@@ -237,11 +237,11 @@ export const AssessmentResults: React.FC = () => {
               {score !== null ? `${score} / ${record.maxScore}` : translateUI("Chưa có điểm")}
             </span>
             {hasOverride && (
-              <Tooltip title={translateUI("Điểm số đã từng được điều chỉnh bởi Giảng viên")}>
+              <SystemTooltip title={translateUI("Điểm số đã từng được điều chỉnh bởi Giảng viên")}>
                 <Button type="text" size="small" className="p-0" onClick={openAudit} aria-label={translateUI("Xem lịch sử điều chỉnh điểm")}>
                   <StatusBadge status="ADJUSTED" size="sm" />
                 </Button>
-              </Tooltip>
+              </SystemTooltip>
             )}
           </div>
         );

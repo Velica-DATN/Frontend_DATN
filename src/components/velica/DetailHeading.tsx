@@ -1,3 +1,4 @@
+import { SystemTooltip } from "./SystemTooltip";
 import { useI18n } from "../../i18n/I18n";
 import { Space, Typography } from 'antd';
 import type { MouseEvent, ReactNode } from 'react';
@@ -33,9 +34,9 @@ export function DetailHeading({ title, parent, ancestor, returnTo, onParentClick
     </Link>}
     {parent && <nav aria-label={translateUI("Đường dẫn trang")} className="velica-breadcrumb">
       <ol>
-        {ancestor && <li><Link to={ancestor.to} title={translateUI(ancestor.label)} onClick={(event) => follow(event, ancestor.to)}>{translateUI(ancestor.label)}</Link></li>}
-        <li><Link to={parent.to} title={translateUI(parent.label)} onClick={(event) => follow(event, parent.to)}>{translateUI(parent.label)}</Link></li>
-        <li aria-current="page" title={currentLabel ? translateUI(currentLabel) : title}><span>{currentLabel ? translateUI(currentLabel) : title}</span></li>
+        {ancestor && <li><SystemTooltip title={translateUI(ancestor.label)}><Link to={ancestor.to} onClick={(event) => follow(event, ancestor.to)}>{translateUI(ancestor.label)}</Link></SystemTooltip></li>}
+        <li><SystemTooltip title={translateUI(parent.label)}><Link to={parent.to} onClick={(event) => follow(event, parent.to)}>{translateUI(parent.label)}</Link></SystemTooltip></li>
+        <SystemTooltip title={currentLabel ? translateUI(currentLabel) : title}><li aria-current="page"><span>{currentLabel ? translateUI(currentLabel) : title}</span></li></SystemTooltip>
       </ol>
     </nav>}
     </div>}

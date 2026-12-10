@@ -2,7 +2,7 @@ import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import React, { useState, useEffect } from 'react';
-import { Card, Typography, Button, Space, Tag, Alert, Row, Col, Divider, Tooltip } from 'antd';
+import { Card, Typography, Button, Space, Tag, Alert, Row, Col, Divider } from 'antd';
 import { Clock, CheckCircle, Calendar, AlertCircle } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import dayjs from 'dayjs';

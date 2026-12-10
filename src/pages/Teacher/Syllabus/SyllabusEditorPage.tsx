@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -18,7 +19,6 @@ import {
   Divider,
   message,
   Alert,
-  Tooltip,
   Popconfirm,
 } from 'antd';
 import {
@@ -714,7 +714,7 @@ export const SyllabusEditorPage: React.FC = () => {
                                   const { value, closable, onClose } = tagProps;
                                   const cloItem = availableCLOs.find((c) => c.code === value);
                                   return (
-                                    <Tooltip title={cloItem?.description || value} placement="top">
+                                    <SystemTooltip title={cloItem?.description || value}>
                                       <Tag
                                         color="blue"
                                         closable={closable}
@@ -723,7 +723,7 @@ export const SyllabusEditorPage: React.FC = () => {
                                       >
                                         {value}
                                       </Tag>
-                                    </Tooltip>
+                                    </SystemTooltip>
                                   );
                                 }}
                                 className="w-100"
@@ -736,10 +736,9 @@ export const SyllabusEditorPage: React.FC = () => {
                               {availableCLOs.map((clo) => {
                                 const isSelected = currentSelectedCLOs.includes(clo.code);
                                 return (
-                                  <Tooltip
+                                  <SystemTooltip
                                     key={clo.code}
                                     title={clo.description || translateUI("Chưa có mô tả")}
-                                    placement="top"
                                   >
                                     <Tag
                                       color={isSelected ? 'blue' : 'default'}
@@ -755,7 +754,7 @@ export const SyllabusEditorPage: React.FC = () => {
                                         {clo.code}
                                       </span>
                                     </Tag>
-                                  </Tooltip>
+                                  </SystemTooltip>
                                 );
                               })}
                             </div>

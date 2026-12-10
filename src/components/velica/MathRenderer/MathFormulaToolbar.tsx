@@ -1,6 +1,7 @@
+import { SystemTooltip } from "../SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import React, { useState } from 'react';
-import { Button, Tooltip, Space, Card, Typography, Modal } from 'antd';
+import { Button,  Space, Card, Typography, Modal } from 'antd';
 import { Binary, HelpCircle, Sparkles, BookOpen } from 'lucide-react';
 import { MathRenderer } from './MathRenderer';
 
@@ -72,7 +73,7 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
         <div className="mt-2 pt-2 border-top">
           <div className="d-flex flex-wrap gap-1">
             {COMMON_SNIPPETS.map((snippet, idx) => (
-              <Tooltip
+              <SystemTooltip
                 key={idx}
                 title={
                   <div className="text-center p-1">
@@ -91,7 +92,7 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
                 >
                   {translateUI(snippet.label)}
                 </Button>
-              </Tooltip>
+              </SystemTooltip>
             ))}
           </div>
 

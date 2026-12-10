@@ -1,3 +1,4 @@
+import { SystemTooltip } from "./SystemTooltip";
 import React from 'react';
 import { Button, Dropdown } from 'antd';
 import type { MenuProps } from 'antd';
@@ -34,16 +35,17 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   }));
 
   return (
-    <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
+    <SystemTooltip title={compact ? displayLabel : undefined}><span className="velica-action-trigger">
+      <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
       <Button
         size={compact ? 'small' : 'middle'}
         className={compact ? 'velica-compact-action' : undefined}
         aria-label={displayLabel}
-        title={compact ? displayLabel : undefined}
         icon={compact ? <MoreHorizontal size={16} aria-hidden /> : undefined}
       >
         {!compact && <>{displayLabel}<ChevronDown size={14} aria-hidden /></>}
       </Button>
-    </Dropdown>
+      </Dropdown>
+    </span></SystemTooltip>
   );
 };

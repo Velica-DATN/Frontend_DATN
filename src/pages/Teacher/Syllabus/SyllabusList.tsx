@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import React, { useState, useEffect } from 'react';
@@ -79,8 +80,8 @@ export const SyllabusList: React.FC = () => {
       <RecordTable<Syllabus> loading={loading} dataSource={filteredSyllabi} scroll={{ x: 610 }}
         columns={[
           { title: 'Đề cương', key: 'name', render: (_, item) => <>
-            <Link className="velica-cell-title" title={item.name} to={detailPath(item.id)}>{item.name}</Link>
-            <Text type="secondary" className="velica-cell-desc-single" title={item.code}>{item.code}</Text>
+            <SystemTooltip title={item.name}><Link className="velica-cell-title" to={detailPath(item.id)}>{item.name}</Link></SystemTooltip>
+            <SystemTooltip title={item.code}><Text type="secondary" className="velica-cell-desc-single">{item.code}</Text></SystemTooltip>
           </> },
           { title: 'Chủ đề', width: 90, align: 'right', className: 'velica-table-number', dataIndex: 'lessonCount' },
           { title: 'Chuẩn đầu ra', width: 172, key: 'clo', render: (_, item) =>

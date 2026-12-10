@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../components/velica/SystemTooltip";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Segmented } from 'antd';
 import catalog from './ui.txt?raw';
@@ -95,7 +96,7 @@ export function LanguageSwitcher() {
   const { language, setLanguage } = useI18n();
   return <Segmented<Language> aria-label={language === 'en' ? 'Language' : 'Ngôn ngữ'} size="small"
     value={language} onChange={setLanguage} options={[
-      { value: 'vi', label: <span lang="vi" title="Tiếng Việt">VI</span> },
-      { value: 'en', label: <span lang="en" title="English">EN</span> },
+      { value: 'vi', label: <SystemTooltip title="Tiếng Việt"><span lang="vi">VI</span></SystemTooltip> },
+      { value: 'en', label: <SystemTooltip title="English"><span lang="en">EN</span></SystemTooltip> },
     ]} />;
 }

@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { useListViewState } from '../../../router/useListViewState';
@@ -276,9 +277,9 @@ export const QuestionList = () => {
           showTotal: (total, range) => range[0] + '–' + range[1] + ' / ' + total + ' câu hỏi' }}
         locale={{ emptyText: 'Không có câu hỏi phù hợp.' }} columns={[
           { title: 'Câu hỏi', render: (_, item) => <div className="question-bank-cell">
-            <Link className="velica-cell-title question-bank-title" to={questionLocation(item.id)} title={item.content}>
+            <SystemTooltip title={item.content}><Link className="velica-cell-title question-bank-title" to={questionLocation(item.id)}>
               <MathRenderer content={item.content} />
-            </Link>
+            </Link></SystemTooltip>
             {item.imageUrl && <div className="velica-cell-desc question-bank-cell-meta">{translateUI("Có ảnh")}</div>}
           </div> },
           { title: 'Loại câu', width: 112, render: (_, item) => translateUI(labels[item.type]) },

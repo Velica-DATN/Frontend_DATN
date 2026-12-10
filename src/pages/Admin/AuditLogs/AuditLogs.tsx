@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -16,7 +17,6 @@ import {
   Drawer,
   Descriptions,
   Divider,
-  Tooltip,
   Alert,
 } from 'antd';
 import {
@@ -216,7 +216,7 @@ export const AuditLogs: React.FC = () => {
       key: 'event',
       width: 174,
       render: (_: unknown, record: GradeAuditLog) => <>
-        <span className="velica-cell-title" title={record.changedBy}>{record.changedBy}</span>
+        <SystemTooltip title={record.changedBy}><span className="velica-cell-title">{record.changedBy}</span></SystemTooltip>
         <span className="velica-table-metadata">{new Date(record.timestamp).toLocaleString(uiLocale)}</span>
         <span className="velica-table-metadata">{record.type === 'APPEAL' ? translateUI("Phúc khảo") : translateUI("Sửa trực tiếp")}
           {record.appealId && ' · ' + record.appealId}</span>
@@ -227,7 +227,7 @@ export const AuditLogs: React.FC = () => {
       key: 'subject',
       width: 198,
       render: (_: unknown, record: GradeAuditLog) => <>
-        <span className="velica-cell-title" title={record.studentName}>{record.studentName}</span>
+        <SystemTooltip title={record.studentName}><span className="velica-cell-title">{record.studentName}</span></SystemTooltip>
         <span className="velica-table-metadata">{record.className ?? '—'}</span>
         <span className="velica-table-metadata">{[record.assessmentTitle, record.componentName].filter(Boolean).join(' · ')}</span>
       </>,
@@ -266,7 +266,7 @@ export const AuditLogs: React.FC = () => {
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: GradeAuditLog) => (
-        <Tooltip title={translateUI("Xem biên bản kiểm toán chi tiết")}>
+        <SystemTooltip title={translateUI("Xem biên bản kiểm toán chi tiết")}>
           <Button
             type="primary"
             ghost
@@ -274,7 +274,7 @@ export const AuditLogs: React.FC = () => {
             onClick={() => handleViewDetail(record)}
             className="velica-btn-action text-2xs px-2"
           >{translateUI("Chi tiết")}</Button>
-        </Tooltip>
+        </SystemTooltip>
       ),
     },
   ];
@@ -320,7 +320,7 @@ export const AuditLogs: React.FC = () => {
       title: 'Chi tiết thay đổi',
       dataIndex: 'details',
       key: 'details',
-      render: (details: string) => <span className="velica-table-cell-ellipsis" title={details}>{details}</span>,
+      render: (details: string) => <SystemTooltip title={details}><span className="velica-table-cell-ellipsis">{details}</span></SystemTooltip>,
     },
     {
       title: 'Địa chỉ IP',

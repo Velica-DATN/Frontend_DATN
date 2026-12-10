@@ -1028,14 +1028,6 @@ a.velica-cell-title:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.velica-taking-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
 .velica-taking-question-index {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));

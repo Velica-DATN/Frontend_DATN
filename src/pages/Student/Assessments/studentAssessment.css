@@ -1,3 +1,8 @@
+.velica-assessment-layout-root {
+  --velica-exam-top-offset: 72px;
+  min-width: 0;
+}
+
 .velica-student-taking {
   width: min(100%, 1380px);
   margin-inline: auto;
@@ -5,25 +10,63 @@
 }
 
 .velica-exam-toolbar {
-  padding: 14px 16px;
-  border: 1px solid var(--velica-border);
-  border-inline-start: 4px solid var(--velica-primary);
-  border-radius: var(--radius-lg);
-  background: var(--velica-bg-subtle);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  border-block-end: 1px solid var(--velica-border);
+  background: var(--velica-bg-surface);
 }
 
-.velica-exam-toolbar > h1 {
-  flex: 1 1 300px;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.velica-exam-toolbar-inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  min-block-size: 60px;
+  padding: 8px clamp(12px, 3vw, 32px);
 }
 
-.velica-exam-question {
-  scroll-margin-top: 12px;
+.velica-exam-logo {
+  inline-size: 36px;
+  block-size: 36px;
+  object-fit: contain;
 }
 
+.velica-exam-title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--velica-text-primary);
+  font-size: var(--velica-font-base);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.velica-exam-toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.velica-exam-question,
 #exam-question-navigation {
-  scroll-margin-top: 12px;
+  scroll-margin-block-start: var(--velica-exam-top-offset);
+}
+
+@media (max-width: 600px) {
+  .velica-assessment-layout-root {
+    --velica-exam-top-offset: 108px;
+  }
+
+  .velica-exam-toolbar-inner {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .velica-exam-toolbar-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
 }
 
 .velica-exam-options {
@@ -90,19 +133,19 @@
   gap: 3px;
 }
 
-.velica-exam-state[data-state='saved'] {
+.velica-student-taking [data-state='saved'] {
   --exam-state-bg: var(--velica-success-bg);
   --exam-state-text: var(--velica-success-text);
   --exam-state-border: var(--velica-success-border);
 }
 
-.velica-exam-state[data-state='pending'] {
+.velica-student-taking [data-state='pending'] {
   --exam-state-bg: var(--velica-warning-bg);
   --exam-state-text: var(--velica-warning-text);
   --exam-state-border: var(--velica-warning-border);
 }
 
-.velica-exam-state[data-state='empty'] {
+.velica-student-taking [data-state='empty'] {
   --exam-state-bg: var(--velica-neutral-bg);
   --exam-state-text: var(--velica-text-secondary);
   --exam-state-border: var(--velica-neutral-border);
@@ -125,10 +168,35 @@
 }
 
 .velica-exam-save {
-  padding-block-start: 10px;
+  min-block-size: 24px;
+  margin-block-start: 8px;
+  padding-block-start: 6px;
   border-block-start: 1px solid var(--velica-border);
   color: var(--velica-text-secondary);
   font-size: var(--velica-font-xs);
+}
+
+.velica-exam-save .ant-btn {
+  padding-block: 0;
+  padding-inline: 4px;
+  font-size: inherit;
+}
+
+.velica-exam-save-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--exam-state-text);
+  font-size: var(--velica-font-xs);
+}
+
+.velica-exam-save-indicator::before {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
 }
 
 .velica-exam-summary-grid {
@@ -152,6 +220,15 @@
   white-space: normal;
 }
 
+.velica-student-assessment-name {
+  min-width: 0;
+}
+
+.velica-table-schedule--compact strong {
+  font-size: var(--velica-font-sm);
+  line-height: 1.35;
+}
+
 .velica-student-review .submitted-paper-index {
   max-height: 108px;
   overflow-y: auto;
@@ -162,13 +239,13 @@
 }
 
 @media (min-width: 992px) {
-  .velica-student-taking .velica-exam-nav-link {
+  .velica-exam-toolbar .velica-exam-nav-link {
     display: none;
   }
 
   .velica-exam-sidebar > .ant-card {
     position: sticky;
-    top: 12px;
+    top: var(--velica-exam-top-offset);
   }
 
   .velica-exam-summary-grid {

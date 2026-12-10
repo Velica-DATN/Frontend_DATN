@@ -1,3 +1,4 @@
+import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { ActionMenu, type ActionMenuItem } from '../../../components/velica/ActionMenu';
@@ -15,7 +16,6 @@ import {
   Popconfirm,
   message,
   Modal,
-  Tooltip,
   Badge,
   Radio,
   Alert,
@@ -372,9 +372,9 @@ export const UserManagement: React.FC = () => {
       render: (name: string, record: User) => (
         <div className="overflow-hidden">
           <div className="d-flex items-center gap-1.5">
-            <Text strong className="velica-cell-title" title={name}>
+            <SystemTooltip title={name}><Text strong className="velica-cell-title">
               {name}
-            </Text>
+            </Text></SystemTooltip>
             {record.academicTitle && (
               <span className="text-2xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
                 {record.academicTitle}
@@ -395,9 +395,9 @@ export const UserManagement: React.FC = () => {
       ellipsis: true,
       render: (email: string, record: User) => (
         <div>
-          <span className="velica-cell-desc text-truncate d-block font-mono text-xs" title={email}>
+          <SystemTooltip title={email}><span className="velica-cell-desc text-truncate d-block font-mono text-xs">
             {email}
-          </span>
+          </span></SystemTooltip>
           <span className="text-2xs text-teal-600">
             {record.isEmailVerified ? translateUI("Đã xác minh email") : translateUI("Chưa xác minh")}
           </span>
