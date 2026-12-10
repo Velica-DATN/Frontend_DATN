@@ -1818,7 +1818,8 @@ export const mockService = {
     const paper = submissionsStore.find((entry) => entry.id === submissionId);
     const assessment = assessmentsStore.find((entry) => entry.id === paper?.assessmentId);
     if (!paper || !assessment || !teacherCanManage(assessment)) return null;
-    const questions = getAssessmentQuestions(assessment);
+    const attempt = getAttempts()[getAttemptKey(assessment.id, paper.studentId)];
+    const questions = attempt ? attemptQuestions(assessment, attempt) : getAssessmentQuestions(assessment);
     const rubrics = questions.flatMap((question) => {
       const snapshot = question.gradingConfig?.rubricDetail;
       if (!snapshot) return rubricsStore.filter((entry) => entry.id === question.rubricId);
@@ -2032,11 +2033,18 @@ export const mockService = {
     const assessment = requireManagedExam(assessmentId);
     const paper = submissionsStore.find((entry) => entry.assessmentId === assessmentId && entry.studentId === studentId);
     if (!paper) throw new Error('Chỉ xem được bài đã nộp hoặc đã chốt.');
-    const questions = new Map(getAssessmentQuestions(assessment).map((question) => [question.id, question]));
-    return paper.answers.map(({ questionId, questionContent, studentAnswer }) => ({
-      questionId, questionContent, studentAnswer, imageUrl: questions.get(questionId)?.imageUrl,
-      imageAlt: questions.get(questionId)?.imageAlt,
-    }));
+    const attempt = getAttempts()[getAttemptKey(assessmentId, studentId)];
+    const questions = new Map((attempt ? attemptQuestions(assessment, attempt) : getAssessmentQuestions(assessment))
+      .map((question) => [question.id, question]));
+    return paper.answers.map(({ questionId, questionContent, questionType, studentAnswer, maxPoints }) => {
+      const question = questions.get(questionId);
+      return {
+        answer: { questionId, questionContent, questionType, studentAnswer, maxPoints },
+        question: question && { content: questionContent || question.content, type: question.type, imageUrl: question.imageUrl, imageAlt: question.imageAlt,
+          options: question.type === QUESTION_TYPE.FILL_BLANK ? undefined
+            : question.options?.map(({ id, text }) => ({ id, text, isCorrect: false })) },
+      };
+    });
   },
   getExamOperations: async (assessmentId: string): Promise<ExamOperationsSnapshot> => {
     await mockDelay();

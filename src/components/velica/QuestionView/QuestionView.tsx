@@ -28,6 +28,20 @@ export function answerSelection(value: string, type?: QuestionType): string[] {
   }
 }
 
+export function resolveAnswerSelection(value: string, type: QuestionType, options: Question['options']) {
+  const values = answerSelection(value, type).map((entry) => entry.trim()).filter(Boolean);
+  const selected = new Set<string>();
+  let unresolved = Boolean(value.trim() && !values.length);
+  for (const entry of values) {
+    const byId = options?.find((option) => option.id === entry);
+    const matchingText = options?.filter((option) => option.text.trim() === entry) ?? [];
+    const option = byId ?? (matchingText.length === 1 ? matchingText[0] : undefined);
+    if (option) selected.add(option.id);
+    else unresolved = true;
+  }
+  return { selected: [...selected], unresolved };
+}
+
 export function QuestionOptionLabel({ type, index, text }: { type: QuestionType; index: number; text: string }) {
   return <span className="question-option-label">
     {type !== QUESTION_TYPE.TRUE_FALSE && <span className="question-option-key">{type === QUESTION_TYPE.FILL_BLANK ? index + 1 : optionLetter(index)}</span>}
@@ -35,7 +49,7 @@ export function QuestionOptionLabel({ type, index, text }: { type: QuestionType;
   </span>;
 }
 
-type Content = Pick<Question, 'content' | 'type' | 'options' | 'explanation' | 'imageUrl' | 'imageAlt' | 'fillBlankMatch'>;
+export type QuestionContent = Pick<Question, 'content' | 'type' | 'options' | 'explanation' | 'imageUrl' | 'imageAlt' | 'fillBlankMatch'>;
 
 export function QuestionPrompt({ content, imageUrl, imageAlt }: Pick<Question, 'content' | 'imageUrl' | 'imageAlt'>) {
   return <div className="question-prompt">
@@ -45,7 +59,7 @@ export function QuestionPrompt({ content, imageUrl, imageAlt }: Pick<Question, '
 }
 
 export function QuestionView({ question, showAnswers = false, rubricName, selected = [], review = false }: {
-  question: Content; showAnswers?: boolean; rubricName?: string; selected?: string[]; review?: boolean;
+  question: QuestionContent; showAnswers?: boolean; rubricName?: string; selected?: string[]; review?: boolean;
 }) {
   const { type, options, explanation } = question;
   const essay = type === QUESTION_TYPE.ESSAY;
@@ -57,22 +71,22 @@ export function QuestionView({ question, showAnswers = false, rubricName, select
     {showOptions && <section className="question-view-section">
       <Typography.Title level={5}>{blank ? 'Đáp án được chấp nhận' : 'Phương án trả lời'}</Typography.Title>
       {blank && <Typography.Text type="secondary">{question.fillBlankMatch === 'EXACT' ? 'Phân biệt chữ hoa và chữ thường' : 'Bỏ qua chữ hoa và chữ thường'}</Typography.Text>}
-      {options?.length ? <div className="question-options">
+      {options?.length ? <ul className="question-options">
         {options.map((option, index) => {
           const correct = showAnswers && option.isCorrect;
           const chosen = selected.includes(option.id);
-          return <div className="question-option" data-correct={correct || undefined} data-selected={chosen || undefined} key={option.id ?? index}>
+          return <li className="question-option" data-correct={correct || undefined} data-selected={chosen || undefined} key={option.id ?? index}>
             {type === QUESTION_TYPE.MULTI_CHOICE && !showAnswers && !review && <Checkbox checked={false} disabled aria-label="Ô chọn phương án" />}
             {(type === QUESTION_TYPE.MCQ || type === QUESTION_TYPE.TRUE_FALSE) && !showAnswers && !review &&
               <Radio checked={false} disabled aria-label="Ô chọn phương án" />}
             <QuestionOptionLabel type={type} index={index} text={option.text} />
-            <Space size={4} wrap>
+            {(chosen || (correct && !blank)) && <Space size={4} wrap>
               {chosen && <Tag color="processing">Đã chọn</Tag>}
               {correct && !blank && <Tag color="success">Đáp án đúng</Tag>}
-            </Space>
-          </div>;
+            </Space>}
+          </li>;
         })}
-      </div> : <Typography.Text type="secondary">Chưa có {blank ? 'đáp án' : 'phương án'}.</Typography.Text>}
+      </ul> : <Typography.Text type="secondary">{blank ? 'Chưa có đáp án.' : 'Không có dữ liệu phương án.'}</Typography.Text>}
     </section>}
     {textResponse && !showAnswers && !review && <div className="question-view-section">
       <Typography.Title level={5}>Câu trả lời</Typography.Title>

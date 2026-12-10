@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Col, Empty, Input, Radio, Row, Select, Space, Spin, Tag, Typography, message } from 'antd';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { gradingService } from '../../../api/services';
-import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
-import { answerSelection, QuestionPrompt, QuestionView } from '../../../components/velica/QuestionView/QuestionView';
+import { SubmittedPaper, SubmittedQuestion } from '../../../components/velica/QuestionView/SubmittedQuestion';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import { rubricQuestionScore } from '../../../domain/assessmentRules';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -19,6 +18,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
   const submissionId = embeddedSubmissionId ?? route.submissionId;
   const [params] = useSearchParams();
   const appealId = params.get('appealId');
+  const resultReview = !embeddedSubmissionId && params.get('view') === 'results';
   const navigate = useNavigate();
   const gradingSource = (useLocation().state as { gradingSource?: string } | null)?.gradingSource;
   const [data, setData] = useState<GradingPaper>();
@@ -55,7 +55,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
   if (!data) return <Alert type="error" message={error || 'Không tìm thấy bài nộp.'} />;
 
   const { paper, questions, rubrics } = data;
-  const allowEdit = data.editable && !appealId && !embeddedSubmissionId;
+  const allowEdit = data.editable && !appealId && !embeddedSubmissionId && !resultReview;
   const answer = paper.answers[answerIndex];
   const question = questions.find((item) => item.id === answer?.questionId);
   const findRubric = (id: string) => {
@@ -97,13 +97,16 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
     }
   };
 
-  const response = (() => {
-    if (!answer?.studentAnswer) return 'Sinh viên chưa trả lời.';
-    if (!question?.options?.length || answer.questionType === QUESTION_TYPE.FILL_BLANK) return answer.studentAnswer;
-    let ids = answer.studentAnswer.split(',');
-    try { const parsed: unknown = JSON.parse(answer.studentAnswer); if (Array.isArray(parsed)) ids = parsed; } catch { /* Single selection uses an ID. */ }
-    return ids.map((id) => question.options?.find((option) => option.id === id.trim())?.text ?? id).join('\n');
-  })();
+  if (resultReview) return <section className="velica-workspace submitted-paper-page">
+    <DetailHeading title={'Bài làm của ' + paper.studentName} currentLabel="Bài làm"
+      ancestor={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
+      parent={{ to: ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', paper.assessmentId), label: 'Kết quả bài thi' }}
+      metadata={<><Typography.Text type="secondary">{paper.assessmentTitle}</Typography.Text>
+        <Tag color={paper.score == null ? 'default' : 'processing'}>{paper.score == null ? 'Chờ chấm' : paper.score + ' / ' + paper.maxScore + ' điểm'}</Tag>
+        <Typography.Text type="secondary">Nộp lúc {new Date(paper.submittedAt).toLocaleString('vi-VN')}</Typography.Text></>} />
+    <SubmittedPaper entries={paper.answers.map((entry) => ({ answer: entry, question: questions.find((item) => item.id === entry.questionId) }))}
+      showAnswers />
+  </section>;
 
   return (
     <Space direction="vertical" size="large" className="w-100">
@@ -124,12 +127,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
       {!answer ? <Empty description="Bài nộp chưa có câu trả lời." /> : (
         <Row gutter={[16, 16]}>
           <Col xs={24} lg={12}>
-            <Card title={`Câu ${answerIndex + 1} · ${answer.maxPoints} điểm`}>
-              {question ? <QuestionView question={question} review showAnswers selected={answerSelection(answer.studentAnswer, question.type)} />
-                : <QuestionPrompt content={answer.questionContent} />}
-              <Typography.Title level={5} className="mt-3">Bài làm</Typography.Title>
-              <div className="question-prompt" style={{ whiteSpace: 'pre-wrap' }}><MathRenderer content={response} /></div>
-            </Card>
+            <SubmittedQuestion answer={answer} question={question} number={answerIndex + 1} showAnswers showScore={false} />
           </Col>
           <Col xs={24} lg={12}>
             <Card title={rubric?.title ?? 'Điểm câu hỏi'} extra={<Typography.Text strong className="velica-table-number">{score == null ? 'Chưa đủ tiêu chí' : `${score} / ${answer.maxPoints}`}</Typography.Text>}>

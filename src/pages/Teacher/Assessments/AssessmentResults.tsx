@@ -9,7 +9,6 @@ import {
   Row,
   Col,
   Tag,
-  Drawer,
   Modal,
   Form,
   Input,
@@ -21,9 +20,8 @@ import {
 import {
   Award,
   AlertTriangle,
-  History,
 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { Assessment, Submission, GradeAppeal, GradeAuditLog } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -41,14 +39,23 @@ export const AssessmentResults: React.FC = () => {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [appeals, setAppeals] = useState<GradeAppeal[]>([]);
   const [assessmentAudits, setAssessmentAudits] = useState<GradeAuditLog[]>([]);
-  const [auditDrawerOpen, setAuditDrawerOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const auditOpen = params.get('view') === 'audit';
+  const openAudit = () => setParams((current) => {
+    const next = new URLSearchParams(current);
+    next.set('view', 'audit');
+    return next;
+  });
+  const resultsParams = new URLSearchParams(params);
+  resultsParams.delete('view');
+  const resultsPath = ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id ?? '') +
+    (resultsParams.size ? '?' + resultsParams.toString() : '');
   const [auditTypeFilter, setAuditTypeFilter] = useListViewState<'ALL' | 'MANUAL' | 'APPEAL'>('auditTypeFilter', 'ALL');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useListViewState('search', '');
-  const [overrideDrawerOpen, setOverrideDrawerOpen] = useState(false);
+  const [overrideOpen, setOverrideOpen] = useState(false);
+  const [overrideSaving, setOverrideSaving] = useState(false);
   const [selectedSub, setSelectedSub] = useState<Submission | null>(null);
-  const [viewSubDrawerOpen, setViewSubDrawerOpen] = useState(false);
-  const [selectedViewSub, setSelectedViewSub] = useState<Submission | null>(null);
 
   const [form] = Form.useForm();
 
@@ -107,26 +114,28 @@ export const AssessmentResults: React.FC = () => {
       newScore: sub.score || 0,
       reason: '',
     });
-    setOverrideDrawerOpen(true);
+    setOverrideOpen(true);
   };
 
   const handleSaveOverride = async () => {
+    if (!selectedSub || overrideSaving) return;
+    const values = await form.validateFields().catch(() => null);
+    if (!values) return;
+    const trimmedReason = values.reason.trim();
+    if (trimmedReason.length < 5) {
+      form.setFields([{ name: 'reason', errors: ['Nhập lý do điều chỉnh có ít nhất 5 ký tự.'] }]);
+      return;
+    }
+    setOverrideSaving(true);
     try {
-      const values = await form.validateFields();
-      if (!selectedSub) return;
-
-      const trimmedReason = values.reason?.trim();
-      if (!trimmedReason || trimmedReason.length < 5) {
-        message.error('Vui lòng nêu rõ lý do điều chỉnh điểm (tối thiểu 5 ký tự) phục vụ lưu vết Audit Log!');
-        return;
-      }
-
       await gradingService.overrideGrade(selectedSub.id, values.newScore, trimmedReason);
-      message.success(`Đã cập nhật lại điểm cho sinh viên ${selectedSub.studentName} thành ${values.newScore} điểm.`);
-      setOverrideDrawerOpen(false);
-      loadData();
-    } catch {
-      // form error
+      message.success('Đã cập nhật điểm.');
+      setOverrideOpen(false);
+      void loadData();
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Không thể cập nhật điểm.');
+    } finally {
+      setOverrideSaving(false);
     }
   };
 
@@ -142,7 +151,7 @@ export const AssessmentResults: React.FC = () => {
       ellipsis: true,
       render: (name: string, record: Submission) => {
         const studentAppeal = appeals.find(
-          (a) => a.submissionId === record.id || a.studentName === record.studentName
+          (a) => a.submissionId === record.id
         );
         return (
           <div>
@@ -159,7 +168,7 @@ export const AssessmentResults: React.FC = () => {
                     className="m-0 text-2xs font-bold cursor-pointer"
                     onClick={() =>
                       navigate(
-                        `/teacher/submissions/${record.id}/grading?appealId=${studentAppeal.id}`
+                        `${ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', record.assessmentId)}?appealId=${encodeURIComponent(studentAppeal.id)}`
                       )
                     }
                   >
@@ -181,7 +190,7 @@ export const AssessmentResults: React.FC = () => {
       dataIndex: 'isLate',
       key: 'isLate',
       render: (isLate: boolean) =>
-        isLate ? <Tag color="warning" className="rounded-2">Nộp muộn (-10%)</Tag> : <Tag color="success" className="rounded-2">Đúng giờ</Tag>,
+        isLate ? <Tag color="warning" className="rounded-2">Nộp muộn</Tag> : <Tag color="success" className="rounded-2">Đúng giờ</Tag>,
     },
     {
       title: 'Vi phạm phòng thi',
@@ -215,7 +224,7 @@ export const AssessmentResults: React.FC = () => {
             </span>
             {hasOverride && (
               <Tooltip title="Điểm số đã từng được điều chỉnh bởi Giảng viên">
-                <Tag color="purple" className="m-0 text-2xs cursor-pointer" onClick={() => setAuditDrawerOpen(true)}>
+                <Tag color="purple" className="m-0 text-2xs cursor-pointer" onClick={openAudit}>
                   Đã điều chỉnh
                 </Tag>
               </Tooltip>
@@ -232,7 +241,7 @@ export const AssessmentResults: React.FC = () => {
       align: 'right' as const,
       render: (_: unknown, record: Submission) => {
         const studentAppeal = appeals.find(
-          (a) => a.submissionId === record.id || a.studentName === record.studentName
+          (a) => a.submissionId === record.id
         );
         return (
           <Space size={[4, 4]} wrap className="velica-table-actions">
@@ -241,7 +250,7 @@ export const AssessmentResults: React.FC = () => {
               size="small"
               onClick={() => {
                 navigate(
-                  `/teacher/submissions/${record.id}/grading${studentAppeal ? `?appealId=${studentAppeal.id}` : ''}`
+                  `/teacher/submissions/${encodeURIComponent(record.id)}/grading?view=results`
                 );
               }}
               className="text-brand-color font-medium"
@@ -254,12 +263,12 @@ export const AssessmentResults: React.FC = () => {
                 size="small"
                 onClick={() => {
                   navigate(
-                    `/teacher/submissions/${record.id}/grading?appealId=${studentAppeal.id}`
+                    `${ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', record.assessmentId)}?appealId=${encodeURIComponent(studentAppeal.id)}`
                   );
                 }}
                 className="text-amber-600 font-bold"
               >
-                Chấm phúc khảo
+                Xem phúc khảo
               </Button>
             ) : (
               <Button
@@ -299,8 +308,8 @@ export const AssessmentResults: React.FC = () => {
     message.success('Đã xuất bảng điểm CSV.');
   };
 
-  return (
-    <div className="animate-fade-in">
+  return <>
+    {!auditOpen && <div className="animate-fade-in">
       <DetailHeading title={assessment ? assessment.title : "Kết quả đề thi"}
         parent={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
         metadata={<Tag color={assessment?.gradesPublishedAt ? "success" : "default"}>
@@ -313,7 +322,7 @@ export const AssessmentResults: React.FC = () => {
             { key: 'analysis', label: 'Phân tích câu hỏi', disabled: !assessment.gradesPublishedAt,
               onClick: () => navigate(ROUTE_PATHS.TEACHER.QUESTION_ANALYSIS.replace(':id', assessment.id)) },
             { key: 'export', label: 'Xuất bảng điểm CSV', onClick: handleExportGradebook },
-            { key: 'audit', label: 'Xem lịch sử điểm', onClick: () => setAuditDrawerOpen(true) },
+            { key: 'audit', label: 'Xem lịch sử điểm', onClick: openAudit },
           ]} />
           {readiness && !assessment.gradesPublishedAt && !readiness.open && !readiness.locked && !readiness.draft && !readiness.ungraded &&
             <Button type="primary" onClick={handleConfirmOfficial}>Công bố điểm</Button>}
@@ -376,30 +385,12 @@ export const AssessmentResults: React.FC = () => {
           scroll={{ x: 860 }}
         />
 
-      {/* Override Grade Drawer (Domain 3 Item 13) */}
-      <Drawer
-        title={`Điều chỉnh điểm sinh viên: ${selectedSub?.studentName}`}
-        open={overrideDrawerOpen}
-        onClose={() => setOverrideDrawerOpen(false)}
-        width={480}
-        extra={
-          <Space>
-            <Button onClick={() => setOverrideDrawerOpen(false)}>
-              Hủy
-            </Button>
-            <Button
-              type="primary"
-              onClick={handleSaveOverride}
-              className="velica-btn-primary"
-            >
-              Cập nhật điểm mới
-            </Button>
-          </Space>
-        }
-      >
-        <Form form={form} layout="vertical" className="velica-drawer-form">
+      <Modal title="Điều chỉnh điểm" open={overrideOpen} okText="Cập nhật điểm" cancelText="Hủy"
+        confirmLoading={overrideSaving} onOk={() => void handleSaveOverride()}
+        onCancel={() => { if (!overrideSaving) setOverrideOpen(false); }}>
+        <Form form={form} layout="vertical" disabled={overrideSaving}>
           <div className="velica-clo-card mb-3">
-            <Text type="secondary">Điểm số hiện tại:</Text>{' '}
+            <Text type="secondary">{selectedSub?.studentName} · Điểm hiện tại</Text>{' '}
             <Text strong className="text-brand-color font-bold text-base">
               {selectedSub?.score} / {selectedSub?.maxScore} điểm
             </Text>
@@ -410,15 +401,15 @@ export const AssessmentResults: React.FC = () => {
             label="Điểm số điều chỉnh mới"
             rules={[
               { required: true, message: 'Vui lòng nhập điểm mới' },
-              { type: 'number', min: 0, max: selectedSub?.maxScore || 10, message: `Điểm phải nằm trong khoảng từ 0 đến ${selectedSub?.maxScore || 10}đ` },
+              { type: 'number', min: 0, max: selectedSub?.maxScore, message: `Điểm phải nằm trong khoảng từ 0 đến ${selectedSub?.maxScore ?? '—'}đ` },
             ]}
           >
-            <InputNumber min={0} max={selectedSub?.maxScore || 10} step={0.25} className="w-100" />
+            <InputNumber min={0} max={selectedSub?.maxScore} step={0.25} className="w-100" />
           </Form.Item>
 
           <Form.Item
             name="reason"
-            label="Lý do điều chỉnh điểm (Bắt buộc theo chuẩn Audit Log)"
+            label="Lý do điều chỉnh"
             rules={[{ required: true, message: 'Vui lòng nhập lý do cụ thể' }]}
           >
             <Input.TextArea
@@ -427,144 +418,13 @@ export const AssessmentResults: React.FC = () => {
             />
           </Form.Item>
         </Form>
-      </Drawer>
+      </Modal>
 
-      {/* View Full Student Submission Drawer */}
-      <Drawer
-        title={
-          <div>
-            <div className="velica-drawer-title">
-              Bài làm Khảo thí: {selectedViewSub?.studentName}
-            </div>
-            <div className="velica-drawer-subtitle">
-              Nộp lúc: {selectedViewSub?.submittedAt} • Điểm: <strong>{selectedViewSub?.score !== null ? `${selectedViewSub?.score} / ${selectedViewSub?.maxScore} đ` : 'Chờ chấm tự luận'}</strong>
-            </div>
-          </div>
-        }
-        open={viewSubDrawerOpen}
-        onClose={() => setViewSubDrawerOpen(false)}
-        width={640}
-        extra={
-          <Space>
-            {selectedViewSub && (
-              <Button
-                type="primary"
-                onClick={() => {
-                  handleOpenOverride(selectedViewSub);
-                }}
-                className="velica-btn-primary"
-              >
-                Điều chỉnh điểm
-              </Button>
-            )}
-            <Button onClick={() => setViewSubDrawerOpen(false)}>Đóng</Button>
-          </Space>
-        }
-      >
-        {selectedViewSub && (
-          <div>
-            {/* Overview Summary Box */}
-            <div className="p-3 bg-muted rounded-2 border mb-4">
-              <Row gutter={[12, 12]}>
-                <Col span={8}>
-                  <div className="text-xs text-muted-color">Điểm chính thức:</div>
-                  <div className="velica-score-high text-lg font-bold">
-                    {selectedViewSub.score !== null ? `${selectedViewSub.score} / ${selectedViewSub.maxScore} đ` : 'Chờ chấm'}
-                  </div>
-                </Col>
-                <Col span={8}>
-                  <div className="text-xs text-muted-color">Tình trạng nộp:</div>
-                  <div className="font-semibold text-xs mt-1">
-                    {selectedViewSub.isLate ? (
-                      <Tag color="warning">Nộp muộn (-10%)</Tag>
-                    ) : (
-                      <Tag color="success">Đúng giờ</Tag>
-                    )}
-                  </div>
-                </Col>
-                <Col span={8}>
-                  <div className="text-xs text-muted-color">Cảnh báo vi phạm:</div>
-                  <div className="font-semibold text-xs mt-1">
-                    {selectedViewSub.violationCount > 0 ? (
-                      <Tag color="error">{selectedViewSub.violationCount} lần rời tab</Tag>
-                    ) : (
-                      <Tag color="green">0 vi phạm</Tag>
-                    )}
-                  </div>
-                </Col>
-              </Row>
-            </div>
-
-            {/* Questions Breakdown */}
-            <h4 className="text-sm font-bold text-primary-color mb-3">
-              Chi tiết câu trả lời & Điểm thành phần ({selectedViewSub.answers?.length || 0} câu):
-            </h4>
-
-            {selectedViewSub.answers?.map((ans, idx) => (
-              <div key={ans.questionId} className="p-3 border rounded-2 mb-3 bg-white shadow-2xs">
-                <div className="d-flex items-center justify-between mb-2">
-                  <div className="d-flex items-center gap-2">
-                    <span className="font-bold text-xs text-brand-color">
-                      Câu #{idx + 1}
-                    </span>
-                    <Tag color={ans.questionType === 'ESSAY' ? 'orange' : 'blue'} className="text-xs">
-                      {ans.questionType === 'ESSAY' ? 'Tự luận' : 'Trắc nghiệm'}
-                    </Tag>
-                  </div>
-                  <span className="velica-score-high text-xs font-bold">
-                    {ans.pointsAwarded !== null && ans.pointsAwarded !== undefined
-                      ? `${ans.pointsAwarded} / ${ans.maxPoints} đ`
-                      : `Chờ chấm / ${ans.maxPoints} đ`}
-                  </span>
-                </div>
-
-                <div className="text-xs font-medium text-primary-color mb-2">
-                  {ans.questionContent || 'Nội dung câu hỏi khảo thí'}
-                </div>
-
-                <div className="p-3 bg-white border rounded-2 text-xs mb-2 shadow-2xs">
-                  <div className="text-muted-color font-semibold mb-1">Câu trả lời của sinh viên:</div>
-                  <div
-                    className="font-medium text-primary-color"
-                    style={{
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-word',
-                      overflowWrap: 'break-word',
-                      lineHeight: 1.8,
-                    }}
-                  >
-                    {typeof ans.studentAnswer === 'string' ? ans.studentAnswer : JSON.stringify(ans.studentAnswer)}
-                  </div>
-                </div>
-
-                {ans.feedback && (
-                  <div className="text-xs text-secondary-color bg-warning-bg p-2 rounded-1 border-warning-border">
-                    <strong>Lời phê của Giảng viên:</strong> {ans.feedback}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Drawer>
-
-      {/* Assessment Grade Audit Log Drawer */}
-      <Drawer
-        title={
-          <div className="d-flex items-center gap-2">
-            <History size={18} className="text-purple" />
-            <div>
-              <div className="velica-drawer-title">Nhật Ký Điều Chỉnh Điểm Bài Thi</div>
-              <div className="velica-drawer-subtitle">
-                Đề thi: {assessment?.title || 'Kiểm Tra Giữa Kỳ'} • Lưu vết minh bạch theo chuẩn khảo thí.
-              </div>
-            </div>
-          </div>
-        }
-        open={auditDrawerOpen}
-        onClose={() => setAuditDrawerOpen(false)}
-        width={780}
-      >
+    </div>}
+    {auditOpen && <section className="velica-workspace">
+        <DetailHeading title="Lịch sử điều chỉnh điểm"
+          ancestor={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
+          parent={{ to: resultsPath, label: 'Kết quả bài thi' }} metadata={assessment?.title} />
         <div className="mb-3 d-flex items-center justify-between flex-wrap gap-2">
           <Segmented
             value={auditTypeFilter}
@@ -671,7 +531,6 @@ export const AssessmentResults: React.FC = () => {
             },
           ]}
         />
-      </Drawer>
-    </div>
-  );
+    </section>}
+  </>;
 };

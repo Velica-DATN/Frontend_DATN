@@ -1,7 +1,7 @@
 import { useListViewState } from '../../../router/useListViewState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { RecordTable } from '../../../components/velica/RecordTable';
-import { RecordDrawer } from '../../../components/velica/RecordDrawer';
+import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Col, Collapse, Descriptions, Form, Grid, Input, Modal, Radio, Row, Segmented, Select, Space, Tag, Typography, message } from 'antd';
 import { Eye, Trash2 } from 'lucide-react';
@@ -68,7 +68,15 @@ export const QuestionList = () => {
   const options = Form.useWatch('options', form) ?? [];
   const chosenImage = useImageFilePreview(imageFile);
   const existingImage = editor && editor !== 'new' ? editor.imageUrl : undefined;
-  const preview = questions.find((question) => question.id === detailId);
+  const preview = classScope?.questions.find((question) => question.id === detailId)
+    ?? questions.find((question) => question.id === detailId);
+  const questionLocation = (id?: string) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set('questionId', id);
+    else next.delete('questionId');
+    return ROUTE_PATHS.TEACHER.QUESTION_BANK + (next.size ? '?' + next.toString() : '');
+  };
+  const bankParent = { to: questionLocation(), label: 'Ngân hàng câu hỏi' };
   const rubricName = (id?: string) => rubrics.find((item) => item.id === id)?.title;
   const setDetail = (id?: string) => setParams((current) => {
     const next = new URLSearchParams(current);
@@ -137,8 +145,14 @@ export const QuestionList = () => {
       : { ...question, cloId: displayClo(question), rubricId: question.gradingConfig?.rubricId ?? question.rubricId, options: question.options ?? [] });
   };
 
-  const closeEditor = () => {
-    const close = () => { setEditor(undefined); setImageFile(undefined); setDirty(false); };
+  const closeEditor = (to?: string) => {
+    if (saving) return;
+    const close = () => {
+      if (detailId && to === bankParent.to) setDetail();
+      setEditor(undefined);
+      setImageFile(undefined);
+      setDirty(false);
+    };
     if (!dirty && imageFile === undefined) { close(); return; }
     Modal.confirm({ title: 'Hủy thay đổi câu hỏi?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: close });
   };
@@ -203,7 +217,7 @@ export const QuestionList = () => {
   };
 
   return <div className="animate-fade-in question-bank">
-    <div hidden={Boolean(editor)}>
+    <div hidden={Boolean(editor || detailId)}>
     <div className="velica-page-header">
       <h1 className="velica-page-title">Ngân hàng câu hỏi</h1>
       <Space wrap>
@@ -257,10 +271,10 @@ export const QuestionList = () => {
           showTotal: (total, range) => range[0] + '–' + range[1] + ' / ' + total + ' câu hỏi' }}
         locale={{ emptyText: 'Không có câu hỏi phù hợp.' }} columns={[
           { title: 'Câu hỏi', render: (_, item) => <div className="question-bank-cell">
-            <button type="button" className="velica-cell-title question-bank-title" onClick={() => setDetail(item.id)} title={item.content}>{item.content}</button>
-            <div className="velica-cell-desc question-bank-cell-meta">
-              <span>{item.id}</span>{item.imageUrl && <span> · Có ảnh</span>}
-            </div>
+            <Link className="velica-cell-title question-bank-title" to={questionLocation(item.id)} title={item.content}>
+              <MathRenderer content={item.content} />
+            </Link>
+            {item.imageUrl && <div className="velica-cell-desc question-bank-cell-meta">Có ảnh</div>}
           </div> },
           { title: 'Loại câu', width: 112, render: (_, item) => labels[item.type] },
           { title: 'Bloom / CLO', width: 132, render: (_, item) => <>
@@ -278,29 +292,35 @@ export const QuestionList = () => {
             ]} /> },
         ]} />
 
-    <RecordDrawer title="Chi tiết câu hỏi" open={Boolean(detailId)} onClose={() => setDetail()}
-      extra={preview && <Button type="primary" onClick={() => { setDetail(); openEditor(preview); }}>Chỉnh sửa</Button>}>
-      {detailId && loading && <Typography.Text>Đang tải câu hỏi…</Typography.Text>}
-      {detailId && !loading && !preview && <Alert type="warning" message="Câu hỏi không còn khả dụng." />}
-      {preview && <Space direction="vertical" size="large" className="w-100">
-        <QuestionView question={preview} showAnswers rubricName={rubricName(preview.gradingConfig?.rubricId ?? preview.rubricId)} />
-        <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[
-          { key: 'id', label: 'Mã câu', children: <Typography.Text code>{preview.id}</Typography.Text> },
-          { key: 'type', label: 'Loại câu', children: labels[preview.type] },
-          { key: 'level', label: 'Bloom', children: levels.find((level) => level.levelKey === preview.difficulty)?.name ?? preview.difficulty },
-          { key: 'clo', label: 'CLO', children: displayClo(preview) ?? 'Chưa gắn' },
-          { key: 'lesson', label: 'Bài giảng', children: lessons.find((lesson) => lesson.id === preview.lessonId)?.title ?? 'Chưa gắn' },
-        ]} />
-      </Space>}
-    </RecordDrawer>
-
     </div>
+    {detailId && !editor && <section className="submitted-paper-page question-bank-detail">
+      <DetailHeading title="Chi tiết câu hỏi" parent={bankParent}
+        metadata={preview && <><Tag color="cyan">{labels[preview.type]}</Tag>
+          <Tag>{levels.find((level) => level.levelKey === preview.difficulty)?.name ?? 'Chưa xác định Bloom'}</Tag>
+          {displayClo(preview) && <Tag>{displayClo(preview)}</Tag>}</>}
+        actions={preview && <Button type="primary" onClick={() => openEditor(preview)}>Chỉnh sửa</Button>} />
+      {loading ? <Typography.Text>Đang tải câu hỏi…</Typography.Text>
+        : !preview ? <Alert type="warning" message="Câu hỏi không còn khả dụng." />
+        : <>
+          <div className="submitted-question submitted-question-body">
+            <QuestionView question={preview} showAnswers rubricName={rubricName(preview.gradingConfig?.rubricId ?? preview.rubricId)} />
+          </div>
+          <Descriptions size="small" column={1} items={[{
+            key: 'lesson', label: 'Bài giảng', children: lessons.find((lesson) => lesson.id === preview.lessonId)?.title ?? 'Chưa gắn',
+          }]} />
+          <details className="question-bank-reference">
+            <summary>Mã tham chiếu</summary>
+            <Typography.Text code copyable>{preview.id}</Typography.Text>
+          </details>
+        </>}
+    </section>}
+
     <section hidden={!editor} className="velica-workspace">
       {editor && <DetailHeading title={editor === 'new' ? 'Tạo câu hỏi' : 'Chỉnh sửa câu hỏi'}
-        actions={<>
-          <Button disabled={saving} onClick={closeEditor}>Về ngân hàng câu hỏi</Button>
-          <Button type="primary" loading={saving} onClick={() => void save()}>Lưu câu hỏi</Button>
-        </>} />}
+        ancestor={detailId ? bankParent : undefined}
+        parent={detailId ? { to: questionLocation(detailId), label: 'Chi tiết câu hỏi' } : bankParent}
+        onParentClick={closeEditor}
+        actions={<Button type="primary" loading={saving} onClick={() => void save()}>Lưu câu hỏi</Button>} />}
       {error && <Alert className="mb-3" type="error" message={error} />}
       {!wide && <Segmented className="mb-3" value={editorPane} onChange={setEditorPane}
         options={[{ label: 'Chỉnh sửa', value: 'edit' }, { label: 'Xem trước', value: 'preview' }]} />}

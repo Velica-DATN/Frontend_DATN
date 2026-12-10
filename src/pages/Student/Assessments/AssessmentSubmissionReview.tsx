@@ -32,8 +32,7 @@ import { assessmentService, gradingService } from '../../../api/services';
 import { Submission, Assessment, Question } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
-import { answerSelection, QUESTION_TYPE_LABELS, QuestionView } from '../../../components/velica/QuestionView/QuestionView';
-import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
+import { SubmittedPaper } from '../../../components/velica/QuestionView/SubmittedQuestion';
 import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/GradeAppealModal';
 
 const { Title, Text, Paragraph } = Typography;
@@ -113,7 +112,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
   ).length;
 
   return (
-    <div className="animate-fade-in">
+    <div className="animate-fade-in submitted-paper-page">
       <div className="mb-3">
         <DetailHeading title={submission.assessmentTitle} currentLabel="Xem bài làm" parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }}
 
@@ -163,14 +162,11 @@ export const AssessmentSubmissionReview: React.FC = () => {
                     Mã đơn: {submission.appealId}
                   </Tag>
                 )}
-                <Tag color="green" className="m-0 font-semibold text-xs">
-                  Audit Trail Verified
-                </Tag>
               </div>
             </div>
           }
           description={
-            <div className="mt-1 text-xs">
+            <div className="mt-1">
               <div className="d-flex items-center gap-2 flex-wrap mb-1">
                 <span>Điểm ban đầu: <del className="text-muted-color">{submission.originalScore !== null && submission.originalScore !== undefined ? `${submission.originalScore}đ` : '—'}</del></span>
                 <span>➔</span>
@@ -187,111 +183,10 @@ export const AssessmentSubmissionReview: React.FC = () => {
         />
       )}
 
-      {/* 3. Question Quick Jump Navigator */}
-      <Card className="velica-card mb-4 border shadow-xs" bodyStyle={{ padding: '12px 16px' }}>
-        <div className="d-flex items-center justify-between flex-wrap gap-2">
-          <div className="d-flex items-center gap-2">
-            <span className="font-bold text-xs text-secondary-color uppercase tracking-wider">
-              Điều hướng câu hỏi:
-            </span>
-            <div className="d-flex items-center gap-1 flex-wrap">
-              {submission.answers.map((ans, idx) => {
-                const isEssay = ans.questionType === QUESTION_TYPE.ESSAY;
-                const isCorrect = ans.pointsAwarded === ans.maxPoints;
-                return (
-                  <a
-                    key={ans.questionId}
-                    href={`#question-${idx + 1}`}
-                    className={`d-inline-flex items-center justify-center rounded-2 font-semibold text-xs text-decoration-none`}
-                    style={{
-                      width: 30,
-                      height: 30,
-                      backgroundColor: isEssay ? '#F3E8FF' : isCorrect ? '#ECFDF5' : '#FEF2F2',
-                      color: isEssay ? '#7E22CE' : isCorrect ? '#047857' : '#B91C1C',
-                      border: isEssay ? '1px solid #D8B4FE' : isCorrect ? '1px solid #A7F3D0' : '1px solid #FECACA',
-                    }}
-                    title={`Câu #${idx + 1}: ${isEssay ? 'Tự luận' : isCorrect ? 'Làm đúng' : 'Làm sai'}`}
-                  >
-                    {idx + 1}
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="d-flex items-center gap-3 text-xs text-muted-color">
-            <span className="d-flex items-center gap-1">
-              <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, backgroundColor: '#10B981' }} />
-              Đúng trắc nghiệm
-            </span>
-            <span className="d-flex items-center gap-1">
-              <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, backgroundColor: '#EF4444' }} />
-              Chưa chính xác
-            </span>
-            <span className="d-flex items-center gap-1">
-              <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, backgroundColor: '#A855F7' }} />
-              Tự luận đã chấm
-            </span>
-          </div>
-        </div>
-      </Card>
-
-      {/* 4. Detailed Question Breakdown List */}
-      <div className="d-flex flex-col gap-4">
-        {submission.answers.map((ans, idx) => {
-          const fullQ = questionsMap[ans.questionId];
-          const type = fullQ?.type ?? ans.questionType;
-          const textResponse = type === QUESTION_TYPE.ESSAY || type === QUESTION_TYPE.FILL_BLANK;
-          const isFullPoints = ans.pointsAwarded === ans.maxPoints;
-          const isZero = ans.pointsAwarded === 0;
-
-          return (
-            <Card
-              key={ans.questionId}
-              id={`question-${idx + 1}`}
-              className="velica-card border shadow-xs"
-              title={
-                <div className="d-flex items-center justify-between flex-wrap gap-2">
-                  <div className="d-flex items-center gap-2">
-                    <span className="font-bold text-sm text-brand-color">
-                      Câu hỏi #{idx + 1}
-                    </span>
-                    <Tag color={type === QUESTION_TYPE.ESSAY ? 'purple' : 'blue'} className="text-2xs m-0">
-                      {QUESTION_TYPE_LABELS[type]}
-                    </Tag>
-                    {fullQ?.difficulty && (
-                      <Tag className="velica-badge-gray text-2xs m-0">
-                        {fullQ.difficulty}
-                      </Tag>
-                    )}
-                  </div>
-
-                  <div className="d-flex items-center gap-2">
-                    <Tag
-                      color={isFullPoints ? 'green' : isZero ? 'error' : 'orange'}
-                      className="font-bold text-xs m-0 px-2 py-0.5"
-                    >
-                      {ans.pointsAwarded !== null && ans.pointsAwarded !== undefined
-                        ? `${ans.pointsAwarded} / ${ans.maxPoints} đ`
-                        : `Chờ chấm / ${ans.maxPoints} đ`}
-                    </Tag>
-                  </div>
-                </div>
-              }
-            >
-              <QuestionView review
-                question={{ ...(fullQ ?? {}), type, content: fullQ?.content || ans.questionContent }}
-                selected={textResponse ? [] : answerSelection(ans.studentAnswer, type)}
-                showAnswers={Boolean(assessment?.showCorrectAnswers)} />
-              {(textResponse || !fullQ?.options?.length) && <section className="mt-3 question-view-section">
-                <Typography.Title level={5}>Câu trả lời của bạn</Typography.Title>
-                <MathRenderer content={ans.studentAnswer || 'Chưa trả lời'} />
-              </section>}
-              {ans.feedback && <Alert className="mt-3" type="info" message="Nhận xét của giảng viên" description={ans.feedback} />}
-            </Card>
-          );
-        })}
-      </div>
+      {assessment?.allowReview === false
+        ? <Alert type="info" message="Giảng viên chưa mở quyền xem chi tiết bài làm." />
+        : <SubmittedPaper entries={submission.answers.map((answer) => ({ answer, question: questionsMap[answer.questionId] }))}
+          showAnswers={Boolean(assessment?.showCorrectAnswers)} responseLabel="Câu trả lời của bạn" />}
 
       {/* Grade Appeal Request Modal */}
       <GradeAppealModal

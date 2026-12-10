@@ -538,7 +538,7 @@ export const SyllabusEditorPage: React.FC = () => {
                       color={totalWeight === 100 ? 'success' : 'warning'}
                       className="fs-13 font-bold px-2 py-0.5 m-0"
                     >
-                      {totalWeight}% {totalWeight === 100 ? '✓ Đạt chuẩn 100%' : '⚠️ Chưa đủ 100%'}
+                      {totalWeight}% {totalWeight === 100 ? '· Đạt yêu cầu' : '· Tổng trọng số phải bằng 100%'}
                     </Tag>
                   </div>
                 </div>

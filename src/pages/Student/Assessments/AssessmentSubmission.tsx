@@ -1,3 +1,4 @@
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { useEffect, useState } from 'react';
 import { Button, Card, Descriptions, Result, Spin } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -31,6 +32,8 @@ export const AssessmentSubmission = () => {
   if (loading) return <Spin aria-label="Đang tải biên nhận" />;
 
   return (
+    <section className="velica-workspace">
+      <DetailHeading title="Biên nhận bài nộp" parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }} />
     <Card className="velica-submission-card">
       <Result
         status={submission && !error ? 'success' : 'info'}
@@ -40,7 +43,6 @@ export const AssessmentSubmission = () => {
           submission && !error && <Button key="results" type="primary" onClick={() =>
             navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_REVIEW.replace(':id', submission.assessmentId))
           }>Xem kết quả</Button>,
-          <Button key="back" onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}>Về danh sách bài thi</Button>,
         ]}
       />
       {submission && !error && (
@@ -58,5 +60,6 @@ export const AssessmentSubmission = () => {
         ]} />
       )}
     </Card>
+    </section>
   );
 };

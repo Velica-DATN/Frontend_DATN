@@ -2,7 +2,7 @@ import { TableValidationCell } from '../../../../components/velica/TableValidati
 import { RecordTable } from '../../../../components/velica/RecordTable';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, InputNumber, Modal, Segmented, Select, Space, Spin, Steps, Tag, Typography, message } from 'antd';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService, classService, questionService, userService } from '../../../../api/services';
 import { ASSESSMENT_STATUS, ASSESSMENT_TYPE, QUESTION_TYPE } from '../../../../constants/assessmentConstants';
 import { allocateQuestionPoints } from '../../../../domain/assessmentRules';
@@ -34,6 +34,7 @@ const formatSchedule = (value?: string) => value && Number.isFinite(Date.parse(v
 
 export const AssessmentBuilder = () => {
   const { id } = useParams();
+  const location = useLocation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const initialClass = params.get('classId') ?? undefined;
@@ -241,10 +242,14 @@ export const AssessmentBuilder = () => {
     setCsv(undefined);
   });
 
+  const builderParent = params.get('from') === 'class' && classId
+    ? { to: ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', encodeURIComponent(classId)) + '?tab=overview', label: 'Lớp học' }
+    : { to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' };
   const previewQuestion = questions[previewIndex];
   const previewPage = preview && <section className="velica-workspace">
       <DetailHeading title="Xem thử bài thi"
-        actions={<Button onClick={() => setPreview(false)}>Về trình tạo đề</Button>} />
+        parent={{ to: location.pathname + location.search, label: 'Trình soạn đề' }}
+        onParentClick={() => setPreview(false)} />
       <Card size="small">
         <div className="velica-preview-toolbar">
           <Select value={previewIndex} aria-label="Chọn câu để xem" onChange={setPreviewIndex}
@@ -264,10 +269,7 @@ export const AssessmentBuilder = () => {
     <div hidden={preview}>
     <Space direction="vertical" size="large" className="w-100">
       <DetailHeading title={locked ? 'Chi tiết đề thi' : id ? 'Sửa đề nháp' : 'Tạo đề thi'}
-        parent={{ to: params.get('from') === 'class' && classId
-          ? ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', encodeURIComponent(classId))
-          : ROUTE_PATHS.TEACHER.ASSESSMENTS, label: params.get('from') === 'class' && classId ? 'Lớp học' : 'Đề thi' }}
-         />
+        parent={builderParent} />
       {initializing && <Spin aria-label="Đang tải trình soạn đề" />}
       {loadError && <Alert type="error" message={loadError} />}
       {error && <Alert type="error" message={error} />}

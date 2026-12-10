@@ -2,11 +2,11 @@ import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge'
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { RecordDrawer } from '../../../components/velica/RecordDrawer';
 ﻿import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Collapse, Descriptions, Form, Input, List, Modal, Popconfirm, Progress, Select, Space, Tabs, Tag, Typography, message } from 'antd';
-import { useParams } from 'react-router-dom';
+import { Alert, Button, Card, Collapse, Descriptions, Form, Input, List, Modal, Popconfirm, Progress, Select, Space, Spin, Tabs, Tag, Typography, message } from 'antd';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService } from '../../../api/services';
 import { downloadCsv } from '../../../components/velica/downloadCsv';
-import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
+import { SubmittedPaper } from '../../../components/velica/QuestionView/SubmittedQuestion';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import type { ExamOperationParticipant, ExamOperationsSnapshot } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -41,7 +41,12 @@ function ExamMonitor({ id }: { id: string }) {
   const [queue, setQueue] = useState<Queue>();
   const [activeTab, setActiveTab] = useState('attempts');
   const [selectedId, setSelectedId] = useState<string>();
-  const [detailTab, setDetailTab] = useState('observations');
+  const [params, setParams] = useSearchParams();
+  const paperStudent = params.get('paperStudent');
+  const paperParentParams = new URLSearchParams(params);
+  paperParentParams.delete('paperStudent');
+  const monitorPath = ROUTE_PATHS.TEACHER.ASSESSMENT_MONITOR.replace(':id', id) +
+    (paperParentParams.size ? '?' + paperParentParams.toString() : '');
   const [noteDraft, setNoteDraft] = useState<{ id?: string; text: string }>();
   const [noteBusy, setNoteBusy] = useState(false);
   const [target, setTarget] = useState<ExamOperationParticipant>();
@@ -52,6 +57,7 @@ function ExamMonitor({ id }: { id: string }) {
   const [paperRetry, setPaperRetry] = useState(0);
   const participants = snapshot?.participants ?? [];
   const selected = participants.find((entry) => entry.studentId === selectedId);
+  const paperOwner = participants.find((entry) => entry.studentId === paperStudent);
   const refresh = () => { setLoading(true); setRefreshKey((key) => key + 1); };
 
   useEffect(() => {
@@ -79,23 +85,28 @@ function ExamMonitor({ id }: { id: string }) {
   }, [id, refreshKey]);
 
   useEffect(() => {
-    if (!selectedId || detailTab !== 'paper') return;
+    if (!paperStudent) return;
     let active = true;
     setPaper(undefined);
     setPaperError('');
-    void assessmentService.getFinalizedAnswers(id, selectedId).then((result) => {
+    void assessmentService.getFinalizedAnswers(id, paperStudent).then((result) => {
       if (active) setPaper(result);
     }).catch((cause) => {
       if (active) setPaperError(cause instanceof Error ? cause.message : 'Không thể mở bài đã chốt.');
     });
     return () => { active = false; };
-  }, [id, selectedId, detailTab, paperRetry]);
+  }, [id, paperStudent, paperRetry]);
 
-  const openParticipant = (studentId: string, tab = 'observations') => {
+  const openParticipant = (studentId: string) => setSelectedId(studentId);
+  const openPaper = (studentId: string) => {
+    setSelectedId(undefined);
     setPaper(undefined);
     setPaperError('');
-    setDetailTab(tab);
-    setSelectedId(studentId);
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('paperStudent', studentId);
+      return next;
+    });
   };
 
   const saveNote = async () => {
@@ -160,19 +171,14 @@ function ExamMonitor({ id }: { id: string }) {
     ? { label: 'Đã đóng ca', color: 'default' } : snapshot.exam.startTime && Date.parse(snapshot.exam.startTime) > now
       ? { label: 'Chưa mở ca', color: 'default' } : { label: 'Đang mở ca', color: 'processing' };
 
-  if (selectedId && detailTab === 'paper') return <section className="velica-workspace">
-    <DetailHeading title={selected ? 'Bài đã chốt · ' + selected.studentName : 'Bài đã chốt'}
-      actions={<Button onClick={() => { setSelectedId(undefined); setDetailTab('observations'); }}>Về giám sát phòng thi</Button>} />
-    <Card size="small">
-      {paperError
-              ? <Alert type="error" message={paperError} action={<Button onClick={() => setPaperRetry((key) => key + 1)}>Thử lại</Button>} />
-              : <List loading={!paper && detailTab === 'paper'} dataSource={paper ?? []} renderItem={(answer, index) => <List.Item>
-                <List.Item.Meta title={<><MathRenderer content={`Câu ${index + 1} · ${answer.questionContent}`} />
-                  {answer.imageUrl && <img className="d-block" src={answer.imageUrl} alt={answer.imageAlt || 'Ảnh đính kèm câu hỏi'}
-                    style={{ maxWidth: '100%', maxHeight: 300, objectFit: 'contain' }} />}</>}
-                  description={<MathRenderer content={answer.studentAnswer || 'Chưa trả lời'} />} />
-              </List.Item>} />}
-    </Card>
+  if (paperStudent) return <section className="velica-workspace submitted-paper-page">
+    <DetailHeading title={paperOwner ? 'Bài làm của ' + paperOwner.studentName : 'Bài đã chốt'} currentLabel="Bài đã chốt"
+      ancestor={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
+      parent={{ to: monitorPath, label: 'Giám sát phòng thi' }}
+      metadata={snapshot?.exam.title} />
+    {paperError ? <Alert type="error" message={paperError}
+      action={<Button onClick={() => setPaperRetry((key) => key + 1)}>Thử lại</Button>} />
+      : paper ? <SubmittedPaper entries={paper} showScore={false} /> : <Spin aria-label="Đang tải bản nộp" />}
   </section>;
 
   return (
@@ -220,7 +226,7 @@ function ExamMonitor({ id }: { id: string }) {
                     entry.acceptedAt ? 'Lưu ' + shortTime(entry.acceptedAt) : '—'}</Typography.Text>
                 </div> },
                 { title: 'Thao tác', width: 112, render: (_, entry) => entry.status === 'SUBMITTED' && !entry.observations.length
-                  ? <Button size="small" onClick={() => openParticipant(entry.studentId, 'paper')}>Xem bài</Button>
+                  ? <Button size="small" onClick={() => openPaper(entry.studentId)}>Xem bài</Button>
                   : <Button size="small" type="default" onClick={() => openParticipant(entry.studentId)}>
                     {entry.observations.length ? `${entry.observations.length} tín hiệu` : needsAttention(entry) ? 'Kiểm tra' : 'Chi tiết'}
                   </Button> },
@@ -240,7 +246,7 @@ function ExamMonitor({ id }: { id: string }) {
         ]} />
         </Card>
       </>}
-      <RecordDrawer open={Boolean(selectedId) && detailTab !== 'paper'} title={selected?.studentName ?? 'Chi tiết lượt thi'}
+      <RecordDrawer open={Boolean(selectedId)} title={selected?.studentName ?? 'Chi tiết lượt thi'}
         onClose={() => setSelectedId(undefined)}
         extra={selected?.status === 'IN_PROGRESS' && <Button danger disabled={Boolean(error)}
           onClick={() => { form.resetFields(); setTarget(selected); }}>Chốt hộ</Button>}>
@@ -259,7 +265,7 @@ function ExamMonitor({ id }: { id: string }) {
               children: event.detail || 'Chưa có mô tả chi tiết.',
             }))} /> : <Typography.Text>{snapshot?.exam.enableProctoring
               ? 'Chưa ghi nhận tín hiệu cho lượt này.' : 'Ca thi này chưa bật ghi nhận tín hiệu.'}</Typography.Text>}
-            {selected.status === 'SUBMITTED' && <Button onClick={() => setDetailTab('paper')}>Xem bài đã chốt</Button>}
+            {selected.status === 'SUBMITTED' && <Button onClick={() => openPaper(selected.studentId)}>Xem bài đã chốt</Button>}
           </Space>
         </>}
         {!selected && <Alert type="warning" message="Lượt thi không còn trong danh sách ca này." />}
