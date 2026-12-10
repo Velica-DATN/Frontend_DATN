@@ -25,7 +25,7 @@ export interface ExamGenerationRequest {
   excludedQuestionIds: string[];
 }
 
-export type ExamGenerationPreview = Pick<ReturnType<typeof assignExamQuestions>, 'missing' | 'questions'>;
+export type ExamGenerationPreview = Pick<ReturnType<typeof assignExamQuestions>, 'missing' | 'questions' | 'groupByQuestionId'>;
 
 export function matchesExamQuota(quota: QuestionQuota, question: Question, clo?: string, lessonId?: string) {
   return (!quota.difficulty || question.difficulty === quota.difficulty) &&
@@ -53,7 +53,8 @@ export function assignExamQuestions(quotas: QuestionQuota[], pool: Question[],
   };
   const filled = slots.map((_, slot) => findSlot(slot, new Set()));
   const missing = quotas.map((_, index) => slots.filter((row, slot) => row === index && !filled[slot]).length);
-  return { available, missing, questions: [...pool].filter((question) => assigned.has(question.id))
+  const groupByQuestionId = Object.fromEntries([...assigned].map(([questionId, slot]) => [questionId, quotas[slots[slot]].id]));
+  return { available, missing, groupByQuestionId, questions: [...pool].filter((question) => assigned.has(question.id))
     .sort((a, b) => assigned.get(a.id)! - assigned.get(b.id)!) };
 }
 

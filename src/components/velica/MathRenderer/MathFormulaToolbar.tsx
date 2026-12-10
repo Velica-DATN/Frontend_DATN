@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import React, { useState } from 'react';
 import { Button, Tooltip, Space, Card, Typography, Modal } from 'antd';
 import { Binary, HelpCircle, Sparkles, BookOpen } from 'lucide-react';
@@ -38,6 +39,7 @@ const COMMON_SNIPPETS: MathSnippet[] = [
 ];
 
 export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert }) => {
+  const { t: translateUI } = useI18n();
   const [isExpanded, setIsExpanded] = useState(false);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
 
@@ -50,10 +52,10 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
         >
           <Binary size={14} className="text-brand-color" />
           <Text strong className="text-xs text-primary-color m-0">
-            Ký hiệu & Công thức LaTeX
+            {translateUI("Ký hiệu & Công thức LaTeX")}
           </Text>
           <span className="text-2xs text-brand-color bg-white border border-brand-subtle px-1.5 py-0.5 rounded font-mono font-medium shadow-2xs hover:bg-slate-50 transition-colors">
-            {isExpanded ? 'Ẩn bớt ▲' : 'Chèn nhanh phím tắt ▼'}
+            {isExpanded ? translateUI("Ẩn bớt ▲") : translateUI("Chèn nhanh phím tắt ▼")}
           </span>
         </div>
         <Button
@@ -62,7 +64,7 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
           onClick={() => setGuideModalOpen(true)}
           className="p-0 text-xs text-brand-color"
         >
-          Hướng dẫn cú pháp LaTeX
+          {translateUI('Hướng dẫn cú pháp LaTeX')}
         </Button>
       </div>
 
@@ -74,7 +76,7 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
                 key={idx}
                 title={
                   <div className="text-center p-1">
-                    <div className="mb-1">{snippet.tooltip}</div>
+                    <div className="mb-1">{translateUI(snippet.tooltip)}</div>
                     <div className="bg-white text-dark p-1 rounded-1">
                       <MathRenderer math={snippet.preview} displayMode={false} />
                     </div>
@@ -87,14 +89,14 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
                   style={{ minHeight: '26px' }}
                   onClick={() => onInsert(snippet.latex)}
                 >
-                  {snippet.label}
+                  {translateUI(snippet.label)}
                 </Button>
               </Tooltip>
             ))}
           </div>
 
           <div className="text-muted-color text-xs mt-1.5 font-sans" style={{ fontSize: '11px' }}>
-            * Mẹo: Kẹp công thức giữa dấu <code className="text-brand-color">$...$</code> cho công thức trên cùng dòng, hoặc <code className="text-brand-color">$$...$$</code> để căn giữa khối.
+            {translateUI("* Mẹo: Kẹp công thức giữa dấu")} <code className="text-brand-color">$...$</code> {translateUI("cho công thức trên cùng dòng, hoặc")} <code className="text-brand-color">$$...$$</code> {translateUI("để căn giữa khối.")}
           </div>
         </div>
       )}
@@ -104,78 +106,76 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
         title={
           <div className="d-flex items-center gap-2">
             <BookOpen size={18} className="text-brand-color" />
-            <span>Cẩm nang Cú pháp Công thức Toán học & Khoa học (KaTeX)</span>
+            <span>{translateUI("Cẩm nang Cú pháp Công thức Toán học & Khoa học (KaTeX)")}</span>
           </div>
         }
         open={guideModalOpen}
         onOk={() => setGuideModalOpen(false)}
         onCancel={() => setGuideModalOpen(false)}
         footer={[
-          <Button key="close" type="primary" onClick={() => setGuideModalOpen(false)}>
-            Đã hiểu
-          </Button>,
+          <Button key="close" type="primary" onClick={() => setGuideModalOpen(false)}>{translateUI("Đã hiểu")}</Button>,
         ]}
         width={720}
       >
         <div className="d-flex flex-col gap-3 py-2">
-          <Card size="small" title="1. Quy tắc chèn công thức" className="bg-light">
+          <Card size="small" title={translateUI("1. Quy tắc chèn công thức")} className="bg-light">
             <ul className="mb-0 pl-3 text-xs d-flex flex-col gap-1.5">
               <li>
-                <strong>Công thức nội dòng (Inline):</strong> Đặt giữa cặp dấu <code>$công_thức$</code>. Ví dụ:{' '}
-                <code>$f(x) = x^2 + 1$</code> → hiển thị <MathRenderer content="$f(x) = x^2 + 1$" />.
+                <strong>{translateUI("Công thức nội dòng (Inline):")}</strong> {translateUI("Đặt giữa cặp dấu")} <code>{translateUI("$công_thức$")}</code>{translateUI(". Ví dụ:")}{' '}
+                <code>$f(x) = x^2 + 1$</code> {translateUI("→ hiển thị")} <MathRenderer content="$f(x) = x^2 + 1$" />.
               </li>
               <li>
-                <strong>Công thức khối (Display / Block):</strong> Đặt giữa cặp dấu <code>$$công_thức$$</code>. Ví dụ:{' '}
-                <code>$$E = mc^2$$</code> → căn giữa nổi bật trên một dòng riêng.
+                <strong>{translateUI("Công thức khối (Display / Block):")}</strong> {translateUI("Đặt giữa cặp dấu")} <code>{translateUI("$$công_thức$$")}</code>{translateUI(". Ví dụ:")}{' '}
+                <code>$$E = mc^2$$</code> {translateUI("→ căn giữa nổi bật trên một dòng riêng.")}
               </li>
             </ul>
           </Card>
 
-          <Card size="small" title="2. Các biểu thức thường dùng trong Đề thi">
+          <Card size="small" title={translateUI("2. Các biểu thức thường dùng trong Đề thi")}>
             <div className="velica-native-table-scroll">
-              <table className="velica-native-table velica-reference-table" aria-label="Ví dụ cú pháp công thức">
+              <table className="velica-native-table velica-reference-table" aria-label={translateUI("Ví dụ cú pháp công thức")}>
                 <thead>
                   <tr>
-                    <th scope="col" className="velica-row-number">STT</th>
-                    <th scope="col">Loại biểu thức</th>
-                    <th scope="col">Cú pháp nhập</th>
-                    <th scope="col">Kết quả hiển thị</th>
+                    <th scope="col" className="velica-row-number">{translateUI("STT")}</th>
+                    <th scope="col">{translateUI("Loại biểu thức")}</th>
+                    <th scope="col">{translateUI("Cú pháp nhập")}</th>
+                    <th scope="col">{translateUI("Kết quả hiển thị")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td className="velica-row-number">1</td>
-                    <td>Phân số</td>
-                    <td><code>\frac{'{'}tử{'}'}{'{'}mẫu{'}'}</code></td>
+                    <td>{translateUI("Phân số")}</td>
+                    <td><code>\frac{'{'}{translateUI("tử")}{'}'}{'{'}{translateUI("mẫu")}{'}'}</code></td>
                     <td><MathRenderer math="\frac{a+b}{c-d}" /></td>
                   </tr>
                   <tr>
                     <td className="velica-row-number">2</td>
-                    <td>Căn bậc hai, căn bậc n</td>
+                    <td>{translateUI("Căn bậc hai, căn bậc n")}</td>
                     <td><code>\sqrt{'{'}x{'}'}, \sqrt[3]{'{'}8{'}'}</code></td>
                     <td><MathRenderer math="\sqrt{x^2+1}, \sqrt[3]{8} = 2" /></td>
                   </tr>
                   <tr>
                     <td className="velica-row-number">3</td>
-                    <td>Số mũ & Chỉ số</td>
+                    <td>{translateUI("Số mũ & Chỉ số")}</td>
                     <td><code>x^{'{'}2{'}'}, a_{'{'}i,j{'}'}</code></td>
                     <td><MathRenderer math="x^2 + y^2 = r^2, a_{i,j}" /></td>
                   </tr>
                   <tr>
                     <td className="velica-row-number">4</td>
-                    <td>Tổng & Tích phân</td>
+                    <td>{translateUI("Tổng & Tích phân")}</td>
                     <td><code>\sum_{'{'}i=1{'}'}^{'{'}n{'}'} x_i, \int_0^1 x dx</code></td>
                     <td><MathRenderer math="\sum_{i=1}^n x_i, \int_0^1 x dx = \frac{1}{2}" /></td>
                   </tr>
                   <tr>
                     <td className="velica-row-number">5</td>
-                    <td>Nghiệm phương trình bậc 2</td>
+                    <td>{translateUI("Nghiệm phương trình bậc 2")}</td>
                     <td><code>x = \frac{'{'}-b \pm \sqrt{'{'}b^2 - 4ac{'}'}{'}'}{'{'}2a{'}'}</code></td>
                     <td><MathRenderer math="x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}" /></td>
                   </tr>
                   <tr>
                     <td className="velica-row-number">6</td>
-                    <td>Ký tự Hy Lạp</td>
+                    <td>{translateUI("Ký tự Hy Lạp")}</td>
                     <td><code>\alpha, \beta, \gamma, \Delta, \pi, \lambda, \sigma</code></td>
                     <td><MathRenderer math="\alpha, \beta, \gamma, \Delta, \pi, \lambda, \sigma" /></td>
                   </tr>

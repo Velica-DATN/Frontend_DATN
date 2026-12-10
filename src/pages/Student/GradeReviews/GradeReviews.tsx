@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
@@ -13,6 +14,7 @@ import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/Gr
 const { Text } = Typography;
 
 export const GradeReviews: React.FC = () => {
+  const { t: translateUI } = useI18n();
   const [appeals, setAppeals] = useState<GradeAppeal[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedAppeal, setSelectedAppeal] = useState<GradeAppeal | null>(null);
@@ -57,19 +59,19 @@ export const GradeReviews: React.FC = () => {
       render: (_: unknown, record: GradeAppeal) => (
         <div>
           <div className="font-semibold text-primary-color text-xs">
-            {record.currentScore} / {record.maxPoints} đ
+            {record.currentScore} / {record.maxPoints} {translateUI('điểm')}
           </div>
           {record.updatedScore !== undefined && record.updatedScore !== record.currentScore && (
             <div className="d-flex items-center gap-1 mt-0.5">
-              <span className="text-2xs text-muted-color">Sau phúc khảo:</span>
+              <span className="text-2xs text-muted-color">{translateUI('Sau phúc khảo:')}</span>
               <Tag color="green" className="m-0 text-2xs font-bold">
-                {record.updatedScore} đ
+                {record.updatedScore} {translateUI('điểm')}
               </Tag>
             </div>
           )}
           {record.status === APPEAL_STATUS.APPROVED && (
             <div className="mt-1">
-              <StatusBadge status="ADJUSTED" label="Đã cập nhật bảng điểm" size="sm" />
+              <StatusBadge status="ADJUSTED" label={translateUI("Đã cập nhật bảng điểm")} size="sm" />
             </div>
           )}
         </div>
@@ -127,18 +129,16 @@ export const GradeReviews: React.FC = () => {
           size="small"
           onClick={() => handleOpenDetail(record)}
           className="velica-btn-action"
-        >
-          Chi tiết
-        </Button>
+        >{translateUI("Chi tiết")}</Button>
       ),
     },
   ];
 
   return (
     <div className="animate-fade-in">
-      <DetailHeading title="Lịch sử phúc khảo" currentLabel="Phúc khảo"
+      <DetailHeading title={translateUI("Lịch sử phúc khảo")} currentLabel={translateUI("Phúc khảo")}
         parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }}
-        actions={<Button type="primary" onClick={() => setAppealModalOpen(true)}>Tạo đơn phúc khảo</Button>} />
+        actions={<Button type="primary" onClick={() => setAppealModalOpen(true)}>{translateUI("Tạo đơn phúc khảo")}</Button>} />
 
         <RecordTable scroll={{ x: 744 }}
           dataSource={appeals}
@@ -149,7 +149,7 @@ export const GradeReviews: React.FC = () => {
             defaultPageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} đơn phúc khảo`,
+            showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} đơn phúc khảo", { first, last, total }),
           }}
           tableLayout="fixed"
         />

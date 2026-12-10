@@ -1,3 +1,4 @@
+import { useI18n } from '../../../i18n/I18n';
 export type BadgeStatusType = string;
 
 type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'error';
@@ -37,9 +38,10 @@ export function StatusBadge({ status, label, size = 'md' }: {
   label?: string;
   size?: 'sm' | 'md';
 }) {
+  const { t } = useI18n();
   const key = status.trim().toUpperCase();
   const config = Object.prototype.hasOwnProperty.call(statuses, key) ? statuses[key] : undefined;
   return <span className={`velica-badge-pill velica-badge-pill-${size}`} data-tone={config?.tone ?? 'neutral'}>
-    {label || config?.label || status}
+    {t(label || config?.label || status)}
   </span>;
 }

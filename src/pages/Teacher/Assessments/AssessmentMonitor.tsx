@@ -1,3 +1,4 @@
+import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -24,20 +25,20 @@ const connections = {
   UNKNOWN: { label: 'Chưa có tín hiệu', status: 'INACTIVE' },
 };
 
-const formatTime = (time?: string | null) => time ? new Date(time).toLocaleString('vi-VN') : '—';
 type Queue = ExamOperationParticipant['status'] | 'attention';
 
 const needsAttention = (entry: ExamOperationParticipant) => entry.observations.length > 0 ||
   (entry.status === 'IN_PROGRESS' && entry.connection !== 'RECENT');
 
-const shortTime = (time?: string | null) => time
-  ? new Date(time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
-
 function ExamMonitor({ id }: { id: string }) {
+  const { t: translateUI, tError, locale } = useI18n();
+  const formatTime = (time?: string | null) => time ? new Date(time).toLocaleString(locale) : '—';
+  const shortTime = (time?: string | null) => time
+    ? new Date(time).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
   const [snapshot, setSnapshot] = useState<ExamOperationsSnapshot>();
   const [refreshKey, setRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useLocalizedError();
   const [query, setQuery] = useState('');
   const [queue, setQueue] = useState<Queue>();
   const [activeTab, setActiveTab] = useState('attempts');
@@ -54,7 +55,7 @@ function ExamMonitor({ id }: { id: string }) {
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm<{ reason: string }>();
   const [paper, setPaper] = useState<Awaited<ReturnType<typeof assessmentService.getFinalizedAnswers>>>();
-  const [paperError, setPaperError] = useState('');
+  const [paperError, setPaperError] = useLocalizedError();
   const [paperRetry, setPaperRetry] = useState(0);
   const participants = snapshot?.participants ?? [];
   const selected = participants.find((entry) => entry.studentId === selectedId);
@@ -73,7 +74,7 @@ function ExamMonitor({ id }: { id: string }) {
         setSnapshot(result);
         setError('');
       } catch (cause) {
-        if (active) setError(cause instanceof Error ? cause.message : 'Không thể tải dữ liệu ca thi.');
+        if (active) setError(cause, "Không thể tải dữ liệu ca thi.");
       } finally {
         if (active) {
           setLoading(false);
@@ -93,7 +94,7 @@ function ExamMonitor({ id }: { id: string }) {
     void assessmentService.getFinalizedAnswers(id, paperStudent).then((result) => {
       if (active) setPaper(result);
     }).catch((cause) => {
-      if (active) setPaperError(cause instanceof Error ? cause.message : 'Không thể mở bài đã chốt.');
+      if (active) setPaperError(cause, "Không thể mở bài đã chốt.");
     });
     return () => { active = false; };
   }, [id, paperStudent, paperRetry]);
@@ -118,7 +119,7 @@ function ExamMonitor({ id }: { id: string }) {
       setNoteDraft(undefined);
       refresh();
     } catch (cause) {
-      message.error(cause instanceof Error ? cause.message : 'Không thể lưu ghi chú.');
+      message.error(tError(cause, "Không thể lưu ghi chú."));
     } finally {
       setNoteBusy(false);
     }
@@ -132,10 +133,10 @@ function ExamMonitor({ id }: { id: string }) {
     try {
       await assessmentService.finalizeStudentAttempt(id, target.studentId, fields.reason);
       setTarget(undefined);
-      message.success('Đã chốt bài.');
+      message.success(translateUI("Đã chốt bài."));
       refresh();
     } catch (cause) {
-      form.setFields([{ name: 'reason', errors: [cause instanceof Error ? cause.message : 'Không thể chốt bài.'] }]);
+      form.setFields([{ name: 'reason', errors: [tError(cause, 'Không thể chốt bài.')] }]);
     } finally {
       setSaving(false);
     }
@@ -153,7 +154,7 @@ function ExamMonitor({ id }: { id: string }) {
         ...latest.notes.map((note) => [note.text, note.author, note.updatedAt]),
       ]);
     } catch (cause) {
-      message.error(cause instanceof Error ? cause.message : 'Không thể xuất báo cáo.');
+      message.error(tError(cause, "Không thể xuất báo cáo."));
     }
   };
 
@@ -173,75 +174,79 @@ function ExamMonitor({ id }: { id: string }) {
       ? { label: 'Chưa mở ca', status: 'NOT_STARTED' } : { label: 'Đang mở ca', status: 'IN_PROGRESS' };
 
   if (paperStudent) return <section className="velica-workspace submitted-paper-page">
-    <DetailHeading title={paperOwner ? 'Bài làm của ' + paperOwner.studentName : 'Bài đã chốt'} currentLabel="Bài đã chốt"
+    <DetailHeading title={paperOwner ? 'Bài làm của ' + paperOwner.studentName : translateUI("Bài đã chốt")} currentLabel={translateUI("Bài đã chốt")}
       ancestor={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
       parent={{ to: monitorPath, label: 'Giám sát phòng thi' }}
       metadata={snapshot?.exam.title} />
     {paperError ? <Alert type="error" message={paperError}
-      action={<Button onClick={() => setPaperRetry((key) => key + 1)}>Thử lại</Button>} />
-      : paper ? <SubmittedPaper entries={paper} showScore={false} /> : <LoadingState label="Đang tải bản nộp" />}
+      action={<Button onClick={() => setPaperRetry((key) => key + 1)}>{translateUI("Thử lại")}</Button>} />
+      : paper ? <SubmittedPaper entries={paper} showScore={false} /> : <LoadingState label={translateUI("Đang tải bản nộp")} />}
   </section>;
 
   return (
     <Space direction="vertical" size="large" className="w-100">
-      <DetailHeading title={snapshot?.exam.title ?? 'Giám sát phòng thi'} parent={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
+      <DetailHeading title={snapshot?.exam.title ?? translateUI("Giám sát phòng thi")} parent={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
         metadata={snapshot && <>{sessionState && <StatusBadge status={sessionState.status} label={sessionState.label} />}
           <Typography.Text type="secondary">{snapshot.className} · {formatTime(snapshot.exam.startTime)} – {formatTime(snapshot.exam.endTime)}</Typography.Text></>}
         actions={snapshot && <Button disabled={!participants.length && !snapshot.notes.length}
-          onClick={() => void exportOperations()}>Xuất báo cáo</Button>} />
+          onClick={() => void exportOperations()}>{translateUI("Xuất báo cáo")}</Button>} />
       {error && <Alert type={snapshot ? 'warning' : 'error'} message={error}
         description={snapshot ? 'Danh sách đang hiển thị dữ liệu từ lần tải thành công gần nhất.' : undefined}
-        action={<Button size="small" onClick={refresh}>Thử lại</Button>} />}
-      {(snapshot || !error) && <>
+        action={<Button size="small" onClick={refresh}>{translateUI("Thử lại")}</Button>} />}
+      {loading && !snapshot && !error && <LoadingState variant="table" label={translateUI("Đang tải dữ liệu giám sát")} />}
+      {snapshot && <>
         <Card>
         <Tabs activeKey={activeTab} onChange={setActiveTab} items={[
-          { key: 'attempts', label: `Lượt thi (${participants.length})`, children: <>
+          { key: 'attempts', label: translateUI("Lượt thi ({count})", { count: participants.length }), children: <>
             <div className="d-flex gap-2 flex-wrap justify-content-between mb-3">
               <Space wrap>
-                <Input.Search aria-label="Tìm sinh viên" placeholder="Tìm theo tên sinh viên" allowClear value={query}
+                <Input.Search aria-label={translateUI("Tìm sinh viên")} placeholder={translateUI("Tìm theo tên sinh viên")} allowClear value={query}
                   onChange={(event) => setQuery(event.target.value)} />
-                <Select<Queue | 'all'> aria-label="Lọc lượt thi" value={queue ?? 'all'}
+                <Select<Queue | 'all'> aria-label={translateUI("Lọc lượt thi")} value={queue ?? 'all'}
                   onChange={(value) => setQueue(value === 'all' ? undefined : value)} options={[
-                    { value: 'all', label: 'Tất cả lượt' },
+                    { value: 'all', label: translateUI("Tất cả lượt") },
                     { value: 'attention', label: 'Cần kiểm tra (' + attentionCount + ')' },
                     ...queues.map((entry) => ({ value: entry.key, label: entry.label + ' (' + entry.count + ')' })),
                   ]} />
               </Space>
-              {snapshot && <Typography.Text type="secondary">{visible.length}/{participants.length} lượt · Cập nhật {shortTime(snapshot.updatedAt)}</Typography.Text>}
+              {snapshot && <Typography.Text type="secondary">{translateUI('{visible}/{total} lượt · Cập nhật {time}', {
+                visible: visible.length, total: participants.length, time: shortTime(snapshot.updatedAt),
+              })}</Typography.Text>}
             </div>
             {queue === 'attention' && <Alert className="mb-3" type="info"
-              message="Gồm lượt có tín hiệu giám sát hoặc đang làm bài nhưng thiếu tín hiệu kết nối mới." />}
-            <RecordTable<ExamOperationParticipant> rowKey="studentId" loading={loading && !snapshot}
+              message={translateUI("Gồm lượt có tín hiệu giám sát hoặc đang làm bài nhưng thiếu tín hiệu kết nối mới.")} />}
+            <RecordTable<ExamOperationParticipant> rowKey="studentId"
               dataSource={visible} scroll={{ x: 650 }}
               locale={{ emptyText: participants.length ? 'Không có lượt thi khớp bộ lọc.' : 'Chưa có sinh viên trong ca thi.' }}
               columns={[
                 { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="velica-inline-nav p-0" onClick={() => openParticipant(entry.studentId)}>{entry.studentName}</Button> },
                 { title: 'Trạng thái', width: 130, render: (_, entry) => <StatusBadge status={entry.status} label={statuses[entry.status].label} /> },
                 { title: 'Tiến độ', width: 108, render: (_, entry) => entry.status === 'NOT_STARTED' ? '—' : <div style={{ minWidth: 85 }}>
-                  <Typography.Text>{entry.answeredCount}/{snapshot?.totalQuestions} câu</Typography.Text>
+                  <Typography.Text>{entry.answeredCount}/{snapshot?.totalQuestions}{" " + translateUI("câu")}</Typography.Text>
                   <Progress size="small" showInfo={false} percent={snapshot?.totalQuestions ? entry.answeredCount / snapshot.totalQuestions * 100 : 0} />
                 </div> },
                 { title: 'Kết nối / hoạt động', width: 154, render: (_, entry) => <div className="velica-status-stack">
                   {entry.status === 'IN_PROGRESS' && <StatusBadge status={connections[entry.connection].status} label={connections[entry.connection].label} />}
-                  <Typography.Text type="secondary" className="velica-table-metadata">{entry.submittedAt ? 'Nộp ' + shortTime(entry.submittedAt) :
-                    entry.acceptedAt ? 'Lưu ' + shortTime(entry.acceptedAt) : '—'}</Typography.Text>
+                  <Typography.Text type="secondary" className="velica-table-metadata">{entry.submittedAt
+                    ? translateUI('Nộp {time}', { time: shortTime(entry.submittedAt) })
+                    : entry.acceptedAt ? translateUI('Lưu {time}', { time: shortTime(entry.acceptedAt) }) : '—'}</Typography.Text>
                 </div> },
                 { title: 'Thao tác', width: 112, render: (_, entry) => entry.status === 'SUBMITTED' && !entry.observations.length
-                  ? <Button size="small" onClick={() => openPaper(entry.studentId)}>Xem bài</Button>
+                  ? <Button size="small" onClick={() => openPaper(entry.studentId)}>{translateUI("Xem bài")}</Button>
                   : <Button size="small" type="default" onClick={() => openParticipant(entry.studentId)}>
-                    {entry.observations.length ? `${entry.observations.length} tín hiệu` : needsAttention(entry) ? 'Kiểm tra' : 'Chi tiết'}
+                    {entry.observations.length ? `${entry.observations.length} tín hiệu` : needsAttention(entry) ? translateUI("Kiểm tra") : translateUI("Chi tiết")}
                   </Button> },
               ]} />
           </> },
-          { key: 'notes', label: `Ghi chú (${snapshot?.notes.length ?? 0})`, children: <>
-            <Button type="primary" className="mb-3" disabled={!snapshot || Boolean(error)} onClick={() => setNoteDraft({ text: '' })}>Thêm ghi chú</Button>
+          { key: 'notes', label: translateUI("Ghi chú ({count})", { count: snapshot?.notes.length ?? 0 }), children: <>
+            <Button type="primary" className="mb-3" disabled={!snapshot || Boolean(error)} onClick={() => setNoteDraft({ text: '' })}>{translateUI("Thêm ghi chú")}</Button>
             <List dataSource={snapshot?.notes ?? []} locale={{ emptyText: 'Chưa có ghi chú cho ca thi này.' }}
               renderItem={(note) => <List.Item actions={[
-                <Button key="edit" type="text" size="small" disabled={!readable} onClick={() => setNoteDraft({ id: note.id, text: note.text })}>Sửa</Button>,
-                <Popconfirm icon={null} key="remove" title="Xóa ghi chú này?" okText="Xóa" cancelText="Hủy" onConfirm={async () => {
+                <Button key="edit" type="text" size="small" disabled={!readable} onClick={() => setNoteDraft({ id: note.id, text: note.text })}>{translateUI("Sửa")}</Button>,
+                <Popconfirm icon={null} key="remove" title={translateUI("Xóa ghi chú này?")} okText={translateUI("Xóa")} cancelText={translateUI("Hủy")} onConfirm={async () => {
                   try { await assessmentService.deleteExamNote(id, note.id); refresh(); }
-                  catch (cause) { message.error(cause instanceof Error ? cause.message : 'Không thể xóa ghi chú.'); }
-                }}><Button danger type="text" size="small" disabled={!readable}>Xóa</Button></Popconfirm>,
+                  catch (cause) { message.error(tError(cause, "Không thể xóa ghi chú.")); }
+                }}><Button danger type="text" size="small" disabled={!readable}>{translateUI("Xóa")}</Button></Popconfirm>,
               ]}><List.Item.Meta title={note.text} description={`${note.author} · ${formatTime(note.updatedAt)}`} /></List.Item>} />
           </> },
         ]} />
@@ -250,38 +255,40 @@ function ExamMonitor({ id }: { id: string }) {
       <RecordDrawer open={Boolean(selectedId)} title={selected?.studentName ?? 'Chi tiết lượt thi'}
         onClose={() => setSelectedId(undefined)}
         extra={selected?.status === 'IN_PROGRESS' && <Button danger disabled={Boolean(error)}
-          onClick={() => { form.resetFields(); setTarget(selected); }}>Chốt hộ</Button>}>
+          onClick={() => { form.resetFields(); setTarget(selected); }}>{translateUI("Chốt hộ")}</Button>}>
         {selected && <>
           <StatusBadge status={selected.status} label={statuses[selected.status].label} />
           <Descriptions column={1} size="small" className="mt-3 mb-3" items={[
-            { key: 'start', label: 'Bắt đầu', children: formatTime(selected.startedAt) },
-            { key: 'save', label: 'Lưu bài gần nhất', children: formatTime(selected.acceptedAt) },
-            { key: 'seen', label: 'Tín hiệu kết nối gần nhất', children: formatTime(selected.lastSeenAt) },
-            { key: 'submit', label: 'Nộp bài', children: formatTime(selected.submittedAt) },
+            { key: 'start', label: translateUI("Bắt đầu"), children: formatTime(selected.startedAt) },
+            { key: 'save', label: translateUI('Lưu bài gần nhất'), children: formatTime(selected.acceptedAt) },
+            { key: 'seen', label: translateUI('Tín hiệu kết nối gần nhất'), children: formatTime(selected.lastSeenAt) },
+            { key: 'submit', label: translateUI("Nộp bài"), children: formatTime(selected.submittedAt) },
           ]} />
           <Space direction="vertical" size="middle" className="w-100">
             <Typography.Text strong>Tín hiệu giám sát ({selected.observations.length})</Typography.Text>
             {selected.observations.length ? <Collapse items={[...selected.observations].reverse().map((event) => ({
-              key: event.id, label: event.label + ' · ' + formatTime(event.observedAt),
+              key: event.id, label: translateUI(event.label) + ' · ' + formatTime(event.observedAt),
               children: event.detail || 'Chưa có mô tả chi tiết.',
             }))} /> : <Typography.Text>{snapshot?.exam.enableProctoring
               ? 'Chưa ghi nhận tín hiệu cho lượt này.' : 'Ca thi này chưa bật ghi nhận tín hiệu.'}</Typography.Text>}
-            {selected.status === 'SUBMITTED' && <Button onClick={() => openPaper(selected.studentId)}>Xem bài đã chốt</Button>}
+            {selected.status === 'SUBMITTED' && <Button onClick={() => openPaper(selected.studentId)}>{translateUI("Xem bài đã chốt")}</Button>}
           </Space>
         </>}
-        {!selected && <Alert type="warning" message="Lượt thi không còn trong danh sách ca này." />}
+        {!selected && <Alert type="warning" message={translateUI("Lượt thi không còn trong danh sách ca này.")} />}
       </RecordDrawer>
       <Modal title={noteDraft?.id ? 'Sửa ghi chú ca thi' : 'Thêm ghi chú ca thi'} open={Boolean(noteDraft)}
         onCancel={() => setNoteDraft(undefined)} onOk={() => void saveNote()} confirmLoading={noteBusy}
-        okButtonProps={{ disabled: !noteDraft?.text.trim() }} okText="Lưu" cancelText="Hủy">
-        <Input.TextArea aria-label="Nội dung ghi chú" showCount maxLength={500} value={noteDraft?.text ?? ''}
+        okButtonProps={{ disabled: !noteDraft?.text.trim() }} okText={translateUI("Lưu")} cancelText={translateUI("Hủy")}>
+        <Input.TextArea aria-label={translateUI("Nội dung ghi chú")} showCount maxLength={500} value={noteDraft?.text ?? ''}
           onChange={(event) => setNoteDraft((previous) => ({ ...previous, text: event.target.value }))} />
       </Modal>
-      <Modal title={target ? `Chốt hộ · ${target.studentName}` : 'Chốt hộ'} open={Boolean(target)}
-        onCancel={() => setTarget(undefined)} onOk={() => void finalize()} confirmLoading={saving} okText="Chốt bài" cancelText="Hủy">
-        <p>Lần lưu gần nhất {formatTime(target?.acceptedAt)}. Hệ thống sẽ chốt các câu trả lời đã nhận.</p>
+      <Modal title={target ? `Chốt hộ · ${target.studentName}` : translateUI("Chốt hộ")} open={Boolean(target)} forceRender
+        onCancel={() => setTarget(undefined)} onOk={() => void finalize()} confirmLoading={saving} okText={translateUI("Chốt bài")} cancelText={translateUI("Hủy")}>
+        <p>{translateUI('Lần lưu gần nhất {time}. Hệ thống sẽ chốt các câu trả lời đã nhận.', {
+          time: formatTime(target?.acceptedAt),
+        })}</p>
         <Form form={form} layout="vertical">
-          <Form.Item name="reason" label="Lý do chốt hộ" rules={[{ required: true, whitespace: true }]}>
+          <Form.Item name="reason" label={translateUI("Lý do chốt hộ")} rules={[{ required: true, whitespace: true }]}>
             <Input.TextArea rows={3} />
           </Form.Item>
         </Form>

@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/I18n";
 import { LoadingState } from '../components/velica/LoadingState';
 import { FileQuestion } from 'lucide-react';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
@@ -85,6 +86,8 @@ const MaintenanceMode = lazyNamed(() => import('../pages/Admin/Maintenance/Maint
 // Unified Redirect Helpers
 const QuestionAnalysisRedirect: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const fromResults = Boolean(id && (location.state as { resultsAssessmentId?: string } | null)?.resultsAssessmentId === id);
   const [target, setTarget] = useState<string>();
   useEffect(() => {
     let cancelled = false;
@@ -96,11 +99,11 @@ const QuestionAnalysisRedirect: React.FC = () => {
     }
     assessmentService.getById(id).then((assessment) => {
       if (!cancelled) setTarget(assessment
-        ? `/teacher/classes/${encodeURIComponent(assessment.classId)}?tab=analytics&subView=PSYCHOMETRICS&assessmentId=${encodeURIComponent(id)}`
+        ? `/teacher/classes/${encodeURIComponent(assessment.classId)}?tab=analytics&subView=PSYCHOMETRICS&assessmentId=${encodeURIComponent(id)}${fromResults ? '&returnAssessment=' + encodeURIComponent(id) : ''}`
         : fallback);
     }).catch(() => { if (!cancelled) setTarget(fallback); });
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, fromResults]);
   return target ? <Navigate to={target} replace /> : <PageFallback />;
 };
 
@@ -136,6 +139,7 @@ const Workspace = ({ exam = false }: { exam?: boolean }) => {
 };
 
 export const AppRouter: React.FC = () => {
+  const { t: translateUI } = useI18n();
   const getDefaultRedirect = () => {
     const role = userService.getSessionUser()?.role;
     if (!role) return ROUTE_PATHS.AUTH.LOGIN;
@@ -228,8 +232,8 @@ export const AppRouter: React.FC = () => {
           </Route>
 
           {/* Fallback */}
-          <Route path="*" element={<Result status="404" icon={<FileQuestion size={46} className="text-muted-color" aria-hidden />} title="Không tìm thấy trang"
-            subTitle="Đường dẫn có thể đã thay đổi hoặc không còn khả dụng." extra={<Link to="/">Về trang chính</Link>} />} />
+          <Route path="*" element={<Result status="404" icon={<FileQuestion size={46} className="text-muted-color" aria-hidden />} title={translateUI("Không tìm thấy trang")}
+            subTitle="Đường dẫn có thể đã thay đổi hoặc không còn khả dụng." extra={<Link to="/">{translateUI("Về trang chính")}</Link>} />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

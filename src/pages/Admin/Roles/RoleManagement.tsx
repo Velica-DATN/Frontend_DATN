@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
@@ -76,6 +77,7 @@ const DEFAULT_ROLES: SystemRoleItem[] = [
 ];
 
 export const RoleManagement: React.FC = () => {
+  const { t: translateUI } = useI18n();
   const [roles, setRoles] = useState<SystemRoleItem[]>(DEFAULT_ROLES);
 
   const [search, setSearch] = useState('');
@@ -123,7 +125,7 @@ export const RoleManagement: React.FC = () => {
     );
     message.success(
       `Đã chuyển trạng thái vai trò "${role.name}" sang ${
-        newStatus === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm ngừng'
+        newStatus === 'ACTIVE' ? translateUI("Đang hoạt động") : translateUI("Tạm ngừng")
       }`
     );
   };
@@ -231,11 +233,11 @@ export const RoleManagement: React.FC = () => {
             <span className="font-semibold text-base text-brand-color">{name}</span>
             {record.isSystem ? (
               <Tag color="cyan" className="velica-tag-pill font-medium">
-                Mặc định hệ thống
+                {translateUI("Mặc định hệ thống")}
               </Tag>
             ) : (
               <Tag color="purple" className="velica-tag-pill font-medium">
-                Tùy chỉnh
+                {translateUI("Tùy chỉnh")}
               </Tag>
             )}
           </div>
@@ -265,7 +267,7 @@ export const RoleManagement: React.FC = () => {
       width: 112,
       render: (count: number) => (
         <Tag color="geekblue" className="velica-tag-pill font-medium m-0">
-          {count.toLocaleString()} tài khoản
+          {count.toLocaleString()} {translateUI("tài khoản")}
         </Tag>
       ),
     },
@@ -275,10 +277,10 @@ export const RoleManagement: React.FC = () => {
       key: 'status',
       width: 118,
       render: (status: 'ACTIVE' | 'INACTIVE', record: SystemRoleItem) => {
-        const badge = <StatusBadge status={status} label={status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm ngừng'} size="sm" />;
+        const badge = <StatusBadge status={status} label={status === 'ACTIVE' ? translateUI("Đang hoạt động") : translateUI("Tạm ngừng")} size="sm" />;
         return record.isSystem
           ? <Tooltip title="Vai trò hệ thống luôn duy trì trạng thái hoạt động"><span>{badge}</span></Tooltip>
-          : <Tooltip title="Đổi trạng thái"><Button type="text" size="small" className="p-0"
+          : <Tooltip title={translateUI("Đổi trạng thái")}><Button type="text" size="small" className="p-0"
             aria-label={status === 'ACTIVE' ? 'Tạm ngừng vai trò' : 'Kích hoạt vai trò'}
             onClick={() => handleToggleStatus(record)}>{badge}</Button></Tooltip>;
       },
@@ -298,7 +300,7 @@ export const RoleManagement: React.FC = () => {
       align: 'right' as const,
       render: (_: unknown, record: SystemRoleItem) => (
         <Space size={4}>
-          <Tooltip title="Chỉnh sửa vai trò">
+          <Tooltip title={translateUI("Chỉnh sửa vai trò")}>
             <Button
               type="text"
               size="small"
@@ -319,7 +321,7 @@ export const RoleManagement: React.FC = () => {
           ) : (
             <Popconfirm
               icon={null}
-              title="Xác nhận xóa vai trò"
+              title={translateUI("Xác nhận xóa vai trò")}
               description={
                 record.userCount > 0
                   ? `Vai trò "${record.name}" đang có ${record.userCount} tài khoản áp dụng. Bạn có chắc chắn muốn xóa không?`
@@ -327,10 +329,10 @@ export const RoleManagement: React.FC = () => {
               }
               onConfirm={() => handleDeleteRole(record)}
               okText="Xóa vai trò"
-              cancelText="Hủy"
+              cancelText={translateUI("Hủy")}
               okButtonProps={{ danger: true }}
             >
-              <Tooltip title="Xóa vai trò tùy chỉnh">
+              <Tooltip title={translateUI("Xóa vai trò tùy chỉnh")}>
                 <Button
                   type="text"
                   size="small"
@@ -352,7 +354,7 @@ export const RoleManagement: React.FC = () => {
         <div className="velica-page-header-start">
           <h1 className="velica-page-title d-flex items-center gap-2">
             <ShieldCheck size={22} className="text-brand-color" />
-            Quản Lý Danh Mục Vai Trò (Role Management)
+            {translateUI("Quản Lý Danh Mục Vai Trò (Role Management)")}
           </h1>
         </div>
         <Button
@@ -360,7 +362,7 @@ export const RoleManagement: React.FC = () => {
           onClick={handleOpenCreate}
           className="velica-btn-primary"
         >
-          Tạo vai trò mới
+          {translateUI("Tạo vai trò mới")}
         </Button>
       </div>
 
@@ -375,14 +377,14 @@ export const RoleManagement: React.FC = () => {
         </Col>
         <Col xs={12} sm={6}>
           <Card size="small" className="velica-stat-card">
-            <div className="text-secondary-color text-xs font-medium">Vai trò hệ thống</div>
+            <div className="text-secondary-color text-xs font-medium">{translateUI("Vai trò hệ thống")}</div>
             <div className="text-2xl font-bold text-cyan mt-1">{systemRolesCount}</div>
             <div className="text-xs text-muted-color mt-1">Cốt lõi không thể xóa</div>
           </Card>
         </Col>
         <Col xs={12} sm={6}>
           <Card size="small" className="velica-stat-card">
-            <div className="text-secondary-color text-xs font-medium">Vai trò tùy chỉnh</div>
+            <div className="text-secondary-color text-xs font-medium">{translateUI("Vai trò tùy chỉnh")}</div>
             <div className="text-2xl font-bold text-purple mt-1">{customRolesCount}</div>
             <div className="text-xs text-muted-color mt-1">Mở rộng theo nhu cầu đào tạo</div>
           </Card>
@@ -415,9 +417,9 @@ export const RoleManagement: React.FC = () => {
               value={statusFilter}
               onChange={(val) => setStatusFilter(val)}
               options={[
-                { label: 'Tất cả trạng thái', value: 'ALL' },
-                { label: 'Đang hoạt động', value: 'ACTIVE' },
-                { label: 'Tạm ngừng', value: 'INACTIVE' },
+                { label: translateUI("Tất cả trạng thái"), value: 'ALL' },
+                { label: translateUI("Đang hoạt động"), value: 'ACTIVE' },
+                { label: translateUI("Tạm ngừng"), value: 'INACTIVE' },
               ]}
             />
           </Col>
@@ -427,15 +429,14 @@ export const RoleManagement: React.FC = () => {
               value={typeFilter}
               onChange={(val) => setTypeFilter(val)}
               options={[
-                { label: 'Tất cả loại vai trò', value: 'ALL' },
-                { label: 'Vai trò hệ thống', value: 'SYSTEM' },
-                { label: 'Vai trò tùy chỉnh', value: 'CUSTOM' },
+                { label: translateUI("Tất cả loại vai trò"), value: 'ALL' },
+                { label: translateUI("Vai trò hệ thống"), value: 'SYSTEM' },
+                { label: translateUI("Vai trò tùy chỉnh"), value: 'CUSTOM' },
               ]}
             />
           </Col>
           <Col xs={24} sm={12} md={6} lg={6} className="text-end">
-            <Text type="secondary" className="text-xs">
-              Hiển thị <strong>{filteredRoles.length}</strong> / {roles.length} vai trò
+            <Text type="secondary" className="text-xs">{translateUI("Hiển thị") + " "}<strong>{filteredRoles.length}</strong> / {roles.length} vai trò
             </Text>
           </Col>
         </Row>
@@ -450,7 +451,7 @@ export const RoleManagement: React.FC = () => {
             defaultPageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} vai trò`,
+            showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} vai trò", { first, last, total }),
           }}
           scroll={{ x: 780 }}
         />
@@ -464,15 +465,14 @@ export const RoleManagement: React.FC = () => {
           </div>
         }
         open={isDrawerOpen}
+        forceRender
         onClose={() => setIsDrawerOpen(false)}
         width={480}
         extra={
           <Space>
-            <Button onClick={() => setIsDrawerOpen(false)} className="velica-btn-action">
-              Hủy
-            </Button>
+            <Button onClick={() => setIsDrawerOpen(false)} className="velica-btn-action">{translateUI("Hủy")}</Button>
             <Button type="primary" onClick={handleFormSubmit} className="velica-btn-primary">
-              {editingRole ? 'Lưu thay đổi' : 'Tạo vai trò'}
+              {editingRole ? translateUI("Lưu thay đổi") : 'Tạo vai trò'}
             </Button>
           </Space>
         }
@@ -480,7 +480,7 @@ export const RoleManagement: React.FC = () => {
         <Form form={form} layout="vertical" className="mt-2">
           <Form.Item
             name="name"
-            label="Tên vai trò"
+            label={translateUI("Tên vai trò")}
             rules={[{ required: true, message: 'Vui lòng nhập tên vai trò!' }]}
           >
             <Input
@@ -491,7 +491,7 @@ export const RoleManagement: React.FC = () => {
 
           <Form.Item
             name="code"
-            label="Mã vai trò (Role Code)"
+            label={translateUI("Mã vai trò (Role Code)")}
             rules={[
               { required: true, message: 'Vui lòng nhập mã vai trò!' },
               {
@@ -534,7 +534,7 @@ export const RoleManagement: React.FC = () => {
 
           <Form.Item
             name="status"
-            label="Trạng thái hoạt động"
+            label={translateUI("Trạng thái hoạt động")}
             initialValue="ACTIVE"
           >
             <Radio.Group>

@@ -1,0 +1,143 @@
+.velica-rubric-matrix {
+  container-type: inline-size;
+  min-inline-size: 0;
+  border: 1px solid var(--velica-neutral-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.velica-rubric-table {
+  table-layout: fixed;
+}
+
+.velica-rubric-table .velica-rubric-criterion {
+  width: 22%;
+  overflow-wrap: anywhere;
+}
+
+.velica-native-table.velica-rubric-table tbody th {
+  background: var(--velica-bg-surface);
+  border-color: var(--velica-table-row-border);
+  color: var(--velica-text-primary);
+}
+
+.velica-rubric-criterion > span,
+.velica-rubric-level-description {
+  display: block;
+  color: var(--velica-text-secondary);
+  font-size: var(--velica-font-xs);
+  line-height: 1.45;
+}
+
+.velica-rubric-table .velica-rubric-max {
+  width: 102px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.velica-rubric-table td.velica-rubric-max {
+  color: var(--velica-brand-text);
+  font-weight: 600;
+}
+
+.velica-rubric-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 154px), 1fr));
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.velica-rubric-level {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--velica-neutral-border);
+  border-radius: var(--radius-md);
+  background: var(--velica-bg-subtle);
+  overflow-wrap: anywhere;
+}
+
+.velica-rubric-level:not(label) {
+  display: grid;
+}
+
+label.velica-rubric-level {
+  cursor: pointer;
+}
+
+.velica-rubric-levels:disabled label {
+  cursor: default;
+}
+
+label.velica-rubric-level:hover,
+.velica-rubric-level[data-selected] {
+  border-color: var(--velica-border-focus);
+  background: var(--velica-brand-bg);
+}
+
+.velica-rubric-level:focus-within {
+  outline: 2px solid var(--velica-border-focus);
+  outline-offset: 2px;
+}
+
+.velica-rubric-level input {
+  flex: none;
+  margin-top: 3px;
+  accent-color: var(--velica-primary);
+}
+
+.velica-rubric-level-content {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.velica-rubric-level-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.velica-rubric-level-score {
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+  color: var(--velica-brand-text);
+  background: var(--velica-brand-bg);
+  white-space: nowrap;
+  font-size: var(--velica-font-xs);
+  font-weight: 600;
+}
+
+@container (max-width: 620px) {
+  .velica-rubric-table,
+  .velica-rubric-table :is(thead, tbody) {
+    display: block;
+  }
+
+  .velica-rubric-table tr {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 96px;
+  }
+
+  .velica-rubric-table :is(.velica-row-number, .velica-rubric-criterion, .velica-rubric-max) {
+    width: auto;
+  }
+
+  .velica-rubric-table thead th:last-child {
+    grid-column: 1 / -1;
+    padding-block: 6px;
+  }
+
+  .velica-rubric-table .velica-rubric-level-cell {
+    grid-column: 1 / -1;
+  }
+}

@@ -5,6 +5,7 @@ import { userService } from '../../api/services';
 import { ROLE, ROLE_LABELS } from '../../constants/roleConstants';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
 import { AuthHeroPane } from './components/AuthHeroPane';
+import { LanguageSwitcher, useI18n, useLocalizedError } from '../../i18n/I18n';
 
 interface SignInFields {
   usernameOrEmail: string;
@@ -12,12 +13,13 @@ interface SignInFields {
 }
 
 export const LoginPage = () => {
+  const { t: translateUI, tError } = useI18n();
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [googleOpen, setGoogleOpen] = useState(params.get('provider') === 'google');
   const [googleChoice, setGoogleChoice] = useState<string>(ROLE.STUDENT);
-  const [googleError, setGoogleError] = useState('');
+  const [googleError, setGoogleError] = useLocalizedError();
   const continueGoogle = () => {
     setGoogleError('');
     if (googleChoice === 'NEW') {
@@ -36,7 +38,7 @@ export const LoginPage = () => {
       userService.enterDemoRole(googleChoice);
       navigate(ROUTE_PATHS.HOME, { replace: true });
     } catch (cause) {
-      setGoogleError(cause instanceof Error ? cause.message : 'Không thể đăng nhập demo.');
+      setGoogleError(cause, "Không thể đăng nhập demo.");
     }
   };
 
@@ -45,15 +47,15 @@ export const LoginPage = () => {
     try {
       const result = await userService.login(fields);
       if (result.status !== 'SUCCESS') {
-        message.error(result.status === 'PENDING' ? 'Tài khoản chưa được kích hoạt.' :
-          result.reason || 'Tài khoản hiện không thể đăng nhập.');
+        message.error(result.status === 'PENDING' ? translateUI("Tài khoản chưa được kích hoạt.") :
+          result.reason || translateUI("Tài khoản hiện không thể đăng nhập."));
         return;
       }
       const destination = result.role === ROLE.ADMIN ? ROUTE_PATHS.ADMIN.DASHBOARD :
         result.role === ROLE.TEACHER ? ROUTE_PATHS.TEACHER.CLASSES : ROUTE_PATHS.STUDENT.CLASSES;
       navigate(destination, { replace: true });
     } catch (cause) {
-      message.error(cause instanceof Error ? cause.message : 'Không thể đăng nhập.');
+      message.error(tError(cause, "Không thể đăng nhập."));
     } finally {
       setLoading(false);
     }
@@ -61,41 +63,42 @@ export const LoginPage = () => {
 
   return (
     <div className="velica-auth-page-container">
-      <AuthHeroPane description="Quản lý lớp học, tổ chức kỳ thi và theo dõi kết quả học tập." />
+      <AuthHeroPane description={translateUI("Quản lý lớp học, tổ chức kỳ thi và theo dõi kết quả học tập.")} />
       <div className="velica-auth-form-pane">
         <div className="velica-auth-form-content">
-          <Typography.Title level={2}>Đăng nhập</Typography.Title>
-          <Link to={ROUTE_PATHS.DEMO}>Mở demo use case</Link>
+          <div className="d-flex justify-content-end mb-3"><LanguageSwitcher /></div>
+          <Typography.Title level={2}>{translateUI("Đăng nhập")}</Typography.Title>
+          <Link to={ROUTE_PATHS.DEMO}>{translateUI("Mở demo use case")}</Link>
           <Form<SignInFields> layout="vertical" onFinish={(fields) => void signIn(fields)} requiredMark={false}>
-            <Form.Item name="usernameOrEmail" label="Tên đăng nhập hoặc email" rules={[{ required: true }]}>
+            <Form.Item name="usernameOrEmail" label={translateUI("Tên đăng nhập hoặc email")} rules={[{ required: true }]}>
               <Input autoComplete="username" size="large" />
             </Form.Item>
-            <Form.Item name="password" label="Mật khẩu" rules={[{ required: true }]}>
+            <Form.Item name="password" label={translateUI("Mật khẩu")} rules={[{ required: true }]}>
               <Input.Password autoComplete="current-password" size="large" />
             </Form.Item>
-            <Button type="primary" htmlType="submit" block size="large" loading={loading}>Đăng nhập</Button>
+            <Button type="primary" htmlType="submit" block size="large" loading={loading}>{translateUI("Đăng nhập")}</Button>
           </Form>
-          <Button block className="mt-3" onClick={() => { setGoogleError(''); setGoogleOpen(true); }}>
-            Đăng nhập bằng Google (mô phỏng)
-          </Button>
-          <Modal title="Đăng nhập Google · Mô phỏng" open={googleOpen} onOk={continueGoogle}
-            onCancel={() => setGoogleOpen(false)} okText="Tiếp tục" cancelText="Hủy">
+          <Button block className="mt-3" onClick={() => { setGoogleError(''); setGoogleOpen(true); }}>{translateUI("Đăng nhập bằng Google (mô phỏng)")}</Button>
+          <Modal title={translateUI("Đăng nhập Google · Mô phỏng")} open={googleOpen} onOk={continueGoogle}
+            onCancel={() => setGoogleOpen(false)} okText={translateUI("Tiếp tục")} cancelText={translateUI("Hủy")}>
             <Space direction="vertical" className="w-100">
-              <Select aria-label="Tình huống đăng nhập Google" style={{ width: '100%' }} value={googleChoice}
+              <Select aria-label={translateUI("Tình huống đăng nhập Google")} style={{ width: '100%' }} value={googleChoice}
                 onChange={(choice) => { setGoogleChoice(choice); setGoogleError(''); }}
                 options={[
-                  ...Object.values(ROLE).map((role) => ({ value: role, label: `Đã liên kết · ${ROLE_LABELS[role]}` })),
-                  { value: 'NEW', label: 'Sinh viên chưa đăng ký' },
-                  { value: 'DENIED', label: 'Nhà cung cấp từ chối' },
-                  { value: 'UNLINKED', label: 'Email chưa liên kết hoặc bị trùng' },
-                  { value: 'OCCUPIED', label: 'Đã có phiên Web hoạt động' },
+                  ...Object.values(ROLE).map((role) => ({
+                    value: role, label: translateUI('Đã liên kết · {role}', { role: translateUI(ROLE_LABELS[role]) }),
+                  })),
+                  { value: 'NEW', label: translateUI("Sinh viên chưa đăng ký") },
+                  { value: 'DENIED', label: translateUI("Nhà cung cấp từ chối") },
+                  { value: 'UNLINKED', label: translateUI("Email chưa liên kết hoặc bị trùng") },
+                  { value: 'OCCUPIED', label: translateUI("Đã có phiên Web hoạt động") },
                 ]} />
               {googleError && <Alert type="error" message={googleError} />}
             </Space>
           </Modal>
           <div className="d-flex justify-content-between gap-3 mt-3">
-            <Link to={ROUTE_PATHS.AUTH.FORGOT_PASSWORD}>Quên mật khẩu?</Link>
-            <Link to={ROUTE_PATHS.AUTH.REGISTER}>Đăng ký sinh viên</Link>
+            <Link to={ROUTE_PATHS.AUTH.FORGOT_PASSWORD}>{translateUI("Quên mật khẩu?")}</Link>
+            <Link to={ROUTE_PATHS.AUTH.REGISTER}>{translateUI("Đăng ký sinh viên")}</Link>
           </div>
         </div>
       </div>

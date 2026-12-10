@@ -1,5 +1,6 @@
 import { LoadingState } from '../../velica/LoadingState';
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { LanguageSwitcher, useI18n } from '../../../i18n/I18n';
+import React, { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import { ListViewStateContext } from '../../../router/useListViewState';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
@@ -150,6 +151,7 @@ export const getNavConfig = (activeRole: UserRole): NavItemConfig[] => {
 
 
 export const MainLayout: React.FC = () => {
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
@@ -172,8 +174,6 @@ export const MainLayout: React.FC = () => {
     catch { setNotificationError('Không thể tải thông báo.'); }
     finally { setNotificationLoading(false); }
   }, []);
-
-  useEffect(() => { void loadNotifications(); }, [loadNotifications, activeRole, location.pathname]);
 
   const changeNotificationsOpen = (open: boolean) => {
     setNotificationsOpen(open);
@@ -215,6 +215,7 @@ export const MainLayout: React.FC = () => {
 
   const currentUser = userService.getCurrentUser();
   const listViewState = useMemo(() => new Map<string, unknown>(), [currentUser?.id, activeRole]);
+  useEffect(() => { void loadNotifications(); }, [loadNotifications, currentUser.id]);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -228,10 +229,10 @@ export const MainLayout: React.FC = () => {
 
     // Prevent privilege escalation across route prefixes
     if (p.startsWith('/admin') && role !== ROLE.ADMIN) {
-      message.error('Bạn không có quyền truy cập vào phân hệ Quản trị viên!');
+      message.error(translateUI("Bạn không có quyền truy cập vào phân hệ Quản trị viên!"));
       navigate(role === ROLE.TEACHER ? ROUTE_PATHS.TEACHER.CLASSES : ROUTE_PATHS.STUDENT.CLASSES, { replace: true });
     } else if (p.startsWith('/teacher') && role === ROLE.STUDENT) {
-      message.error('Sinh viên không có quyền truy cập vào phân hệ Quản lý Giảng viên!');
+      message.error(translateUI("Sinh viên không có quyền truy cập vào phân hệ Quản lý Giảng viên!"));
       navigate(ROUTE_PATHS.STUDENT.CLASSES, { replace: true });
     }
   }, [location.pathname, activeRole, navigate]);
@@ -301,14 +302,14 @@ const getOpenKeysForPath = (p: string): string[] => {
           key: group.key,
           label: (
             <span className="text-truncate d-block font-semibold">
-              {group.title}
+              {translateUI(group.title)}
             </span>
           ),
           children: group.children.map((sub) => ({
             key: sub.key,
             label: (
               <Link to={sub.to} className="text-truncate d-block">
-                {sub.label}
+                {translateUI(sub.label)}
               </Link>
             ),
           })),
@@ -318,12 +319,12 @@ const getOpenKeysForPath = (p: string): string[] => {
         key: group.key,
         label: (
           <Link to={group.defaultPath} className="text-truncate d-block font-medium">
-            {group.title}
+            {translateUI(group.title)}
           </Link>
         ),
       };
     });
-  }, [navConfig]);
+  }, [navConfig, translateUI]);
 
   const userMenu = useMemo(
     () => ({
@@ -341,17 +342,17 @@ const getOpenKeysForPath = (p: string): string[] => {
         { type: 'divider' as const },
         {
           key: 'profile',
-          label: <Link to={ROUTE_PATHS.PROFILE.PERSONAL_INFO}>Thông tin cá nhân</Link>,
+          label: <Link to={ROUTE_PATHS.PROFILE.PERSONAL_INFO}>{translateUI("Thông tin cá nhân")}</Link>,
         },
         {
           key: 'security',
-          label: <Link to={ROUTE_PATHS.PROFILE.SECURITY}>Bảo mật & Mật khẩu</Link>,
+          label: <Link to={ROUTE_PATHS.PROFILE.SECURITY}>{translateUI("Bảo mật & Mật khẩu")}</Link>,
         },
         { key: 'demo', label: <Link to={ROUTE_PATHS.DEMO}>Demo use case</Link> },
         { type: 'divider' as const },
         {
           key: 'logout',
-          label: <span className="text-danger-color">Đăng xuất</span>,
+          label: <span className="text-danger-color">{translateUI("Đăng xuất")}</span>,
           onClick: () => {
             userService.logout();
             navigate(ROUTE_PATHS.AUTH.LOGIN);
@@ -359,7 +360,7 @@ const getOpenKeysForPath = (p: string): string[] => {
         },
       ],
     }),
-    [currentUser.fullName, currentUser.email, navigate]
+    [currentUser.fullName, currentUser.email, navigate, translateUI]
   );
 
   const sidebarContent = (
@@ -368,7 +369,7 @@ const getOpenKeysForPath = (p: string): string[] => {
       <div
         role="button"
         tabIndex={0}
-        aria-label="Về trang chủ Velica"
+        aria-label={translateUI("Về trang chủ Velica")}
         className="velica-sider-header cursor-pointer"
         onClick={() =>
           navigate(
@@ -433,16 +434,16 @@ const getOpenKeysForPath = (p: string): string[] => {
 
 
   const unread = notifications.filter((entry) => !entry.read).length;
-  const notificationButton = <Button type="text" aria-label={'Thông báo' + (unread ? ', chưa đọc ' + unread : '')}
+  const notificationButton = <Button type="text" aria-label={translateUI("Thông báo") + (unread ? ', chưa đọc ' + unread : '')}
     aria-expanded={notificationsOpen} onClick={notificationDesktop ? undefined : () => changeNotificationsOpen(true)}
     icon={<Badge count={unread} size="small"><Bell size={18} /></Badge>} />;
   const notificationList = <div className="velica-notification-list">
     {notificationError && <Alert type="error" message={notificationError}
-      action={<Button size="small" onClick={() => void loadNotifications()}>Tải lại</Button>} />}
+      action={<Button size="small" onClick={() => void loadNotifications()}>{translateUI("Tải lại")}</Button>} />}
     {unread > 0 && <Button size="small" disabled={marking || notificationLoading}
-      onClick={() => void readNotifications()}>Đánh dấu tất cả đã đọc</Button>}
-    {notificationLoading && !notifications.length ? <LoadingState label="Đang tải thông báo" variant="inline" /> :
-      !notificationError && !notifications.length && <p className="mb-0">Chưa có thông báo.</p>}
+      onClick={() => void readNotifications()}>{translateUI("Đánh dấu tất cả đã đọc")}</Button>}
+    {notificationLoading && !notifications.length ? <LoadingState label={translateUI("Đang tải thông báo")} variant="inline" /> :
+      !notificationError && !notifications.length && <p className="mb-0">{translateUI("Chưa có thông báo.")}</p>}
     {notifications.length > 0 && <ul className="velica-notification-items">
       {notifications.map((entry) => <li key={entry.id}>
         {(!entry.read || (entry.assessmentId && activeRole === ROLE.STUDENT))
@@ -450,7 +451,7 @@ const getOpenKeysForPath = (p: string): string[] => {
             onClick={() => void readNotifications(entry)}>{entry.read ? entry.title : <strong>{entry.title}</strong>}</Button>
           : <div>{entry.title}</div>}
         <div>{entry.message}</div>
-        <small>{new Date(entry.createdAt).toLocaleString('vi-VN')}</small>
+        <small>{new Date(entry.createdAt).toLocaleString(uiLocale)}</small>
       </li>)}
     </ul>}
   </div>;
@@ -518,7 +519,7 @@ const getOpenKeysForPath = (p: string): string[] => {
                         content={
                           <div className="velica-collapsed-popover-menu">
                             <div className="velica-collapsed-popover-header">
-                              {group.title}
+                              {translateUI(group.title)}
                             </div>
                             <div className="velica-collapsed-popover-list">
                               {group.children.map((sub) => {
@@ -530,7 +531,7 @@ const getOpenKeysForPath = (p: string): string[] => {
                                     className={`velica-collapsed-popover-item ${isSubActive ? 'active' : ''}`}
                                   >
                                     <span className="velica-collapsed-popover-item-dot" />
-                                    <span>{sub.label}</span>
+                                    <span>{translateUI(sub.label)}</span>
                                   </Link>
                                 );
                               })}
@@ -541,7 +542,7 @@ const getOpenKeysForPath = (p: string): string[] => {
                         <div
                           role="button"
                           tabIndex={0}
-                          aria-label={group.title}
+                          aria-label={translateUI(group.title)}
                           className={`velica-collapsed-icon-btn ${isGroupActive ? 'active' : ''}`}
                           onClick={() => navigate(group.defaultPath)}
                           onKeyDown={(e) => {
@@ -558,11 +559,11 @@ const getOpenKeysForPath = (p: string): string[] => {
                   }
 
                   return (
-                    <Tooltip key={group.key} placement="right" title={group.title}>
+                    <Tooltip key={group.key} placement="right" title={translateUI(group.title)}>
                       <div
                         role="button"
                         tabIndex={0}
-                        aria-label={group.title}
+                        aria-label={translateUI(group.title)}
                         className={`velica-collapsed-icon-btn ${isGroupActive ? 'active' : ''}`}
                         onClick={() => navigate(group.defaultPath)}
                         onKeyDown={(e) => {
@@ -604,9 +605,9 @@ const getOpenKeysForPath = (p: string): string[] => {
                 )
               }
               className="velica-sider-toggle-btn"
-              title={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
+              title={collapsed ? translateUI("Mở rộng menu") : translateUI("Thu gọn menu")}
             >
-              {!collapsed && 'Thu gọn menu'}
+              {!collapsed && translateUI("Thu gọn menu")}
             </Button>
           </div>
         </div>
@@ -633,7 +634,7 @@ const getOpenKeysForPath = (p: string): string[] => {
             <Button
               type="text"
               className="d-lg-none velica-header-toggle-btn"
-              aria-label="Mở điều hướng"
+              aria-label={translateUI("Mở điều hướng")}
               icon={<MenuIcon size={20} className="text-brand-color" />}
               onClick={() => setMobileDrawerOpen(true)}
             />
@@ -642,14 +643,15 @@ const getOpenKeysForPath = (p: string): string[] => {
 
 
           <div className="velica-header-end">
-            <Button type="text" aria-label="Tìm kiếm toàn hệ thống" icon={<Search size={18} />}
+            <LanguageSwitcher />
+            <Button type="text" aria-label={translateUI("Tìm kiếm toàn hệ thống")} icon={<Search size={18} />}
               onClick={() => setSearchOpen(true)} />
-            {notificationDesktop ? <Popover title="Thông báo" content={notificationList}
+            {notificationDesktop ? <Popover title={translateUI("Thông báo")} content={notificationList}
               trigger="click" placement="bottomRight" open={notificationsOpen} onOpenChange={changeNotificationsOpen}>
               {notificationButton}
             </Popover> : <>
               {notificationButton}
-              <Drawer title="Thông báo" open={notificationsOpen} onClose={() => changeNotificationsOpen(false)}
+              <Drawer title={translateUI("Thông báo")} open={notificationsOpen} onClose={() => changeNotificationsOpen(false)}
                 width="min(420px, 100vw)">{notificationList}</Drawer>
             </>}
             {/* Profile Dropdown */}
@@ -682,7 +684,9 @@ const getOpenKeysForPath = (p: string): string[] => {
         <Content className="velica-layout-content">
           <ErrorBoundary>
             <ListViewStateContext.Provider value={listViewState}>
-              <Outlet />
+              <Suspense fallback={<LoadingState variant="page" label={translateUI("Đang tải trang")} />}>
+                <Outlet />
+              </Suspense>
             </ListViewStateContext.Provider>
           </ErrorBoundary>
         </Content>

@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { ActionMenu, type ActionMenuItem } from '../../../components/velica/ActionMenu';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
@@ -57,6 +58,7 @@ const COMMON_SUSPEND_REASONS = [
 ];
 
 export const UserManagement: React.FC = () => {
+  const { t: translateUI, tError } = useI18n();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useListViewState('search', '');
@@ -299,13 +301,13 @@ export const UserManagement: React.FC = () => {
     Modal.confirm({
       icon: null,
       title: `Cấp lại mật khẩu cho ${user.fullName}?`,
-      okText: 'Cấp lại mật khẩu', cancelText: 'Hủy',
+      okText: translateUI("Cấp lại mật khẩu"), cancelText: translateUI("Hủy"),
       onOk: async () => {
         try {
           const result = await userService.resetCredentials(user.id);
-          Modal.info({ icon: null, title: 'Đã tiếp nhận yêu cầu khôi phục', content: `Kênh email mô phỏng: ${result.email}.` });
+          Modal.info({ icon: null, title: translateUI("Đã tiếp nhận yêu cầu khôi phục"), content: `Kênh email mô phỏng: ${result.email}.` });
         } catch (cause) {
-          message.error(cause instanceof Error ? cause.message : 'Không thể cấp lại mật khẩu.');
+          message.error(tError(cause, "Không thể cấp lại mật khẩu."));
           throw cause;
         }
       },
@@ -317,9 +319,9 @@ export const UserManagement: React.FC = () => {
     Modal.confirm({
       icon: null,
       title: `Xóa vĩnh viễn tài khoản ${user.fullName}?`,
-      content: <Input.TextArea aria-label="Lý do xóa tài khoản" placeholder="Nhập lý do xóa" onChange={(event) => { reason = event.target.value; }} />,
-      okText: 'Xóa vĩnh viễn',
-      cancelText: 'Hủy',
+      content: <Input.TextArea aria-label={translateUI("Lý do xóa tài khoản")} placeholder={translateUI("Nhập lý do xóa")} onChange={(event) => { reason = event.target.value; }} />,
+      okText: translateUI("Xóa vĩnh viễn"),
+      cancelText: translateUI("Hủy"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
@@ -328,7 +330,7 @@ export const UserManagement: React.FC = () => {
           message.success('Đã xóa tài khoản chưa từng kích hoạt.');
           await loadData();
         } catch (cause) {
-          message.error(cause instanceof Error ? cause.message : 'Không thể xóa tài khoản.');
+          message.error(tError(cause, "Không thể xóa tài khoản."));
           throw cause;
         }
       },
@@ -343,7 +345,7 @@ export const UserManagement: React.FC = () => {
       message.success(user.isArchived ? 'Đã khôi phục tài khoản.' : 'Đã lưu trữ tài khoản.');
       loadData();
     } catch (cause) {
-      message.error(cause instanceof Error ? cause.message : 'Không thể thay đổi trạng thái tài khoản.');
+      message.error(tError(cause, "Không thể thay đổi trạng thái tài khoản."));
     }
   };
 
@@ -407,7 +409,7 @@ export const UserManagement: React.FC = () => {
       dataIndex: 'role',
       key: 'role',
       width: 108,
-      render: (role: UserRole) => ROLE_LABELS[role],
+      render: (role: UserRole) => translateUI(ROLE_LABELS[role]),
     },
     {
       title: 'Trạng thái',
@@ -415,7 +417,7 @@ export const UserManagement: React.FC = () => {
       width: 126,
       render: (_: unknown, record: User) => <StatusBadge
         status={record.isArchived ? 'ARCHIVED' : record.approvalStatus || 'APPROVED'}
-        label={!record.isArchived && record.approvalStatus === 'PENDING' ? 'Chờ duyệt' : undefined} />,
+        label={!record.isArchived && record.approvalStatus === 'PENDING' ? translateUI("Chờ duyệt") : undefined} />,
     },
     {
       title: 'Thao tác',
@@ -427,8 +429,8 @@ export const UserManagement: React.FC = () => {
         const status = record.approvalStatus || 'APPROVED';
         const archive: ActionMenuItem = { key: 'archive', label: 'Lưu trữ', danger: true, onClick: () => {
           if (status === 'PENDING') { void handleDelete(record.id); return; }
-          Modal.confirm({ icon: null, title: 'Lưu trữ tài khoản?', content: record.fullName,
-            okText: 'Lưu trữ', cancelText: 'Hủy', okButtonProps: { danger: true },
+          Modal.confirm({ icon: null, title: translateUI("Lưu trữ tài khoản?"), content: record.fullName,
+            okText: translateUI("Lưu trữ"), cancelText: translateUI("Hủy"), okButtonProps: { danger: true },
             onOk: () => handleDelete(record.id) });
         } };
         const edit: ActionMenuItem = { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(record) };
@@ -455,7 +457,7 @@ export const UserManagement: React.FC = () => {
             { key: 'reset', label: 'Cấp lại mật khẩu', onClick: () => handleResetPassword(record) }, archive,
           ];
         }
-        return <ActionMenu compact label={'Thao tác tài khoản ' + record.fullName} items={items} />;
+        return <ActionMenu compact label={translateUI("Thao tác tài khoản {name}", { name: record.fullName })} items={items} />;
       },
     },
   ];
@@ -465,11 +467,11 @@ export const UserManagement: React.FC = () => {
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <h1 className="velica-page-title">
-            Quản trị Tài khoản & Phê duyệt Người dùng
+            {translateUI("Quản trị Tài khoản & Phê duyệt Người dùng")}
           </h1>
         </div>
         <Space size={8} wrap>
-          <CsvImport title="Nhập giảng viên CSV" header={['fullName', 'email']}
+          <CsvImport title={translateUI("Nhập giảng viên CSV")} header={['fullName', 'email']}
             preview={userService.previewTeacherImport} confirm={userService.confirmTeacherImport}
             onComplete={() => void loadData()} />
           <Button
@@ -477,13 +479,13 @@ export const UserManagement: React.FC = () => {
             onClick={handleOpenCreateTeacher}
             className="bg-teal-700 hover:bg-teal-800 text-white font-medium"
           >
-            Tạo Giảng viên
+            {translateUI("Tạo Giảng viên")}
           </Button>
           <Button
             onClick={handleOpenCreate}
             className="velica-btn-action"
           >
-            Thêm người dùng khác
+            {translateUI("Thêm người dùng khác")}
           </Button>
         </Space>
       </div>
@@ -504,7 +506,7 @@ export const UserManagement: React.FC = () => {
               </Radio.Button>
               <Radio.Button value="PENDING">
                 <Badge count={pendingCount} offset={[8, -2]} size="small">
-                  <span className="pe-1">Chờ duyệt (PENDING)</span>
+                  <span className="pe-1">{translateUI("Chờ duyệt (PENDING)")}</span>
                 </Badge>
               </Radio.Button>
               <Radio.Button value="APPROVED">
@@ -526,7 +528,7 @@ export const UserManagement: React.FC = () => {
               className="text-amber-700 font-semibold text-xs p-0"
               onClick={() => setStatusFilter('PENDING')}
             >
-              Có {pendingCount} sinh viên đang chờ duyệt tài khoản
+              {translateUI("Có")} {pendingCount} {translateUI("sinh viên đang chờ duyệt tài khoản")}
             </Button>
           )}
         </div>
@@ -543,14 +545,14 @@ export const UserManagement: React.FC = () => {
       >
         <Select
           allowClear
-          placeholder="Lọc theo Vai trò"
+          placeholder={translateUI("Lọc theo Vai trò")}
           className="w-180"
           value={roleFilter}
           onChange={setRoleFilter}
         >
           <Select.Option value={ROLE.ADMIN}>Administrator</Select.Option>
-          <Select.Option value={ROLE.TEACHER}>Giảng viên</Select.Option>
-          <Select.Option value={ROLE.STUDENT}>Sinh viên</Select.Option>
+          <Select.Option value={ROLE.TEACHER}>{translateUI("Giảng viên")}</Select.Option>
+          <Select.Option value={ROLE.STUDENT}>{translateUI("Sinh viên")}</Select.Option>
         </Select>
       </FilterBar>
 
@@ -563,7 +565,7 @@ export const UserManagement: React.FC = () => {
             defaultPageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} tài khoản`,
+            showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} tài khoản", { first, last, total }),
           }}
           scroll={{ x: 728 }}
         />
@@ -576,12 +578,10 @@ export const UserManagement: React.FC = () => {
             <span className="font-bold text-slate-800">Cấp Tài khoản Giảng viên Mới</span>
           </div>
         }
-        open={isTeacherModalOpen}
+        open={isTeacherModalOpen} forceRender
         onCancel={() => setIsTeacherModalOpen(false)}
         footer={[
-          <Button key="cancel" onClick={() => setIsTeacherModalOpen(false)}>
-            Hủy
-          </Button>,
+          <Button key="cancel" onClick={() => setIsTeacherModalOpen(false)}>{translateUI("Hủy")}</Button>,
           <Button
             key="submit"
             type="primary"
@@ -589,7 +589,7 @@ export const UserManagement: React.FC = () => {
             onClick={handleCreateTeacherSubmit}
             className="bg-teal-700 hover:bg-teal-800 text-white font-medium"
           >
-            Khởi tạo & Kích hoạt
+            {translateUI("Khởi tạo & Kích hoạt")}
           </Button>,
         ]}
         width={560}
@@ -597,15 +597,15 @@ export const UserManagement: React.FC = () => {
         <Alert
           type="info"
           className="mb-4 text-xs"
-          message="Quy định Quản trị Velica"
+          message={translateUI("Quy định Quản trị Velica")}
           description="Cấp tài khoản giảng viên theo email trường. Dịch vụ mô phỏng cấp mật khẩu riêng cho tài khoản."
         />
 
         <Form form={teacherForm} layout="vertical">
           <Form.Item
             name="fullName"
-            label="Họ và tên Giảng viên"
-            rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
+            label={translateUI("Họ và tên Giảng viên")}
+            rules={[{ required: true, message: translateUI("Vui lòng nhập họ và tên") }]}
           >
             <Input placeholder="Vd: TS. Nguyễn Văn An" className="velica-form-input" />
           </Form.Item>
@@ -614,8 +614,8 @@ export const UserManagement: React.FC = () => {
             name="email"
             label="Email trường chính thức (@velica.edu.vn)"
             rules={[
-              { required: true, message: 'Vui lòng nhập email trường' },
-              { type: 'email', message: 'Email không hợp lệ' },
+              { required: true, message: translateUI("Vui lòng nhập email trường") },
+              { type: 'email', message: translateUI("Email không hợp lệ") },
             ]}
           >
             <Input placeholder="Vd: an.nguyen@velica.edu.vn" className="velica-form-input" />
@@ -634,7 +634,7 @@ export const UserManagement: React.FC = () => {
               </Form.Item>
             </div>
             <div className="col-sm-6">
-              <Form.Item name="phoneNumber" label="Số điện thoại liên lạc">
+              <Form.Item name="phoneNumber" label={translateUI("Số điện thoại liên lạc")}>
                 <Input placeholder="Vd: 0912345678" className="velica-form-input" />
               </Form.Item>
             </div>
@@ -657,9 +657,7 @@ export const UserManagement: React.FC = () => {
         open={rejectModalOpen}
         onCancel={() => setRejectModalOpen(false)}
         footer={[
-          <Button key="cancel" onClick={() => setRejectModalOpen(false)}>
-            Hủy
-          </Button>,
+          <Button key="cancel" onClick={() => setRejectModalOpen(false)}>{translateUI("Hủy")}</Button>,
           <Button
             key="submit"
             type="primary"
@@ -667,7 +665,7 @@ export const UserManagement: React.FC = () => {
             loading={rejecting}
             onClick={handleConfirmReject}
           >
-            Xác nhận Từ chối
+            {translateUI("Xác nhận Từ chối")}
           </Button>,
         ]}
         width={540}
@@ -721,9 +719,7 @@ export const UserManagement: React.FC = () => {
         open={suspendModalOpen}
         onCancel={() => setSuspendModalOpen(false)}
         footer={[
-          <Button key="cancel" onClick={() => setSuspendModalOpen(false)}>
-            Hủy
-          </Button>,
+          <Button key="cancel" onClick={() => setSuspendModalOpen(false)}>{translateUI("Hủy")}</Button>,
           <Button
             key="submit"
             type="primary"
@@ -731,7 +727,7 @@ export const UserManagement: React.FC = () => {
             loading={suspending}
             onClick={handleConfirmSuspend}
           >
-            Xác nhận Khóa tài khoản
+            {translateUI("Xác nhận Khóa tài khoản")}
           </Button>,
         ]}
         width={540}
@@ -739,7 +735,7 @@ export const UserManagement: React.FC = () => {
         {userToSuspend && (
           <div className="mb-3 p-3 bg-slate-50 rounded border border-slate-200 text-xs">
             <div>
-              <strong>Người dùng:</strong> {userToSuspend.fullName} ({ROLE_LABELS[userToSuspend.role]})
+              <strong>{translateUI('Người dùng')}:</strong> {userToSuspend.fullName} ({translateUI(ROLE_LABELS[userToSuspend.role])})
             </div>
             <div>
               <strong>Email:</strong> {userToSuspend.email}
@@ -784,9 +780,7 @@ export const UserManagement: React.FC = () => {
         open={viewReasonModalOpen}
         onCancel={() => setViewReasonModalOpen(false)}
         footer={[
-          <Button key="close" onClick={() => setViewReasonModalOpen(false)}>
-            Đóng
-          </Button>,
+          <Button key="close" onClick={() => setViewReasonModalOpen(false)}>{translateUI("Đóng")}</Button>,
           selectedUserForReason && selectedUserForReason.approvalStatus !== 'APPROVED' && (
             <Button
               key="reapprove"
@@ -799,7 +793,7 @@ export const UserManagement: React.FC = () => {
                 }
               }}
             >
-              Phê duyệt / Kích hoạt lại
+              {translateUI("Phê duyệt / Kích hoạt lại")}
             </Button>
           ),
         ]}
@@ -815,12 +809,12 @@ export const UserManagement: React.FC = () => {
                 <strong>Email:</strong> {selectedUserForReason.email}
               </div>
               <div className="mb-1">
-                <strong>Vai trò:</strong> {ROLE_LABELS[selectedUserForReason.role]}
+                <strong>{translateUI('Vai trò')}:</strong> {translateUI(ROLE_LABELS[selectedUserForReason.role])}
               </div>
               <div>
                 <strong>Trạng thái:</strong>{' '}
                 <StatusBadge status={selectedUserForReason.approvalStatus ?? 'APPROVED'}
-                  label={selectedUserForReason.approvalStatus === 'PENDING' ? 'Chờ duyệt' : undefined} />
+                  label={selectedUserForReason.approvalStatus === 'PENDING' ? translateUI("Chờ duyệt") : undefined} />
               </div>
             </div>
 
@@ -839,20 +833,18 @@ export const UserManagement: React.FC = () => {
       {/* Standard Create / Edit User Drawer */}
       <Drawer
         title={editingUser ? 'Chỉnh sửa tài khoản người dùng' : 'Tạo tài khoản người dùng mới'}
-        open={isDrawerOpen}
+        open={isDrawerOpen} forceRender
         onClose={() => setIsDrawerOpen(false)}
         width={500}
         extra={
           <Space>
-            <Button onClick={() => setIsDrawerOpen(false)} className="velica-btn-action">
-              Hủy
-            </Button>
+            <Button onClick={() => setIsDrawerOpen(false)} className="velica-btn-action">{translateUI("Hủy")}</Button>
             <Button
               type="primary"
               onClick={handleFormSubmit}
               className="velica-btn-primary"
             >
-              {editingUser ? 'Lưu thay đổi' : 'Tạo tài khoản'}
+              {editingUser ? translateUI("Lưu thay đổi") : 'Tạo tài khoản'}
             </Button>
           </Space>
         }
@@ -860,7 +852,7 @@ export const UserManagement: React.FC = () => {
         <Form form={form} layout="vertical">
           <Form.Item
             name="fullName"
-            label="Họ và tên"
+            label={translateUI("Họ và tên")}
             rules={[{ required: true, message: 'Nhập họ và tên' }]}
           >
             <Input placeholder="Vd: Nguyễn Văn A" className="velica-form-input" />
@@ -868,7 +860,7 @@ export const UserManagement: React.FC = () => {
 
           <Form.Item
             name="username"
-            label="Tên đăng nhập"
+            label={translateUI("Tên đăng nhập")}
             rules={[{ required: true, message: 'Nhập username' }]}
           >
             <Input placeholder="Vd: gv_nguyen" className="velica-form-input" />
@@ -876,10 +868,10 @@ export const UserManagement: React.FC = () => {
 
           <Form.Item
             name="email"
-            label="Email trường"
+            label={translateUI("Email trường")}
             rules={[
               { required: true, message: 'Nhập email' },
-              { type: 'email', message: 'Email không hợp lệ' },
+              { type: 'email', message: translateUI("Email không hợp lệ") },
             ]}
           >
             <Input placeholder="Vd: an.nguyen@velica.edu.vn" className="velica-form-input" />
@@ -887,25 +879,25 @@ export const UserManagement: React.FC = () => {
 
           <Form.Item
             name="role"
-            label="Vai trò"
+            label={translateUI("Vai trò")}
             rules={[{ required: true }]}
           >
             <Select className="velica-form-input">
               <Select.Option value={ROLE.ADMIN}>Administrator</Select.Option>
-              <Select.Option value={ROLE.TEACHER}>Giảng viên</Select.Option>
-              <Select.Option value={ROLE.STUDENT}>Sinh viên</Select.Option>
+              <Select.Option value={ROLE.TEACHER}>{translateUI("Giảng viên")}</Select.Option>
+              <Select.Option value={ROLE.STUDENT}>{translateUI("Sinh viên")}</Select.Option>
             </Select>
           </Form.Item>
 
           <Form.Item
             name="approvalStatus"
-            label="Trạng thái phê duyệt"
+            label={translateUI("Trạng thái phê duyệt")}
           >
             <Select className="velica-form-input">
-              <Select.Option value="APPROVED">Đã duyệt (APPROVED)</Select.Option>
-              <Select.Option value="PENDING">Chờ duyệt (PENDING)</Select.Option>
-              <Select.Option value="REJECTED">Bị từ chối (REJECTED)</Select.Option>
-              <Select.Option value="SUSPENDED">Tạm khóa (SUSPENDED)</Select.Option>
+              <Select.Option value="APPROVED">{translateUI("Đã duyệt (APPROVED)")}</Select.Option>
+              <Select.Option value="PENDING">{translateUI("Chờ duyệt (PENDING)")}</Select.Option>
+              <Select.Option value="REJECTED">{translateUI("Bị từ chối (REJECTED)")}</Select.Option>
+              <Select.Option value="SUSPENDED">{translateUI("Tạm khóa (SUSPENDED)")}</Select.Option>
             </Select>
           </Form.Item>
 
@@ -913,7 +905,7 @@ export const UserManagement: React.FC = () => {
             <Input placeholder="Vd: Khoa Công Nghệ Phần Mềm" className="velica-form-input" />
           </Form.Item>
 
-          <Form.Item name="phoneNumber" label="Số điện thoại liên lạc">
+          <Form.Item name="phoneNumber" label={translateUI("Số điện thoại liên lạc")}>
             <Input placeholder="Vd: 0912345678" className="velica-form-input" />
           </Form.Item>
 

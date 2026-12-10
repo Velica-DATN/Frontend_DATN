@@ -1,3 +1,4 @@
+import { LanguageSwitcher, useI18n } from "../../i18n/I18n";
 import React, { useState, useEffect } from 'react';
 import { Form, Input, Button, Typography, message, Checkbox, Row, Col, Alert, Steps } from 'antd';
 import {
@@ -17,6 +18,7 @@ import { userService } from '../../api/services';
 const { Title, Paragraph, Text } = Typography;
 
 export const SignUpPage: React.FC = () => {
+  const { t: translateUI, tError } = useI18n();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<0 | 1 | 2>(0);
   const [loading, setLoading] = useState(false);
@@ -67,21 +69,21 @@ export const SignUpPage: React.FC = () => {
       setCurrentStep(1);
       setOtpCooldown(60);
       setIsCooldownActive(true);
-      message.success(`Mã xác thực email đã được gửi đến: ${email}`);
+      message.success(translateUI("Mã xác thực email đã được gửi đến: {email}", { email }));
       message.info({
         content: `[Hộp thư Sinh viên] Mã xác thực Velica của bạn: ${res.otpCode} (Hiệu lực: 10 phút)`,
         duration: 8,
       });
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || 'Không thể gửi mã xác minh.');
+      message.error(tError(err, "Không thể gửi mã xác minh."));
     }
   };
 
   // Step 2: Resend OTP
   const handleResendOtp = async () => {
     if (isCooldownActive) {
-      message.warning(`Vui lòng chờ thêm ${otpCooldown}s trước khi yêu cầu mã mới.`);
+      message.warning(translateUI("Vui lòng chờ thêm {seconds}s trước khi yêu cầu mã mới.", { seconds: otpCooldown }));
       return;
     }
     try {
@@ -90,21 +92,21 @@ export const SignUpPage: React.FC = () => {
       setLoading(false);
       setOtpCooldown(60);
       setIsCooldownActive(true);
-      message.success('Đã gửi lại mã xác minh mới vào email của bạn.');
+      message.success(translateUI("Đã gửi lại mã xác minh mới vào email của bạn."));
       message.info({
         content: `[Hộp thư Sinh viên] Mã xác minh Velica mới: ${res.otpCode}`,
         duration: 8,
       });
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || 'Không thể gửi lại mã xác minh.');
+      message.error(tError(err, "Không thể gửi lại mã xác minh."));
     }
   };
 
   // Step 2: Verify OTP and save to system as PENDING
   const handleVerifyOtp = async () => {
     if (!otpValue || otpValue.trim().length < 6) {
-      message.error('Vui lòng nhập đủ 6 chữ số mã xác minh!');
+      message.error(translateUI("Vui lòng nhập đủ 6 chữ số mã xác minh!"));
       return;
     }
 
@@ -121,10 +123,10 @@ export const SignUpPage: React.FC = () => {
 
       setLoading(false);
       setCurrentStep(2);
-      message.success('Tài khoản đã được kích hoạt.');
+      message.success(translateUI("Tài khoản đã được kích hoạt."));
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || 'Mã xác minh không chính xác. Vui lòng kiểm tra lại hộp thư.');
+      message.error(tError(err, "Mã xác minh không chính xác. Vui lòng kiểm tra lại hộp thư."));
     }
   };
 
@@ -138,11 +140,10 @@ export const SignUpPage: React.FC = () => {
 
       {/* Right Pane: Clean White Form Pane */}
       <div className="velica-auth-form-pane">
+        <div className="d-flex justify-content-end mb-3"><LanguageSwitcher /></div>
         {/* Top Role / Tab Switcher */}
         <div className="velica-auth-tabs-row">
-          <button type="button" className="velica-auth-tab-btn active">
-            Đăng ký sinh viên
-          </button>
+          <button type="button" className="velica-auth-tab-btn active">{translateUI("Đăng ký sinh viên")}</button>
           <button
             type="button"
             className="velica-auth-tab-btn"
@@ -159,9 +160,9 @@ export const SignUpPage: React.FC = () => {
             size="small"
             className="velica-auth-steps"
             items={[
-              { title: 'Điền thông tin' },
-              { title: 'Xác minh Email' },
-              { title: 'Chờ duyệt' },
+              { title: translateUI("Điền thông tin") },
+              { title: translateUI("Xác minh Email") },
+              { title: translateUI("Chờ duyệt") },
             ]}
           />
         </div>
@@ -183,7 +184,7 @@ export const SignUpPage: React.FC = () => {
             <>
               <div className="velica-auth-title-section">
                 <Title level={2} className="velica-auth-main-heading">
-                  Đăng ký tài khoản sinh viên
+                  {translateUI("Đăng ký tài khoản sinh viên")}
                 </Title>
                 <Paragraph className="velica-auth-main-subheading">
                   Vui lòng điền thông tin học thuật chính xác để kích hoạt tài khoản:
@@ -200,7 +201,7 @@ export const SignUpPage: React.FC = () => {
                 <Form.Item
                   name="fullName"
                   label={<span className="velica-form-label">Họ và tên sinh viên</span>}
-                  rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
+                  rules={[{ required: true, message: translateUI("Vui lòng nhập họ và tên") }]}
                 >
                   <Input
                     size="large"
@@ -212,10 +213,10 @@ export const SignUpPage: React.FC = () => {
 
                 <Form.Item
                   name="email"
-                  label={<span className="velica-form-label">Email trường (@velica.edu.vn)</span>}
+                  label={<span className="velica-form-label">{translateUI("Email trường (@velica.edu.vn)")}</span>}
                   rules={[
-                    { required: true, message: 'Vui lòng nhập email trường' },
-                    { type: 'email', message: 'Email không đúng định dạng' },
+                    { required: true, message: translateUI("Vui lòng nhập email trường") },
+                    { type: 'email', message: translateUI("Email không đúng định dạng") },
                   ]}
                 >
                   <Input
@@ -230,16 +231,16 @@ export const SignUpPage: React.FC = () => {
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="password"
-                      label={<span className="velica-form-label">Mật khẩu</span>}
+                      label={<span className="velica-form-label">{translateUI("Mật khẩu")}</span>}
                       rules={[
-                        { required: true, message: 'Vui lòng nhập mật khẩu' },
-                        { min: 6, message: 'Tối thiểu 6 ký tự' },
+                        { required: true, message: translateUI("Vui lòng nhập mật khẩu") },
+                        { min: 6, message: translateUI("Tối thiểu 6 ký tự") },
                       ]}
                     >
                       <Input.Password
                         size="large"
                         prefix={<Lock size={17} className="text-slate-400 me-2" />}
-                        placeholder="Tối thiểu 6 ký tự..."
+                        placeholder={translateUI("Tối thiểu 6 ký tự...")}
                         className="velica-auth-input"
                       />
                     </Form.Item>
@@ -250,7 +251,7 @@ export const SignUpPage: React.FC = () => {
                       label={<span className="velica-form-label">Xác nhận mật khẩu</span>}
                       dependencies={['password']}
                       rules={[
-                        { required: true, message: 'Vui lòng xác nhận mật khẩu' },
+                        { required: true, message: translateUI("Vui lòng xác nhận mật khẩu") },
                         ({ getFieldValue }) => ({
                           validator(_, value) {
                             if (!value || getFieldValue('password') === value) {
@@ -264,7 +265,7 @@ export const SignUpPage: React.FC = () => {
                       <Input.Password
                         size="large"
                         prefix={<Lock size={17} className="text-slate-400 me-2" />}
-                        placeholder="Nhập lại mật khẩu..."
+                        placeholder={translateUI("Nhập lại mật khẩu...")}
                         className="velica-auth-input"
                       />
                     </Form.Item>
@@ -296,7 +297,7 @@ export const SignUpPage: React.FC = () => {
                   size="large"
                   loading={loading}
                 >
-                  Tiếp tục: Xác minh Email
+                  {translateUI("Tiếp tục: Xác minh Email")}
                 </Button>
                 <div className="velica-auth-btn-caption">
                   Hệ thống sẽ gửi mã bảo mật 6 số đến email trường của bạn
@@ -321,7 +322,7 @@ export const SignUpPage: React.FC = () => {
 
               <div className="velica-auth-title-section">
                 <Title level={2} className="velica-auth-main-heading">
-                  Xác minh Email Sinh viên
+                  {translateUI("Xác minh Email Sinh viên")}
                 </Title>
                 <Paragraph className="velica-auth-main-subheading">
                   Mã xác thực 6 chữ số đã được gửi tới email{' '}
@@ -333,7 +334,7 @@ export const SignUpPage: React.FC = () => {
                 <Input
                   size="large"
                   prefix={<KeyRound size={17} className="text-slate-400 me-2" />}
-                  placeholder="Nhập 6 chữ số mã xác minh..."
+                  placeholder={translateUI("Nhập 6 chữ số mã xác minh...")}
                   maxLength={6}
                   value={otpValue}
                   onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, ''))}
@@ -365,7 +366,7 @@ export const SignUpPage: React.FC = () => {
                 loading={loading}
                 onClick={handleVerifyOtp}
               >
-                Xác thực Email & Đăng ký
+                {translateUI("Xác thực Email & Đăng ký")}
               </Button>
             </div>
           )}
@@ -382,7 +383,7 @@ export const SignUpPage: React.FC = () => {
               </div>
 
               <Title level={3} className="text-slate-900 mb-2 font-bold">
-                Đăng ký thành công & Đã xác minh Email!
+                {translateUI("Đăng ký thành công & Đã xác minh Email!")}
               </Title>
 
               <Paragraph className="text-slate-600 text-sm leading-relaxed mb-4">
@@ -405,7 +406,7 @@ export const SignUpPage: React.FC = () => {
                 size="large"
                 onClick={() => navigate(ROUTE_PATHS.AUTH.LOGIN)}
               >
-                Quay lại trang Đăng nhập
+                {translateUI("Quay lại trang Đăng nhập")}
               </Button>
             </div>
           )}

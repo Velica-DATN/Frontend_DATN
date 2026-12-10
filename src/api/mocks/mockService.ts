@@ -1,3 +1,4 @@
+import { ApiError, DemoServiceError } from '../apiError';
 import {
   INITIAL_USERS,
   INITIAL_CLASSES,
@@ -146,7 +147,7 @@ function hasStudentMembership(classId: string) {
 }
 
 function requireRole(role: UserRole, message: string) {
-  if (mockService.getCurrentRole() !== role) throw new Error(message);
+  if (mockService.getCurrentRole() !== role) throw new DemoServiceError(message);
 }
 
 function canReadSyllabus(syllabusId: string) {
@@ -156,21 +157,35 @@ function canReadSyllabus(syllabusId: string) {
 
 function validateLesson(lesson: Pick<Lesson, 'syllabusId' | 'title' | 'orderIndex' | 'cloIds'>, id?: string) {
   const syllabus = syllabiStore.find((entry) => entry.id === lesson.syllabusId);
-  if (!syllabus) throw new Error('Đề cương không còn khả dụng.');
-  if (!lesson.title.trim()) throw new Error('Hãy nhập tên chủ đề.');
-  if (!Number.isInteger(lesson.orderIndex) || lesson.orderIndex < 1) throw new Error('Thứ tự phải là số nguyên dương.');
+  if (!syllabus) throw new ApiError('SYLLABUS_UNAVAILABLE');
+  if (!lesson.title.trim()) throw new DemoServiceError('Hãy nhập tên chủ đề.');
+  if (!Number.isInteger(lesson.orderIndex) || lesson.orderIndex < 1) throw new DemoServiceError('Thứ tự phải là số nguyên dương.');
   if (lessonsStore.some((item) => item.id !== id && item.syllabusId === syllabus.id && item.orderIndex === lesson.orderIndex)) {
-    throw new Error('Thứ tự này đã được sử dụng trong đề cương.');
+    throw new DemoServiceError('Thứ tự này đã được sử dụng trong đề cương.');
   }
   const codes = new Set(syllabus.learningObjectives.map((clo) => normalizeCode(clo.code)));
   const selected = (lesson.cloIds ?? []).map(normalizeCode);
-  if (selected.some((code) => !codes.has(code))) throw new Error('Chuẩn đầu ra phải thuộc đề cương đã chọn.');
+  if (selected.some((code) => !codes.has(code))) throw new DemoServiceError('Chuẩn đầu ra phải thuộc đề cương đã chọn.');
   return { syllabusName: syllabus.name, cloIds: [...new Set(selected)] };
+}
+
+function permitsPaperReview(assessment: Assessment) {
+  return assessment.allowReview !== false && assessment.reviewTiming !== 'NEVER';
+}
+
+function permitsSolutions(assessment: Assessment) {
+  const now = Date.now();
+  const closed = (exam: Assessment) => Boolean(exam.endTime && Date.parse(exam.endTime) <= now);
+  return Boolean(assessment.gradesPublishedAt && assessment.showCorrectAnswers && permitsPaperReview(assessment) &&
+    closed(assessment) && (!assessment.paperVersionId || !assessmentsStore.some((exam) =>
+      exam.id !== assessment.id && exam.status === ASSESSMENT_STATUS.PUBLISHED &&
+      exam.paperVersionId === assessment.paperVersionId && !closed(exam))));
 }
 
 function studentAssessmentSummary(assessment: Assessment): Assessment {
   const { examPin, ...summary } = assessment;
-  return { ...summary, requiresExamPin: Boolean(examPin), questionIds: [], questionPoints: undefined,
+  return { ...summary, requiresExamPin: Boolean(examPin), allowReview: permitsPaperReview(assessment),
+    showCorrectAnswers: permitsSolutions(assessment), questionIds: [], questionPoints: undefined,
     questionRubrics: undefined, absentStudentIds: undefined };
 }
 
@@ -226,11 +241,11 @@ function examQuestionScope(classId: string): ExamQuestionScope {
 
 function validateBankQuestion(question: Question) {
   validateQuestion(question);
-  if (!levelsStore.some((level) => level.levelKey === question.difficulty)) throw new Error('Mức Bloom không còn khả dụng.');
+  if (!levelsStore.some((level) => level.levelKey === question.difficulty)) throw new DemoServiceError('Mức Bloom không còn khả dụng.');
   const rubricId = question.gradingConfig?.rubricId ?? question.rubricId;
   if (question.type === QUESTION_TYPE.ESSAY) {
     const rubric = rubricsStore.find((entry) => entry.id === rubricId);
-    if (!rubric) throw new Error('Rubric không còn khả dụng.');
+    if (!rubric) throw new ApiError('RUBRIC_UNAVAILABLE');
     validateRubric(rubric.criteria);
   }
 }
@@ -306,7 +321,7 @@ function finalizeAttempt(asm: Assessment, attempt: ExamAttempt, studentName: str
   const existing = submissionsStore.find((entry) => entry.assessmentId === assessmentId && entry.studentId === studentId);
   if (existing) return existing;
   const questions = attemptQuestions(asm, attempt);
-  if (!questions.length) throw new Error('Đề thi chưa có câu hỏi.');
+  if (!questions.length) throw new ApiError('ASSESSMENT_EMPTY');
 
   let totalScore = 0;
   let hasEssay = false;
@@ -450,18 +465,18 @@ function classAnalyticsFor(classroom: ClassRoom, members: ClassMember[], include
 function teacherClass(classId: string) {
   const user = mockService.getCurrentUser();
   const classroom = classesStore.find((entry) => entry.id === classId && entry.teacherId === user.id);
-  if (!classroom || user.role !== ROLE.TEACHER) throw new Error('Bạn không phụ trách lớp học này.');
+  if (!classroom || user.role !== ROLE.TEACHER) throw new DemoServiceError('Bạn không phụ trách lớp học này.');
   return classroom;
 }
 
 function requireEditableGradebook(classId: string) {
-  if (getGradebookSettings(classId).locked) throw new Error('Sổ điểm đang khóa. Hãy mở lại sổ để tiếp tục.');
+  if (getGradebookSettings(classId).locked) throw new ApiError('GRADEBOOK_LOCKED');
 }
 
 function requireDraft(assessmentId: string) {
   const draft = assessmentsStore.find((entry) => entry.id === assessmentId);
   if (!draft || draft.status !== ASSESSMENT_STATUS.DRAFT || !teacherCanManage(draft)) {
-    throw new Error('Chỉ có thể thao tác trên đề nháp thuộc lớp được phân công.');
+    throw new DemoServiceError('Chỉ có thể thao tác trên đề nháp thuộc lớp được phân công.');
   }
   requireEditableGradebook(draft.classId);
   return draft;
@@ -486,12 +501,12 @@ function previewDraftQuestions(draft: Assessment, rows: DraftQuestionImportRow[]
 
 function requireMutableMember(id: string, removing: boolean) {
   const member = membersStore.find((entry) => entry.id === id);
-  if (!member) throw new Error('Không tìm thấy thành viên.');
+  if (!member) throw new DemoServiceError('Không tìm thấy thành viên.');
   teacherClass(member.classId);
   requireEditableGradebook(member.classId);
   if (removing && assessmentsStore.some((assessment) => assessment.classId === member.classId &&
       assessment.status === ASSESSMENT_STATUS.PUBLISHED && isExamOpen(assessment))) {
-    throw new Error('Không thể gỡ sinh viên trong thời gian ca thi đang mở.');
+    throw new DemoServiceError('Không thể gỡ sinh viên trong thời gian ca thi đang mở.');
   }
   return member;
 }
@@ -499,7 +514,7 @@ function requireMutableMember(id: string, removing: boolean) {
 function checkRoster(classId: string, emails: string[]) {
   const classroom = teacherClass(classId);
   requireEditableGradebook(classId);
-  if (classroom.isDeleted) throw new Error('Hãy khôi phục lớp trước khi ghi danh.');
+  if (classroom.isDeleted) throw new DemoServiceError('Hãy khôi phục lớp trước khi ghi danh.');
   const seen = new Set(membersStore.filter((member) => member.classId === classId).map((member) => member.email.toLowerCase()));
   return emails.map((value, index) => {
     const email = value.trim().toLowerCase();
@@ -513,12 +528,12 @@ function checkRoster(classId: string, emails: string[]) {
 
 function requireManagedExam(assessmentId: string) {
   const assessment = assessmentsStore.find((entry) => entry.id === assessmentId);
-  if (!assessment || !teacherCanManage(assessment)) throw new Error('Bạn không phụ trách ca thi này.');
+  if (!assessment || !teacherCanManage(assessment)) throw new DemoServiceError('Bạn không phụ trách ca thi này.');
   return assessment;
 }
 
 function previewQuestions(fields: string[][], classId?: string) {
-  if (mockService.getCurrentRole() !== ROLE.TEACHER) throw new Error('Chỉ giảng viên được nhập ngân hàng.');
+  if (mockService.getCurrentRole() !== ROLE.TEACHER) throw new DemoServiceError('Chỉ giảng viên được nhập ngân hàng.');
   const syllabusId = classId ? teacherClass(classId).syllabusId : undefined;
   const seen = new Set(questionsStore.map((entry) => entry.content.trim().toLowerCase()));
   return fields.map((row, index) => {
@@ -540,7 +555,7 @@ function previewQuestions(fields: string[][], classId?: string) {
 }
 
 function previewTeachers(fields: string[][]) {
-  if (mockService.getCurrentRole() !== ROLE.ADMIN) throw new Error('Chỉ admin được nhập tài khoản giảng viên.');
+  if (mockService.getCurrentRole() !== ROLE.ADMIN) throw new DemoServiceError('Chỉ admin được nhập tài khoản giảng viên.');
   const emails = new Set(usersStore.map((entry) => entry.email.toLowerCase()));
   const usernames = new Set(usersStore.map((entry) => entry.username.toLowerCase()));
   return fields.map((row, index) => {
@@ -565,12 +580,12 @@ export const mockService = {
       (u) => u.email.trim().toLowerCase() === id || u.username.trim().toLowerCase() === id
     );
     if (!user) {
-      throw new Error('Tài khoản hoặc mật khẩu không chính xác.');
+      throw new ApiError('INVALID_CREDENTIALS');
     }
 
     const expectedPassword = user.password ?? (INITIAL_USERS.some((entry) => entry.id === user.id) ? 'password123' : undefined);
     if (!password || password !== expectedPassword) {
-      throw new Error('Tài khoản hoặc mật khẩu không chính xác.');
+      throw new ApiError('INVALID_CREDENTIALS');
     }
 
     if (user.approvalStatus === 'PENDING') {
@@ -584,7 +599,7 @@ export const mockService = {
     }
 
     if (mockService.getSessionUser()?.id === user.id) {
-      throw new Error('Tài khoản đã có phiên Web đang hoạt động trong phiên demo này.');
+      throw new ApiError('SESSION_ALREADY_ACTIVE');
     }
     currentUserId = user.id;
     return { status: 'SUCCESS' as const, user, role: user.role };
@@ -605,7 +620,7 @@ export const mockService = {
     if (existing && !existing.isLocked && existing.expiresAt - now > 240000) {
       const waitSecs = Math.ceil((existing.expiresAt - 240000 - now) / 1000);
       if (waitSecs > 0) {
-        throw new Error(`Vui lòng chờ thêm ${waitSecs} giây trước khi yêu cầu mã mới.`);
+        throw new ApiError('OTP_COOLDOWN', { seconds: waitSecs });
       }
     }
 
@@ -635,13 +650,13 @@ export const mockService = {
     const normalized = email.trim().toLowerCase();
     const record = otpStore.get(`reset_${normalized}`);
     if (!record) {
-      throw new Error('Yêu cầu đặt lại mật khẩu không tồn tại hoặc đã hết hạn.');
+      throw new ApiError('PASSWORD_RESET_EXPIRED');
     }
     if (record.isLocked) {
-      throw new Error('Mã xác thực đã bị khóa do nhập sai quá 5 lần. Vui lòng gửi lại yêu cầu.');
+      throw new ApiError('OTP_LOCKED');
     }
     if (Date.now() > record.expiresAt) {
-      throw new Error('Mã xác thực đã hết hạn hiệu lực (5 phút). Vui lòng gửi lại yêu cầu.');
+      throw new ApiError('OTP_EXPIRED');
     }
 
     const cleanOtp = otp.trim();
@@ -649,10 +664,10 @@ export const mockService = {
       record.attempts += 1;
       if (record.attempts >= 5) {
         record.isLocked = true;
-        throw new Error('Đã nhập sai 5 lần liên tiếp. Mã xác thực đã bị vô hiệu hóa.');
+        throw new ApiError('OTP_LOCKED');
       }
       const remaining = 5 - record.attempts;
-      throw new Error(`Mã không chính xác. Bạn còn ${remaining} lần thử trước khi mã bị khóa.`);
+      throw new ApiError('OTP_INVALID_WITH_ATTEMPTS', { remaining });
     }
 
     record.verified = true;
@@ -667,15 +682,15 @@ export const mockService = {
     const normalized = email.trim().toLowerCase();
     const record = otpStore.get(`reset_${normalized}`);
     if (!record || record.token !== token || !record.verified) {
-      throw new Error('Phiên đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
+      throw new ApiError('PASSWORD_RESET_EXPIRED');
     }
     if (Date.now() > record.expiresAt) {
-      throw new Error('Phiên đặt lại mật khẩu đã hết thời hạn hiệu lực.');
+      throw new ApiError('PASSWORD_RESET_EXPIRED');
     }
 
     const userIndex = usersStore.findIndex((u) => u.email.trim().toLowerCase() === normalized);
     if (userIndex === -1) {
-      throw new Error('Không tìm thấy tài khoản người dùng.');
+      throw new ApiError('ACCOUNT_NOT_FOUND');
     }
 
     usersStore[userIndex] = {
@@ -700,7 +715,7 @@ export const mockService = {
     await mockDelay();
     const normalized = email.trim().toLowerCase();
     if (mockService.checkEmailExists(normalized)) {
-      throw new Error(`Email "${email}" đã tồn tại trên hệ thống! Vui lòng chọn "Quên mật khẩu" nếu bạn đã có tài khoản.`);
+      throw new ApiError('EMAIL_ALREADY_REGISTERED');
     }
     const newCode = Math.floor(100000 + Math.random() * 900000).toString();
     otpStore.set(`reg_${normalized}`, {
@@ -718,17 +733,17 @@ export const mockService = {
     const normalized = email.trim().toLowerCase();
     const record = otpStore.get(`reg_${normalized}`);
     if (!record) {
-      throw new Error('Yêu cầu xác minh không tồn tại hoặc đã hết hạn.');
+      throw new ApiError('OTP_EXPIRED');
     }
     if (record.isLocked || record.attempts >= 5) {
-      throw new Error('Mã xác minh đã bị khóa do nhập sai nhiều lần.');
+      throw new ApiError('OTP_LOCKED');
     }
     if (Date.now() > record.expiresAt) {
-      throw new Error('Mã xác minh đã hết hạn. Vui lòng bấm gửi lại.');
+      throw new ApiError('OTP_EXPIRED');
     }
     if (record.code !== otp.trim()) {
       record.attempts += 1;
-      throw new Error('Mã xác minh không chính xác. Vui lòng kiểm tra lại hộp thư.');
+      throw new ApiError('OTP_INVALID');
     }
     otpStore.delete(`reg_${normalized}`);
     return { success: true };
@@ -738,7 +753,7 @@ export const mockService = {
   sendProfileSecurityOtp: async (userId: string) => {
     await mockDelay();
     const user = usersStore.find((u) => u.id === userId);
-    if (!user) throw new Error('Không tìm thấy người dùng');
+    if (!user) throw new DemoServiceError('Không tìm thấy người dùng');
     const newCode = Math.floor(100000 + Math.random() * 900000).toString();
     otpStore.set(`sec_${user.id}`, {
       code: newCode,
@@ -753,24 +768,24 @@ export const mockService = {
   changePassword: async (userId: string, currentPassword: string, newPassword: string, otp: string) => {
     await mockDelay();
     const userIndex = usersStore.findIndex((u) => u.id === userId);
-    if (userIndex === -1) throw new Error('Không tìm thấy người dùng.');
+    if (userIndex === -1) throw new DemoServiceError('Không tìm thấy người dùng.');
 
     const user = usersStore[userIndex];
     const expected = user.password || 'password123';
     if (currentPassword !== expected) {
-      throw new Error('Mật khẩu hiện tại không chính xác!');
+      throw new ApiError('CURRENT_PASSWORD_INVALID');
     }
 
     if (currentPassword === newPassword) {
-      throw new Error('Mật khẩu mới không được trùng với mật khẩu hiện tại!');
+      throw new ApiError('PASSWORD_UNCHANGED');
     }
 
     const record = otpStore.get(`sec_${userId}`);
     if (!record || Date.now() > record.expiresAt) {
-      throw new Error('Mã OTP xác thực đã hết hạn hoặc chưa được gửi. Vui lòng bấm "Gửi mã OTP".');
+      throw new ApiError('OTP_EXPIRED');
     }
     if (record.code !== otp.trim()) {
-      throw new Error('Mã OTP xác thực không chính xác!');
+      throw new ApiError('OTP_INVALID');
     }
 
     usersStore[userIndex] = { ...user, password: newPassword };
@@ -789,7 +804,7 @@ export const mockService = {
   enterDemoRole: (role: UserRole) => {
     const account = INITIAL_USERS.find((entry) => entry.role === role && entry.isActive);
     if (!account || !usersStore.some((entry) => entry.id === account.id && entry.isActive && !entry.isArchived)) {
-      throw new Error('Tài khoản mẫu của vai trò này không khả dụng.');
+      throw new DemoServiceError('Tài khoản mẫu của vai trò này không khả dụng.');
     }
     currentUserId = account.id;
   },
@@ -798,7 +813,7 @@ export const mockService = {
   getCurrentRole: (): UserRole => mockService.getCurrentUser().role,
   getCurrentUser: (): User => {
     const user = mockService.getSessionUser();
-    if (!user) throw new Error('Phiên đăng nhập đã kết thúc.');
+    if (!user) throw new DemoServiceError('Phiên đăng nhập đã kết thúc.');
     return user;
   },
   logout: () => {
@@ -821,7 +836,7 @@ export const mockService = {
   confirmTeacherImport: async (fields: string[][]) => {
     await mockDelay();
     const preview = previewTeachers(fields);
-    if (!preview.length || preview.some((row) => row.errors.length)) throw new Error('Danh sách đã thay đổi hoặc còn dòng lỗi.');
+    if (!preview.length || preview.some((row) => row.errors.length)) throw new DemoServiceError('Danh sách đã thay đổi hoặc còn dòng lỗi.');
     const imported = preview.map((row): User => ({
       id: crypto.randomUUID(), username: row.username, email: row.email, fullName: row.fields[0],
       role: ROLE.TEACHER, approvalStatus: 'PENDING', isEmailVerified: false, isActive: false,
@@ -898,7 +913,7 @@ export const mockService = {
     await mockDelay();
     const caller = mockService.getCurrentUser();
     if (caller.role !== ROLE.ADMIN || mockService.checkEmailExists(data.email)) {
-      throw new Error('Không thể cấp tài khoản với email này.');
+      throw new DemoServiceError('Không thể cấp tài khoản với email này.');
     }
     const temporaryPassword = `Aa1-${crypto.randomUUID()}`;
     const newTeacher: User = {
@@ -924,7 +939,7 @@ export const mockService = {
   createUser: async (user: Omit<User, 'id' | 'createdAt'>) => {
     await mockDelay();
     if (mockService.getCurrentUser().role !== ROLE.ADMIN || user.role === ROLE.ADMIN) {
-      throw new Error('Chỉ cấp tài khoản sinh viên hoặc giảng viên.');
+      throw new DemoServiceError('Chỉ cấp tài khoản sinh viên hoặc giảng viên.');
     }
     const newUser: User = {
       ...user,
@@ -938,11 +953,11 @@ export const mockService = {
   },
   updateUser: async (id: string, updates: Partial<User>) => {
     await mockDelay();
-    if (updates.avatarUrl !== undefined) throw new Error('Ảnh đại diện cần được cập nhật bằng tệp tải lên.');
+    if (updates.avatarUrl !== undefined) throw new DemoServiceError('Ảnh đại diện cần được cập nhật bằng tệp tải lên.');
     const caller = mockService.getCurrentUser();
     const target = usersStore.find((entry) => entry.id === id);
     if (!target || (caller.id !== id && (caller.role !== ROLE.ADMIN || target.role === ROLE.ADMIN))) {
-      throw new Error('Bạn không có quyền cập nhật tài khoản này.');
+      throw new DemoServiceError('Bạn không có quyền cập nhật tài khoản này.');
     }
     const protectedValues = caller.id === id
       ? { email: target.email, username: target.username, approvalStatus: target.approvalStatus, isActive: target.isActive }
@@ -954,7 +969,7 @@ export const mockService = {
     const avatarUrl = file ? await mockImageFile(file) : undefined;
     await mockDelay();
     const user = mockService.getCurrentUser();
-    if (user.id !== id) throw new Error('Bạn chỉ có thể cập nhật ảnh đại diện của mình.');
+    if (user.id !== id) throw new DemoServiceError('Bạn chỉ có thể cập nhật ảnh đại diện của mình.');
     const updated = { ...user, avatarUrl };
     usersStore = usersStore.map((entry) => entry.id === id ? updated : entry);
     return updated;
@@ -964,7 +979,7 @@ export const mockService = {
     const caller = mockService.getCurrentUser();
     const target = usersStore.find((entry) => entry.id === id);
     if (caller.role !== ROLE.ADMIN || !target || target.role === ROLE.ADMIN) {
-      throw new Error('Không có quyền thay đổi trạng thái lưu trữ của tài khoản.');
+      throw new DemoServiceError('Không có quyền thay đổi trạng thái lưu trữ của tài khoản.');
     }
     const updated = { ...target, isArchived: archived };
     usersStore = usersStore.map((entry) => entry.id === id ? updated : entry);
@@ -977,7 +992,7 @@ export const mockService = {
     const target = usersStore.find((entry) => entry.id === id);
     if (caller.role !== ROLE.ADMIN || !target || target.role === ROLE.ADMIN || target.isArchived ||
         !target.isEmailVerified || !target.isActive) {
-      throw new Error('Tài khoản chưa đủ điều kiện khôi phục.');
+      throw new DemoServiceError('Tài khoản chưa đủ điều kiện khôi phục.');
     }
     await mockService.requestPasswordReset(target.email);
     mockService.addAuditLog({ action: 'REQUEST_USER_PASSWORD_RESET', entityType: 'USER', entityId: id, details: target.email });
@@ -994,7 +1009,7 @@ export const mockService = {
       appealsStore.some((entry) => entry.studentId === id);
     if (caller.role !== ROLE.ADMIN || !target?.isArchived || target.role === ROLE.ADMIN ||
         target.isEmailVerified || target.approvalStatus !== 'PENDING' || hasReferences || !reason.trim()) {
-      throw new Error('Chỉ xóa tài khoản đã lưu trữ, chưa kích hoạt và chưa có dữ liệu nghiệp vụ.');
+      throw new DemoServiceError('Chỉ xóa tài khoản đã lưu trữ, chưa kích hoạt và chưa có dữ liệu nghiệp vụ.');
     }
     usersStore = usersStore.filter((entry) => entry.id !== id);
     mockService.addAuditLog({ action: 'DELETE_USER', entityType: 'USER', entityId: id, details: reason.trim() });
@@ -1021,9 +1036,9 @@ export const mockService = {
   createClass: async (cls: Omit<ClassRoom, 'id' | 'createdAt' | 'memberCount' | 'assessmentCount'>) => {
     await mockDelay();
     const teacher = mockService.getCurrentUser();
-    if (teacher.role !== ROLE.TEACHER) throw new Error('Chỉ giảng viên có thể tạo lớp.');
+    if (teacher.role !== ROLE.TEACHER) throw new DemoServiceError('Chỉ giảng viên có thể tạo lớp.');
     const syllabus = syllabiStore.find((entry) => entry.id === cls.syllabusId);
-    if (!syllabus) throw new Error('Hãy chọn một phiên bản đề cương có sẵn.');
+    if (!syllabus) throw new DemoServiceError('Hãy chọn một phiên bản đề cương có sẵn.');
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     let joinCode: string;
     do {
@@ -1042,10 +1057,10 @@ export const mockService = {
   updateClass: async (id: string, updates: Partial<ClassRoom>) => {
     await mockDelay();
     const classroom = teacherClass(id);
-    if (updates.syllabusId && !syllabiStore.some((entry) => entry.id === updates.syllabusId)) throw new Error('Đề cương không còn khả dụng.');
+    if (updates.syllabusId && !syllabiStore.some((entry) => entry.id === updates.syllabusId)) throw new ApiError('SYLLABUS_UNAVAILABLE');
     if (updates.syllabusId && updates.syllabusId !== classroom.syllabusId &&
         assessmentsStore.some((entry) => entry.classId === id)) {
-      throw new Error('Chỉ có thể đổi đề cương trước khi lớp có bài đánh giá.');
+      throw new DemoServiceError('Chỉ có thể đổi đề cương trước khi lớp có bài đánh giá.');
     }
     classesStore = classesStore.map((c) => (c.id === id ? { ...c, ...updates } : c));
     return classesStore.find((c) => c.id === id) || null;
@@ -1055,7 +1070,7 @@ export const mockService = {
     teacherClass(id);
     if (assessmentsStore.some((assessment) => assessment.classId === id &&
         assessment.status === ASSESSMENT_STATUS.PUBLISHED && isExamOpen(assessment))) {
-      throw new Error('Không thể lưu trữ lớp khi còn ca thi đang mở.');
+      throw new DemoServiceError('Không thể lưu trữ lớp khi còn ca thi đang mở.');
     }
     classesStore = classesStore.map((entry) => entry.id === id
       ? { ...entry, isDeleted: true, deletedAt: new Date().toISOString() } : entry);
@@ -1066,7 +1081,7 @@ export const mockService = {
     teacherClass(id);
     if (assessmentsStore.some((assessment) => assessment.classId === id &&
         assessment.status === ASSESSMENT_STATUS.PUBLISHED && isExamOpen(assessment))) {
-      throw new Error('Không thể khôi phục lớp khi còn ca thi đang mở.');
+      throw new DemoServiceError('Không thể khôi phục lớp khi còn ca thi đang mở.');
     }
     classesStore = classesStore.map((entry) => entry.id === id
       ? { ...entry, isDeleted: false, deletedAt: undefined } : entry);
@@ -1093,10 +1108,10 @@ export const mockService = {
     const user = mockService.getCurrentUser();
     const normalized = code.trim().toUpperCase();
     const classroom = classesStore.find((entry) => !entry.isDeleted && entry.joinCode?.toUpperCase() === normalized);
-    if (user.role !== ROLE.STUDENT || !classroom) throw new Error('Mã tham gia không hợp lệ.');
+    if (user.role !== ROLE.STUDENT || !classroom) throw new DemoServiceError('Mã tham gia không hợp lệ.');
     requireEditableGradebook(classroom.id);
     const existing = membersStore.find((member) => member.classId === classroom.id && member.userId === user.id);
-    if (existing) throw new Error(existing.isDeleted
+    if (existing) throw new DemoServiceError(existing.isDeleted
       ? 'Hãy liên hệ giảng viên để khôi phục tư cách thành viên.'
       : 'Bạn đã có tư cách thành viên trong lớp này.');
     membersStore.unshift({
@@ -1111,10 +1126,10 @@ export const mockService = {
     const student = usersStore.find((entry) => entry.role === ROLE.STUDENT &&
       entry.email.toLowerCase() === member.email.trim().toLowerCase());
     if (!student || !classesStore.some((entry) => entry.id === member.classId && !entry.isDeleted)) {
-      throw new Error('Cần chọn lớp đang hoạt động và sinh viên đã có tài khoản.');
+      throw new DemoServiceError('Cần chọn lớp đang hoạt động và sinh viên đã có tài khoản.');
     }
     if (membersStore.some((entry) => entry.classId === member.classId && entry.userId === student.id)) {
-      throw new Error('Sinh viên đã có hồ sơ thành viên trong lớp.');
+      throw new DemoServiceError('Sinh viên đã có hồ sơ thành viên trong lớp.');
     }
     const newMember: ClassMember = {
       ...member, userId: student.id, fullName: student.fullName, email: student.email,
@@ -1149,7 +1164,7 @@ export const mockService = {
   confirmRoster: async (classId: string, emails: string[]) => {
     await mockDelay();
     const rows = checkRoster(classId, emails);
-    if (!rows.length || rows.some((row) => row.error)) throw new Error('Danh sách có lỗi. Hãy xem trước và kiểm tra lại.');
+    if (!rows.length || rows.some((row) => row.error)) throw new DemoServiceError('Danh sách có lỗi. Hãy xem trước và kiểm tra lại.');
     const created = rows.flatMap(({ student }) => student ? [{
       id: crypto.randomUUID(), classId, userId: student.id, fullName: student.fullName, email: student.email,
       role: 'STUDENT' as const, isBanned: false, joinedAt: new Date().toISOString(),
@@ -1160,7 +1175,7 @@ export const mockService = {
   getMemberStudentStats: async (memberId: string) => {
     await mockDelay();
     const member = membersStore.find((entry) => entry.id === memberId && entry.role === 'STUDENT' && !entry.isDeleted);
-    if (!member) throw new Error('Không tìm thấy sinh viên đang thuộc lớp.');
+    if (!member) throw new DemoServiceError('Không tìm thấy sinh viên đang thuộc lớp.');
     const classroom = teacherClass(member.classId);
     const report = classAnalyticsFor(classroom, [member], false);
     return { member, progress: report.students[0], cloThreshold: report.policy.cloThreshold };
@@ -1179,7 +1194,7 @@ export const mockService = {
     requireRole(ROLE.TEACHER, 'Chỉ giảng viên được thực hiện thao tác này.');
     validateSyllabus(data);
     if (syllabiStore.some((entry) => normalizeCode(entry.code) === normalizeCode(data.code))) {
-      throw new Error('Mã học phần đã có đề cương. Hãy tạo phiên bản từ đề cương hiện có.');
+      throw new DemoServiceError('Mã học phần đã có đề cương. Hãy tạo phiên bản từ đề cương hiện có.');
     }
     const newSyllabus: Syllabus = {
       ...data,
@@ -1197,7 +1212,7 @@ export const mockService = {
     await mockDelay();
     requireRole(ROLE.TEACHER, 'Chỉ giảng viên được thực hiện thao tác này.');
     const current = syllabiStore.find((entry) => entry.id === id);
-    if (!current) throw new Error('Đề cương không còn khả dụng.');
+    if (!current) throw new ApiError('SYLLABUS_UNAVAILABLE');
     const next = { ...current, ...data, id, versionOf: current.versionOf, updatedAt: new Date().toISOString() };
     validateSyllabus(next);
     next.code = normalizeCode(next.code);
@@ -1207,7 +1222,7 @@ export const mockService = {
     });
     const family = current.versionOf ?? current.id;
     if (syllabiStore.some((entry) => (entry.versionOf ?? entry.id) !== family &&
-        normalizeCode(entry.code) === normalizeCode(next.code))) throw new Error('Mã học phần đã được sử dụng.');
+        normalizeCode(entry.code) === normalizeCode(next.code))) throw new DemoServiceError('Mã học phần đã được sử dụng.');
     if (classesStore.some((entry) => entry.syllabusId === id)) {
       const revision = Math.max(...syllabiStore.filter((entry) => (entry.versionOf ?? entry.id) === family)
         .map((entry) => entry.revision ?? 1)) + 1;
@@ -1230,7 +1245,7 @@ export const mockService = {
     requireRole(ROLE.TEACHER, 'Chỉ giảng viên được thực hiện thao tác này.');
     if (classesStore.some((entry) => entry.syllabusId === id) || lessonsStore.some((entry) => entry.syllabusId === id) ||
         syllabiStore.some((entry) => entry.versionOf === id)) {
-      throw new Error('Đề cương đang được lớp, bài giảng hoặc phiên bản khác sử dụng.');
+      throw new DemoServiceError('Đề cương đang được lớp, bài giảng hoặc phiên bản khác sử dụng.');
     }
     syllabiStore = syllabiStore.filter((entry) => entry.id !== id);
     return true;
@@ -1264,9 +1279,9 @@ export const mockService = {
     await mockDelay();
     requireRole(ROLE.TEACHER, 'Chỉ giảng viên được sửa chủ đề.');
     const current = lessonsStore.find((entry) => entry.id === id);
-    if (!current) throw new Error('Chủ đề không còn khả dụng.');
+    if (!current) throw new DemoServiceError('Chủ đề không còn khả dụng.');
     if (updates.syllabusId && updates.syllabusId !== current.syllabusId) {
-      throw new Error('Không thể chuyển chủ đề sang đề cương khác khi chỉnh sửa.');
+      throw new DemoServiceError('Không thể chuyển chủ đề sang đề cương khác khi chỉnh sửa.');
     }
     const next = { ...current, title: updates.title?.trim() ?? current.title, description: updates.description ?? current.description,
       content: updates.content ?? current.content, orderIndex: updates.orderIndex ?? current.orderIndex,
@@ -1311,7 +1326,7 @@ export const mockService = {
     await mockDelay();
     const found = levelsStore.find((lvl) => lvl.id === id);
     if (found && found.inUseCount > 0) {
-      throw new Error(`Mức độ câu hỏi "${found.name}" đang được sử dụng trong ${found.inUseCount} câu hỏi. Không thể xóa!`);
+      throw new DemoServiceError(`Mức độ câu hỏi "${found.name}" đang được sử dụng trong ${found.inUseCount} câu hỏi. Không thể xóa!`);
     }
     levelsStore = levelsStore.filter((lvl) => lvl.id !== id);
     return true;
@@ -1325,7 +1340,7 @@ export const mockService = {
   confirmQuestionImport: async (fields: string[][], classId?: string) => {
     await mockDelay();
     const preview = previewQuestions(fields, classId);
-    if (!preview.length || preview.some((row) => row.errors.length)) throw new Error('Dữ liệu đã thay đổi hoặc còn dòng lỗi. Hãy chọn lại CSV.');
+    if (!preview.length || preview.some((row) => row.errors.length)) throw new DemoServiceError('Dữ liệu đã thay đổi hoặc còn dòng lỗi. Hãy chọn lại CSV.');
     const now = new Date().toISOString();
     const imported = preview.flatMap((row): Question[] => {
       if (!row.difficulty) return [];
@@ -1344,7 +1359,7 @@ export const mockService = {
   },
   getQuestions: async (filter?: { type?: string; difficulty?: string; lessonId?: string }) => {
     await mockDelay();
-    if (mockService.getCurrentRole() === ROLE.STUDENT) throw new Error('Bạn không có quyền truy cập ngân hàng câu hỏi.');
+    if (mockService.getCurrentRole() === ROLE.STUDENT) throw new DemoServiceError('Bạn không có quyền truy cập ngân hàng câu hỏi.');
     let result = [...questionsStore];
     if (filter?.type) {
       result = result.filter((q) => q.type === filter.type);
@@ -1359,7 +1374,7 @@ export const mockService = {
   },
   getQuestionById: async (id: string) => {
     await mockDelay();
-    if (mockService.getCurrentRole() === ROLE.STUDENT) throw new Error('Bạn không có quyền xem đáp án trong ngân hàng.');
+    if (mockService.getCurrentRole() === ROLE.STUDENT) throw new DemoServiceError('Bạn không có quyền xem đáp án trong ngân hàng.');
     return questionsStore.find((q) => q.id === id) || null;
   },
   getBlueprintSuggestion: async (classId: string) => {
@@ -1393,14 +1408,14 @@ export const mockService = {
   generateExamPreview: async (request: ExamGenerationRequest): Promise<ExamGenerationPreview> => {
     await mockDelay();
     const scope = examQuestionScope(request.classId);
-    if (scope.syllabus?.id !== request.syllabusId) throw new Error('Đề cương của lớp đã thay đổi. Hãy tải lại phạm vi câu hỏi.');
+    if (scope.syllabus?.id !== request.syllabusId) throw new DemoServiceError('Đề cương của lớp đã thay đổi. Hãy tải lại phạm vi câu hỏi.');
     if (!request.quotas.length || request.quotas.some((row) => !Number.isInteger(row.count) || row.count < 1) ||
         request.quotas.reduce((count, row) => count + row.count, 0) > 200) {
-      throw new Error('Ma trận cần từ 1 đến 200 câu.');
+      throw new DemoServiceError('Ma trận cần từ 1 đến 200 câu.');
     }
     if (request.quotas.some((row) => (row.lessonId && !scope.lessons.some((lesson) => lesson.id === row.lessonId)) ||
         (row.clo && !scope.syllabus?.learningObjectives.some((clo) => clo.code === row.clo)))) {
-      throw new Error('Bài học hoặc CLO đã thay đổi. Hãy tải lại phạm vi câu hỏi.');
+      throw new DemoServiceError('Bài học hoặc CLO đã thay đổi. Hãy tải lại phạm vi câu hỏi.');
     }
     const excluded = new Set(request.excludedQuestionIds);
     const pool = scope.questions.filter((question) => !excluded.has(question.id));
@@ -1408,14 +1423,14 @@ export const mockService = {
       const swap = Math.floor(Math.random() * (index + 1));
       [pool[index], pool[swap]] = [pool[swap], pool[index]];
     }
-    const { questions, missing } = assignExamQuestions(request.quotas, pool,
+    const { questions, missing, groupByQuestionId } = assignExamQuestions(request.quotas, pool,
       (question) => scope.placements[question.id]?.clo, (question) => scope.placements[question.id]?.lessonId);
-    return { questions, missing };
+    return { questions, missing, groupByQuestionId };
   },
   createQuestion: async (question: Omit<Question, 'id' | 'createdAt' | 'updatedAt'>, image?: File | null) => {
-    if (question.imageUrl !== undefined || question.imageName !== undefined) throw new Error('Hãy tải tệp ảnh minh họa lên.');
+    if (question.imageUrl !== undefined || question.imageName !== undefined) throw new DemoServiceError('Hãy tải tệp ảnh minh họa lên.');
     requireRole(ROLE.TEACHER, 'Chỉ giảng viên có thể tạo câu hỏi.');
-    if (image && !question.imageAlt?.trim()) throw new Error('Hãy mô tả nội dung ảnh.');
+    if (image && !question.imageAlt?.trim()) throw new DemoServiceError('Hãy mô tả nội dung ảnh.');
     const imageUrl = image ? await mockImageFile(image) : undefined;
     await mockDelay();
     requireRole(ROLE.TEACHER, 'Chỉ giảng viên có thể tạo câu hỏi.');
@@ -1431,12 +1446,12 @@ export const mockService = {
     return newQ;
   },
   updateQuestion: async (id: string, updates: Partial<Question>, image?: File | null) => {
-    if ('imageUrl' in updates || 'imageName' in updates) throw new Error('Hãy tải tệp ảnh minh họa lên.');
+    if ('imageUrl' in updates || 'imageName' in updates) throw new DemoServiceError('Hãy tải tệp ảnh minh họa lên.');
     requireRole(ROLE.TEACHER, 'Chỉ giảng viên có thể chỉnh sửa câu hỏi.');
-    if (image && !updates.imageAlt?.trim()) throw new Error('Hãy mô tả nội dung ảnh.');
+    if (image && !updates.imageAlt?.trim()) throw new DemoServiceError('Hãy mô tả nội dung ảnh.');
     const imageUrl = image ? await mockImageFile(image) : undefined;
     await mockDelay();
-    if (mockService.getCurrentRole() !== ROLE.TEACHER) throw new Error('Chỉ giảng viên có thể chỉnh sửa câu hỏi.');
+    if (mockService.getCurrentRole() !== ROLE.TEACHER) throw new DemoServiceError('Chỉ giảng viên có thể chỉnh sửa câu hỏi.');
     const current = questionsStore.find((entry) => entry.id === id);
     if (!current) return null;
     const next = { ...current, ...updates, ...(image === undefined ? {} : { imageUrl, imageName: image?.name }),
@@ -1450,7 +1465,7 @@ export const mockService = {
     await mockDelay();
     requireRole(ROLE.TEACHER, 'Chỉ giảng viên được thực hiện thao tác này.');
     const drafts = assessmentsStore.filter((entry) => entry.status === ASSESSMENT_STATUS.DRAFT && entry.questionIds.includes(id));
-    if (drafts.length) throw new Error(`Câu hỏi đang dùng trong đề nháp: ${drafts.map((entry) => entry.title).join(', ')}.`);
+    if (drafts.length) throw new DemoServiceError(`Câu hỏi đang dùng trong đề nháp: ${drafts.map((entry) => entry.title).join(', ')}.`);
     questionsStore = questionsStore.filter((q) => q.id !== id);
     return true;
   },
@@ -1489,19 +1504,19 @@ export const mockService = {
     const assessment = studentAssessments().find((entry) => entry.id === assessmentId);
     const user = mockService.getCurrentUser();
     if (!assessment || classesStore.find((entry) => entry.id === assessment.classId)?.isDeleted) {
-      throw new Error('Bạn không có quyền làm bài thi này.');
+      throw new DemoServiceError('Bạn không có quyền làm bài thi này.');
     }
     if (submissionsStore.some((entry) => entry.assessmentId === assessmentId && entry.studentId === user.id)) {
-      throw new Error('Bài thi đã được nộp.');
+      throw new DemoServiceError('Bài thi đã được nộp.');
     }
     const attempts = getAttempts();
     const key = getAttemptKey(assessmentId, user.id);
     const existing = attempts[key];
     if (existing) return existing;
     if (!isExamOpen(assessment) || !assessment.endTime || assessment.timeLimitMinutes <= 0) {
-      throw new Error('Ca thi chưa mở hoặc đã kết thúc.');
+      throw new DemoServiceError('Ca thi chưa mở hoặc đã kết thúc.');
     }
-    if (assessment.examPin && pin !== assessment.examPin) throw new Error('Mã PIN không chính xác.');
+    if (assessment.examPin && pin !== assessment.examPin) throw new DemoServiceError('Mã PIN không chính xác.');
     const start = Date.now();
     const cutoff = Math.min(Date.parse(assessment.endTime), start + assessment.timeLimitMinutes * 60_000);
     const attempt: ExamAttempt = {
@@ -1522,7 +1537,7 @@ export const mockService = {
     if (!attempt || !studentAssessments().some((entry) => entry.id === assessmentId) ||
         Date.now() >= Date.parse(attempt.cutoffAt) ||
         submissionsStore.some((entry) => entry.assessmentId === assessmentId && entry.studentId === user.id)) {
-      throw new Error('Lượt thi không còn nhận sửa đổi.');
+      throw new DemoServiceError('Lượt thi không còn nhận sửa đổi.');
     }
     if (revision <= attempt.revision) return attempt;
     const updated = { ...attempt, answers, revision, acceptedAt: new Date().toISOString() };
@@ -1554,8 +1569,8 @@ export const mockService = {
           score: official ? entry.score : null,
           originalScore: official ? entry.originalScore : undefined,
           overallFeedback: official ? entry.overallFeedback : undefined,
-          answers: official && assessment?.allowReview !== false ? entry.answers.map(({ correctAnswer, ...answer }) => ({
-            ...answer, correctAnswer: assessment?.showCorrectAnswers ? correctAnswer : undefined,
+          answers: official && assessment && permitsPaperReview(assessment) ? entry.answers.map(({ correctAnswer, ...answer }) => ({
+            ...answer, correctAnswer: permitsSolutions(assessment) ? correctAnswer : undefined,
           })) : [],
         };
       });
@@ -1574,7 +1589,7 @@ export const mockService = {
     const assessment = assessmentsStore.find((item) => item.id === id);
     if (!assessment || !teacherCanManage(assessment) || assessment.status !== ASSESSMENT_STATUS.PUBLISHED ||
         !assessment.endTime || !(Date.parse(assessment.endTime) <= Date.now())) {
-      throw new Error('Chỉ công bố điểm sau khi ca thi kết thúc.');
+      throw new DemoServiceError('Chỉ công bố điểm sau khi ca thi kết thúc.');
     }
     requireEditableGradebook(assessment.classId);
     if (assessment.gradesPublishedAt) return assessment;
@@ -1583,7 +1598,7 @@ export const mockService = {
       if (user) finalizeAttempt(assessment, attempt, user.fullName);
     });
     if (submissionsStore.some((entry) => entry.assessmentId === id && entry.gradingStatus !== GRADING_STATUS.GRADED)) {
-      throw new Error('Cần chấm xong các bài nộp trước khi công bố điểm.');
+      throw new DemoServiceError('Cần chấm xong các bài nộp trước khi công bố điểm.');
     }
     const absentStudentIds = membersStore.filter((member) => member.classId === assessment.classId && !member.isDeleted &&
       !submissionsStore.some((paper) => paper.assessmentId === assessment.id && paper.studentId === member.userId))
@@ -1628,15 +1643,16 @@ export const mockService = {
     await mockDelay();
     const user = mockService.getCurrentUser();
     const assessment = studentAssessments().find((entry) => entry.id === id);
-    if (!assessment?.gradesPublishedAt || assessment.allowReview === false ||
+    if (!assessment?.gradesPublishedAt || !permitsPaperReview(assessment) ||
         !submissionsStore.some((entry) => entry.assessmentId === id && entry.studentId === user.id)) return [];
     const attempt = getAttempts()[getAttemptKey(id, user.id)];
     const questions = attempt ? attemptQuestions(assessment, attempt) : getAssessmentQuestions(assessment);
+    const showSolutions = permitsSolutions(assessment);
     return questions.map((question) => ({
       ...question, rubricId: undefined, gradingConfig: undefined,
-      explanation: assessment.showCorrectAnswers ? question.explanation : undefined,
-      options: !assessment.showCorrectAnswers && question.type === QUESTION_TYPE.FILL_BLANK ? undefined :
-        question.options?.map((option) => ({ ...option, isCorrect: Boolean(assessment.showCorrectAnswers && option.isCorrect) })),
+      explanation: showSolutions ? question.explanation : undefined,
+      options: !showSolutions && question.type === QUESTION_TYPE.FILL_BLANK ? undefined :
+        question.options?.map((option) => ({ ...option, isCorrect: Boolean(showSolutions && option.isCorrect) })),
     }));
   },
   createAssessment: async (assessment: Omit<Assessment, 'id' | 'createdAt'>) => {
@@ -1656,7 +1672,7 @@ export const mockService = {
     await mockDelay();
     const assessment = requireDraft(id);
     if (expectedRevision !== undefined && (assessment.revision ?? 0) !== expectedRevision) {
-      throw new Error('Đề nháp đã thay đổi. Hãy mở lại phiên bản mới trước khi lưu.');
+      throw new DemoServiceError('Đề nháp đã thay đổi. Hãy mở lại phiên bản mới trước khi lưu.');
     }
     if (updates.classId && updates.classId !== assessment.classId) {
       teacherClass(updates.classId);
@@ -1670,12 +1686,12 @@ export const mockService = {
   duplicateAssessment: async (id: string) => {
     await mockDelay();
     const source = assessmentsStore.find((entry) => entry.id === id);
-    if (!source || !teacherCanManage(source)) throw new Error('Không tìm thấy đề trong lớp được phân công.');
+    if (!source || !teacherCanManage(source)) throw new DemoServiceError('Không tìm thấy đề trong lớp được phân công.');
     requireEditableGradebook(source.classId);
     const copy: Assessment = {
       ...structuredClone(source),
       id: crypto.randomUUID(), title: `${source.title} · Bản sao`, status: ASSESSMENT_STATUS.DRAFT,
-      startTime: null, endTime: null, gradesPublishedAt: undefined, absentStudentIds: undefined, revision: 0,
+      startTime: null, endTime: null, gradesPublishedAt: undefined, absentStudentIds: undefined, paperVersionId: undefined, revision: 0,
       createdAt: new Date().toISOString(), createdBy: mockService.getCurrentUser().id,
     };
     assessmentsStore.unshift(copy);
@@ -1688,9 +1704,9 @@ export const mockService = {
   confirmDraftImport: async (preview: DraftQuestionImportPreview) => {
     await mockDelay();
     const draft = requireDraft(preview.assessmentId);
-    if (preview.revision !== (draft.revision ?? 0)) throw new Error('Đề nháp đã thay đổi. Hãy tải lại và xem trước lần nữa.');
+    if (preview.revision !== (draft.revision ?? 0)) throw new DemoServiceError('Đề nháp đã thay đổi. Hãy tải lại và xem trước lần nữa.');
     const { rows } = previewDraftQuestions(draft, preview.rows);
-    if (!rows.length || rows.some((row) => row.error)) throw new Error('Cần sửa các dòng lỗi trước khi xác nhận.');
+    if (!rows.length || rows.some((row) => row.error)) throw new DemoServiceError('Cần sửa các dòng lỗi trước khi xác nhận.');
     const questionIds = [...draft.questionIds, ...rows.map((row) => row.questionId)];
     const questionPoints = { ...draft.questionPoints, ...Object.fromEntries(rows.map((row) => [row.questionId, row.points])) };
     const updated = { ...draft, questionIds, questionPoints, totalQuestions: questionIds.length, revision: preview.revision + 1 };
@@ -1700,41 +1716,41 @@ export const mockService = {
   publishAssessment: async (id: string, expectedRevision?: number) => {
     await mockDelay();
     const assessment = assessmentsStore.find((entry) => entry.id === id);
-    if (!assessment) throw new Error('Không tìm thấy đề thi.');
-    if (!teacherCanManage(assessment)) throw new Error('Bạn không phụ trách đề thi này.');
+    if (!assessment) throw new DemoServiceError('Không tìm thấy đề thi.');
+    if (!teacherCanManage(assessment)) throw new DemoServiceError('Bạn không phụ trách đề thi này.');
     if (assessment.status === ASSESSMENT_STATUS.PUBLISHED) return assessment;
     if (expectedRevision !== undefined && (assessment.revision ?? 0) !== expectedRevision) {
-      throw new Error('Đề nháp đã thay đổi sau khi rà soát.');
+      throw new DemoServiceError('Đề nháp đã thay đổi sau khi rà soát.');
     }
     requireEditableGradebook(assessment.classId);
-    if (assessment.examPin && !/^\d{6}$/.test(assessment.examPin)) throw new Error('Mã PIN phải có đúng 6 chữ số.');
+    if (assessment.examPin && !/^\d{6}$/.test(assessment.examPin)) throw new DemoServiceError('Mã PIN phải có đúng 6 chữ số.');
     const questions = getAssessmentQuestions(assessment);
     if (!assessment.startTime || !assessment.endTime ||
         !(Date.parse(assessment.startTime) < Date.parse(assessment.endTime))) {
-      throw new Error('Cần thiết lập giờ mở và giờ đóng ca thi hợp lệ.');
+      throw new DemoServiceError('Cần thiết lập giờ mở và giờ đóng ca thi hợp lệ.');
     }
     if (!Number.isInteger(assessment.timeLimitMinutes) || assessment.timeLimitMinutes < 5 ||
         assessment.timeLimitMinutes > 180 || ![10, 100].includes(assessment.maxScore)) {
-      throw new Error('Thời lượng phải từ 5 đến 180 phút. Thang điểm phải là 10 hoặc 100.');
+      throw new DemoServiceError('Thời lượng phải từ 5 đến 180 phút. Thang điểm phải là 10 hoặc 100.');
     }
     if (questions.length === 0 || questions.length !== assessment.questionIds.length) {
-      throw new Error('Đề thi cần có đủ câu hỏi hợp lệ.');
+      throw new DemoServiceError('Đề thi cần có đủ câu hỏi hợp lệ.');
     }
-    if (new Set(assessment.questionIds).size !== assessment.questionIds.length) throw new Error('Đề thi có câu hỏi trùng.');
+    if (new Set(assessment.questionIds).size !== assessment.questionIds.length) throw new DemoServiceError('Đề thi có câu hỏi trùng.');
     const eligibleIds = new Set(examQuestionScope(assessment.classId).questions.map((question) => question.id));
     if (questions.some((question) => !eligibleIds.has(question.id))) {
-      throw new Error('Có câu hỏi nằm ngoài phạm vi đề cương của lớp.');
+      throw new DemoServiceError('Có câu hỏi nằm ngoài phạm vi đề cương của lớp.');
     }
     questions.forEach(validateBankQuestion);
     const total = questions.reduce((sum, question) => sum + (question.points ?? 0), 0);
     if (questions.some((question) => !Number.isFinite(question.points) || (question.points ?? 0) <= 0) ||
         Math.abs(total - assessment.maxScore) > 0.0001) {
-      throw new Error('Tổng điểm câu hỏi phải bằng điểm tối đa của đề.');
+      throw new DemoServiceError('Tổng điểm câu hỏi phải bằng điểm tối đa của đề.');
     }
     const snapshot = questions.map(freezeQuestion);
     examQuestions.set(id, snapshot);
     assessmentsStore = assessmentsStore.map((entry) => entry.id === id
-      ? { ...entry, status: ASSESSMENT_STATUS.PUBLISHED, maxAttempts: 1, latePolicy: undefined }
+      ? { ...entry, status: ASSESSMENT_STATUS.PUBLISHED, paperVersionId: crypto.randomUUID(), maxAttempts: 1, latePolicy: undefined }
       : entry);
     // Add audit log
     const asm = assessmentsStore.find((a) => a.id === id);
@@ -1798,7 +1814,7 @@ export const mockService = {
     await mockDelay();
     if (questionsStore.some((item) => (item.gradingConfig?.rubricId ?? item.rubricId) === id) ||
         assessmentsStore.some((item) => item.status === ASSESSMENT_STATUS.DRAFT && Object.values(item.questionRubrics ?? {}).includes(id))) {
-      throw new Error('Rubric còn được sử dụng trong câu hỏi hoặc đề nháp.');
+      throw new DemoServiceError('Rubric còn được sử dụng trong câu hỏi hoặc đề nháp.');
     }
     rubricsStore = rubricsStore.filter((entry) => entry.id !== id);
     return true;
@@ -1867,7 +1883,7 @@ export const mockService = {
     const user = mockService.getCurrentUser();
     const assessment = studentAssessments().find((entry) => entry.id === assessmentId);
     const attempt = getAttempts()[getAttemptKey(assessmentId, user.id)];
-    if (!assessment || !attempt) throw new Error('Không tìm thấy lượt thi của bạn.');
+    if (!assessment || !attempt) throw new DemoServiceError('Không tìm thấy lượt thi của bạn.');
     return finalizeAttempt(assessment, attempt, user.fullName);
   },
   getGradebookAudit: async (classId: string) => {
@@ -1904,7 +1920,7 @@ export const mockService = {
     const before = structuredClone(settings);
     const book = gradebookFor(classroom, settings);
     const target = 'item' in change ? book.gradeItems.find((item) => item.no === change.item) : undefined;
-    if ('item' in change && change.item !== undefined && !target) throw new Error('Không tìm thấy hạng mục điểm.');
+    if ('item' in change && change.item !== undefined && !target) throw new DemoServiceError('Không tìm thấy hạng mục điểm.');
     switch (change.type) {
       case 'MAP': {
         requireEditableGradebook(classId);
@@ -1913,10 +1929,10 @@ export const mockService = {
           Number(item) !== change.item && mapping.assessmentIds.some((id) => ids.includes(id)));
         if (inUse || ids.some((id) => !book.exams.some((exam) => exam.id === id)) ||
             (change.method === 'SINGLE' && ids.length > 1)) {
-          throw new Error('Chỉ gán bài cùng lớp đã có kết quả chính thức và chưa được gán vào hạng mục khác.');
+          throw new DemoServiceError('Chỉ gán bài cùng lớp đã có kết quả chính thức và chưa được gán vào hạng mục khác.');
         }
         if (ids.length && Object.values(settings.offlineMarks).some((marks) => marks[change.item] !== undefined)) {
-          throw new Error('Hạng mục đang dùng điểm nhập tay.');
+          throw new DemoServiceError('Hạng mục đang dùng điểm nhập tay.');
         }
         settings.mappings[change.item] = { assessmentIds: ids, method: change.method };
         break;
@@ -1926,7 +1942,7 @@ export const mockService = {
         if (!book.rows.some((entry) => entry.studentId === change.studentId) ||
             settings.mappings[change.item]?.assessmentIds.length ||
             (change.score !== null && (!Number.isFinite(change.score) || change.score < 0 || change.score > book.scale))) {
-          throw new Error('Điểm hoặc hạng mục nhập tay không hợp lệ.');
+          throw new DemoServiceError('Điểm hoặc hạng mục nhập tay không hợp lệ.');
         }
         const marks = settings.offlineMarks[change.studentId] ?? {};
         if (change.score === null) delete marks[change.item];
@@ -1936,7 +1952,7 @@ export const mockService = {
       }
       case 'VISIBILITY':
         if (change.item === undefined) {
-          if (change.visible && !settings.locked) throw new Error('Cần khóa sổ trước khi công khai tổng kết.');
+          if (change.visible && !settings.locked) throw new DemoServiceError('Cần khóa sổ trước khi công khai tổng kết.');
           settings.publicTotal = change.visible;
         } else {
           settings.publicItems = settings.publicItems.filter((item) => item !== change.item);
@@ -1951,17 +1967,17 @@ export const mockService = {
         if (!book.gradeItems.length || !book.rows.length || book.rows.some((row) => row.total === null) ||
             assessments.some((assessment) => !assessment.gradesPublishedAt || !assessment.endTime || Date.parse(assessment.endTime) > Date.now()) ||
             hasPendingAppeals) {
-          throw new Error('Cần đủ điểm, kết thúc các ca thi, công bố kết quả và xử lý hết phúc khảo đang chờ.');
+          throw new DemoServiceError('Cần đủ điểm, kết thúc các ca thi, công bố kết quả và xử lý hết phúc khảo đang chờ.');
         }
         if (!change.acknowledgeOpenAppealWindow && assessments.some((assessment) =>
           Date.now() - Date.parse(assessment.gradesPublishedAt ?? '') < APPEAL_WINDOW_MS)) {
-          throw new Error('Còn thời hạn phúc khảo. Hãy xác nhận trước khi khóa sổ.');
+          throw new DemoServiceError('Còn thời hạn phúc khảo. Hãy xác nhận trước khi khóa sổ.');
         }
         settings.locked = true;
         break;
       }
       case 'REOPEN':
-        if (!change.reason.trim()) throw new Error('Cần ghi lý do mở lại sổ.');
+        if (!change.reason.trim()) throw new DemoServiceError('Cần ghi lý do mở lại sổ.');
         settings.locked = false;
         settings.publicTotal = false;
         break;
@@ -2015,8 +2031,8 @@ export const mockService = {
     await mockDelay();
     requireManagedExam(assessmentId);
     const notes = examNotes.get(assessmentId) ?? [];
-    if (!text.trim() || text.length > 500) throw new Error('Ghi chú phải có từ 1 đến 500 ký tự.');
-    if (id && !notes.some((note) => note.id === id)) throw new Error('Ghi chú đã thay đổi hoặc bị xóa.');
+    if (!text.trim() || text.length > 500) throw new DemoServiceError('Ghi chú phải có từ 1 đến 500 ký tự.');
+    if (id && !notes.some((note) => note.id === id)) throw new DemoServiceError('Ghi chú đã thay đổi hoặc bị xóa.');
     const entry = { id: id ?? crypto.randomUUID(), text: text.trim(), updatedAt: new Date().toISOString(), author: mockService.getCurrentUser().fullName };
     examNotes.set(assessmentId, id ? notes.map((note) => note.id === id ? entry : note) : [entry, ...notes]);
     return entry;
@@ -2025,14 +2041,14 @@ export const mockService = {
     await mockDelay();
     requireManagedExam(assessmentId);
     const notes = examNotes.get(assessmentId) ?? [];
-    if (!notes.some((note) => note.id === id)) throw new Error('Ghi chú đã bị xóa.');
+    if (!notes.some((note) => note.id === id)) throw new DemoServiceError('Ghi chú đã bị xóa.');
     examNotes.set(assessmentId, notes.filter((note) => note.id !== id));
   },
   getFinalizedExamAnswers: async (assessmentId: string, studentId: string) => {
     await mockDelay();
     const assessment = requireManagedExam(assessmentId);
     const paper = submissionsStore.find((entry) => entry.assessmentId === assessmentId && entry.studentId === studentId);
-    if (!paper) throw new Error('Chỉ xem được bài đã nộp hoặc đã chốt.');
+    if (!paper) throw new DemoServiceError('Chỉ xem được bài đã nộp hoặc đã chốt.');
     const attempt = getAttempts()[getAttemptKey(assessmentId, studentId)];
     const questions = new Map((attempt ? attemptQuestions(assessment, attempt) : getAssessmentQuestions(assessment))
       .map((question) => [question.id, question]));
@@ -2049,7 +2065,7 @@ export const mockService = {
   getExamOperations: async (assessmentId: string): Promise<ExamOperationsSnapshot> => {
     await mockDelay();
     const assessment = requireManagedExam(assessmentId);
-    if (assessment.status === ASSESSMENT_STATUS.DRAFT) throw new Error('Giám sát chỉ khả dụng khi đề đã xuất bản.');
+    if (assessment.status === ASSESSMENT_STATUS.DRAFT) throw new DemoServiceError('Giám sát chỉ khả dụng khi đề đã xuất bản.');
     const classroom = teacherClass(assessment.classId);
     const now = Date.now();
     const attempts = Object.values(getAttempts()).filter((entry) => entry.assessmentId === assessmentId);
@@ -2093,7 +2109,7 @@ export const mockService = {
     const attempt = getAttempts()[getAttemptKey(assessmentId, studentId)];
     const student = usersStore.find((entry) => entry.id === studentId);
     if (!assessment || !teacherCanManage(assessment) || !attempt || !student || !reason.trim()) {
-      throw new Error('Cần lượt thi hợp lệ và lý do chốt hộ.');
+      throw new DemoServiceError('Cần lượt thi hợp lệ và lý do chốt hộ.');
     }
     const existing = submissionsStore.find((entry) => entry.assessmentId === assessmentId && entry.studentId === studentId);
     if (existing) return existing;
@@ -2114,9 +2130,9 @@ export const mockService = {
     await mockDelay();
     const sub = submissionsStore.find((s) => s.id === submissionId);
     const assessment = assessmentsStore.find((entry) => entry.id === sub?.assessmentId);
-    if (!sub || !assessment || !teacherCanManage(assessment)) throw new Error('Không tìm thấy bài nộp được phân công.');
+    if (!sub || !assessment || !teacherCanManage(assessment)) throw new DemoServiceError('Không tìm thấy bài nộp được phân công.');
     requireEditableGradebook(assessment.classId);
-    if (assessment.gradesPublishedAt) throw new Error('Điểm đã công bố. Hãy dùng luồng điều chỉnh điểm hoặc phúc khảo.');
+    if (assessment.gradesPublishedAt) throw new DemoServiceError('Điểm đã công bố. Hãy dùng luồng điều chỉnh điểm hoặc phúc khảo.');
 
     const complete = options.complete ?? true;
     const questions = getAssessmentQuestions(assessment);
@@ -2137,7 +2153,7 @@ export const mockService = {
           }))
         : rubricsStore.find((entry) => entry.id === rubricId)?.criteria ?? [];
       const awarded = rubricQuestionScore(criteria, selections, answer.maxPoints);
-      if (complete && awarded === null) throw new Error('Hãy chọn đầy đủ mức của rubric cho từng câu tự luận trước khi hoàn tất.');
+      if (complete && awarded === null) throw new DemoServiceError('Hãy chọn đầy đủ mức của rubric cho từng câu tự luận trước khi hoàn tất.');
       return {
         ...answer,
         pointsAwarded: awarded ?? undefined,
@@ -2171,12 +2187,12 @@ export const mockService = {
     const sub = submissionsStore.find((s) => s.id === submissionId);
     const assessment = assessmentsStore.find((entry) => entry.id === sub?.assessmentId);
     if (!sub || !assessment?.gradesPublishedAt || !teacherCanManage(assessment)) {
-      throw new Error('Chỉ điều chỉnh kết quả chính thức của lớp được phân công.');
+      throw new DemoServiceError('Chỉ điều chỉnh kết quả chính thức của lớp được phân công.');
     }
     requireEditableGradebook(assessment.classId);
     if (!reason.trim() || !Number.isFinite(newScore) || newScore < 0 || newScore > sub.maxScore ||
         (type === 'MANUAL' && appealsStore.some((entry) => entry.submissionId === sub.id && entry.status === APPEAL_STATUS.PENDING))) {
-      throw new Error('Điểm hoặc lý do không hợp lệ, hoặc bài nộp đang chờ phúc khảo.');
+      throw new DemoServiceError('Điểm hoặc lý do không hợp lệ, hoặc bài nộp đang chờ phúc khảo.');
     }
     const oldScore = sub.score;
     sub.originalScore = sub.originalScore !== undefined ? sub.originalScore : oldScore;
@@ -2344,11 +2360,13 @@ export const mockService = {
     await mockDelay();
     const appeal = appealsStore.find((entry) => entry.id === id);
     const assessment = assessmentsStore.find((entry) => entry.id === appeal?.assessmentId);
-    if (!appeal || !assessment || !teacherCanManage(assessment)) throw new Error('Không thể mở đơn phúc khảo.');
-    if (appeal.status !== APPEAL_STATUS.PENDING) return 'Đơn đã được xử lý.';
-    if (getGradebookSettings(assessment.classId).locked) return 'Sổ điểm đang khóa. Hãy mở lại sổ điểm để xử lý đơn.';
-    if (!assessment.gradesPublishedAt) return 'Kết quả bài thi chưa được công bố.';
-    return null;
+    if (!appeal || !assessment || !teacherCanManage(assessment)) throw new DemoServiceError('Không thể mở đơn phúc khảo.');
+    if (appeal.status !== APPEAL_STATUS.PENDING) return { status: 'RESOLVED', reason: 'Đơn đã được xử lý.' } as const;
+    if (getGradebookSettings(assessment.classId).locked) {
+      return { status: 'LOCKED', reason: 'Sổ điểm đang khóa. Mở lại sổ điểm để xử lý đơn.', classId: assessment.classId } as const;
+    }
+    if (!assessment.gradesPublishedAt) return { status: 'UNPUBLISHED', reason: 'Kết quả bài thi chưa được công bố.' } as const;
+    return { status: 'READY' } as const;
   },
   getAppeals: async (assessmentId?: string) => {
     await mockDelay();
@@ -2373,10 +2391,10 @@ export const mockService = {
     const assessment = assessmentsStore.find((entry) => entry.id === appeal.assessmentId);
     if (!submission || !assessment?.gradesPublishedAt || !hasStudentMembership(assessment.classId) ||
         Date.now() >= Date.parse(assessment.gradesPublishedAt) + APPEAL_WINDOW_MS) {
-      throw new Error('Kết quả không đủ điều kiện phúc khảo hoặc đã quá thời hạn 72 giờ.');
+      throw new DemoServiceError('Kết quả không đủ điều kiện phúc khảo hoặc đã quá thời hạn 72 giờ.');
     }
     requireEditableGradebook(assessment.classId);
-    if (appealsStore.some((entry) => entry.submissionId === submission.id)) throw new Error('Bạn đã gửi đơn cho bài thi này.');
+    if (appealsStore.some((entry) => entry.submissionId === submission.id)) throw new DemoServiceError('Bạn đã gửi đơn cho bài thi này.');
     const newAppeal: GradeAppeal = {
       ...appeal, studentId: user.id, studentName: user.fullName,
       id: `app-${Date.now()}`,
@@ -2390,12 +2408,12 @@ export const mockService = {
     await mockDelay();
     const appeal = appealsStore.find((a) => a.id === id);
     const assessment = assessmentsStore.find((entry) => entry.id === appeal?.assessmentId);
-    if (!appeal || !assessment || !teacherCanManage(assessment)) throw new Error('Không tìm thấy đơn trong phạm vi quản lý.');
+    if (!appeal || !assessment || !teacherCanManage(assessment)) throw new DemoServiceError('Không tìm thấy đơn trong phạm vi quản lý.');
     requireEditableGradebook(assessment.classId);
     if (appeal.status !== APPEAL_STATUS.PENDING || decidingAppeals.has(id) || !response.trim()) {
-      throw new Error('Cần đơn đang chờ và lý do xử lý. Hãy tải lại nếu đơn vừa thay đổi.');
+      throw new DemoServiceError('Cần đơn đang chờ và lý do xử lý. Hãy tải lại nếu đơn vừa thay đổi.');
     }
-    if (!assessment.gradesPublishedAt) throw new Error('Kết quả bài thi chưa được công bố.');
+    if (!assessment.gradesPublishedAt) throw new DemoServiceError('Kết quả bài thi chưa được công bố.');
     decidingAppeals.add(id);
     try {
       if (status === APPEAL_STATUS.APPROVED && newScore !== undefined) {

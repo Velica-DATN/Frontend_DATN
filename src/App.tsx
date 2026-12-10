@@ -1,12 +1,15 @@
 import React from 'react';
 import { ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
+import enUS from 'antd/locale/en_US';
+import { useI18n } from './i18n/I18n';
 import { AppRouter } from './router/AppRouter';
 
 export const App: React.FC = () => {
+  const { language } = useI18n();
   return (
     <ConfigProvider
-      locale={viVN}
+      locale={language === 'en' ? enUS : viVN}
       theme={{
         token: {
           colorPrimary: '#176B87',

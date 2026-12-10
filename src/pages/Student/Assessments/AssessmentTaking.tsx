@@ -1,3 +1,4 @@
+import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ import { answerSelection, QuestionOptionLabel, QuestionPrompt } from '../../../c
 type AnswerRevision = Pick<ExamAttempt, 'answers' | 'revision'>;
 
 export const AssessmentTaking = () => {
+  const { t: translateUI } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const [assessment, setAssessment] = useState<Assessment | null>(null);
@@ -26,7 +28,7 @@ export const AssessmentTaking = () => {
   const [remaining, setRemaining] = useState(0);
   const [online, setOnline] = useState(navigator.onLine);
   const [saveMessage, setSaveMessage] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useLocalizedError();
   const [busy, setBusy] = useState(true);
   const [confirm, setConfirm] = useState(false);
   const [submittingUi, setSubmittingUi] = useState(false);
@@ -79,7 +81,7 @@ export const AssessmentTaking = () => {
         setRemaining(Math.max(0, Math.ceil((Date.parse(activeAttempt.cutoffAt) - Date.now()) / 1000)));
         setAttempt(activeAttempt);
       } catch (cause) {
-        if (!cancelled) setError(cause instanceof Error ? cause.message : 'Không thể tải bài thi.');
+        if (!cancelled) setError(cause, "Không thể tải bài thi.");
       } finally {
         if (!cancelled) setBusy(false);
       }
@@ -164,7 +166,7 @@ export const AssessmentTaking = () => {
       await assessmentService.submit(attempt.assessmentId);
       navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', attempt.assessmentId), { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể nộp bài. Hãy thử lại.');
+      setError(cause, "Không thể nộp bài. Hãy thử lại.");
     } finally {
       submitting.current = false;
       setSubmittingUi(false);
@@ -184,28 +186,28 @@ export const AssessmentTaking = () => {
     setSaveMessage('Đang chờ đồng bộ câu trả lời');
   };
 
-  if (busy) return <LoadingState label="Đang mở lượt thi" variant="page" />;
-  if (pinRequired) return <Card title="Nhập mã PIN vào thi" style={{ maxWidth: 440, margin: '24px auto' }}>
+  if (busy) return <LoadingState label={translateUI("Đang mở lượt thi")} variant="page" />;
+  if (pinRequired) return <Card title={translateUI("Nhập mã PIN vào thi")} style={{ maxWidth: 440, margin: '24px auto' }}>
     <form onSubmit={(event) => {
       event.preventDefault();
       if (!/^\d{6}$/.test(pin)) { setError('Nhập đúng 6 chữ số.'); return; }
       pendingPin.current = pin;
       setRetry((value) => value + 1);
     }}>
-      <label htmlFor="exam-entry-pin" className="d-block mb-2">Mã do giảng viên cung cấp</label>
+      <label htmlFor="exam-entry-pin" className="d-block mb-2">{translateUI('Mã do giảng viên cung cấp')}</label>
       <Input.Password id="exam-entry-pin" value={pin} inputMode="numeric" maxLength={6} autoComplete="off"
         onChange={(event) => { setPin(event.target.value); setError(''); }} />
-      {error && <Alert type="error" className="mt-3" message={error} />}
+      {error && <Alert type="error" className="mt-3" message={translateUI(error)} />}
       <Space wrap className="mt-3">
-        <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}>Quay lại</Button>
-        <Button type="primary" htmlType="submit">Vào thi</Button>
+        <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}>{translateUI("Quay lại")}</Button>
+        <Button type="primary" htmlType="submit">{translateUI("Vào thi")}</Button>
       </Space>
     </form>
   </Card>;
   if (!attempt || !assessment) {
-    return <Result status="warning" icon={<TriangleAlert size={46} className="text-warning-color" aria-hidden />} title={error} extra={[
-      <Button key="retry" onClick={() => setRetry((value) => value + 1)}>Thử lại</Button>,
-      <Button key="back" onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}>Về danh sách bài thi</Button>,
+    return <Result status="warning" icon={<TriangleAlert size={46} className="text-warning-color" aria-hidden />} title={translateUI(error)} extra={[
+      <Button key="retry" onClick={() => setRetry((value) => value + 1)}>{translateUI("Thử lại")}</Button>,
+      <Button key="back" onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}>{translateUI('Về danh sách bài thi')}</Button>,
     ]} />;
   }
 
@@ -225,16 +227,18 @@ export const AssessmentTaking = () => {
           <Space wrap>
             <TimerDisplay totalSeconds={remaining} size="md" />
             <Button type="primary" disabled={!online} loading={submittingUi} onClick={() => setConfirm(true)}>
-              {remaining > 0 ? 'Nộp bài' : 'Lấy biên nhận'}
+              {remaining > 0 ? translateUI("Nộp bài") : translateUI("Lấy biên nhận")}
             </Button>
           </Space>
         </div>
-        {!online && <Alert type="warning" message="Mất kết nối. Giữ màn làm bài mở để đồng bộ khi có mạng." />}
-        {error && <Alert type="error" message={error} />}
-        <Typography.Text type="secondary" role="status">{saveMessage}</Typography.Text>
+        {!online && <Alert type="warning" message={translateUI("Mất kết nối. Giữ màn làm bài mở để đồng bộ khi có mạng.")} />}
+        {error && <Alert type="error" message={translateUI(error)} />}
+        <Typography.Text type="secondary" role="status">{translateUI(saveMessage)}</Typography.Text>
         {question && <Row gutter={[16, 16]}>
           <Col xs={24} md={17}>
-            <Card title={`Câu ${index + 1} / ${questions.length} · ${question.points ?? 0} điểm`}>
+            <Card title={translateUI('Câu {current} / {total} · {points} điểm', {
+              current: index + 1, total: questions.length, points: question.points ?? 0,
+            })}>
               <Space direction="vertical" size="large" className="w-100">
                 <QuestionPrompt content={question.content} imageUrl={question.imageUrl} imageAlt={question.imageAlt} />
                 {question.type === QUESTION_TYPE.MULTI_CHOICE ? (
@@ -242,24 +246,25 @@ export const AssessmentTaking = () => {
                     disabled={readOnly} onChange={(values) => answerQuestion(question.id, values.length ? JSON.stringify(values) : '')} />
                 ) : question.type === QUESTION_TYPE.ESSAY || question.type === QUESTION_TYPE.FILL_BLANK ? (
                   <Input.TextArea autoSize={{ minRows: question.type === QUESTION_TYPE.ESSAY ? 5 : 1 }}
-                    aria-label="Câu trả lời của bạn" disabled={readOnly} value={value}
+                    aria-label={translateUI("Câu trả lời của bạn")} disabled={readOnly} value={value}
                     onChange={(event) => answerQuestion(question.id, event.target.value)} />
                 ) : (
                   <Radio.Group className="d-flex flex-column gap-2" options={options} value={value}
                     disabled={readOnly} onChange={(event) => answerQuestion(question.id, event.target.value)} />
                 )}
                 <Space wrap>
-                  <Button disabled={index === 0 || !assessment.allowBackNavigation} onClick={() => setIndex(index - 1)}>Câu trước</Button>
-                  <Button disabled={index >= questions.length - 1} onClick={() => setIndex(index + 1)}>Câu tiếp theo</Button>
+                  <Button disabled={index === 0 || !assessment.allowBackNavigation} onClick={() => setIndex(index - 1)}>{translateUI("Câu trước")}</Button>
+                  <Button disabled={index >= questions.length - 1} onClick={() => setIndex(index + 1)}>{translateUI('Câu tiếp theo')}</Button>
                 </Space>
               </Space>
             </Card>
           </Col>
           <Col xs={24} md={7}>
-            <Card title={`Đã trả lời ${answered}/${questions.length}`}>
+            <Card title={translateUI('Đã trả lời {answered}/{total}', { answered, total: questions.length })}>
               <div className="velica-taking-question-index">
                 {questions.map((entry, position) => (
-                  <Button key={entry.id} aria-label={`Câu ${position + 1}, ${draft.answers[entry.id]?.trim() ? 'đã trả lời' : 'chưa trả lời'}`}
+                  <Button key={entry.id} aria-label={translateUI(draft.answers[entry.id]?.trim()
+                    ? 'Câu {number}, đã trả lời' : 'Câu {number}, chưa trả lời', { number: position + 1 })}
                     aria-current={position === index ? 'step' : undefined}
                     type={position === index ? 'primary' : draft.answers[entry.id]?.trim() ? 'default' : 'dashed'}
                     disabled={!assessment.allowBackNavigation && position !== index}
@@ -270,10 +275,10 @@ export const AssessmentTaking = () => {
           </Col>
         </Row>}
       </Space>
-      <Modal open={confirm} title="Xác nhận nộp bài" okText="Nộp bài" cancelText="Quay lại"
+      <Modal open={confirm} title={translateUI("Xác nhận nộp bài")} okText={translateUI("Nộp bài")} cancelText={translateUI("Quay lại")}
         onCancel={() => setConfirm(false)} confirmLoading={submittingUi}
         onOk={async () => { await submit(); setConfirm(false); }}>
-        Còn {questions.length - answered} câu chưa trả lời.
+        {translateUI('Còn {count} câu chưa trả lời.', { count: questions.length - answered })}
       </Modal>
     </main>
   );

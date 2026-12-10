@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import React from 'react';
 import { Button } from 'antd';
 import { AlertCircle } from 'lucide-react';
@@ -13,6 +14,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   message = 'Không thể tải dữ liệu từ máy chủ. Vui lòng thử lại.',
   onRetry,
 }) => {
+  const { t: translateUI } = useI18n();
   return (
     <div className="velica-errorstate-container">
       <div className="velica-errorstate-icon-wrap">
@@ -29,9 +31,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
           danger
           onClick={onRetry}
           className="velica-errorstate-retry-btn"
-        >
-          Thử lại
-        </Button>
+        >{translateUI("Thử lại")}</Button>
       )}
     </div>
   );

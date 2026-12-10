@@ -1,3 +1,4 @@
+import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { useListViewState } from '../../../router/useListViewState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -32,6 +33,7 @@ function initialOptions(type: QuestionType) {
 }
 
 export const QuestionList = () => {
+  const { t: translateUI, tError } = useI18n();
   const [params, setParams] = useSearchParams();
   const returnDraft = params.get('returnDraft');
   const classId = params.get('classId');
@@ -44,7 +46,7 @@ export const QuestionList = () => {
   const [levels, setLevels] = useState<QuestionLevel[]>([]);
   const [rubrics, setRubrics] = useState<Rubric[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useLocalizedError();
   const [query, setQuery] = useListViewState('query', params.get('q') ?? '');
   const [typeFilter, setTypeFilter] = useListViewState<string | undefined>('typeFilter', undefined);
   const [levelFilter, setLevelFilter] = useListViewState<string | undefined>('levelFilter', undefined);
@@ -57,7 +59,7 @@ export const QuestionList = () => {
   const [showPreviewAnswers, setShowPreviewAnswers] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useLocalizedError();
   const [form] = Form.useForm<QuestionFields>();
   const type = Form.useWatch('type', form) ?? QUESTION_TYPE.MCQ;
   const lessonId = Form.useWatch('lessonId', form);
@@ -78,6 +80,11 @@ export const QuestionList = () => {
     return ROUTE_PATHS.TEACHER.QUESTION_BANK + (next.size ? '?' + next.toString() : '');
   };
   const bankParent = { to: questionLocation(), label: 'Ngân hàng câu hỏi' };
+  const returnTo = returnDraft
+    ? { to: ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER_EDIT.replace(':id', encodeURIComponent(returnDraft)) + '?step=questions', label: 'Về đề nháp' }
+    : linkedLessonId && lessons.some((lesson) => lesson.id === linkedLessonId)
+      ? { to: ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', encodeURIComponent(linkedLessonId)), label: 'Về bài giảng' }
+      : undefined;
   const rubricName = (id?: string) => rubrics.find((item) => item.id === id)?.title;
   const setDetail = (id?: string) => setParams((current) => {
     const next = new URLSearchParams(current);
@@ -86,7 +93,8 @@ export const QuestionList = () => {
     return next;
   }, { replace: true });
   const syllabus = syllabi.find((item) => item.id === lessons.find((item) => item.id === lessonId)?.syllabusId);
-  const levelOptions = levels.map((level) => ({ value: level.levelKey, label: level.name }));
+  const localizedTypeOptions = typeOptions.map((option) => ({ ...option, label: translateUI(option.label) }));
+  const levelOptions = levels.map((level) => ({ value: level.levelKey, label: translateUI(level.name) }));
   const editorSyllabusId = classScope?.syllabus?.id ?? syllabusFilter;
   const displayClo = (question: Question) => classScope?.placements[question.id]?.clo ??
     syllabi.find((entry) => entry.id === lessons.find((lesson) => lesson.id === question.lessonId)?.syllabusId)
@@ -108,7 +116,7 @@ export const QuestionList = () => {
       setLevels(cognitiveLevels);
       setRubrics(scoringRubrics);
     } catch (cause) {
-      setLoadError(cause instanceof Error ? cause.message : 'Không thể tải ngân hàng câu hỏi.');
+      setLoadError(cause, "Không thể tải ngân hàng câu hỏi.");
     } finally {
       setLoading(false);
     }
@@ -155,7 +163,7 @@ export const QuestionList = () => {
       setDirty(false);
     };
     if (!dirty && imageFile === undefined) { close(); return; }
-    Modal.confirm({ icon: null, title: 'Hủy thay đổi câu hỏi?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: close });
+    Modal.confirm({ icon: null, title: translateUI("Hủy thay đổi câu hỏi?"), okText: translateUI("Hủy thay đổi"), cancelText: translateUI("Tiếp tục sửa"), onOk: close });
   };
 
   const save = async () => {
@@ -178,10 +186,10 @@ export const QuestionList = () => {
       else await questionService.update(editor.id, item, imageFile);
       setEditor(undefined);
       setImageFile(undefined);
-      message.success('Đã lưu câu hỏi.');
+      message.success(translateUI("Đã lưu câu hỏi."));
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể lưu câu hỏi.');
+      setError(cause, "Không thể lưu câu hỏi.");
       setEditorPane('edit');
     } finally {
       setSaving(false);
@@ -195,7 +203,7 @@ export const QuestionList = () => {
       message.success('Đã xóa câu hỏi.');
       await load();
     }
-    catch (cause) { message.error(cause instanceof Error ? cause.message : 'Không thể xóa câu hỏi.'); }
+    catch (cause) { message.error(tError(cause, "Không thể xóa câu hỏi.")); }
   };
 
   const currentCloOptions = [...new Set(syllabi.filter((item) => !syllabusFilter || item.id === syllabusFilter)
@@ -219,48 +227,44 @@ export const QuestionList = () => {
 
   return <div className="animate-fade-in question-bank">
     <div hidden={Boolean(editor || detailId)}>
-    <div className="velica-page-header">
-      <h1 className="velica-page-title">Ngân hàng câu hỏi</h1>
-      <Space wrap>
-        {returnDraft && <Link to={ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER_EDIT.replace(':id', encodeURIComponent(returnDraft)) + '?step=questions'}>Về đề nháp</Link>}
-        <CsvImport title="Nhập CSV" header={classId
+    <DetailHeading title={translateUI("Ngân hàng câu hỏi")} returnTo={returnTo} actions={<Space wrap>
+        <CsvImport title={translateUI("Nhập CSV")} header={classId
           ? ['content', 'optionA', 'optionB', 'answer', 'difficulty', 'lessonId', 'cloId']
           : ['content', 'optionA', 'optionB', 'answer', 'difficulty']}
           extendedHeader={classId ? undefined : ['content', 'optionA', 'optionB', 'answer', 'difficulty', 'lessonId', 'cloId']}
           preview={(rows) => questionService.previewImport(rows, classId ?? undefined)}
           confirm={(rows) => questionService.confirmImport(rows, classId ?? undefined)} onComplete={() => void load()}
           renderTrigger={(show) => <ActionMenu label="Tệp CSV" items={[
-            { key: 'import', label: 'Nhập câu hỏi', onClick: show },
-            { key: 'export', label: 'Xuất danh sách đang lọc', disabled: !visible.length, onClick: () => downloadCsv('ngan-hang-cau-hoi.csv', [
+            { key: 'import', label: translateUI("Nhập câu hỏi"), onClick: show },
+            { key: 'export', label: translateUI("Xuất danh sách đang lọc"), disabled: !visible.length, onClick: () => downloadCsv('ngan-hang-cau-hoi.csv', [
               ['Mã', 'Nội dung', 'Loại', 'Bloom', 'CLO'], ...visible.map((item) => [item.id, item.content, labels[item.type], item.difficulty, displayClo(item)]),
             ]) },
           ]} />} />
         <Button type="primary" className="velica-btn-primary" disabled={loading || Boolean(loadError)}
-          onClick={() => openEditor('new')}>Tạo câu hỏi</Button>
-      </Space>
-    </div>
-    {loadError && <Alert className="mb-3" type="error" message={loadError} action={<Button onClick={() => void load()}>Thử lại</Button>} />}
+          onClick={() => openEditor('new')}>{translateUI("Tạo câu hỏi")}</Button>
+      </Space>} />
+    {loadError && <Alert className="mb-3" type="error" message={loadError} action={<Button onClick={() => void load()}>{translateUI("Thử lại")}</Button>} />}
     {classScope?.syllabus && <Collapse className="mb-3" size="small" items={[{ key: 'scope',
       label: [classScope.classroom.code, classScope.syllabus.name, 'v' + (classScope.syllabus.revision ?? 1)].join(' · '),
       children: classScope.lessons.length ? <Space direction="vertical">
-        <Typography.Text type="secondary">Mã bài học dùng khi nhập CSV</Typography.Text>
+        <Typography.Text type="secondary">{translateUI("Mã bài học dùng khi nhập CSV")}</Typography.Text>
         {classScope.lessons.map((lesson) => <Typography.Text key={lesson.id}>{lesson.title} · <Typography.Text code copyable>{lesson.id}</Typography.Text></Typography.Text>)}
-      </Space> : <Typography.Text>Đề cương này chưa có bài học.</Typography.Text>,
+      </Space> : <Typography.Text>{translateUI("Đề cương này chưa có bài học.")}</Typography.Text>,
     }]} />}
     {linkedLessonId && <Space wrap className="mb-3">
-      <Tag>{lessons.find((lesson) => lesson.id === linkedLessonId)?.title ?? 'Bài giảng đã chọn'}</Tag>
+      <Tag>{lessons.find((lesson) => lesson.id === linkedLessonId)?.title ?? translateUI('Bài giảng đã chọn')}</Tag>
       <Button type="link" onClick={() => setParams((current) => {
         const next = new URLSearchParams(current); next.delete('lessonId'); return next;
-      }, { replace: true })}>Bỏ lọc bài giảng</Button>
+      }, { replace: true })}>{translateUI("Bỏ lọc bài giảng")}</Button>
     </Space>}
     <div className="velica-filter-toolbar question-bank-filters">
       <div className="velica-filter-search">
-        <Input.Search aria-label="Tìm câu hỏi" placeholder="Tìm nội dung hoặc mã câu hỏi" value={query} allowClear onChange={(event) => setQuery(event.target.value)} />
+        <Input.Search aria-label={translateUI("Tìm câu hỏi")} placeholder={translateUI("Tìm nội dung hoặc mã câu hỏi")} value={query} allowClear onChange={(event) => setQuery(event.target.value)} />
       </div>
       <Space wrap>
-        <Select aria-label="Loại câu" placeholder="Loại câu" allowClear value={typeFilter} style={{ minWidth: 126 }} options={typeOptions} onChange={setTypeFilter} />
-        <Select aria-label="Mức Bloom" placeholder="Bloom" allowClear value={levelFilter} style={{ minWidth: 122 }} options={levelOptions} onChange={setLevelFilter} />
-        <Select aria-label="Đề cương" placeholder="Đề cương" allowClear value={syllabusFilter} style={{ minWidth: 135, maxWidth: 260 }}
+        <Select aria-label={translateUI("Loại câu")} placeholder={translateUI("Loại câu")} allowClear value={typeFilter} style={{ minWidth: 126 }} options={localizedTypeOptions} onChange={setTypeFilter} />
+        <Select aria-label={translateUI("Mức Bloom")} placeholder="Bloom" allowClear value={levelFilter} style={{ minWidth: 122 }} options={levelOptions} onChange={setLevelFilter} />
+        <Select aria-label={translateUI("Đề cương")} placeholder={translateUI("Đề cương")} allowClear value={syllabusFilter} style={{ minWidth: 135, maxWidth: 260 }}
           options={syllabi.map((item) => ({ value: item.id, label: item.code + ' · ' + item.name }))}
           onChange={(value) => { setSyllabusFilter(value); setCloFilter(undefined); }} />
         <Select aria-label="CLO" placeholder="CLO" allowClear value={cloFilter} style={{ minWidth: 90 }} options={currentCloOptions} onChange={setCloFilter} />
@@ -275,20 +279,20 @@ export const QuestionList = () => {
             <Link className="velica-cell-title question-bank-title" to={questionLocation(item.id)} title={item.content}>
               <MathRenderer content={item.content} />
             </Link>
-            {item.imageUrl && <div className="velica-cell-desc question-bank-cell-meta">Có ảnh</div>}
+            {item.imageUrl && <div className="velica-cell-desc question-bank-cell-meta">{translateUI("Có ảnh")}</div>}
           </div> },
-          { title: 'Loại câu', width: 112, render: (_, item) => labels[item.type] },
+          { title: 'Loại câu', width: 112, render: (_, item) => translateUI(labels[item.type]) },
           { title: 'Bloom / CLO', width: 132, render: (_, item) => <>
             {levels.find((level) => level.levelKey === item.difficulty)?.name ?? item.difficulty}
             {displayClo(item) && <span className="velica-table-metadata">{displayClo(item)}</span>}
           </> },
           { title: 'Thao tác', width: 88, align: 'right', render: (_, item) =>
-            <ActionMenu compact label={'Thao tác câu hỏi ' + item.id} items={[
-              { key: 'edit', label: 'Sửa câu hỏi', onClick: () => openEditor(item) },
-              { key: 'delete', label: 'Xóa câu hỏi', danger: true, onClick: () => Modal.confirm({
+            <ActionMenu compact label={translateUI("Thao tác câu hỏi {name}", { name: item.id })} items={[
+              { key: 'edit', label: translateUI("Sửa câu hỏi"), onClick: () => openEditor(item) },
+              { key: 'delete', label: translateUI("Xóa câu hỏi"), danger: true, onClick: () => Modal.confirm({
                 icon: null,
-                title: 'Xóa câu hỏi?', content: 'Câu hỏi sẽ được gỡ khỏi ngân hàng.',
-                okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true },
+                title: translateUI("Xóa câu hỏi?"), content: translateUI("Câu hỏi sẽ được gỡ khỏi ngân hàng."),
+                okText: translateUI("Xóa"), cancelText: translateUI("Hủy"), okButtonProps: { danger: true },
                 onOk: () => remove(item.id),
               }) },
             ]} /> },
@@ -296,117 +300,117 @@ export const QuestionList = () => {
 
     </div>
     {detailId && !editor && <section className="submitted-paper-page question-bank-detail">
-      <DetailHeading title="Chi tiết câu hỏi" parent={bankParent}
-        metadata={preview && <><Tag color="cyan">{labels[preview.type]}</Tag>
-          <Tag>{levels.find((level) => level.levelKey === preview.difficulty)?.name ?? 'Chưa xác định Bloom'}</Tag>
+      <DetailHeading title={translateUI("Chi tiết câu hỏi")} parent={bankParent} returnTo={returnTo}
+        metadata={preview && <><Tag color="cyan">{translateUI(labels[preview.type])}</Tag>
+          <Tag>{levels.find((level) => level.levelKey === preview.difficulty)?.name ?? translateUI('Chưa xác định Bloom')}</Tag>
           {displayClo(preview) && <Tag>{displayClo(preview)}</Tag>}</>}
-        actions={preview && <Button type="primary" onClick={() => openEditor(preview)}>Chỉnh sửa</Button>} />
-      {loading ? <LoadingState label="Đang tải câu hỏi" />
-        : !preview ? <Alert type="warning" message="Câu hỏi không còn khả dụng." />
+        actions={preview && <Button type="primary" onClick={() => openEditor(preview)}>{translateUI("Chỉnh sửa")}</Button>} />
+      {loading ? <LoadingState label={translateUI("Đang tải câu hỏi")} />
+        : !preview ? <Alert type="warning" message={translateUI("Câu hỏi không còn khả dụng.")} />
         : <>
           <div className="submitted-question submitted-question-body">
             <QuestionView question={preview} showAnswers rubricName={rubricName(preview.gradingConfig?.rubricId ?? preview.rubricId)} />
           </div>
           <Descriptions size="small" column={1} items={[{
-            key: 'lesson', label: 'Bài giảng', children: lessons.find((lesson) => lesson.id === preview.lessonId)?.title ?? 'Chưa gắn',
+            key: 'lesson', label: translateUI("Bài giảng"), children: lessons.find((lesson) => lesson.id === preview.lessonId)?.title ?? 'Chưa gắn',
           }]} />
           <details className="question-bank-reference">
-            <summary>Mã tham chiếu</summary>
+            <summary>{translateUI("Mã tham chiếu")}</summary>
             <Typography.Text code copyable>{preview.id}</Typography.Text>
           </details>
         </>}
     </section>}
 
     <section hidden={!editor} className="velica-workspace">
-      {editor && <DetailHeading title={editor === 'new' ? 'Tạo câu hỏi' : 'Chỉnh sửa câu hỏi'}
+      {editor && <DetailHeading title={editor === 'new' ? translateUI("Tạo câu hỏi") : translateUI("Chỉnh sửa câu hỏi")}
         ancestor={detailId ? bankParent : undefined}
         parent={detailId ? { to: questionLocation(detailId), label: 'Chi tiết câu hỏi' } : bankParent}
         onParentClick={closeEditor}
-        actions={<Button type="primary" loading={saving} onClick={() => void save()}>Lưu câu hỏi</Button>} />}
+        actions={<Button type="primary" loading={saving} onClick={() => void save()}>{translateUI("Lưu câu hỏi")}</Button>} />}
       {error && <Alert className="mb-3" type="error" message={error} />}
       {!wide && <Segmented className="mb-3" value={editorPane} onChange={setEditorPane}
-        options={[{ label: 'Chỉnh sửa', value: 'edit' }, { label: 'Xem trước', value: 'preview' }]} />}
+        options={[{ label: translateUI("Chỉnh sửa"), value: 'edit' }, { label: translateUI("Xem trước"), value: 'preview' }]} />}
       <div className="question-editor-grid">
         <div hidden={!wide && editorPane !== 'edit'}>
           <Form form={form} layout="vertical" disabled={saving} onValuesChange={() => setDirty(true)} className="velica-drawer-form">
-            <Card size="small" title="Nội dung" className="mb-3">
+            <Card size="small" title={translateUI("Nội dung")} className="mb-3">
               <Row gutter={12}>
-                <Col xs={24} sm={12}><Form.Item name="type" label="Loại câu hỏi" rules={[{ required: true }]}>
-                  <Select options={typeOptions} onChange={updateOptionsType} />
+                <Col xs={24} sm={12}><Form.Item name="type" label={translateUI("Loại câu hỏi")} rules={[{ required: true }]}>
+                  <Select options={localizedTypeOptions} onChange={updateOptionsType} />
                 </Form.Item></Col>
-                <Col xs={24} sm={12}><Form.Item name="difficulty" label="Mức Bloom" rules={[{ required: true }]}>
+                <Col xs={24} sm={12}><Form.Item name="difficulty" label={translateUI("Mức Bloom")} rules={[{ required: true }]}>
                   <Select options={levelOptions} />
                 </Form.Item></Col>
               </Row>
-              <Form.Item name="content" label="Đề bài" rules={[{ required: true, whitespace: true }]}>
+              <Form.Item name="content" label={translateUI("Đề bài")} rules={[{ required: true, whitespace: true }]}>
                 <Input.TextArea autoSize={{ minRows: 3 }} />
               </Form.Item>
               <details className="mb-3">
-                <summary>Chèn công thức toán</summary>
+                <summary>{translateUI("Chèn công thức toán")}</summary>
                 <MathFormulaToolbar onInsert={(latex) => form.setFieldValue('content', (content ?? '') + latex)} />
               </details>
-              {editor && <ImageFileField label="Ảnh minh họa" value={imageFile} onChange={setImageFile} disabled={saving}
+              {editor && <ImageFileField label={translateUI("Ảnh minh họa")} value={imageFile} onChange={setImageFile} disabled={saving}
                 current={existingImage ? { src: existingImage, name: editor !== 'new' ? editor.imageName : undefined } : undefined} />}
               {imageFile !== null && (chosenImage || existingImage) && <Form.Item name="imageAlt"
-                label="Mô tả nội dung ảnh"
-                rules={imageFile ? [{ required: true, whitespace: true, message: 'Nhập mô tả để người dùng hiểu nội dung ảnh.' }] : []}>
+                label={translateUI("Mô tả nội dung ảnh")}
+                rules={imageFile ? [{ required: true, whitespace: true, message: translateUI("Nhập mô tả để người dùng hiểu nội dung ảnh.") }] : []}>
                 <Input maxLength={300} />
               </Form.Item>}
 
             </Card>
-            <Card size="small" title={type === QUESTION_TYPE.ESSAY ? 'Chấm tự luận' : type === QUESTION_TYPE.FILL_BLANK ? 'Đáp án được chấp nhận' : 'Các phương án'} className="mb-3">
-              {type === QUESTION_TYPE.ESSAY ? <Form.Item name="rubricId" label="Rubric chấm" rules={[{ required: true }]}>
+            <Card size="small" title={type === QUESTION_TYPE.ESSAY ? translateUI("Chấm tự luận") : type === QUESTION_TYPE.FILL_BLANK ? translateUI("Đáp án được chấp nhận") : translateUI("Các phương án")} className="mb-3">
+              {type === QUESTION_TYPE.ESSAY ? <Form.Item name="rubricId" label={translateUI("Rubric chấm")} rules={[{ required: true }]}>
                 <Select options={rubrics.map((item) => ({ label: item.title, value: item.id }))} />
               </Form.Item> : <>
-                {type === QUESTION_TYPE.MULTI_CHOICE && <Typography.Paragraph type="secondary">Đánh dấu ít nhất hai phương án đúng.</Typography.Paragraph>}
-                {type === QUESTION_TYPE.FILL_BLANK && <Form.Item label="So khớp đáp án" name="fillBlankMatch" initialValue="IGNORE_CASE"
+                {type === QUESTION_TYPE.MULTI_CHOICE && <Typography.Paragraph type="secondary">{translateUI("Đánh dấu ít nhất hai phương án đúng.")}</Typography.Paragraph>}
+                {type === QUESTION_TYPE.FILL_BLANK && <Form.Item label={translateUI("So khớp đáp án")} name="fillBlankMatch" initialValue="IGNORE_CASE"
                   extra="Hệ thống bỏ khoảng trắng ở đầu và cuối câu trả lời.">
-                  <Select options={[{ value: 'IGNORE_CASE', label: 'Bỏ qua hoa/thường' }, { value: 'EXACT', label: 'Phân biệt hoa/thường' }]} />
+                  <Select options={[{ value: 'IGNORE_CASE', label: translateUI("Bỏ qua hoa/thường") }, { value: 'EXACT', label: translateUI("Phân biệt hoa/thường") }]} />
                 </Form.Item>}
                 <Form.List name="options">{(fields, { add, remove: removeOption }) => <>
                   {fields.map((field, index) => {
-                    const marker = type === QUESTION_TYPE.TRUE_FALSE ? options[index]?.text ?? (index === 0 ? 'Đúng' : 'Sai')
+                    const marker = type === QUESTION_TYPE.TRUE_FALSE ? translateUI(options[index]?.text ?? (index === 0 ? 'Đúng' : 'Sai'))
                       : type === QUESTION_TYPE.FILL_BLANK ? String(index + 1) : optionLetter(index);
                     return <div key={field.key} className="question-editor-option" data-correct={options[index]?.isCorrect || undefined}>
                       {type === QUESTION_TYPE.MULTI_CHOICE && <Checkbox checked={Boolean(options[index]?.isCorrect)}
-                        aria-label={'Chọn ' + marker + ' là đáp án đúng'} onChange={() => selectAnswer(index)} />}
+                        aria-label={translateUI('Chọn {option} là đáp án đúng', { option: marker })} onChange={() => selectAnswer(index)} />}
                       {(type === QUESTION_TYPE.MCQ || type === QUESTION_TYPE.TRUE_FALSE) && <Radio checked={Boolean(options[index]?.isCorrect)}
-                        aria-label={'Chọn ' + marker + ' là đáp án đúng'} onChange={() => selectAnswer(index)} />}
+                        aria-label={translateUI('Chọn {option} là đáp án đúng', { option: marker })} onChange={() => selectAnswer(index)} />}
                       <span className="question-option-key">{marker}</span>
                       <Form.Item name={[field.name, 'text']} hidden={type === QUESTION_TYPE.TRUE_FALSE} className="question-editor-option-input"
                         rules={[{ required: true, whitespace: true }]}>
-                        <Input aria-label={type === QUESTION_TYPE.FILL_BLANK ? 'Đáp án ' + marker : 'Phương án ' + marker}
-                          placeholder={type === QUESTION_TYPE.FILL_BLANK ? 'Nhập đáp án' : 'Nhập nội dung phương án ' + marker} />
+                        <Input aria-label={translateUI(type === QUESTION_TYPE.FILL_BLANK ? 'Đáp án {option}' : 'Phương án {option}', { option: marker })}
+                          placeholder={type === QUESTION_TYPE.FILL_BLANK ? translateUI('Nhập đáp án') : translateUI('Nhập nội dung phương án {option}', { option: marker })} />
                       </Form.Item>
-                      {type !== QUESTION_TYPE.TRUE_FALSE && <Button type="text" danger aria-label={'Gỡ phương án ' + marker} icon={<Trash2 size={15} />}
+                      {type !== QUESTION_TYPE.TRUE_FALSE && <Button type="text" danger aria-label={translateUI('Gỡ phương án {option}', { option: marker })} icon={<Trash2 size={15} />}
                         disabled={fields.length <= (type === QUESTION_TYPE.FILL_BLANK ? 1 : 2)} onClick={() => removeOption(field.name)} />}
                     </div>;
                   })}
                   {type !== QUESTION_TYPE.TRUE_FALSE && <Button onClick={() => add(makeOption('', type === QUESTION_TYPE.FILL_BLANK))}>
-                    {type === QUESTION_TYPE.FILL_BLANK ? 'Thêm đáp án' : 'Thêm phương án'}
+                    {type === QUESTION_TYPE.FILL_BLANK ? translateUI("Thêm đáp án") : translateUI("Thêm phương án")}
                   </Button>}
                 </>}</Form.List>
               </>}
-              <Form.Item name="explanation" label="Giải thích đáp án" className="mt-3 mb-0"><Input.TextArea rows={2} /></Form.Item>
+              <Form.Item name="explanation" label={translateUI("Giải thích đáp án")} className="mt-3 mb-0"><Input.TextArea rows={2} /></Form.Item>
             </Card>
-            <Card size="small" title="Phân loại">
-              <Form.Item name="lessonId" label="Bài giảng" rules={classId ? [{ required: true, message: 'Chọn bài giảng thuộc đề cương của lớp.' }] : undefined}>
+            <Card size="small" title={translateUI("Phân loại")}>
+              <Form.Item name="lessonId" label={translateUI("Bài giảng")} rules={classId ? [{ required: true, message: translateUI("Chọn bài giảng thuộc đề cương của lớp.") }] : undefined}>
                 <Select showSearch optionFilterProp="label" allowClear options={lessons
                   .filter((item) => editor !== 'new' || !classScope || item.syllabusId === classScope.syllabus?.id).map((item) => ({
                     value: item.id, label: (syllabi.find((entry) => entry.id === item.syllabusId)?.code ?? '') + ' · ' + item.title,
                   }))} onChange={() => form.setFieldValue('cloId', undefined)} />
               </Form.Item>
-              <Form.Item name="cloId" label="Chuẩn đầu ra" className="mb-0">
+              <Form.Item name="cloId" label={translateUI("Chuẩn đầu ra")} className="mb-0">
                 <Select allowClear disabled={!syllabus} options={syllabus?.learningObjectives.map((clo) => ({ value: clo.code, label: clo.code + ' · ' + clo.description }))} />
               </Form.Item>
             </Card>
           </Form>
         </div>
         <aside hidden={!wide && editorPane !== 'preview'}>
-          {editor && <Card className="question-editor-preview" size="small" title="Xem trước">
+          {editor && <Card className="question-editor-preview" size="small" title={translateUI("Xem trước")}>
             <Segmented className="mb-3" value={showPreviewAnswers ? 'answers' : 'student'}
               onChange={(value) => setShowPreviewAnswers(value === 'answers')}
-              options={[{ label: 'Sinh viên thấy', value: 'student' }, { label: 'Kèm đáp án', value: 'answers' }]} />
+              options={[{ label: translateUI("Sinh viên thấy"), value: 'student' }, { label: translateUI("Kèm đáp án"), value: 'answers' }]} />
             <QuestionView question={{ content: content ?? '', type, options, explanation, fillBlankMatch,
               imageUrl: imageFile === null ? undefined : chosenImage ?? existingImage, imageAlt }}
               showAnswers={showPreviewAnswers} rubricName={rubricName(rubricId)} />

@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { CircleCheck, Info } from 'lucide-react';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -9,6 +10,7 @@ import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { Submission } from '../../../interfaces/velica.interfaces';
 
 export const AssessmentSubmission = () => {
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const [submission, setSubmission] = useState<Submission | null>(null);
@@ -31,36 +33,36 @@ export const AssessmentSubmission = () => {
     return () => { cancelled = true; };
   }, [id]);
 
-  if (loading) return <LoadingState label="Đang tải biên nhận" variant="page" />;
+  if (loading) return <LoadingState label={translateUI("Đang tải biên nhận")} variant="page" />;
 
   return (
     <section className="velica-workspace">
-      <DetailHeading title="Biên nhận bài nộp" parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }} />
+      <DetailHeading title={translateUI("Biên nhận bài nộp")} parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }} />
     <Card className="velica-submission-card">
       <Result
         status={submission && !error ? 'success' : 'info'}
         icon={submission && !error ? <CircleCheck size={46} className="text-success-color" aria-hidden />
           : <Info size={46} className="text-brand-color" aria-hidden />}
-        title={error ? 'Không thể tải biên nhận' : submission ? 'Đã nhận bài nộp' : 'Chưa có biên nhận'}
+        title={error ? translateUI("Không thể tải biên nhận") : submission ? translateUI("Đã nhận bài nộp") : translateUI("Chưa có biên nhận")}
         subTitle={submission?.assessmentTitle}
         extra={[
           submission && !error && <Button key="results" type="primary" onClick={() =>
-            navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_REVIEW.replace(':id', submission.assessmentId))
-          }>Xem kết quả</Button>,
+            navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_REVIEW.replace(':id', submission.assessmentId), { state: { fromReceipt: true } })
+          }>{translateUI("Xem kết quả")}</Button>,
         ]}
       />
       {submission && !error && (
-        <Card size="small" title="Tóm tắt giám sát" className="mb-3">
+        <Card size="small" title={translateUI("Tóm tắt giám sát")} className="mb-3">
           {summary === null ? 'Tóm tắt sẽ có sau khi ca thi kết thúc.' : summary.length
-            ? summary.map((item) => <div key={item.id}>{new Date(item.observedAt).toLocaleString('vi-VN')} · {item.label}</div>)
+            ? summary.map((item) => <div key={item.id}>{new Date(item.observedAt).toLocaleString(uiLocale)} · {item.label}</div>)
             : 'Không có quan sát được công bố cho lượt thi này.'}
         </Card>
       )}
       {submission && !error && (
         <Descriptions column={1} items={[
-          { key: 'receipt', label: 'Mã biên nhận', children: submission.id },
-          { key: 'date', label: 'Thời điểm nộp', children: new Date(submission.submittedAt).toLocaleString('vi-VN') },
-          { key: 'score', label: 'Điểm', children: submission.score === null ? 'Chưa công bố' : `${submission.score} / ${submission.maxScore}` },
+          { key: 'receipt', label: translateUI("Mã biên nhận"), children: submission.id },
+          { key: 'date', label: translateUI("Thời điểm nộp"), children: new Date(submission.submittedAt).toLocaleString(uiLocale) },
+          { key: 'score', label: translateUI("Điểm"), children: submission.score === null ? 'Chưa công bố' : `${submission.score} / ${submission.maxScore}` },
         ]} />
       )}
     </Card>

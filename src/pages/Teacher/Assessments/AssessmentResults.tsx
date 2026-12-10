@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -35,6 +36,7 @@ import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 const { Title, Text } = Typography;
 
 export const AssessmentResults: React.FC = () => {
+  const { t: translateUI, tError, locale: uiLocale } = useI18n();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [assessment, setAssessment] = useState<Assessment | null>(null);
@@ -91,18 +93,18 @@ export const AssessmentResults: React.FC = () => {
   const handleConfirmOfficial = () => {
     Modal.confirm({
       icon: null,
-      title: 'Xác nhận & Công bố Điểm chính thức?',
-      content: 'Sau khi chốt điểm chính thức, sinh viên có thể xem điểm và nộp đơn phúc khảo nếu có thắc mắc.',
+      title: translateUI("Xác nhận & Công bố Điểm chính thức?"),
+      content: translateUI("Sau khi chốt điểm chính thức, sinh viên có thể xem điểm và nộp đơn phúc khảo nếu có thắc mắc."),
       okText: 'Chốt điểm',
-      cancelText: 'Hủy',
+      cancelText: translateUI("Hủy"),
       cancelButtonProps: { style: { borderRadius: '8px' } },
       onOk: async () => {
         if (!id) return;
         try {
           setAssessment(await gradingService.publishGrades(id));
-          message.success('Đã công bố điểm chính thức.');
+          message.success(translateUI("Đã công bố điểm chính thức."));
         } catch (error) {
-          message.error(error instanceof Error ? error.message : 'Không thể công bố điểm.');
+          message.error(tError(error, "Không thể công bố điểm."));
           throw error;
         }
       },
@@ -131,11 +133,11 @@ export const AssessmentResults: React.FC = () => {
     setOverrideSaving(true);
     try {
       await gradingService.overrideGrade(selectedSub.id, values.newScore, trimmedReason);
-      message.success('Đã cập nhật điểm.');
+      message.success(translateUI("Đã cập nhật điểm."));
       setOverrideOpen(false);
       void loadData();
     } catch (cause) {
-      message.error(cause instanceof Error ? cause.message : 'Không thể cập nhật điểm.');
+      message.error(tError(cause, "Không thể cập nhật điểm."));
     } finally {
       setOverrideSaving(false);
     }
@@ -174,13 +176,13 @@ export const AssessmentResults: React.FC = () => {
                       )
                     }
                   >
-                    Có đơn phúc khảo
+                    {translateUI("Có đơn phúc khảo")}
                   </Tag>
                 </Tooltip>
               )}
             </div>
             <Text type="secondary" className="velica-cell-desc text-truncate d-block">
-              Thời gian nộp: {record.submittedAt}
+              {translateUI("Thời gian nộp:")} {record.submittedAt}
             </Text>
           </div>
         );
@@ -203,11 +205,11 @@ export const AssessmentResults: React.FC = () => {
         v > 0 ? (
           <Tooltip title={`${v} lần ghi nhận rời tab thi hoặc thoát toàn màn hình (Proctoring Log)`}>
             <Tag color="error" className="rounded-2 cursor-pointer d-inline-flex items-center gap-1">
-              <AlertTriangle size={12} /> {v} lần
+              <AlertTriangle size={12} /> {v} {translateUI("lần")}
             </Tag>
           </Tooltip>
         ) : (
-          <span className="text-muted-color">0 lần</span>
+          <span className="text-muted-color">{translateUI("0 lần")}</span>
         ),
     },
     {
@@ -222,11 +224,11 @@ export const AssessmentResults: React.FC = () => {
         return (
           <div className="d-flex justify-content-end items-center gap-1.5 flex-wrap">
             <span className={score !== null ? 'font-bold text-base text-success-color' : 'font-bold text-base text-warning-color'}>
-              {score !== null ? `${score} / ${record.maxScore}` : 'Chưa có điểm'}
+              {score !== null ? `${score} / ${record.maxScore}` : translateUI("Chưa có điểm")}
             </span>
             {hasOverride && (
               <Tooltip title="Điểm số đã từng được điều chỉnh bởi Giảng viên">
-                <Button type="text" size="small" className="p-0" onClick={openAudit} aria-label="Xem lịch sử điều chỉnh điểm">
+                <Button type="text" size="small" className="p-0" onClick={openAudit} aria-label={translateUI("Xem lịch sử điều chỉnh điểm")}>
                   <StatusBadge status="ADJUSTED" size="sm" />
                 </Button>
               </Tooltip>
@@ -254,9 +256,7 @@ export const AssessmentResults: React.FC = () => {
                   `/teacher/submissions/${encodeURIComponent(record.id)}/grading?view=results`
                 );
               }}
-            >
-              Xem bài làm
-            </Button>
+            >{translateUI("Xem bài làm")}</Button>
             {studentAppeal ? (
               <Button
                 type="text"
@@ -268,7 +268,7 @@ export const AssessmentResults: React.FC = () => {
                 }}
                 className="text-amber-600 font-bold"
               >
-                Xem phúc khảo
+                {translateUI("Xem phúc khảo")}
               </Button>
             ) : (
               <Button
@@ -277,7 +277,7 @@ export const AssessmentResults: React.FC = () => {
                 onClick={() => handleOpenOverride(record)}
                 className="text-secondary-color font-medium"
               >
-                Điều chỉnh
+                {translateUI("Điều chỉnh")}
               </Button>
             )}
           </Space>
@@ -305,7 +305,7 @@ export const AssessmentResults: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    message.success('Đã xuất bảng điểm CSV.');
+    message.success(translateUI("Đã xuất bảng điểm CSV."));
   };
 
   return <>
@@ -317,55 +317,56 @@ export const AssessmentResults: React.FC = () => {
           <ActionMenu items={[
             { key: 'appeals', label: appeals.length ? 'Xem phúc khảo (' + appeals.length + ')' : 'Xem phúc khảo',
               onClick: () => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', assessment.id)) },
-            { key: 'analysis', label: 'Phân tích câu hỏi', disabled: !assessment.gradesPublishedAt,
-              onClick: () => navigate(ROUTE_PATHS.TEACHER.QUESTION_ANALYSIS.replace(':id', assessment.id)) },
-            { key: 'export', label: 'Xuất bảng điểm CSV', onClick: handleExportGradebook },
-            { key: 'audit', label: 'Xem lịch sử điểm', onClick: openAudit },
+            { key: 'analysis', label: translateUI("Phân tích câu hỏi"), disabled: !assessment.gradesPublishedAt,
+              onClick: () => navigate(ROUTE_PATHS.TEACHER.QUESTION_ANALYSIS.replace(':id', assessment.id),
+                { state: { resultsAssessmentId: assessment.id } }) },
+            { key: 'export', label: translateUI("Xuất bảng điểm CSV"), onClick: handleExportGradebook },
+            { key: 'audit', label: translateUI("Xem lịch sử điểm"), onClick: openAudit },
           ]} />
           {readiness && !assessment.gradesPublishedAt && !readiness.open && !readiness.locked && !readiness.draft && !readiness.ungraded &&
-            <Button type="primary" onClick={handleConfirmOfficial}>Công bố điểm</Button>}
+            <Button type="primary" onClick={handleConfirmOfficial}>{translateUI("Công bố điểm")}</Button>}
         </>} />
       {readiness && !assessment?.gradesPublishedAt && (readiness.open || readiness.locked || readiness.draft || readiness.ungraded > 0) && (
-        <Alert className="mb-3" type="warning" message="Chưa thể công bố điểm"
+        <Alert className="mb-3" type="warning" message={translateUI("Chưa thể công bố điểm")}
           description={<ul className="mb-0">
-            {readiness.draft && <li>Đề thi chưa được xuất bản.</li>}
-            {readiness.open && <li>Ca thi chưa kết thúc.</li>}
+            {readiness.draft && <li>{translateUI("Đề thi chưa được xuất bản.")}</li>}
+            {readiness.open && <li>{translateUI("Ca thi chưa kết thúc.")}</li>}
             {readiness.locked && <li>Sổ điểm lớp đang khóa.</li>}
             {readiness.ungraded > 0 && <li>Còn {readiness.ungraded} bài chưa chấm. <Button type="link" onClick={() =>
-              navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', id ?? ''))}>Mở hàng chờ chấm</Button></li>}
+              navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', id ?? ''))}>{translateUI("Mở hàng chờ chấm")}</Button></li>}
           </ul>} />
       )}
       {/* Result Metrics */}
       <Row gutter={[16, 16]} className="mb-4">
         <Col xs={24} sm={6}>
           <StatCard
-            title="Điểm trung bình bài thi"
+            title={translateUI("Điểm trung bình bài thi")}
             value={metric(graded.reduce((sum, score) => sum + score, 0) / graded.length)}
             icon={<Award size={20} />}
           />
         </Col>
         <Col xs={24} sm={6}>
           <StatCard
-            title="Điểm cao nhất"
+            title={translateUI("Điểm cao nhất")}
             value={metric(Math.max(...graded))}
           />
         </Col>
         <Col xs={24} sm={6}>
           <StatCard
-            title="Điểm thấp nhất"
+            title={translateUI("Điểm thấp nhất")}
             value={metric(Math.min(...graded))}
           />
         </Col>
         <Col xs={24} sm={6}>
           <StatCard
-            title="Số bài đã hoàn thành"
+            title={translateUI("Số bài đã hoàn thành")}
             value={`${submissions.length} bài`}
           />
         </Col>
       </Row>
 
       <FilterBar initialSearch={search}
-        placeholder="Tìm kiếm theo tên sinh viên..."
+        placeholder={translateUI("Tìm kiếm theo tên sinh viên...")}
         onSearchChange={setSearch}
       />
 
@@ -378,27 +379,26 @@ export const AssessmentResults: React.FC = () => {
             defaultPageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài nộp`,
+            showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} bài nộp", { first, last, total }),
           }}
           scroll={{ x: 860 }}
         />
 
-      <Modal title="Điều chỉnh điểm" open={overrideOpen} okText="Cập nhật điểm" cancelText="Hủy"
+      <Modal title={translateUI("Điều chỉnh điểm")} open={overrideOpen} forceRender okText={translateUI("Cập nhật điểm")} cancelText={translateUI("Hủy")}
         confirmLoading={overrideSaving} onOk={() => void handleSaveOverride()}
         onCancel={() => { if (!overrideSaving) setOverrideOpen(false); }}>
         <Form form={form} layout="vertical" disabled={overrideSaving}>
           <div className="velica-clo-card mb-3">
             <Text type="secondary">{selectedSub?.studentName} · Điểm hiện tại</Text>{' '}
             <Text strong className="text-brand-color font-bold text-base">
-              {selectedSub?.score} / {selectedSub?.maxScore} điểm
-            </Text>
+              {selectedSub?.score} / {selectedSub?.maxScore}{" " + translateUI("điểm")}</Text>
           </div>
 
           <Form.Item
             name="newScore"
-            label="Điểm số điều chỉnh mới"
+            label={translateUI("Điểm số điều chỉnh mới")}
             rules={[
-              { required: true, message: 'Vui lòng nhập điểm mới' },
+              { required: true, message: translateUI("Vui lòng nhập điểm mới") },
               { type: 'number', min: 0, max: selectedSub?.maxScore, message: `Điểm phải nằm trong khoảng từ 0 đến ${selectedSub?.maxScore ?? '—'}đ` },
             ]}
           >
@@ -407,8 +407,8 @@ export const AssessmentResults: React.FC = () => {
 
           <Form.Item
             name="reason"
-            label="Lý do điều chỉnh"
-            rules={[{ required: true, message: 'Vui lòng nhập lý do cụ thể' }]}
+            label={translateUI("Lý do điều chỉnh")}
+            rules={[{ required: true, message: translateUI("Vui lòng nhập lý do cụ thể") }]}
           >
             <Input.TextArea
               rows={4}
@@ -420,7 +420,7 @@ export const AssessmentResults: React.FC = () => {
 
     </div>}
     {auditOpen && <section className="velica-workspace">
-        <DetailHeading title="Lịch sử điều chỉnh điểm"
+        <DetailHeading title={translateUI("Lịch sử điều chỉnh điểm")}
           ancestor={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
           parent={{ to: resultsPath, label: 'Kết quả bài thi' }} metadata={assessment?.title} />
         <div className="mb-3 d-flex items-center justify-between flex-wrap gap-2">
@@ -428,13 +428,13 @@ export const AssessmentResults: React.FC = () => {
             value={auditTypeFilter}
             onChange={(val) => setAuditTypeFilter(val as 'ALL' | 'MANUAL' | 'APPEAL')}
             options={[
-              { label: `Tất cả (${assessmentAudits.length})`, value: 'ALL' },
+              { label: translateUI("Tất cả ({count})", { count: assessmentAudits.length }), value: 'ALL' },
               {
-                label: `Sửa trực tiếp (${assessmentAudits.filter((a) => (a.type || 'MANUAL') === 'MANUAL').length})`,
+                label: translateUI("Sửa trực tiếp ({count})", { count: assessmentAudits.filter((a) => (a.type || 'MANUAL') === 'MANUAL').length }),
                 value: 'MANUAL',
               },
               {
-                label: `Phúc khảo (${assessmentAudits.filter((a) => a.type === 'APPEAL').length})`,
+                label: translateUI("Phúc khảo ({count})", { count: assessmentAudits.filter((a) => a.type === 'APPEAL').length }),
                 value: 'APPEAL',
               },
             ]}
@@ -461,8 +461,8 @@ export const AssessmentResults: React.FC = () => {
               width: 122,
               render: (ts: string) => (
                 <div className="text-xs">
-                  <div className="font-semibold text-dark">{new Date(ts).toLocaleDateString('vi-VN')}</div>
-                  <div className="text-muted-color">{new Date(ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</div>
+                  <div className="font-semibold text-dark">{new Date(ts).toLocaleDateString(uiLocale)}</div>
+                  <div className="text-muted-color">{new Date(ts).toLocaleTimeString(uiLocale, { hour: '2-digit', minute: '2-digit' })}</div>
                 </div>
               ),
             },
@@ -474,9 +474,7 @@ export const AssessmentResults: React.FC = () => {
                 <div>
                   {r.type === 'APPEAL' ? (
                     <div>
-                      <Tag color="purple" className="m-0 font-semibold text-2xs">
-                        Phúc khảo
-                      </Tag>
+                      <Tag color="purple" className="m-0 font-semibold text-2xs">{translateUI("Phúc khảo")}</Tag>
                       {r.appealId && (
                         <div className="font-mono text-2xs text-muted-color mt-0.5">
                           {r.appealId}
@@ -484,9 +482,7 @@ export const AssessmentResults: React.FC = () => {
                       )}
                     </div>
                   ) : (
-                    <Tag color="blue" className="m-0 font-semibold text-2xs">
-                      Sửa trực tiếp
-                    </Tag>
+                    <Tag color="blue" className="m-0 font-semibold text-2xs">{translateUI("Sửa trực tiếp")}</Tag>
                   )}
                 </div>
               ),

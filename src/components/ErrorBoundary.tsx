@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Result, Button, Typography, Collapse } from 'antd';
 import { AlertTriangle } from 'lucide-react';
+import { I18nContext } from '../i18n/I18n';
 
 const { Text, Paragraph } = Typography;
 
@@ -16,6 +17,8 @@ interface ErrorBoundaryState {
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  static contextType = I18nContext;
+  declare context: React.ContextType<typeof I18nContext>;
   public state: ErrorBoundaryState = {
     hasError: false,
     error: null,
@@ -45,6 +48,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   };
 
   public render() {
+    const { t } = this.context;
     if (this.state.hasError) {
       if (this.props.fallback) {
         return this.props.fallback;
@@ -56,10 +60,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <Result
               status="warning"
               icon={<AlertTriangle size={56} className="text-amber-500" />}
-              title={<span className="fw-bold fs-4">Đã xảy ra sự cố hiển thị</span>}
+              title={<span className="fw-bold fs-4">{t('Đã xảy ra sự cố hiển thị')}</span>}
               subTitle={
                 <span className="text-secondary-color text-sm">
-                  Giao diện trang hiện tại gặp sự cố ngoài dự kiến. Các dữ liệu khác của bạn trong hệ thống vẫn an toàn.
+                  {t('Giao diện trang hiện tại gặp sự cố ngoài dự kiến. Các dữ liệu khác của bạn trong hệ thống vẫn an toàn.')}
                 </span>
               }
               extra={[
@@ -69,13 +73,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                   onClick={this.handleReset}
                   className="velica-btn-primary"
                 >
-                  Thử lại
+                  {t('Thử lại')}
                 </Button>,
                 <Button key="reload" onClick={this.handleReload}>
-                  Tải lại trang
+                  {t('Tải lại trang')}
                 </Button>,
                 <Button key="home" onClick={this.handleGoHome}>
-                  Về trang chủ
+                  {t('Về trang chủ')}
                 </Button>,
               ]}
             />

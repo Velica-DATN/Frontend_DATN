@@ -1,3 +1,4 @@
+import { useI18n, useLocalizedError } from "../../../../i18n/I18n";
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Drawer, Form, Input, Select, InputNumber, Button, Space } from 'antd';
 import { Lesson, Syllabus } from '../../../../interfaces/velica.interfaces';
@@ -30,9 +31,10 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
   defaultSyllabusId,
   nextOrderBySyllabus,
 }) => {
+  const { t: translateUI } = useI18n();
   const [form] = Form.useForm<LessonFormValues>();
   const [saving, setSaving] = useState(false);
-  const [submitError, setSubmitError] = useState('');
+  const [submitError, setSubmitError] = useLocalizedError();
   const watchedSyllabusId = Form.useWatch('syllabusId', form);
 
   // Sync form values when drawer opens or editingLesson changes
@@ -81,7 +83,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
     try {
       await onSubmit(values);
     } catch (cause) {
-      setSubmitError(cause instanceof Error ? cause.message : 'Không thể lưu chủ đề.');
+      setSubmitError(cause, "Không thể lưu chủ đề.");
     } finally {
       setSaving(false);
     }
@@ -91,13 +93,12 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
     <Drawer
       title={editingLesson ? 'Sửa chủ đề bài giảng' : 'Tạo chủ đề bài giảng'}
       open={open}
+      forceRender
       onClose={() => { if (!saving) onClose(); }}
       width="min(580px, 100vw)"
       extra={
         <Space wrap>
-          <Button disabled={saving} onClick={onClose} aria-label="Hủy chỉnh sửa">
-            Hủy
-          </Button>
+          <Button disabled={saving} onClick={onClose} aria-label={translateUI("Hủy chỉnh sửa")}>{translateUI("Hủy")}</Button>
           <Button
             type="primary"
             loading={saving}
@@ -105,7 +106,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
             className="velica-btn-primary"
             aria-label={editingLesson ? 'Lưu thay đổi chủ đề' : 'Thêm chủ đề mới'}
           >
-            {editingLesson ? 'Lưu thay đổi' : 'Thêm chủ đề'}
+            {editingLesson ? translateUI("Lưu thay đổi") : 'Thêm chủ đề'}
           </Button>
         </Space>
       }
@@ -123,7 +124,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
             onChange={(id: string) => form.setFieldsValue({ cloIds: [], orderIndex: nextOrderBySyllabus.get(id) ?? 1 })}
             showSearch
             optionFilterProp="children"
-            aria-label="Chọn đề cương môn học"
+            aria-label={translateUI("Chọn đề cương môn học")}
           >
             {syllabi.map((s) => (
               <Select.Option key={s.id} value={s.id}>
@@ -157,7 +158,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
           >
             <Input
               placeholder="VD: Bài 1: Nguyên lý SOLID & Clean Architecture"
-              aria-label="Tên chủ đề"
+              aria-label={translateUI("Tên chủ đề")}
             />
           </Form.Item>
         </div>
@@ -184,10 +185,10 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
           <Input.TextArea
             rows={4}
             placeholder="Mô tả chi tiết nội dung kiến thức, công nghệ tiếp cận và mục tiêu đánh giá sinh viên..."
-            aria-label="Mô tả chủ đề"
+            aria-label={translateUI("Mô tả chủ đề")}
           />
         </Form.Item>
-        <Form.Item name="content" label="Nội dung bài giảng">
+        <Form.Item name="content" label={translateUI("Nội dung bài giảng")}>
           <Input.TextArea rows={6} />
         </Form.Item>
       </Form>

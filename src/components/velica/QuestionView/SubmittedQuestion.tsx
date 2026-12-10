@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { Tag, Typography } from 'antd';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import type { Submission } from '../../../interfaces/velica.interfaces';
@@ -15,6 +16,7 @@ export function SubmittedQuestion({ answer, question, number, showAnswers = fals
   showScore?: boolean;
   responseLabel?: string;
 }) {
+  const { t: translateUI } = useI18n();
   const type = question?.type ?? answer.questionType;
   const written = type === QUESTION_TYPE.ESSAY || type === QUESTION_TYPE.FILL_BLANK;
   const empty = !answer.studentAnswer.trim() || (type === QUESTION_TYPE.MULTI_CHOICE && /^\[\s*\]$/.test(answer.studentAnswer.trim()));
@@ -22,14 +24,13 @@ export function SubmittedQuestion({ answer, question, number, showAnswers = fals
     : resolveAnswerSelection(answer.studentAnswer, type, question?.options);
   return <article className="submitted-question" id={`paper-question-${number}`}>
     <header className="submitted-question-header">
-      <h2>Câu {number}</h2>
-      <Tag>{QUESTION_TYPE_LABELS[type]}</Tag>
+      <h2>{translateUI("Câu") + " "}{number}</h2>
+      <Tag>{translateUI(QUESTION_TYPE_LABELS[type])}</Tag>
       {showScore && <div className="submitted-question-score">
         {answer.pointsAwarded == null
-          ? <StatusBadge status="PENDING_MANUAL" label="Chờ chấm" size="sm" />
+          ? <StatusBadge status="PENDING_MANUAL" label={translateUI("Chờ chấm")} size="sm" />
           : <Tag color={answer.pointsAwarded === answer.maxPoints ? 'success' : 'default'}>
-            {answer.pointsAwarded} / {answer.maxPoints} điểm
-          </Tag>}
+            {answer.pointsAwarded} / {answer.maxPoints}{" " + translateUI("điểm")}</Tag>}
       </div>}
     </header>
     <div className="submitted-question-body">
@@ -37,12 +38,12 @@ export function SubmittedQuestion({ answer, question, number, showAnswers = fals
         review showAnswers={showAnswers} selected={selected} />
       {(written || empty || unresolved) && <section className="question-response">
         <Typography.Title level={5}>{responseLabel}</Typography.Title>
-        {empty ? <Typography.Text type="secondary">Chưa trả lời</Typography.Text>
+        {empty ? <Typography.Text type="secondary">{translateUI("Chưa trả lời")}</Typography.Text>
           : written ? <MathRenderer content={answer.studentAnswer} />
           : <Typography.Text type="secondary">{selected.length ? 'Một số phương án' : 'Phương án đã chọn'} không đối chiếu được với bản đề.</Typography.Text>}
       </section>}
       {showScore && answer.feedback && <section className="question-response question-response--feedback">
-        <Typography.Title level={5}>Nhận xét của giảng viên</Typography.Title>
+        <Typography.Title level={5}>{translateUI("Nhận xét của giảng viên")}</Typography.Title>
         <MathRenderer content={answer.feedback} />
       </section>}
     </div>
@@ -55,10 +56,11 @@ export function SubmittedPaper({ entries, showAnswers = false, showScore = true,
   showScore?: boolean;
   responseLabel?: string;
 }) {
+  const { t: translateUI } = useI18n();
   if (!entries.length) return <Typography.Text type="secondary">Bản nộp chưa có dữ liệu câu hỏi.</Typography.Text>;
   return <div className="submitted-paper">
-    <nav aria-label="Đi tới câu hỏi" className="submitted-paper-index">
-      <Typography.Text strong>Câu hỏi</Typography.Text>
+    <nav aria-label={translateUI("Đi tới câu hỏi")} className="submitted-paper-index">
+      <Typography.Text strong>{translateUI("Câu hỏi")}</Typography.Text>
       {entries.map(({ answer }, index) => <a key={answer.questionId} href={`#paper-question-${index + 1}`}
         aria-label={`Đến câu ${index + 1}`}>{index + 1}</a>)}
     </nav>

@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n/I18n";
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Card,
@@ -26,6 +27,7 @@ const { TextArea } = Input;
 const { Option } = Select;
 
 export const ProfileInfo: React.FC = () => {
+  const { t: translateUI, tError } = useI18n();
   const [form] = Form.useForm();
   const [currentUser, setCurrentUser] = useState<User>(() => userService.getCurrentUser());
   const [loading, setLoading] = useState(false);
@@ -62,7 +64,7 @@ export const ProfileInfo: React.FC = () => {
       const values = await form.validateFields();
       const trimmedName = values.fullName?.trim();
       if (!trimmedName) {
-        message.error('Họ và tên không được để trống!');
+        message.error(translateUI("Họ và tên không được để trống!"));
         return;
       }
 
@@ -83,7 +85,7 @@ export const ProfileInfo: React.FC = () => {
 
       setLoading(false);
       setIsEditing(false);
-      message.success('Cập nhật thông tin hồ sơ cá nhân thành công!');
+      message.success(translateUI("Cập nhật thông tin hồ sơ cá nhân thành công!"));
     } catch {
       // Form validation error
     }
@@ -100,7 +102,7 @@ export const ProfileInfo: React.FC = () => {
       bio: currentUser.bio || '',
     });
     setIsEditing(false);
-    message.info('Đã hủy thay đổi.');
+    message.info(translateUI("Đã hủy thay đổi."));
   };
 
   const saveAvatar = async (file: File | null) => {
@@ -109,7 +111,7 @@ export const ProfileInfo: React.FC = () => {
       setCurrentUser(await userService.updateAvatar(currentUser.id, file));
       message.success(file ? 'Đã cập nhật ảnh đại diện.' : 'Đã gỡ ảnh đại diện.');
     } catch (cause) {
-      message.error(cause instanceof Error ? cause.message : 'Không thể cập nhật ảnh đại diện.');
+      message.error(tError(cause, "Không thể cập nhật ảnh đại diện."));
     } finally {
       setAvatarLoading(false);
     }
@@ -128,7 +130,7 @@ export const ProfileInfo: React.FC = () => {
       <div className="mb-4 d-flex items-center justify-between flex-wrap gap-2">
         <div>
           <h1 className="velica-page-title m-0">
-            Hồ Sơ Thông Tin Cá Nhân
+            {translateUI("Hồ Sơ Thông Tin Cá Nhân")}
           </h1>
         </div>
 
@@ -139,22 +141,16 @@ export const ProfileInfo: React.FC = () => {
               type="primary"
               onClick={() => setIsEditing(true)}
               className="velica-btn-primary"
-            >
-              Chỉnh sửa
-            </Button>
+            >{translateUI("Chỉnh sửa")}</Button>
           ) : (
             <Space>
-              <Button onClick={handleCancelEdit}>
-                Hủy thay đổi
-              </Button>
+              <Button onClick={handleCancelEdit}>{translateUI("Hủy thay đổi")}</Button>
               <Button
                 type="primary"
                 loading={loading}
                 onClick={handleSave}
                 className="velica-btn-primary"
-              >
-                Lưu thay đổi
-              </Button>
+              >{translateUI("Lưu thay đổi")}</Button>
             </Space>
           )}
         </div>
@@ -186,7 +182,7 @@ export const ProfileInfo: React.FC = () => {
 
             <button
               type="button"
-              aria-label="Tải ảnh đại diện"
+              aria-label={translateUI("Tải ảnh đại diện")}
               title={IMAGE_FILE_HINT}
               onClick={() => avatarInputRef.current?.click()}
               disabled={avatarLoading}
@@ -212,14 +208,10 @@ export const ProfileInfo: React.FC = () => {
 
               {/* Role Specific Badges */}
               {role === ROLE.TEACHER && (
-                <Tag className="velica-role-tag-teacher">
-                  Giảng viên
-                </Tag>
+                <Tag className="velica-role-tag-teacher">{translateUI("Giảng viên")}</Tag>
               )}
               {role === ROLE.STUDENT && (
-                <Tag className="velica-role-tag-student">
-                  Sinh viên
-                </Tag>
+                <Tag className="velica-role-tag-student">{translateUI("Sinh viên")}</Tag>
               )}
               {role === ROLE.ADMIN && (
                 <Tag className="velica-role-tag-admin">
@@ -254,7 +246,7 @@ export const ProfileInfo: React.FC = () => {
                   disabled={avatarLoading}
                   className="text-xs"
                 >
-                  Tải ảnh đại diện mới
+                  {translateUI("Tải ảnh đại diện mới")}
                 </Button>
                 {currentUser.avatarUrl && (
                   <Button
@@ -265,7 +257,7 @@ export const ProfileInfo: React.FC = () => {
                     onClick={() => void saveAvatar(null)}
                     className="text-xs p-0 h-auto"
                   >
-                    Gỡ ảnh đại diện
+                    {translateUI("Gỡ ảnh đại diện")}
                   </Button>
                 )}
               </div>
@@ -279,13 +271,13 @@ export const ProfileInfo: React.FC = () => {
         <Card bordered className="velica-profile-card">
           <div className="velica-profile-card-header mb-4">
             <div>
-              <span className="fw-bold text-dark fs-6">Thông Tin Cá Nhân & Liên Hệ</span>
+              <span className="fw-bold text-dark fs-6">{translateUI("Thông Tin Cá Nhân & Liên Hệ")}</span>
               <div className="text-xs text-muted-color">
                 {isEditing ? 'Đang trong chế độ chỉnh sửa thông tin' : 'Nhấn nút "Chỉnh sửa" phía trên để cập nhật'}
               </div>
             </div>
             <Tag color={isEditing ? 'processing' : 'default'} className="text-xs">
-              {isEditing ? 'Đang chỉnh sửa' : 'Chỉ xem'}
+              {isEditing ? 'Đang chỉnh sửa' : translateUI("Chỉ xem")}
             </Tag>
           </div>
 
@@ -307,8 +299,8 @@ export const ProfileInfo: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="fullName"
-                label="Họ và tên"
-                rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
+                label={translateUI("Họ và tên")}
+                rules={[{ required: true, message: translateUI("Vui lòng nhập họ và tên") }]}
               >
                 <Input
                   disabled={!isEditing}
@@ -350,21 +342,21 @@ export const ProfileInfo: React.FC = () => {
             </Col>
 
             <Col xs={24} sm={6}>
-              <Form.Item name="gender" label="Giới tính">
+              <Form.Item name="gender" label={translateUI("Giới tính")}>
                 <Select
                   disabled={!isEditing}
                   className="velica-profile-input"
-                  placeholder="Chọn giới tính"
+                  placeholder={translateUI("Chọn giới tính")}
                 >
-                  <Option value="Nam">Nam</Option>
-                  <Option value="Nữ">Nữ</Option>
-                  <Option value="Khác">Khác</Option>
+                  <Option value="Nam">{translateUI("Nam")}</Option>
+                  <Option value="Nữ">{translateUI("Nữ")}</Option>
+                  <Option value="Khác">{translateUI("Khác")}</Option>
                 </Select>
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={6}>
-              <Form.Item name="dob" label="Ngày sinh">
+              <Form.Item name="dob" label={translateUI("Ngày sinh")}>
                 <Input
                   type="date"
                   disabled={!isEditing}

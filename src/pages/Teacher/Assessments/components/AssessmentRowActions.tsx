@@ -1,3 +1,4 @@
+import { useI18n } from "../../../../i18n/I18n";
 import React from 'react';
 import { Button, Space } from 'antd';
 import { useNavigate } from 'react-router-dom';
@@ -27,6 +28,7 @@ export const AssessmentRowActions: React.FC<AssessmentRowActionsProps> = ({
   onDuplicate,
   onAudit,
 }) => {
+  const { t: translateUI } = useI18n();
   const navigate = useNavigate();
 
   const items: ActionMenuItem[] = [
@@ -80,9 +82,9 @@ export const AssessmentRowActions: React.FC<AssessmentRowActionsProps> = ({
   return (
     <Space size="small">
       <Button size="small" onClick={() => navigate(assessmentDetailPath(assessment))}>
-        {assessment.status === ASSESSMENT_STATUS.DRAFT ? 'Sửa' : 'Kết quả'}
+        {assessment.status === ASSESSMENT_STATUS.DRAFT ? translateUI("Sửa") : 'Kết quả'}
       </Button>
-      <ActionMenu compact label={`Thao tác cho ${assessment.title}`} items={items} />
+      <ActionMenu compact label={translateUI("Thao tác cho {name}", { name: assessment.title })} items={items} />
     </Space>
   );
 };

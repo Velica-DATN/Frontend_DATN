@@ -1,6 +1,8 @@
+import { useI18n, useLocalizedError } from "../../../i18n/I18n";
+import { RubricMatrix } from '../../../components/velica/RubricMatrix';
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Collapse, Empty, List, Popconfirm, Space, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Empty, Popconfirm, Space, Tag, Typography, message } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import { questionService } from '../../../api/services';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -8,10 +10,11 @@ import type { Rubric } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
 export const RubricDetailPage = () => {
+  const { t: translateUI, tError } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const [rubric, setRubric] = useState<Rubric | null>();
-  const [error, setError] = useState('');
+  const [error, setError] = useLocalizedError();
   const [retry, setRetry] = useState(0);
   const backTo = ROUTE_PATHS.TEACHER.RUBRICS;
 
@@ -21,7 +24,7 @@ export const RubricDetailPage = () => {
     setError('');
     if (!id) { setRubric(null); return; }
     void questionService.getRubricById(id).then((result) => { if (active) setRubric(result); })
-      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Không tải được rubric.'); });
+      .catch((cause) => { if (active) setError(cause, "Không tải được rubric."); });
     return () => { active = false; };
   }, [id, retry]);
 
@@ -31,42 +34,32 @@ export const RubricDetailPage = () => {
       await questionService.deleteRubric(rubric.id);
       message.success('Đã xóa rubric.');
       navigate(backTo);
-    } catch (cause) { message.error(cause instanceof Error ? cause.message : 'Không thể xóa rubric.'); }
+    } catch (cause) { message.error(tError(cause, "Không thể xóa rubric.")); }
   };
 
   const criteria = rubric?.criteria ?? [];
   return <div className="animate-fade-in">
-    <DetailHeading title={rubric?.title ?? 'Chi tiết rubric'} parent={{ to: backTo, label: 'Rubric' }}
+    <DetailHeading title={rubric?.title ?? translateUI("Chi tiết rubric")} parent={{ to: backTo, label: 'Rubric' }}
       metadata={rubric && <>
-        <Tag>{criteria.length} tiêu chí</Tag>
+        <Tag>{criteria.length} {translateUI("tiêu chí")}</Tag>
         <Typography.Text type="secondary">
           {rubric.totalMaxScore ?? criteria.reduce((sum, entry) => sum + entry.maxPoints, 0)} điểm tối đa
         </Typography.Text>
       </>}
       actions={rubric && <>
-        <Button type="primary" onClick={() => navigate(ROUTE_PATHS.TEACHER.RUBRICS_EDIT.replace(':id', rubric.id))}>Chỉnh sửa</Button>
-        <Popconfirm icon={null} title="Xóa rubric này?" onConfirm={remove} okText="Xóa" cancelText="Hủy" okButtonProps={{ danger: true }}>
-          <Button danger>Xóa</Button>
+        <Button type="primary" onClick={() => navigate(ROUTE_PATHS.TEACHER.RUBRICS_EDIT.replace(':id', rubric.id))}>{translateUI("Chỉnh sửa")}</Button>
+        <Popconfirm icon={null} title={translateUI("Xóa rubric này?")} onConfirm={remove} okText={translateUI("Xóa")} cancelText={translateUI("Hủy")} okButtonProps={{ danger: true }}>
+          <Button danger>{translateUI("Xóa")}</Button>
         </Popconfirm>
       </>} />
-    {error ? <Alert type="error" message={error} action={<Button size="small" onClick={() => setRetry((key) => key + 1)}>Thử lại</Button>} />
-      : rubric === undefined ? <LoadingState label="Đang tải rubric" />
-        : rubric === null ? <Empty description="Không tìm thấy rubric." /> :
+    {error ? <Alert type="error" message={error} action={<Button size="small" onClick={() => setRetry((key) => key + 1)}>{translateUI("Thử lại")}</Button>} />
+      : rubric === undefined ? <LoadingState label={translateUI("Đang tải rubric")} />
+        : rubric === null ? <Empty description={translateUI("Không tìm thấy rubric.")} /> :
           <Space direction="vertical" size="middle" className="w-100">
-            {rubric.description && <Card size="small" title="Mô tả"><Typography.Paragraph className="mb-0">{rubric.description}</Typography.Paragraph></Card>}
-            <Card size="small" title="Tiêu chí chấm">
-              {criteria.length ? <Collapse defaultActiveKey={[criteria[0].id]} items={criteria.map((criterion) => ({
-                key: criterion.id,
-                label: <Space wrap><Typography.Text strong>{criterion.title || criterion.name}</Typography.Text>
-                  <Tag color="blue">{criterion.maxPoints} điểm</Tag>
-                  {criterion.weightPercent !== undefined && <Tag>{criterion.weightPercent}% trọng số</Tag>}</Space>,
-                children: <List dataSource={criterion.levels ?? []} locale={{ emptyText: 'Chưa có mức điểm.' }}
-                  renderItem={(level) => <List.Item>
-                    <List.Item.Meta title={level.label} description={level.description} />
-                    <Tag>{level.score} điểm</Tag>
-                  </List.Item>} />,
-              }))} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có tiêu chí chấm." />}
-            </Card>
+            {rubric.description && <Card size="small" className="velica-reading-panel" title={<h2>{translateUI("Mô tả")}</h2>}>
+              <Typography.Paragraph className="mb-0">{rubric.description}</Typography.Paragraph>
+            </Card>}
+            <RubricMatrix criteria={criteria} />
           </Space>}
   </div>;
 };

@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -43,6 +44,7 @@ import {
 const { Title, Text, Paragraph } = Typography;
 
 export const AuditLogs: React.FC = () => {
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Top Active Tab: 'grade_audit' (primary) | 'system_logs'
@@ -215,8 +217,8 @@ export const AuditLogs: React.FC = () => {
       width: 174,
       render: (_: unknown, record: GradeAuditLog) => <>
         <span className="velica-cell-title" title={record.changedBy}>{record.changedBy}</span>
-        <span className="velica-table-metadata">{new Date(record.timestamp).toLocaleString('vi-VN')}</span>
-        <span className="velica-table-metadata">{record.type === 'APPEAL' ? 'Phúc khảo' : 'Sửa trực tiếp'}
+        <span className="velica-table-metadata">{new Date(record.timestamp).toLocaleString(uiLocale)}</span>
+        <span className="velica-table-metadata">{record.type === 'APPEAL' ? translateUI("Phúc khảo") : translateUI("Sửa trực tiếp")}
           {record.appealId && ' · ' + record.appealId}</span>
       </>,
     },
@@ -264,16 +266,14 @@ export const AuditLogs: React.FC = () => {
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: GradeAuditLog) => (
-        <Tooltip title="Xem biên bản kiểm toán chi tiết">
+        <Tooltip title={translateUI("Xem biên bản kiểm toán chi tiết")}>
           <Button
             type="primary"
             ghost
             size="small"
             onClick={() => handleViewDetail(record)}
             className="velica-btn-action text-2xs px-2"
-          >
-            Chi tiết
-          </Button>
+          >{translateUI("Chi tiết")}</Button>
         </Tooltip>
       ),
     },
@@ -338,7 +338,7 @@ export const AuditLogs: React.FC = () => {
         <div className="velica-page-header-start">
           <h1 className="velica-page-title d-flex items-center gap-2">
             <History size={22} className="text-brand-color" />
-            Nhật Ký Kiểm Toán & Thanh Tra Điểm Số (Audit Logs)
+            {translateUI("Nhật Ký Kiểm Toán & Thanh Tra Điểm Số (Audit Logs)")}
           </h1>
         </div>
 
@@ -350,7 +350,7 @@ export const AuditLogs: React.FC = () => {
             }}
             className="velica-btn-action"
           >
-            Làm mới
+            {translateUI("Làm mới")}
           </Button>
         </Space>
       </div>
@@ -397,23 +397,23 @@ export const AuditLogs: React.FC = () => {
           <Row gutter={[12, 12]} className="mb-3">
             <Col xs={12} sm={6}>
               <Card size="small" className="velica-stat-card py-1 px-2">
-                <div className="text-secondary-color text-xs font-medium">Tổng lượt sửa điểm</div>
+                <div className="text-secondary-color text-xs font-medium">{translateUI("Tổng lượt sửa điểm")}</div>
                 <div className="text-xl font-bold text-brand-color mt-0.5">{totalAuditCount}</div>
-                <div className="text-2xs text-muted-color mt-0.5">Toàn bộ lịch sử học vụ</div>
+                <div className="text-2xs text-muted-color mt-0.5">{translateUI("Toàn bộ lịch sử học vụ")}</div>
               </Card>
             </Col>
             <Col xs={12} sm={6}>
               <Card size="small" className="velica-stat-card py-1 px-2">
-                <div className="text-secondary-color text-xs font-medium">Sửa trực tiếp (Override)</div>
+                <div className="text-secondary-color text-xs font-medium">{translateUI("Sửa trực tiếp (Override)")}</div>
                 <div className="text-xl font-bold text-blue mt-0.5">{manualOverridesCount}</div>
-                <div className="text-2xs text-muted-color mt-0.5">Cộng điểm / Sửa sai sót</div>
+                <div className="text-2xs text-muted-color mt-0.5">{translateUI("Cộng điểm / Sửa sai sót")}</div>
               </Card>
             </Col>
             <Col xs={12} sm={6}>
               <Card size="small" className="velica-stat-card py-1 px-2">
-                <div className="text-secondary-color text-xs font-medium">Theo Đơn phúc khảo</div>
+                <div className="text-secondary-color text-xs font-medium">{translateUI("Theo Đơn phúc khảo")}</div>
                 <div className="text-xl font-bold text-purple mt-0.5">{appealAuditsCount}</div>
-                <div className="text-2xs text-muted-color mt-0.5">Có đơn khiếu nại của SV</div>
+                <div className="text-2xs text-muted-color mt-0.5">{translateUI("Có đơn khiếu nại của SV")}</div>
               </Card>
             </Col>
             <Col xs={12} sm={6}>
@@ -433,7 +433,7 @@ export const AuditLogs: React.FC = () => {
               {/* Type Segmented */}
               <Col xs={24} md={10} xl={7}>
                 <div className="d-flex items-center gap-2">
-                  <span className="text-xs font-medium text-secondary-color text-nowrap">Hình thức:</span>
+                  <span className="text-xs font-medium text-secondary-color text-nowrap">{translateUI("Hình thức:")}</span>
                   <Segmented
                     className="w-100 text-xs"
                     value={typeFilter}
@@ -447,9 +447,9 @@ export const AuditLogs: React.FC = () => {
                       }
                     }}
                     options={[
-                      { label: `Tất cả (${gradeLogs.length})`, value: 'ALL' },
-                      { label: `Sửa trực tiếp (${manualOverridesCount})`, value: 'MANUAL' },
-                      { label: `Phúc khảo (${appealAuditsCount})`, value: 'APPEAL' },
+                      { label: translateUI("Tất cả ({count})", { count: gradeLogs.length }), value: 'ALL' },
+                      { label: translateUI("Sửa trực tiếp ({count})", { count: manualOverridesCount }), value: 'MANUAL' },
+                      { label: translateUI("Phúc khảo ({count})", { count: appealAuditsCount }), value: 'APPEAL' },
                     ]}
                   />
                 </div>
@@ -462,13 +462,13 @@ export const AuditLogs: React.FC = () => {
                   value={classFilter}
                   onChange={(val) => setClassFilter(val)}
                   options={[
-                    { label: 'Tất cả lớp học phần', value: 'all' },
+                    { label: translateUI("Tất cả lớp học phần"), value: 'all' },
                     ...classes.map((cls) => ({
                       label: `${cls.code} - ${cls.name}`,
                       value: cls.id,
                     })),
                   ]}
-                  placeholder="Lọc theo lớp học phần"
+                  placeholder={translateUI("Lọc theo lớp học phần")}
                 />
               </Col>
 
@@ -479,13 +479,13 @@ export const AuditLogs: React.FC = () => {
                   value={teacherFilter}
                   onChange={(val) => setTeacherFilter(val)}
                   options={[
-                    { label: 'Tất cả giảng viên', value: 'all' },
+                    { label: translateUI("Tất cả giảng viên"), value: 'all' },
                     ...uniqueTeachers.map((t) => ({
                       label: t,
                       value: t,
                     })),
                   ]}
-                  placeholder="Lọc theo giảng viên"
+                  placeholder={translateUI("Lọc theo giảng viên")}
                 />
               </Col>
 
@@ -493,7 +493,7 @@ export const AuditLogs: React.FC = () => {
               <Col xs={24} sm={12} md={18} xl={7}>
                 <Input
                   prefix={<Search size={15} className="text-muted-color me-1" />}
-                  placeholder="Tìm SV, bài thi, lý do..."
+                  placeholder={translateUI("Tìm SV, bài thi, lý do...")}
                   value={gradeSearch}
                   onChange={(e) => setGradeSearch(e.target.value)}
                   allowClear
@@ -504,7 +504,7 @@ export const AuditLogs: React.FC = () => {
               {/* Reset Action */}
               <Col xs={24} sm={12} md={6} xl={2} className="text-end">
                 <Button onClick={handleResetFilters} size="small" className="velica-btn-action w-100">
-                  Đặt lại
+                  {translateUI("Đặt lại")}
                 </Button>
               </Col>
             </Row>
@@ -521,7 +521,7 @@ export const AuditLogs: React.FC = () => {
                 defaultPageSize: 10,
                 showSizeChanger: true,
                 pageSizeOptions: ['10', '20', '50'],
-                showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} biên bản`,
+                showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} biên bản", { first, last, total }),
               }}
               scroll={{ x: 790 }}
             />
@@ -536,7 +536,7 @@ export const AuditLogs: React.FC = () => {
               <Col xs={24} md={12}>
                 <Input
                   prefix={<Search size={15} className="text-muted-color me-1" />}
-                  placeholder="Tìm kiếm nhật ký theo người dùng, hành động, loại thực thể..."
+                  placeholder={translateUI("Tìm kiếm nhật ký theo người dùng, hành động, loại thực thể...")}
                   value={systemSearch}
                   onChange={(e) => setSystemSearch(e.target.value)}
                   allowClear
@@ -544,8 +544,7 @@ export const AuditLogs: React.FC = () => {
                 />
               </Col>
               <Col xs={24} md={12} className="text-end">
-                <Text type="secondary" className="text-xs">
-                  Hiển thị <strong>{filteredSystemLogs.length}</strong> / {systemLogs.length} sự kiện hệ thống
+                <Text type="secondary" className="text-xs">{translateUI("Hiển thị") + " "}<strong>{filteredSystemLogs.length}</strong> / {systemLogs.length} {translateUI("sự kiện hệ thống")}
                 </Text>
               </Col>
             </Row>
@@ -560,7 +559,7 @@ export const AuditLogs: React.FC = () => {
                 defaultPageSize: 10,
                 showSizeChanger: true,
                 pageSizeOptions: ['10', '20', '50'],
-                showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} sự kiện`,
+                showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} sự kiện", { first, last, total }),
               }}
               scroll={{ x: 960 }}
             />
@@ -572,7 +571,7 @@ export const AuditLogs: React.FC = () => {
         title={
           <div className="d-flex items-center gap-2">
             <History size={18} className="text-brand-color" />
-            <span>Biên Bản Kiểm Toán Điều Chỉnh Điểm Số #{selectedAudit?.id}</span>
+            <span>{translateUI("Biên Bản Kiểm Toán Điều Chỉnh Điểm Số #")}{selectedAudit?.id}</span>
           </div>
         }
         open={isDetailDrawerOpen}
@@ -602,11 +601,11 @@ export const AuditLogs: React.FC = () => {
             <Card size="small" className="velica-admin-card bg-neutral-50 mb-3">
               <div className="text-center py-2">
                 <div className="text-xs text-muted-color uppercase font-medium tracking-wide">
-                  So sánh điểm số trước & sau điều chỉnh
+                  {translateUI("So sánh điểm số trước & sau điều chỉnh")}
                 </div>
                 <div className="d-flex items-center justify-center gap-4 mt-2">
                   <div>
-                    <div className="text-xs text-secondary-color">Điểm gốc</div>
+                    <div className="text-xs text-secondary-color">{translateUI("Điểm gốc")}</div>
                     <div className="text-2xl font-bold text-muted-color line-through">
                       {selectedAudit.oldScore !== null && selectedAudit.oldScore !== undefined
                         ? selectedAudit.oldScore.toFixed(1)
@@ -615,7 +614,7 @@ export const AuditLogs: React.FC = () => {
                   </div>
                   <ArrowRight size={18} className="text-muted-color" aria-hidden />
                   <div>
-                    <div className="text-xs text-secondary-color">Điểm sau điều chỉnh</div>
+                    <div className="text-xs text-secondary-color">{translateUI("Điểm sau điều chỉnh")}</div>
                     <div className="text-3xl font-extrabold text-brand-color">
                       {selectedAudit.newScore.toFixed(1)}
                     </div>
@@ -643,14 +642,14 @@ export const AuditLogs: React.FC = () => {
             </Card>
 
             {/* Student & Class Details */}
-            <Descriptions title="Thông tin Sinh viên & Lớp học phần" bordered size="small" column={1}>
-              <Descriptions.Item label="Họ và tên Sinh viên">
+            <Descriptions title={translateUI("Thông tin Sinh viên & Lớp học phần")} bordered size="small" column={1}>
+              <Descriptions.Item label={translateUI("Họ và tên Sinh viên")}>
                 <strong className="text-brand-color">{selectedAudit.studentName}</strong>
               </Descriptions.Item>
-              <Descriptions.Item label="Lớp học phần">
+              <Descriptions.Item label={translateUI("Lớp học phần")}>
                 <span>{selectedAudit.className || 'Lớp học phần chính quy'}</span>
               </Descriptions.Item>
-              <Descriptions.Item label="Bài kiểm tra / Cột điểm">
+              <Descriptions.Item label={translateUI("Bài kiểm tra / Cột điểm")}>
                 <div>
                   <div className="font-semibold text-brand-color">{selectedAudit.assessmentTitle}</div>
                   <Tag color="geekblue" className="mt-1 text-2xs">{selectedAudit.componentName}</Tag>
@@ -661,28 +660,28 @@ export const AuditLogs: React.FC = () => {
             <Divider className="my-3" />
 
             {/* Modifier & Reason */}
-            <Descriptions title="Chi tiết Quyết định Điều chỉnh" bordered size="small" column={1}>
-              <Descriptions.Item label="Hình thức ghi nhận">
+            <Descriptions title={translateUI("Chi tiết Quyết định Điều chỉnh")} bordered size="small" column={1}>
+              <Descriptions.Item label={translateUI("Hình thức ghi nhận")}>
                 {selectedAudit.type === 'APPEAL' ? (
                   <Tag color="purple" className="velica-tag-pill font-medium">
-                    Chấm phúc khảo (Grade Appeal Review)
+                    {translateUI("Chấm phúc khảo (Grade Appeal Review)")}
                   </Tag>
                 ) : (
                   <Tag color="blue" className="velica-tag-pill font-medium">
-                    Sửa điểm trực tiếp (Direct Override)
+                    {translateUI("Sửa điểm trực tiếp (Direct Override)")}
                   </Tag>
                 )}
               </Descriptions.Item>
-              <Descriptions.Item label="Người thực hiện">
+              <Descriptions.Item label={translateUI("Người thực hiện")}>
                 <div>
                   <strong className="text-brand-color">{selectedAudit.changedBy}</strong>
-                  <Tag color="cyan" className="ms-2 text-2xs">Giảng viên phụ trách</Tag>
+                  <Tag color="cyan" className="ms-2 text-2xs">{translateUI("Giảng viên phụ trách")}</Tag>
                 </div>
               </Descriptions.Item>
-              <Descriptions.Item label="Thời điểm chính xác">
-                <span className="font-mono text-xs">{new Date(selectedAudit.timestamp).toLocaleString('vi-VN')}</span>
+              <Descriptions.Item label={translateUI("Thời điểm chính xác")}>
+                <span className="font-mono text-xs">{new Date(selectedAudit.timestamp).toLocaleString(uiLocale)}</span>
               </Descriptions.Item>
-              <Descriptions.Item label="Căn cứ / Lý do điều chỉnh">
+              <Descriptions.Item label={translateUI("Căn cứ / Lý do điều chỉnh")}>
                 <Paragraph className="m-0 text-sm italic text-secondary-color">
                   "{selectedAudit.reason}"
                 </Paragraph>
@@ -693,19 +692,19 @@ export const AuditLogs: React.FC = () => {
             {selectedAudit.type === 'APPEAL' && linkedAppeal && (
               <>
                 <Divider className="my-3" />
-                <Descriptions title="Đơn Phúc Khảo Gốc Từ Sinh Viên" bordered size="small" column={1}>
-                  <Descriptions.Item label="Mã hồ sơ phúc khảo">
+                <Descriptions title={translateUI("Đơn Phúc Khảo Gốc Từ Sinh Viên")} bordered size="small" column={1}>
+                  <Descriptions.Item label={translateUI("Mã hồ sơ phúc khảo")}>
                     <span className="font-mono text-xs font-bold text-purple">#{linkedAppeal.id}</span>
                   </Descriptions.Item>
-                  <Descriptions.Item label="Thời điểm sinh viên nộp đơn">
-                    <span className="font-mono text-xs">{new Date(linkedAppeal.createdAt).toLocaleString('vi-VN')}</span>
+                  <Descriptions.Item label={translateUI("Thời điểm sinh viên nộp đơn")}>
+                    <span className="font-mono text-xs">{new Date(linkedAppeal.createdAt).toLocaleString(uiLocale)}</span>
                   </Descriptions.Item>
-                  <Descriptions.Item label="Nội dung khiếu nại của sinh viên">
+                  <Descriptions.Item label={translateUI("Nội dung khiếu nại của sinh viên")}>
                     <Paragraph className="m-0 text-xs text-secondary-color bg-neutral-50 p-2.5 rounded border border-dashed">
                       {linkedAppeal.reason}
                     </Paragraph>
                   </Descriptions.Item>
-                  <Descriptions.Item label="Nhận xét thẩm định của Giảng viên">
+                  <Descriptions.Item label={translateUI("Nhận xét thẩm định của Giảng viên")}>
                     <Paragraph className="m-0 text-xs text-brand-color bg-neutral-50 p-2.5 rounded border border-dashed">
                       {linkedAppeal.teacherResponse || selectedAudit.reason}
                     </Paragraph>
@@ -716,7 +715,7 @@ export const AuditLogs: React.FC = () => {
 
             <div className="pt-3 text-end">
               <Button onClick={() => setIsDetailDrawerOpen(false)} className="velica-btn-action">
-                Đóng biên bản
+                {translateUI("Đóng biên bản")}
               </Button>
             </div>
           </div>

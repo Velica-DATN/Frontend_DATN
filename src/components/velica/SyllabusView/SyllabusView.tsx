@@ -1,24 +1,15 @@
+import { useI18n } from "../../../i18n/I18n";
 import { RecordTable } from '../RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
   Card,
   Typography,
   Tag,
-  Table,
   Button,
   Alert,
   Descriptions,
-  Space,
   Empty,
 } from 'antd';
-import {
-  BookOpen,
-  Target,
-  Award,
-  CheckCircle2,
-  AlertTriangle,
-  Layers,
-} from 'lucide-react';
 import {
   Syllabus,
   ClassRoom,
@@ -51,6 +42,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   backTo,
   onChangeSyllabus,
 }) => {
+  const { t: translateUI } = useI18n();
   const navigate = useNavigate();
   const [currentSyllabus, setCurrentSyllabus] = useState<Syllabus | null>(syllabus);
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -126,7 +118,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       key: 'category',
       ellipsis: true,
       render: (cat: string) => (
-        <Text strong className="text-primary-color">
+        <Text strong className="text-primary-color" title={cat}>
           {cat}
         </Text>
       ),
@@ -141,7 +133,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           color={type === 'Final exam' ? 'volcano' : 'blue'}
           className="text-xs font-semibold m-0"
         >
-          {type === 'Final exam' ? 'Thi Cuối Kỳ' : 'Quá trình'}
+          {type === 'Final exam' ? translateUI("Thi Cuối Kỳ") : translateUI("Quá trình")}
         </Tag>
       ),
     },
@@ -192,9 +184,9 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       width: 126,
       ellipsis: true,
       render: (qType?: string) => (
-        <Tag color="geekblue" className="text-xs font-medium m-0 text-truncate" style={{ maxWidth: 160 }}>
-          {qType || 'Tự luận / Đồ án'}
-        </Tag>
+        <span className="velica-table-cell-text" title={qType || translateUI('Tự luận / Đồ án')}>
+          {qType || translateUI('Tự luận / Đồ án')}
+        </span>
       ),
     },
     {
@@ -213,9 +205,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       width: 112,
       align: 'center' as const,
       render: (crit?: string) => (
-        <Tag color="cyan" className="text-xs font-mono m-0">
-          {crit || '> 0'}
-        </Tag>
+        <span className="velica-table-cell-text" title={crit || '> 0'}>{crit || '> 0'}</span>
       ),
     },
     {
@@ -225,13 +215,14 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       ellipsis: true,
       render: (guide?: string) => (
         <span
+          title={guide || translateUI('Theo quy chế khảo thí')}
           className={`text-xs ${
             guide?.startsWith('Theo Rubric')
               ? 'text-brand-color font-semibold'
               : 'text-secondary-color'
           }`}
         >
-          {guide || 'Theo quy chế khảo thí'}
+          {guide || translateUI('Theo quy chế khảo thí')}
         </span>
       ),
     },
@@ -246,8 +237,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       width: 80,
       align: 'center' as const,
       render: (idx: number, record: Lesson, i: number) => (
-        <Tag color="geekblue" className="font-semibold text-xs m-0">
-          Bài {record.orderIndex || i + 1}
+        <Tag color="geekblue" className="font-semibold text-xs m-0">{translateUI("Bài") + " "}{record.orderIndex || i + 1}
         </Tag>
       ),
     },
@@ -280,7 +270,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       width: 114,
       render: (cloIds?: string[]) => {
         const list = cloIds ?? [];
-        if (!list.length) return <Text type="secondary">Chưa gắn</Text>;
+        if (!list.length) return <Text type="secondary">{translateUI("Chưa gắn")}</Text>;
         return (
           <div className="d-flex gap-1 flex-wrap">
             {list.map((clo) => (
@@ -300,7 +290,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       align: 'center' as const,
       render: (count: number) => (
         <Tag color="purple" className="text-xs font-medium m-0 px-2 py-0.5">
-          {count || 0} câu hỏi
+          {count || 0} {translateUI("câu hỏi")}
         </Tag>
       ),
     },
@@ -317,9 +307,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
             navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id))
           }
           className="text-xs font-semibold p-0"
-        >
-          Xem câu hỏi
-        </Button>
+        >{translateUI("Xem câu hỏi")}</Button>
       ),
     },
   ];
@@ -333,194 +321,105 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           {classData && <Tag>{classData.code || classData.name}</Tag>}
         </>}
         actions={editable && <>
-          {onChangeSyllabus && <Button onClick={onChangeSyllabus}>Đổi đề cương</Button>}
+          {onChangeSyllabus && <Button onClick={onChangeSyllabus}>{translateUI("Đổi đề cương")}</Button>}
           <Button type="primary"
-            onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_EDIT.replace(':id', currentSyllabus.id))}>Chỉnh sửa</Button>
+            onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_EDIT.replace(':id', currentSyllabus.id))}>{translateUI("Chỉnh sửa")}</Button>
         </>} />}
-      {(currentSyllabus.courseNameEnglish || currentSyllabus.description) && <Card size="small" title="Mô tả" className="mb-3">
+      {(currentSyllabus.courseNameEnglish || currentSyllabus.description) && <Card size="small" title={<h2>{translateUI("Mô tả")}</h2>} className="velica-reading-panel">
         {currentSyllabus.courseNameEnglish && <Text type="secondary" className="d-block mb-2">{currentSyllabus.courseNameEnglish}</Text>}
         {currentSyllabus.description && <Typography.Paragraph className="mb-0">{currentSyllabus.description}</Typography.Paragraph>}
       </Card>}
-      {/* =====================================================================
-          Section 1: Thông tin Chung Học phần (FLM Academic Specification Table)
-          ===================================================================== */}
-      <Card
-        className="velica-card mb-4 border shadow-xs"
-        title={
-          <div className="d-flex items-center gap-2">
-            <BookOpen size={17} className="text-brand-color" />
-            <span className="font-bold text-sm text-primary-color">
-              Thông tin học phần
-            </span>
-          </div>
-        }
+      <Card size="small" className="velica-reading-panel" title={<h2>{translateUI("Thông tin học phần")}</h2>}
       >
         <Descriptions
-          bordered
+          layout="vertical"
           size="small"
-          column={{ xs: 1, sm: 2, md: 2 }}
+          column={{ xs: 1, sm: 2, md: 2, lg: 3 }}
           className="velica-flm-descriptions"
         >
-          <Descriptions.Item label="Mã học phần (Course Code)">
+          <Descriptions.Item label={translateUI("Mã học phần (Course Code)")}>
             <span className="font-mono font-bold text-primary-color">
               {currentSyllabus.code}
             </span>
           </Descriptions.Item>
 
-          <Descriptions.Item label="Trình độ đào tạo (Degree Level)">
+          <Descriptions.Item label={translateUI("Trình độ đào tạo (Degree Level)")}>
             <span className="font-medium">
-              {currentSyllabus.degreeLevel || 'Chưa cập nhật'}
+              {currentSyllabus.degreeLevel || translateUI("Chưa cập nhật")}
             </span>
           </Descriptions.Item>
 
 
 
-          <Descriptions.Item label="Thang điểm đánh giá">
-            <span>{currentSyllabus.scoringScale == null ? 'Chưa cập nhật' : currentSyllabus.scoringScale + ' điểm'}</span>
+          <Descriptions.Item label={translateUI("Thang điểm đánh giá")}>
+            <span>{currentSyllabus.scoringScale == null ? translateUI("Chưa cập nhật") : currentSyllabus.scoringScale + ' điểm'}</span>
           </Descriptions.Item>
 
-          <Descriptions.Item label="Chuẩn điểm đạt tối thiểu (Min Pass Mark)">
+          <Descriptions.Item label={translateUI("Chuẩn điểm đạt tối thiểu (Min Pass Mark)")}>
             <span className="font-semibold text-success-color">
-              {currentSyllabus.minAvgMarkToPass == null ? 'Chưa cập nhật' : 'Từ ' + currentSyllabus.minAvgMarkToPass + ' điểm'}
+              {currentSyllabus.minAvgMarkToPass == null ? translateUI("Chưa cập nhật") : 'Từ ' + currentSyllabus.minAvgMarkToPass + ' điểm'}
             </span>
           </Descriptions.Item>
 
-          <Descriptions.Item label="Học phần tiên quyết (Prerequisite)">
+          <Descriptions.Item label={translateUI("Học phần tiên quyết (Prerequisite)")}>
             {currentSyllabus.preRequisite ? (
-              <Tag color="volcano" className="font-mono font-bold text-xs m-0">
-                {currentSyllabus.preRequisite}
-              </Tag>
+              <span>{currentSyllabus.preRequisite}</span>
             ) : (
-              <span className="text-secondary-color">Không yêu cầu (Tự do)</span>
+              <span className="text-secondary-color">{translateUI('Không yêu cầu')}</span>
             )}
           </Descriptions.Item>
 
-          <Descriptions.Item label="Phân bổ thời gian (Time Allocation)">
-            <span className="text-xs font-medium">
-              {currentSyllabus.timeAllocation || 'Chưa cập nhật'}
+          <Descriptions.Item label={translateUI("Phân bổ thời gian (Time Allocation)")}>
+            <span>
+              {currentSyllabus.timeAllocation || translateUI("Chưa cập nhật")}
             </span>
           </Descriptions.Item>
 
           <Descriptions.Item
-            label="Phương pháp giảng dạy & học tập"
-            span={2}
+            label={translateUI("Phương pháp giảng dạy & học tập")}
+            span="filled"
           >
-            <span className="text-xs">
-              {currentSyllabus.learningTeachingMethod || 'Chưa cập nhật'}
+            <span>
+              {currentSyllabus.learningTeachingMethod || translateUI("Chưa cập nhật")}
             </span>
           </Descriptions.Item>
 
         </Descriptions>
       </Card>
 
-      {/* =====================================================================
-          Section 2: Chuẩn đầu ra môn học (CLO - Course Learning Objectives)
-          ===================================================================== */}
-      <Card
-        className="velica-card mb-4 border shadow-xs"
-        title={
-          <div className="d-flex items-center justify-between flex-wrap gap-2">
-            <div className="d-flex items-center gap-2">
-              <Target size={17} className="text-brand-color" />
-              <span className="font-bold text-sm text-primary-color">
-                2. Chuẩn đầu ra môn học (Course Learning Objectives - CLO)
-              </span>
-            </div>
-            <Tag color="blue" className="font-semibold text-xs m-0">
-              {currentSyllabus.learningObjectives?.length || 0} chuẩn CLO
-            </Tag>
-          </div>
-        }
+      <Card size="small" className="velica-reading-panel" title={<h2>{translateUI("Chuẩn đầu ra")}</h2>}
+        extra={<Tag className="m-0">{currentSyllabus.learningObjectives?.length ?? 0}</Tag>}
       >
         <RecordTable embedded
           dataSource={currentSyllabus.learningObjectives || []}
           primaryColumn="Mô tả chuẩn đầu ra" scroll={{ x: 425 }} columns={cloColumns}
-          rowKey={(r, idx) => r.code || r.id || String(idx)}
+          rowKey={(objective) => objective.id || objective.code}
           pagination={false}
           size="middle"
         />
       </Card>
 
-      {/* =====================================================================
-          Section 3: Cấu trúc & Kế hoạch Đánh giá Học phần (Assessment Scheme)
-          ===================================================================== */}
-      <Card
-        className="velica-card mb-4 border shadow-xs"
-        title={
-          <div className="d-flex items-center justify-between flex-wrap gap-2">
-            <div className="d-flex items-center gap-2">
-              <Award size={17} className="text-brand-color" />
-              <span className="font-bold text-sm text-primary-color">
-                3. Cấu trúc & Điểm thành phần Đánh giá (Assessment Scheme)
-              </span>
-            </div>
-
-          </div>
-        }
+      <Card size="small" className="velica-reading-panel" title={<h2>{translateUI("Cấu trúc đánh giá")}</h2>}
       >
+        <div className="velica-syllabus-weight">
+          <span>{translateUI("Tổng trọng số")} <strong>{totalWeight.toFixed(1)}%</strong></span>
+          {Math.round(totalWeight) !== 100 && <span className="velica-syllabus-weight-warning">{translateUI("Tổng trọng số chưa bằng 100%.")}</span>}
+        </div>
         <RecordTable embedded
           dataSource={currentSyllabus.assessments || []}
           columns={assessmentColumns}
-          rowKey={(r, idx) => `${r.category}-${idx}`}
+          rowKey="no"
           pagination={false}
           size="middle"
-          scroll={{ x: 1100 }}
-          summary={() => (
-            <Table.Summary.Row className="velica-table-total">
-              <Table.Summary.Cell index={0} colSpan={3}>
-                <span className="font-semibold">
-                  Tổng trọng số
-                </span>
-              </Table.Summary.Cell>
-              <Table.Summary.Cell index={3} align="right">
-                <span className="font-bold text-brand-color fs-15">
-                  {totalWeight.toFixed(1)}%
-                </span>
-              </Table.Summary.Cell>
-              <Table.Summary.Cell index={4} colSpan={5}>
-                <span className="text-xs text-secondary-color font-medium">
-                  {Math.round(totalWeight) === 100
-                    ? 'Tổng trọng số đã đủ 100%.'
-                    : 'Lưu ý: Tổng trọng số các thành phần chưa bằng đúng 100%.'}
-                </span>
-              </Table.Summary.Cell>
-            </Table.Summary.Row>
-          )}
+          scroll={{ x: 960 }}
         />
       </Card>
 
-      {/* =====================================================================
-          Section 4: Kế hoạch Giảng dạy & Danh mục Chủ đề Học phần (Course Topics & Lessons)
-          ===================================================================== */}
-      <Card
-        className="velica-card mb-4 border shadow-xs"
-        title={
-          <div className="d-flex items-center justify-between flex-wrap gap-2">
-            <div className="d-flex items-center gap-2">
-              <Layers size={17} className="text-brand-color" />
-              <span className="font-bold text-sm text-primary-color">
-                Chủ đề bài giảng
-              </span>
-            </div>
-            <div className="d-flex items-center gap-2">
-              {editable && (
-                <Button
-                  size="small"
-                  type="primary"
-                  onClick={() =>
-                    navigate(`${ROUTE_PATHS.TEACHER.LESSONS}?syllabusId=${currentSyllabus.id}`)
-                  }
-                  className="velica-btn-primary text-xs"
-                >
-                  Quản lý Chủ đề theo Đề cương ↗
-                </Button>
-              )}
-            </div>
-          </div>
-        }
+      <Card size="small" className="velica-reading-panel" title={<h2>{translateUI("Chủ đề bài giảng")}</h2>}
+        extra={editable && <Button size="small" onClick={() => navigate(`${ROUTE_PATHS.TEACHER.LESSONS}?syllabusId=${currentSyllabus.id}`)}>{translateUI('Quản lý chủ đề')}</Button>}
       >
-        {lessonError ? <Alert type="error" message="Không thể tải chủ đề bài giảng."
-          action={<Button size="small" onClick={() => setLessonRetry((value) => value + 1)}>Thử lại</Button>} /> : <RecordTable embedded
+        {lessonError ? <Alert type="error" message={translateUI("Không thể tải chủ đề bài giảng.")}
+          action={<Button size="small" onClick={() => setLessonRetry((value) => value + 1)}>{translateUI("Thử lại")}</Button>} /> : <RecordTable embedded
           dataSource={lessons}
           scroll={{ x: 625 }}
           primaryColumn="Tên Chủ đề & Nội dung Trọng tâm" columns={lessonColumns}

@@ -1,3 +1,5 @@
+import { useI18n } from "../../../i18n/I18n";
+import { LoadingState } from '../../../components/velica/LoadingState';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -62,6 +64,7 @@ const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
 
 export const StudentClassDetail: React.FC = () => {
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -154,7 +157,7 @@ export const StudentClassDetail: React.FC = () => {
             <span className="velica-cell-title">{title}</span>
           </Tooltip>
           <span className="velica-cell-desc-single text-xs">
-            Trọng số: <strong>{record.weight}%</strong> • {record.totalQuestions} câu hỏi
+            Trọng số: <strong>{record.weight}%</strong> • {record.totalQuestions} {translateUI("câu hỏi")}
           </span>
         </div>
       ),
@@ -165,11 +168,11 @@ export const StudentClassDetail: React.FC = () => {
       key: 'type',
       width: 110,
       render: (type: string) => {
-        if (type === 'HOMEWORK') return <span>Bài tập về nhà</span>;
-        if (type === 'QUIZ') return <span>Trắc nghiệm</span>;
-        if (type === 'MIDTERM') return <span>Giữa kỳ</span>;
-        if (type === 'FINAL') return <span>Cuối kỳ</span>;
-        if (type === 'ASSIGNMENT') return <span>Bài tập lớn</span>;
+        if (type === 'HOMEWORK') return <span>{translateUI("Bài tập về nhà")}</span>;
+        if (type === 'QUIZ') return <span>{translateUI("Trắc nghiệm")}</span>;
+        if (type === 'MIDTERM') return <span>{translateUI("Giữa kỳ")}</span>;
+        if (type === 'FINAL') return <span>{translateUI("Cuối kỳ")}</span>;
+        if (type === 'ASSIGNMENT') return <span>{translateUI("Bài tập lớn")}</span>;
         return <span>{type}</span>;
       },
     },
@@ -189,7 +192,7 @@ export const StudentClassDetail: React.FC = () => {
           return (
             <div>
               <div className={sub.score !== null ? 'velica-score-high' : 'text-warning-color font-semibold'}>
-                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : 'Chưa công bố'}
+                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : translateUI("Chưa công bố")}
               </div>
               <StatusBadge status={sub.gradingStatus} size="sm" />
             </div>
@@ -213,9 +216,7 @@ export const StudentClassDetail: React.FC = () => {
               size="small"
               onClick={() => handleOpenReview(sub)}
               className="velica-btn-action"
-            >
-              Xem bài làm
-            </Button>
+            >{translateUI("Xem bài làm")}</Button>
           );
         }
 
@@ -229,7 +230,7 @@ export const StudentClassDetail: React.FC = () => {
               }
               className="velica-btn-primary"
             >
-              Vào thi ngay
+              {translateUI("Vào thi ngay")}
             </Button>
           );
         }
@@ -275,9 +276,7 @@ export const StudentClassDetail: React.FC = () => {
       key: 'role',
       width: 124,
       render: () => (
-        <Tag color="default" className="font-semibold">
-          Sinh viên
-        </Tag>
+        <Tag color="default" className="font-semibold">{translateUI("Sinh viên")}</Tag>
       ),
     },
     {
@@ -297,11 +296,11 @@ export const StudentClassDetail: React.FC = () => {
         metadata={currentClass && <><Tag>{currentClass.code}</Tag><Text type="secondary">{currentClass.teacherName}</Text></>} />
       {loadErrors.length > 0 && <Alert type="error" className="mb-3"
         message={'Không thể tải ' + loadErrors.join(', ') + '.'}
-        action={<Button size="small" onClick={() => setLoadAttempt((value) => value + 1)}>Thử lại</Button>} />}
+        action={<Button size="small" onClick={() => setLoadAttempt((value) => value + 1)}>{translateUI("Thử lại")}</Button>} />}
       {!currentClass && !loading && !loadErrors.length && <Typography.Paragraph>Không tìm thấy lớp trong danh sách của bạn.</Typography.Paragraph>}
 
       {/* 3. Class Tabs */}
-      <Tabs
+      {loading ? <LoadingState label={translateUI("Đang tải dữ liệu lớp học")} /> : currentClass && <Tabs
         activeKey={activeTab}
         onChange={(tab) => setSearchParams((current) => {
           const next = new URLSearchParams(current);
@@ -315,7 +314,7 @@ export const StudentClassDetail: React.FC = () => {
             label: (
               <span className="d-flex items-center gap-2">
                 <FileCheck2 size={16} />
-                <span>Bài đánh giá</span>
+                <span>{translateUI("Bài đánh giá")}</span>
               </span>
             ),
             children: (
@@ -328,7 +327,7 @@ export const StudentClassDetail: React.FC = () => {
             label: (
               <span className="d-flex items-center gap-2">
                 <BookOpen size={16} />
-                <span>Đề cương</span>
+                <span>{translateUI("Đề cương")}</span>
               </span>
             ),
             children: <SyllabusView syllabus={syllabus} embedded />,
@@ -350,12 +349,12 @@ export const StudentClassDetail: React.FC = () => {
                     { title: 'Trọng số', width: 88, align: 'right', className: 'velica-table-number', dataIndex: 'weight', render: (value: number) => `${value}%` },
                     { title: 'Điểm', width: 122, align: 'right', className: 'velica-table-number', dataIndex: 'score', render: (value: number | null) => value?.toFixed(2) ?? 'Chưa có điểm' },
                   ]} />
-                <Typography.Title level={5} className="mt-4">Tiến độ chuẩn đầu ra</Typography.Title>
+                <Typography.Title level={5} className="mt-4">{translateUI("Tiến độ chuẩn đầu ra")}</Typography.Title>
                 <List dataSource={book?.clo ?? []} locale={{ emptyText: 'Chưa có chuẩn đầu ra để theo dõi.' }}
                   renderItem={(clo) => <List.Item>
                     <List.Item.Meta title={clo.code} description={clo.count ? `${clo.count} lượt câu có điểm chính thức` : undefined} />
                     <Tag color={clo.attainment === null ? 'default' : clo.attainment >= CLO_MASTERY_THRESHOLD ? 'success' : 'warning'}>
-                      {clo.attainment === null ? 'Chưa có dữ liệu' : `${(clo.attainment * 100).toFixed(1)}%`}
+                      {clo.attainment === null ? translateUI("Chưa có dữ liệu") : `${(clo.attainment * 100).toFixed(1)}%`}
                     </Tag>
                   </List.Item>} />
               </Card>
@@ -375,7 +374,7 @@ export const StudentClassDetail: React.FC = () => {
                   <div className="d-flex items-center gap-2 flex-wrap">
                     <Input
                       prefix={<Search size={15} className="text-muted-color" />}
-                      placeholder="Tìm bạn cùng lớp theo tên hoặc email..."
+                      placeholder={translateUI("Tìm bạn cùng lớp theo tên hoặc email...")}
                       value={memberSearch}
                       onChange={(e) => setMemberSearch(e.target.value)}
                       style={{ width: 340 }}
@@ -398,7 +397,7 @@ export const StudentClassDetail: React.FC = () => {
             ),
           },
         ]}
-      />
+      />}
 
       {/* Student Transparent Grade Audit History Modal */}
       <Drawer
@@ -435,8 +434,8 @@ export const StudentClassDetail: React.FC = () => {
                 width: 124,
                 render: (ts: string) => (
                   <div className="text-xs">
-                    <div className="font-semibold text-dark">{new Date(ts).toLocaleDateString('vi-VN')}</div>
-                    <div className="text-muted-color">{new Date(ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</div>
+                    <div className="font-semibold text-dark">{new Date(ts).toLocaleDateString(uiLocale)}</div>
+                    <div className="text-muted-color">{new Date(ts).toLocaleTimeString(uiLocale, { hour: '2-digit', minute: '2-digit' })}</div>
                   </div>
                 ),
               },
@@ -448,9 +447,7 @@ export const StudentClassDetail: React.FC = () => {
                   <div>
                     {r.type === 'APPEAL' ? (
                       <div>
-                        <Tag color="purple" className="m-0 font-semibold text-2xs">
-                          Phúc khảo
-                        </Tag>
+                        <Tag color="purple" className="m-0 font-semibold text-2xs">{translateUI("Phúc khảo")}</Tag>
                         {r.appealId && (
                           <div className="font-mono text-2xs text-muted-color mt-0.5">
                             {r.appealId}
@@ -458,9 +455,7 @@ export const StudentClassDetail: React.FC = () => {
                         )}
                       </div>
                     ) : (
-                      <Tag color="blue" className="m-0 font-semibold text-2xs">
-                        Sửa trực tiếp
-                      </Tag>
+                      <Tag color="blue" className="m-0 font-semibold text-2xs">{translateUI("Sửa trực tiếp")}</Tag>
                     )}
                   </div>
                 ),

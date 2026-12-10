@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n/I18n";
 import React, { useState, useEffect } from 'react';
 import {
   Card,
@@ -18,6 +19,7 @@ import { User } from '../../interfaces/velica.interfaces';
 const { Title, Text } = Typography;
 
 export const SecuritySettings: React.FC = () => {
+  const { t: translateUI, tError } = useI18n();
   const [form] = Form.useForm();
   const [currentUser] = useState<User>(() => userService.getCurrentUser());
   const [loading, setLoading] = useState(false);
@@ -42,7 +44,7 @@ export const SecuritySettings: React.FC = () => {
       const newPwd = form.getFieldValue('newPassword');
 
       if (currentPwd && newPwd && currentPwd === newPwd) {
-        message.error('Mật khẩu mới không được trùng với mật khẩu hiện tại!');
+        message.error(translateUI("Mật khẩu mới không được trùng với mật khẩu hiện tại!"));
         return;
       }
 
@@ -58,7 +60,7 @@ export const SecuritySettings: React.FC = () => {
       });
     } catch (err: any) {
       setOtpLoading(false);
-      message.error(err.message || 'Vui lòng điền đầy đủ và chính xác các trường mật khẩu trước khi gửi mã OTP.');
+      message.error(tError(err, "Vui lòng điền đầy đủ và chính xác các trường mật khẩu trước khi gửi mã OTP."));
     }
   };
 
@@ -67,7 +69,7 @@ export const SecuritySettings: React.FC = () => {
     try {
       const values = await form.validateFields();
       if (!values.otp || !/^\d{6}$/.test(values.otp.trim())) {
-        message.error('Vui lòng nhập chính xác mã OTP gồm 6 chữ số được gửi về email trường!');
+        message.error(translateUI("Vui lòng nhập chính xác mã OTP gồm 6 chữ số được gửi về email trường!"));
         return;
       }
 
@@ -79,13 +81,13 @@ export const SecuritySettings: React.FC = () => {
         values.otp.trim()
       );
       setLoading(false);
-      message.success('Đổi mật khẩu thành công! Email thông báo bảo mật đã được gửi về hòm thư của bạn.');
+      message.success(translateUI("Đổi mật khẩu thành công! Email thông báo bảo mật đã được gửi về hòm thư của bạn."));
       form.resetFields();
       setOtpSent(false);
       setCountdown(0);
     } catch (err: any) {
       setLoading(false);
-      message.error(err.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại thông tin.');
+      message.error(tError(err, "Không thể đổi mật khẩu. Vui lòng kiểm tra lại thông tin."));
     }
   };
 
@@ -94,7 +96,7 @@ export const SecuritySettings: React.FC = () => {
       {/* Page Header */}
       <div className="mb-4">
         <h1 className="velica-page-title m-0">
-          Bảo Mật & An Toàn Tài Khoản
+          {translateUI("Bảo Mật & An Toàn Tài Khoản")}
         </h1>
       </div>
 
@@ -108,12 +110,12 @@ export const SecuritySettings: React.FC = () => {
                   <KeyRound size={20} />
                 </div>
                 <div>
-                  <span className="fw-bold text-dark fs-6 d-block">Đổi Mật Khẩu Đăng Nhập</span>
-                  <div className="text-xs text-muted-color">Xác thực mã OTP gửi về Email trường</div>
+                  <span className="fw-bold text-dark fs-6 d-block">{translateUI("Đổi Mật Khẩu Đăng Nhập")}</span>
+                  <div className="text-xs text-muted-color">{translateUI("Xác thực mã OTP gửi về Email trường")}</div>
                 </div>
               </div>
               <Tag color="blue" className="text-xs">
-                Bảo vệ qua Email
+                {translateUI("Bảo vệ qua Email")}
               </Tag>
             </div>
 
@@ -128,8 +130,8 @@ export const SecuritySettings: React.FC = () => {
               {/* Hàng 1: Mật khẩu hiện tại */}
               <Form.Item
                 name="currentPassword"
-                label="Mật khẩu hiện tại"
-                rules={[{ required: true, message: 'Vui lòng nhập mật khẩu hiện tại' }]}
+                label={translateUI("Mật khẩu hiện tại")}
+                rules={[{ required: true, message: translateUI("Vui lòng nhập mật khẩu hiện tại") }]}
               >
                 <Input.Password
                   placeholder="Nhập mật khẩu cũ của bạn..."
@@ -141,13 +143,13 @@ export const SecuritySettings: React.FC = () => {
               {/* Hàng 2: Mật khẩu mới */}
               <Form.Item
                 name="newPassword"
-                label="Mật khẩu mới"
+                label={translateUI("Mật khẩu mới")}
                 rules={[
-                  { required: true, message: 'Vui lòng nhập mật khẩu mới' },
-                  { min: 8, message: 'Mật khẩu phải chứa ít nhất 8 ký tự' },
+                  { required: true, message: translateUI("Vui lòng nhập mật khẩu mới") },
+                  { min: 8, message: translateUI("Mật khẩu phải chứa ít nhất 8 ký tự") },
                   {
                     pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-                    message: 'Mật khẩu phải chứa cả chữ hoa, chữ thường và ít nhất một chữ số',
+                    message: translateUI("Mật khẩu phải chứa cả chữ hoa, chữ thường và ít nhất một chữ số"),
                   },
                 ]}
               >
@@ -161,10 +163,10 @@ export const SecuritySettings: React.FC = () => {
               {/* Hàng 3: Xác nhận mật khẩu mới */}
               <Form.Item
                 name="confirmNewPassword"
-                label="Xác nhận mật khẩu mới"
+                label={translateUI("Xác nhận mật khẩu mới")}
                 dependencies={['newPassword']}
                 rules={[
-                  { required: true, message: 'Vui lòng xác nhận mật khẩu mới' },
+                  { required: true, message: translateUI("Vui lòng xác nhận mật khẩu mới") },
                   ({ getFieldValue }) => ({
                     validator(_, value) {
                       if (!value || getFieldValue('newPassword') === value) {
@@ -188,12 +190,12 @@ export const SecuritySettings: React.FC = () => {
                 label="Mã xác thực OTP qua Email trường"
                 extra={
                   <div className="text-xs text-muted-color mt-1">
-                    Mã xác nhận gồm 6 chữ số sẽ được gửi về: <span className="font-mono text-dark fw-semibold">{currentUser.email}</span>
+                    {translateUI("Mã xác nhận gồm 6 chữ số sẽ được gửi về:")} <span className="font-mono text-dark fw-semibold">{currentUser.email}</span>
                   </div>
                 }
                 rules={[
-                  { required: true, message: 'Vui lòng nhập mã OTP xác thực' },
-                  { pattern: /^\d{6}$/, message: 'Mã OTP phải gồm đúng 6 chữ số' },
+                  { required: true, message: translateUI("Vui lòng nhập mã OTP xác thực") },
+                  { pattern: /^\d{6}$/, message: translateUI("Mã OTP phải gồm đúng 6 chữ số") },
                 ]}
               >
                 <Row gutter={10}>
@@ -231,7 +233,7 @@ export const SecuritySettings: React.FC = () => {
                   size="large"
                   style={{ minWidth: '190px' }}
                 >
-                  Cập nhật mật khẩu mới
+                  {translateUI("Cập nhật mật khẩu mới")}
                 </Button>
               </div>
             </Form>

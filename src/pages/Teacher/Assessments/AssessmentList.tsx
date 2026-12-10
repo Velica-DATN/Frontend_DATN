@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -35,6 +36,7 @@ import { ASSESSMENT_STATUS } from '../../../constants/assessmentConstants';
 const { Title, Text } = Typography;
 
 export const AssessmentList: React.FC = () => {
+  const { t: translateUI, tError } = useI18n();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClassId = searchParams.get('classId');
@@ -85,7 +87,7 @@ export const AssessmentList: React.FC = () => {
     try {
       setAuditLogs(await assessmentService.getAuditTrail(asm.id));
     } catch (cause) {
-      message.error(cause instanceof Error ? cause.message : 'Không thể tải nhật ký đề thi.');
+      message.error(tError(cause, "Không thể tải nhật ký đề thi."));
     } finally {
       setLoadingAudit(false);
     }
@@ -110,19 +112,19 @@ export const AssessmentList: React.FC = () => {
 
   const handleDelete = (id: string) => Modal.confirm({
     icon: null,
-    title: 'Xóa đề nháp?', okText: 'Xóa đề nháp', cancelText: 'Hủy', okButtonProps: { danger: true },
+    title: translateUI("Xóa đề nháp?"), okText: 'Xóa đề nháp', cancelText: translateUI("Hủy"), okButtonProps: { danger: true },
     onOk: async () => {
       try {
         await assessmentService.delete(id);
-        message.success('Đã xóa đề nháp.');
+        message.success(translateUI("Đã xóa đề nháp."));
         await loadData();
-      } catch (cause) { message.error(cause instanceof Error ? cause.message : 'Không thể xóa đề nháp.'); }
+      } catch (cause) { message.error(tError(cause, "Không thể xóa đề nháp.")); }
     },
   });
 
   const handleDuplicate = async (id: string) => {
     try { navigate(assessmentDetailPath(await assessmentService.duplicate(id))); }
-    catch (cause) { message.error(cause instanceof Error ? cause.message : 'Không thể nhân bản đề.'); }
+    catch (cause) { message.error(tError(cause, "Không thể nhân bản đề.")); }
   };
 
   const filteredAssessments = useMemo(() => {
@@ -154,7 +156,7 @@ export const AssessmentList: React.FC = () => {
             </span>
           </Tooltip>
           <span className="velica-cell-desc-single text-xs text-muted-color d-block truncate">
-            {record.totalQuestions} câu hỏi • {record.timeLimitMinutes > 0 ? `${record.timeLimitMinutes} phút` : 'Tự do'}
+            {record.totalQuestions} câu hỏi • {record.timeLimitMinutes > 0 ? `${record.timeLimitMinutes} phút` : translateUI("Tự do")}
           </span>
         </div>
       ),
@@ -166,14 +168,14 @@ export const AssessmentList: React.FC = () => {
       width: 134,
       ellipsis: true,
       render: (clsName: string, record: Assessment) => (
-        <Tooltip title={`Bấm để mở Lớp ${clsName ?? 'Chưa có tên lớp'}`} placement="topLeft">
+        <Tooltip title={`Bấm để mở Lớp ${clsName ?? translateUI("Chưa có tên lớp")}`} placement="topLeft">
           <Tag
             color="blue"
             className="cursor-pointer font-semibold text-xs m-0 velica-table-cell-ellipsis hover:opacity-80"
             style={{ maxWidth: 125 }}
             onClick={() => navigate(`/teacher/classes/${record.classId}`)}
           >
-            {clsName ?? 'Chưa có tên lớp'}
+            {clsName ?? translateUI("Chưa có tên lớp")}
           </Tag>
         </Tooltip>
       ),
@@ -184,11 +186,11 @@ export const AssessmentList: React.FC = () => {
       key: 'type',
       width: 106,
       render: (type: string) => {
-        if (type === 'HOMEWORK') return <span>Bài tập về nhà</span>;
-        if (type === 'QUIZ') return <span>Trắc nghiệm</span>;
-        if (type === 'MIDTERM') return <span>Giữa kỳ</span>;
-        if (type === 'FINAL') return <span>Cuối kỳ</span>;
-        if (type === 'ASSIGNMENT') return <span>Bài tập lớn</span>;
+        if (type === 'HOMEWORK') return <span>{translateUI("Bài tập về nhà")}</span>;
+        if (type === 'QUIZ') return <span>{translateUI("Trắc nghiệm")}</span>;
+        if (type === 'MIDTERM') return <span>{translateUI("Giữa kỳ")}</span>;
+        if (type === 'FINAL') return <span>{translateUI("Cuối kỳ")}</span>;
+        if (type === 'ASSIGNMENT') return <span>{translateUI("Bài tập lớn")}</span>;
         return <span>{type}</span>;
       },
     },
@@ -230,7 +232,7 @@ export const AssessmentList: React.FC = () => {
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <h1 className="velica-page-title">
-            Đề thi và bài đánh giá
+            {translateUI("Đề thi và bài đánh giá")}
           </h1>
         </div>
 
@@ -239,14 +241,12 @@ export const AssessmentList: React.FC = () => {
             type="primary"
             onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER)}
             className="velica-btn-primary"
-          >
-            Tạo đề thi
-          </Button>
+          >{translateUI("Tạo đề thi")}</Button>
         </div>
       </div>
 
       <FilterBar initialSearch={search}
-        placeholder="Tìm kiếm theo tiêu đề bài kiểm tra..."
+        placeholder={translateUI("Tìm kiếm theo tiêu đề bài kiểm tra...")}
         onSearchChange={(val) => {
           setSearch(val);
           setPage(1);
@@ -280,7 +280,7 @@ export const AssessmentList: React.FC = () => {
 
         <Select
           allowClear
-          placeholder="Lọc theo Trạng thái"
+          placeholder={translateUI("Lọc theo Trạng thái")}
           className="w-180"
           value={statusFilter}
           onChange={(val) => {
@@ -288,9 +288,9 @@ export const AssessmentList: React.FC = () => {
             setPage(1);
           }}
         >
-          <Select.Option value={ASSESSMENT_STATUS.PUBLISHED}>Đã xuất bản</Select.Option>
-          <Select.Option value={ASSESSMENT_STATUS.DRAFT}>Bản nháp</Select.Option>
-          <Select.Option value={ASSESSMENT_STATUS.CLOSED}>Đã kết thúc</Select.Option>
+          <Select.Option value={ASSESSMENT_STATUS.PUBLISHED}>{translateUI("Đã xuất bản")}</Select.Option>
+          <Select.Option value={ASSESSMENT_STATUS.DRAFT}>{translateUI("Bản nháp")}</Select.Option>
+          <Select.Option value={ASSESSMENT_STATUS.CLOSED}>{translateUI("Đã kết thúc")}</Select.Option>
         </Select>
       </FilterBar>
 
@@ -304,7 +304,7 @@ export const AssessmentList: React.FC = () => {
             pageSize: pageSize,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} đề thi`,
+            showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} đề thi", { first, last, total }),
             onChange: (p, ps) => {
               setPage(p);
               setPageSize(ps);
@@ -319,7 +319,7 @@ export const AssessmentList: React.FC = () => {
           <div>
             <div className="d-flex items-center gap-2">
               <History size={18} className="text-brand-color" />
-              <span className="font-bold text-base">Nhật ký Hoạt động Đề thi</span>
+              <span className="font-bold text-base">{translateUI("Nhật ký Hoạt động Đề thi")}</span>
             </div>
             {auditDrawerAsm && (
               <div className="text-xs text-muted-color mt-0.5">
@@ -338,7 +338,7 @@ export const AssessmentList: React.FC = () => {
           <div>
             <div className="p-3 bg-slate-50 rounded-xl mb-3 border border-slate-200/80">
               <div className="text-xs text-slate-600 lh-base">
-                Ghi nhận toàn bộ thao tác khởi tạo, chỉnh sửa cấu hình ma trận câu hỏi, thiết lập quy chế phòng thi và xuất bản đề thi nhằm bảo đảm tính minh bạch và toàn vẹn của kỳ thi.
+                {translateUI("Ghi nhận toàn bộ thao tác khởi tạo, chỉnh sửa cấu hình ma trận câu hỏi, thiết lập quy chế phòng thi và xuất bản đề thi nhằm bảo đảm tính minh bạch và toàn vẹn của kỳ thi.")}
               </div>
             </div>
 
@@ -401,7 +401,7 @@ export const AssessmentList: React.FC = () => {
                     return (
                       <div>
                         <Tag color={mapped.color} className="text-xs font-medium m-0">
-                          {mapped.label}
+                          {translateUI(mapped.label)}
                         </Tag>
                         <div className="text-3xs text-slate-400 font-mono mt-0.5">{act}</div>
                       </div>

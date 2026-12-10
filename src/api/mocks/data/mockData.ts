@@ -1315,16 +1315,16 @@ if (samplePublishedResult) {
 export const INITIAL_APPEALS: GradeAppeal[] = [
   {
     id: 'app-1',
-    submissionId: 'sub-1',
-    assessmentId: 'asm-1',
-    assessmentTitle: 'Kiểm Tra Giữa Kỳ — Kiến Trúc Phần Mềm Hiện Đại',
+    submissionId: 'demo-released-receipt',
+    assessmentId: 'demo-released-exam',
+    assessmentTitle: 'Bài đánh giá mẫu · Đã công bố điểm',
     studentId: 'user-student-1',
     studentName: 'Lê Hoàng Nam',
     currentScore: 8.5,
     maxPoints: 10,
     reason: 'Thưa thầy, em xin phép gửi đơn đề nghị thầy xem lại bài thi giữa kỳ của em ạ. Trong bài làm em đã trình bày đầy đủ về các nguyên lý Clean Architecture và phân tích các tầng phụ thuộc, nhưng có thể một số ý em diễn đạt chưa được rõ ràng nên em mong thầy xem lại bài thi để đánh giá lại giúp em ạ.',
     status: APPEAL_STATUS.PENDING,
-    createdAt: '2026-10-11T12:00:00Z',
+    createdAt: new Date(Date.now() - 30 * 60_000).toISOString(),
   },
   {
     id: 'app-2',

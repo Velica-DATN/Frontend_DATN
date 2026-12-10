@@ -1,3 +1,4 @@
+import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -15,6 +16,7 @@ import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 const { Title, Text } = Typography;
 
 export const GradingQueue: React.FC = () => {
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const gradingSource = id ? ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', id) : ROUTE_PATHS.TEACHER.GRADING_QUEUE;
@@ -22,7 +24,7 @@ export const GradingQueue: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useListViewState('search', '');
   const [statusFilter, setStatusFilter] = useListViewState<string | undefined>('statusFilter', 'NEEDS_GRADING');
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useLocalizedError();
   const [classFilter, setClassFilter] = useListViewState<string | undefined>('classFilter', undefined);
   const [assessmentFilter, setAssessmentFilter] = useListViewState<string | undefined>('assessmentFilter', undefined);
   const [page, setPage] = useListViewState('page', 1);
@@ -34,7 +36,7 @@ export const GradingQueue: React.FC = () => {
     try {
       setSubmissions(await gradingService.getSubmissions(id && id !== 'all' ? id : undefined));
     } catch (cause) {
-      setLoadError(cause instanceof Error ? cause.message : 'Không thể tải hàng chờ.');
+      setLoadError(cause, "Không thể tải hàng chờ.");
     } finally {
       setLoading(false);
     }
@@ -82,7 +84,7 @@ export const GradingQueue: React.FC = () => {
       ellipsis: true,
       render: (name: string, record: Submission) => {
         const timeFormatted = record.submittedAt
-          ? new Date(record.submittedAt).toLocaleString('vi-VN', {
+          ? new Date(record.submittedAt).toLocaleString(uiLocale, {
               hour: '2-digit',
               minute: '2-digit',
               day: '2-digit',
@@ -146,7 +148,7 @@ export const GradingQueue: React.FC = () => {
       width: 100,
       render: (score: number | null, record: Submission) => (
         <span className={score !== null ? 'font-semibold text-success-color' : 'font-semibold text-warning-color'}>
-          {score !== null ? `${score} / ${record.maxScore}` : 'Chờ chấm'}
+          {score !== null ? `${score} / ${record.maxScore}` : translateUI("Chờ chấm")}
         </span>
       ),
     },
@@ -157,7 +159,7 @@ export const GradingQueue: React.FC = () => {
       width: 86,
       align: 'center' as const,
       render: (count: number) =>
-        count > 0 ? <Tag color="error" className="m-0">{count} vi phạm</Tag> : <span className="velica-table-metadata">0</span>,
+        count > 0 ? <Tag color="error" className="m-0">{count} {translateUI("vi phạm")}</Tag> : <span className="velica-table-metadata">0</span>,
     },
     {
       title: 'Thao tác chính',
@@ -192,7 +194,7 @@ export const GradingQueue: React.FC = () => {
                     key: 'violation',
                     danger: true,
                     icon: <ShieldAlert size={14} />,
-                    label: `Xem ${record.violationCount} biên bản vi phạm`,
+                    label: translateUI("Xem {count} biên bản vi phạm", { count: record.violationCount }),
                     onClick: () => navigate(`/teacher/submissions/${record.id}/grading`, { state: { gradingSource } }),
                   },
                 ]
@@ -212,7 +214,7 @@ export const GradingQueue: React.FC = () => {
                   : 'velica-btn-primary font-medium'
               }
             >
-              {record.gradingStatus === GRADING_STATUS.GRADED ? 'Xem bài' : 'Chấm bài'}
+              {record.gradingStatus === GRADING_STATUS.GRADED ? translateUI("Xem bài") : translateUI("Chấm bài")}
             </Button>
 
             <Dropdown menu={moreItems} trigger={['click']}>
@@ -227,11 +229,11 @@ export const GradingQueue: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
-      <DetailHeading title="Hàng chờ chấm" parent={id ? { to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' } : undefined} />
+      <DetailHeading title={translateUI("Hàng chờ chấm")} parent={id ? { to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' } : undefined} />
 
       {/* Multi-attribute FilterBar: Search, Class, Subject/Assessment, Status */}
       <FilterBar initialSearch={search}
-        placeholder="Tìm theo tên sinh viên..."
+        placeholder={translateUI("Tìm theo tên sinh viên...")}
         onSearchChange={(val) => {
           setSearch(val);
           setPage(1);
@@ -275,7 +277,7 @@ export const GradingQueue: React.FC = () => {
 
         <Select
           allowClear
-          placeholder="Lọc theo trạng thái chấm"
+          placeholder={translateUI("Lọc theo trạng thái chấm")}
           className="w-180"
           value={statusFilter}
           onChange={(val) => {
@@ -283,15 +285,15 @@ export const GradingQueue: React.FC = () => {
             setPage(1);
           }}
         >
-          <Select.Option value="NEEDS_GRADING">Cần chấm tự luận</Select.Option>
-          <Select.Option value={GRADING_STATUS.IN_PROGRESS}>Đang chấm</Select.Option>
-          <Select.Option value={GRADING_STATUS.PENDING_MANUAL}>Chờ chấm tự luận</Select.Option>
-          <Select.Option value={GRADING_STATUS.GRADED}>Đã chấm hoàn tất</Select.Option>
-          <Select.Option value={GRADING_STATUS.AUTO_GRADED}>Chấm tự động</Select.Option>
+          <Select.Option value="NEEDS_GRADING">{translateUI("Cần chấm tự luận")}</Select.Option>
+          <Select.Option value={GRADING_STATUS.IN_PROGRESS}>{translateUI("Đang chấm")}</Select.Option>
+          <Select.Option value={GRADING_STATUS.PENDING_MANUAL}>{translateUI("Chờ chấm tự luận")}</Select.Option>
+          <Select.Option value={GRADING_STATUS.GRADED}>{translateUI("Đã chấm hoàn tất")}</Select.Option>
+          <Select.Option value={GRADING_STATUS.AUTO_GRADED}>{translateUI("Chấm tự động")}</Select.Option>
         </Select>
       </FilterBar>
 
-      {loadError && <Alert className="mb-3" type="error" message={loadError} action={<Button onClick={() => void loadData()}>Thử lại</Button>} />}
+      {loadError && <Alert className="mb-3" type="error" message={loadError} action={<Button onClick={() => void loadData()}>{translateUI("Thử lại")}</Button>} />}
         <RecordTable
           locale={{ emptyText: 'Chưa có bài nộp phù hợp với bộ lọc.' }}
           dataSource={filteredSubmissions}
@@ -303,7 +305,7 @@ export const GradingQueue: React.FC = () => {
             pageSize: pageSize,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25', '50'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài nộp`,
+            showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} bài nộp", { first, last, total }),
             onChange: (p, ps) => {
               setPage(p);
               setPageSize(ps);

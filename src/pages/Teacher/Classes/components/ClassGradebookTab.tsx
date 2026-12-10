@@ -1,3 +1,4 @@
+import { useI18n, useLocalizedError } from "../../../../i18n/I18n";
 import { LoadingState } from '../../../../components/velica/LoadingState';
 import { StatusBadge } from '../../../../components/velica/StatusBadge/StatusBadge';
 import { RecordTable } from '../../../../components/velica/RecordTable';
@@ -22,13 +23,14 @@ interface GradebookForm {
 const showMark = (value?: number | null) => value != null ? Number(value.toFixed(2)).toLocaleString('vi-VN') : 'Chưa đủ điểm';
 
 export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom }) => {
+  const { t: translateUI, tError, locale: uiLocale } = useI18n();
   const [book, setBook] = useState<Gradebook>();
-  const [error, setError] = useState('');
+  const [error, setError] = useLocalizedError();
   const [pending, setPending] = useState(false);
   const [audit, setAudit] = useState<Awaited<ReturnType<typeof classService.getGradebookAudit>>>();
   const openAudit = async () => {
     try { setAudit(await classService.getGradebookAudit(currentClass.id)); }
-    catch (cause) { message.error(cause instanceof Error ? cause.message : 'Không thể tải lịch sử sổ điểm.'); }
+    catch (cause) { message.error(tError(cause, "Không thể tải lịch sử sổ điểm.")); }
   };
   const [edit, setEdit] = useState<Edit>();
   const [form] = Form.useForm<GradebookForm>();
@@ -39,7 +41,7 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
     setError('');
     classService.getGradebook(currentClass.id).then((state) => {
       if (!cancelled) setBook(state);
-    }).catch((cause: Error) => { if (!cancelled) setError(cause.message); });
+    }).catch((cause: Error) => { if (!cancelled) setError(cause, "Không thể tải sổ điểm."); });
     return () => { cancelled = true; };
   }, [currentClass.id]);
 
@@ -49,7 +51,7 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
       setBook(await classService.changeGradebook(currentClass.id, change));
       setEdit(undefined);
     } catch (cause) {
-      message.error(cause instanceof Error ? cause.message : 'Không thể cập nhật sổ điểm.');
+      message.error(tError(cause, "Không thể cập nhật sổ điểm."));
     } finally {
       setPending(false);
     }
@@ -96,7 +98,7 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
   };
 
   if (!book) return error ? <Alert type="error" message={error} />
-    : <LoadingState variant="table" label="Đang tải sổ điểm" />;
+    : <LoadingState variant="table" label={translateUI("Đang tải sổ điểm")} />;
   const { gradeItems, rows, settings } = book;
   const title = edit?.type === 'MARK' ? `Nhập điểm · ${edit.student.studentName}` :
     edit?.type === 'MAP' ? 'Gán bài đánh giá' : edit?.type === 'LOCK' ? 'Khóa sổ điểm' : 'Mở lại sổ điểm';
@@ -109,10 +111,10 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
           {settings.locked ? 'Mở lại sổ' : 'Khóa sổ'}
         </Button>
         <Switch checked={settings.publicTotal} disabled={!settings.locked || pending}
-          aria-label="Công khai tổng kết" onChange={(visible) => void commit({ type: 'VISIBILITY', visible })} />
-        <span>Công khai tổng kết</span>
-        <Button onClick={exportCsv}>Xuất sổ điểm</Button>
-        <Button onClick={() => void openAudit()}>Lịch sử sổ điểm</Button>
+          aria-label={translateUI("Công khai tổng kết")} onChange={(visible) => void commit({ type: 'VISIBILITY', visible })} />
+        <span>{translateUI("Công khai tổng kết")}</span>
+        <Button onClick={exportCsv}>{translateUI("Xuất sổ điểm")}</Button>
+        <Button onClick={() => void openAudit()}>{translateUI("Lịch sử sổ điểm")}</Button>
       </Space>
       <RecordTable<ClassGradebookRow> embedded rowKey="studentId" dataSource={rows} scroll={{ x: 'max-content' }}
         locale={{ emptyText: 'Chưa có sinh viên trong sổ điểm.' }}
@@ -128,8 +130,8 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
                 <span>{item.category}</span>
                 <span className="velica-table-metadata">{item.weight}% · {settings.publicItems.includes(item.no) ? 'Công khai' : 'Riêng tư'}</span>
               </div>
-              <ActionMenu compact label={'Thao tác hạng mục ' + item.category} items={[
-                { key: 'map', label: 'Gán bài đánh giá', disabled: settings.locked || pending,
+              <ActionMenu compact label={translateUI("Thao tác hạng mục {name}", { name: item.category })} items={[
+                { key: 'map', label: translateUI("Gán bài đánh giá"), disabled: settings.locked || pending,
                   onClick: () => open({ type: 'MAP', item: item.no }) },
                 { key: 'visibility', label: settings.publicItems.includes(item.no) ? 'Chuyển sang riêng tư' : 'Công khai hạng mục',
                   disabled: pending, onClick: () => void commit({ type: 'VISIBILITY', item: item.no, visible: !settings.publicItems.includes(item.no) }) },
@@ -141,35 +143,35 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
           })),
           { title: `Tổng kết / ${book.scale}`, width: 126, dataIndex: 'total', align: 'right', className: 'velica-table-group-end velica-table-number', render: showMark },
         ]} />
-      <Modal title="Lịch sử sổ điểm" open={Boolean(audit)} footer={null} width={720} onCancel={() => setAudit(undefined)}>
+      <Modal title={translateUI("Lịch sử sổ điểm")} open={Boolean(audit)} footer={null} width={720} onCancel={() => setAudit(undefined)}>
         <RecordTable embedded primaryColumn="Thay đổi" size="small" rowKey="id" dataSource={audit ?? []} scroll={{ x: 620 }}
           locale={{ emptyText: 'Chưa có thay đổi sổ điểm.' }} columns={[
-            { title: 'Thời điểm', width: 156, dataIndex: 'timestamp', render: (time: string) => new Date(time).toLocaleString('vi-VN') },
+            { title: 'Thời điểm', width: 156, dataIndex: 'timestamp', render: (time: string) => new Date(time).toLocaleString(uiLocale) },
             { title: 'Thao tác', width: 112, dataIndex: 'action' },
             { title: 'Người thực hiện', width: 144, dataIndex: 'userName' },
-            { title: 'Thay đổi', dataIndex: 'details', render: (value: string) => <details><summary>Xem thay đổi</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{value}</pre></details> },
+            { title: 'Thay đổi', dataIndex: 'details', render: (value: string) => <details><summary>{translateUI("Xem thay đổi")}</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{value}</pre></details> },
           ]} />
       </Modal>
-      <Modal open={Boolean(edit)} title={title} confirmLoading={pending} onOk={() => void confirm()}
-        onCancel={() => setEdit(undefined)} okText="Xác nhận" cancelText="Hủy">
+      <Modal open={Boolean(edit)} forceRender title={title} confirmLoading={pending} onOk={() => void confirm()}
+        onCancel={() => setEdit(undefined)} okText={translateUI("Xác nhận")} cancelText={translateUI("Hủy")}>
         <Form form={form} layout="vertical">
           {edit?.type === 'MARK' && <Form.Item name="score" label={`Điểm / ${book.scale}`}>
             <InputNumber min={0} max={book.scale} precision={2} />
           </Form.Item>}
           {edit?.type === 'MAP' && <>
-            <Form.Item name="assessmentIds" label="Bài đã công bố kết quả">
+            <Form.Item name="assessmentIds" label={translateUI("Bài đã công bố kết quả")}>
               <Select mode="multiple" options={book.exams.map((exam) => ({ value: exam.id, label: exam.title }))} />
             </Form.Item>
-            <Form.Item name="method" label="Cách tính" rules={[{ required: true }]}>
+            <Form.Item name="method" label={translateUI("Cách tính")} rules={[{ required: true }]}>
               <Select options={[
-                { value: 'SINGLE', label: 'Một bài' }, { value: 'MAX', label: 'Cao nhất' }, { value: 'AVERAGE', label: 'Trung bình' },
+                { value: 'SINGLE', label: translateUI("Một bài") }, { value: 'MAX', label: translateUI("Cao nhất") }, { value: 'AVERAGE', label: translateUI("Trung bình") },
               ]} />
             </Form.Item>
           </>}
           {edit?.type === 'LOCK' && <Form.Item name="acknowledge" valuePropName="checked">
             <Checkbox>Tôi đã kiểm tra và xác nhận khóa sổ nếu còn thời hạn phúc khảo.</Checkbox>
           </Form.Item>}
-          {edit?.type === 'REOPEN' && <Form.Item name="reason" label="Lý do mở lại sổ"
+          {edit?.type === 'REOPEN' && <Form.Item name="reason" label={translateUI("Lý do mở lại sổ")}
             rules={[{ required: true, whitespace: true }]}>
             <Input.TextArea />
           </Form.Item>}

@@ -3,10 +3,12 @@ import React, { useState } from 'react';
 import { Card, Typography, Switch, Input, Button, Alert, message } from 'antd';
 import { ShieldAlert, CheckCircle2 } from 'lucide-react';
 import { systemService } from '../../../api/services';
+import { useI18n } from '../../../i18n/I18n';
 
 const { Title, Text } = Typography;
 
 export const MaintenanceMode: React.FC = () => {
+  const { t } = useI18n();
   const [enabled, setEnabled] = useState(systemService.isMaintenanceMode());
   const [maintenanceMessage, setMaintenanceMessage] = useState(
     'Hệ thống khảo thí Velica đang được nâng cấp bảo trì định kỳ. Quý Thầy/Cô và các bạn Sinh viên vui lòng quay lại sau 30 phút.'
@@ -30,10 +32,10 @@ export const MaintenanceMode: React.FC = () => {
     <div className="animate-fade-in velica-maintenance-wrapper">
       <div className="mb-4">
         <h1 className="velica-page-title">
-          Quản trị Chế độ Bảo trì Hệ thống
+          {t('Quản trị Chế độ Bảo trì Hệ thống')}
         </h1>
         <Text type="secondary" className="velica-page-desc">
-          Tạm dừng truy cập của Sinh viên và Giảng viên trong thời gian nâng cấp cơ sở dữ liệu hoặc triển khai phiên bản mới.
+          {t('Tạm dừng truy cập của Sinh viên và Giảng viên trong thời gian nâng cấp cơ sở dữ liệu hoặc triển khai phiên bản mới.')}
         </Text>
       </div>
 
@@ -42,7 +44,7 @@ export const MaintenanceMode: React.FC = () => {
           <div>
             <div className="d-flex items-center gap-2">
               <span className="velica-cell-title fs-16">
-                Kích hoạt Chế độ Bảo trì (Maintenance Mode)
+                {t('Kích hoạt Chế độ Bảo trì (Maintenance Mode)')}
               </span>
               {enabled ? (
                 <StatusBadge status="MAINTENANCE" />
@@ -51,11 +53,12 @@ export const MaintenanceMode: React.FC = () => {
               )}
             </div>
             <Text type="secondary" className="velica-cell-desc">
-              Khi bật, chỉ tài khoản Quản trị viên (Admin) mới có quyền truy cập vào hệ thống.
+              {t('Khi bật, chỉ tài khoản Quản trị viên (Admin) mới có quyền truy cập vào hệ thống.')}
             </Text>
           </div>
 
           <Switch
+            aria-label={t('Kích hoạt Chế độ Bảo trì (Maintenance Mode)')}
             checked={enabled}
             onChange={handleToggle}
             className={enabled ? 'bg-danger' : undefined}
@@ -64,16 +67,16 @@ export const MaintenanceMode: React.FC = () => {
 
         {enabled ? (
           <Alert
-            message="Hệ thống đang trong chế độ bảo trì"
-            description="Tất cả các phiên làm bài thi và truy cập từ sinh viên/giảng viên sẽ bị tạm hoãn cho đến khi tắt chế độ này."
+            message={t('Hệ thống đang trong chế độ bảo trì')}
+            description={t('Tất cả các phiên làm bài thi và truy cập từ sinh viên/giảng viên sẽ bị tạm hoãn cho đến khi tắt chế độ này.')}
             type="error"
             icon={<ShieldAlert size={20} />}
             className="mb-4 rounded-3"
           />
         ) : (
           <Alert
-            message="Hệ thống hoạt động bình thường"
-            description="Tất cả dịch vụ khảo thí, chấm bài và phòng thi trực tuyến đang sẵn sàng phục vụ."
+            message={t('Hệ thống hoạt động bình thường')}
+            description={t('Tất cả dịch vụ khảo thí, chấm bài và phòng thi trực tuyến đang sẵn sàng phục vụ.')}
             type="success"
             icon={<CheckCircle2 size={20} />}
             className="mb-4 rounded-3"
@@ -82,7 +85,7 @@ export const MaintenanceMode: React.FC = () => {
 
         <div>
           <Text strong className="d-block mb-2 text-primary-color">
-            Thông điệp hiển thị cho người dùng khi vào trang:
+            {t('Thông điệp hiển thị cho người dùng khi vào trang:')}
           </Text>
           <Input.TextArea
             rows={4}
@@ -96,7 +99,7 @@ export const MaintenanceMode: React.FC = () => {
             onClick={handleSaveMessage}
             className="velica-btn-primary"
           >
-            Lưu thông điệp bảo trì
+            {t('Lưu thông điệp bảo trì')}
           </Button>
         </div>
       </Card>

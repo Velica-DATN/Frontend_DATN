@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import React, { useState, useEffect } from 'react';
 import { Alert, Button, Modal, Tag, Typography, message } from 'antd';
@@ -13,6 +14,7 @@ import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 const { Text } = Typography;
 
 export const SyllabusList: React.FC = () => {
+  const { t: translateUI, tError } = useI18n();
   const navigate = useNavigate();
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,7 @@ export const SyllabusList: React.FC = () => {
       message.success('Đã xóa đề cương.');
       await loadData();
     } catch (cause) {
-      message.error(cause instanceof Error ? cause.message : 'Không thể xóa đề cương.');
+      message.error(tError(cause, "Không thể xóa đề cương."));
     }
   };
 
@@ -65,34 +67,34 @@ export const SyllabusList: React.FC = () => {
     <div className="animate-fade-in">
       <header className="velica-page-header">
         <div className="velica-page-header-start">
-          <h1 className="velica-page-title">Đề cương học phần</h1>
+          <h1 className="velica-page-title">{translateUI("Đề cương học phần")}</h1>
         </div>
         <div className="velica-page-header-end">
-          <Button type="primary" onClick={handleOpenCreate}>Tạo đề cương</Button>
+          <Button type="primary" onClick={handleOpenCreate}>{translateUI("Tạo đề cương")}</Button>
         </div>
       </header>
-      <FilterBar initialSearch={search} placeholder="Tìm theo mã hoặc tên đề cương" onSearchChange={setSearch} />
-      {loadError && <Alert className="mb-3" type="error" message="Không thể tải đề cương."
-        action={<Button size="small" onClick={() => void loadData()}>Thử lại</Button>} />}
+      <FilterBar initialSearch={search} placeholder={translateUI("Tìm theo mã hoặc tên đề cương")} onSearchChange={setSearch} />
+      {loadError && <Alert className="mb-3" type="error" message={translateUI("Không thể tải đề cương.")}
+        action={<Button size="small" onClick={() => void loadData()}>{translateUI("Thử lại")}</Button>} />}
       <RecordTable<Syllabus> loading={loading} dataSource={filteredSyllabi} scroll={{ x: 610 }}
         columns={[
           { title: 'Đề cương', key: 'name', render: (_, item) => <>
-            <Link className="velica-cell-title" to={detailPath(item.id)}>{item.name}</Link>
-            <Text type="secondary" className="d-block">{item.code}</Text>
+            <Link className="velica-cell-title" title={item.name} to={detailPath(item.id)}>{item.name}</Link>
+            <Text type="secondary" className="velica-cell-desc-single" title={item.code}>{item.code}</Text>
           </> },
-          { title: 'Chủ đề', width: 84, dataIndex: 'lessonCount' },
+          { title: 'Chủ đề', width: 90, align: 'right', className: 'velica-table-number', dataIndex: 'lessonCount' },
           { title: 'Chuẩn đầu ra', width: 172, key: 'clo', render: (_, item) =>
             item.learningObjectives?.length ? <div className="d-flex flex-wrap gap-1">
               {item.learningObjectives.map((clo) => <Tag className="m-0" key={clo.id || clo.code}>{clo.code}</Tag>)}
             </div> : '—' },
           { title: 'Thao tác', key: 'actions', width: 88, align: 'right', render: (_, item) =>
-            <ActionMenu compact label={`Thao tác đề cương ${item.code}`} items={[
-              { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(item) },
-              { key: 'delete', label: 'Xóa đề cương', danger: true, onClick: () => Modal.confirm({
+            <ActionMenu compact label={translateUI("Thao tác đề cương {name}", { name: item.code })} items={[
+              { key: 'edit', label: translateUI("Chỉnh sửa"), onClick: () => handleOpenEdit(item) },
+              { key: 'delete', label: translateUI("Xóa đề cương"), danger: true, onClick: () => Modal.confirm({
                 icon: null,
                 title: `Xóa đề cương ${item.code}?`,
-                content: 'Đề cương đang được sử dụng có thể không đủ điều kiện xóa.',
-                okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true },
+                content: translateUI("Đề cương đang được sử dụng có thể không đủ điều kiện xóa."),
+                okText: translateUI("Xóa"), cancelText: translateUI("Hủy"), okButtonProps: { danger: true },
                 onOk: () => handleDelete(item.id),
               }) },
             ]} /> },

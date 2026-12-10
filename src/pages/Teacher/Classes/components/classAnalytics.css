@@ -1,4 +1,5 @@
 .class-analytics {
+  container: class-analytics / inline-size;
   display: grid;
   gap: 16px;
   min-width: 0;
@@ -16,8 +17,9 @@
   justify-content: space-between;
 }
 
-.class-analytics-heading h4 {
-  margin-bottom: 4px;
+.class-analytics-heading > div {
+  flex: 1 1 280px;
+  min-width: 0;
 }
 
 .class-analytics-filters {
@@ -25,6 +27,24 @@
   border: 1px solid var(--velica-border);
   border-radius: 8px;
   padding: 10px 14px;
+}
+
+.class-analytics-filter-field {
+  display: grid;
+  flex: 0 1 200px;
+  gap: 4px;
+  min-width: 0;
+}
+
+.class-analytics-filter-field > label {
+  color: var(--velica-text-primary);
+  font-size: var(--velica-font-xs);
+  font-weight: 600;
+}
+
+.class-analytics-filter-total {
+  align-self: end;
+  padding-block: 6px;
 }
 
 .class-analytics-filters--plain {
@@ -50,6 +70,11 @@
 
 .class-analytics-kpis {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid var(--velica-table-row-border);
+  border-radius: var(--radius-lg);
+  background: var(--velica-bg-surface);
+  padding: 4px;
 }
 
 .class-analytics-kpis > div,
@@ -66,8 +91,14 @@
 }
 
 .class-analytics-kpis > div {
-  background: var(--velica-bg-subtle);
+  border-color: transparent;
   color: var(--velica-text-primary);
+}
+
+.class-analytics-kpis > div + div {
+  border-inline-start-color: var(--velica-table-row-border);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
 .class-analytics-kpis > .ant-btn-default:not(:disabled) {
@@ -170,10 +201,11 @@
   gap: 10px;
 }
 
-.class-analytics-exam-heading .ant-btn {
+.class-analytics-exam-heading .class-analytics-exam-link {
   min-width: 0;
   height: auto;
   min-height: 32px;
+  padding-block: 4px;
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: start;
@@ -182,6 +214,10 @@
 .class-analytics-exam-heading strong {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.class-analytics-exam-bars .ant-list-item:first-child {
+  padding-block-start: 0;
 }
 
 .class-analytics-exam-track {
@@ -238,15 +274,31 @@
   padding-left: 6px;
 }
 
-@media (max-width: 900px) {
+@container class-analytics (max-width: 700px) {
   .class-analytics-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 520px) {
+@container class-analytics (max-width: 460px) {
   .class-analytics-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .class-analytics-kpis > :nth-child(3):last-child {
+    grid-column: 1 / -1;
+  }
+
+  .class-analytics-filter-field {
+    flex: 1 1 132px;
+  }
+
+  .class-analytics-heading > .ant-btn {
+    min-height: 44px;
+  }
+
+  .class-analytics-exam-heading .class-analytics-exam-link {
+    min-height: 44px;
   }
 }
 

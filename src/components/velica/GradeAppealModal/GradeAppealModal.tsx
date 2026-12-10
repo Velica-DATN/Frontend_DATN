@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import React, { useState, useEffect } from 'react';
 import {
   Modal,
@@ -31,6 +32,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
   preselectedAssessmentId,
   onSuccess,
 }) => {
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const [form] = Form.useForm();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [selectedSubId, setSelectedSubId] = useState<string | undefined>(preselectedAssessmentId);
@@ -77,7 +79,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
 
       const trimmedReason = values.reason?.trim() || '';
       if (trimmedReason.length < 10) {
-        message.error('Vui lòng nêu rõ lý do phúc khảo bài thi (tối thiểu 10 ký tự, không chứa toàn khoảng trắng)!');
+        message.error(translateUI("Vui lòng nêu rõ lý do phúc khảo bài thi (tối thiểu 10 ký tự, không chứa toàn khoảng trắng)!"));
         return;
       }
 
@@ -90,7 +92,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
       );
 
       if (hasPendingAppeal) {
-        message.error('Bài thi này hiện đã có một đơn phúc khảo đang chờ Giảng viên xử lý! Vui lòng chờ kết quả phản hồi.');
+        message.error(translateUI("Bài thi này hiện đã có một đơn phúc khảo đang chờ Giảng viên xử lý! Vui lòng chờ kết quả phản hồi."));
         setSubmitting(false);
         return;
       }
@@ -108,7 +110,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
         reason: trimmedReason,
       });
 
-      message.success('Đã gửi đơn đề nghị phúc khảo bài thi thành công tới Giảng viên!');
+      message.success(translateUI("Đã gửi đơn đề nghị phúc khảo bài thi thành công tới Giảng viên!"));
       setSubmitting(false);
       onClose();
       if (onSuccess) {
@@ -124,16 +126,16 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
       title={
         <div className="d-flex items-center gap-2">
           <ShieldAlert size={18} className="text-brand-color" />
-          <span className="font-bold text-base">Gửi Đơn Đề nghị Phúc khảo Bài thi</span>
+          <span className="font-bold text-base">{translateUI("Gửi Đơn Đề nghị Phúc khảo Bài thi")}</span>
         </div>
       }
       open={open}
       onCancel={onClose}
-      destroyOnClose
+      forceRender
       width={580}
       footer={[
         <Button key="cancel" onClick={onClose}>
-          Hủy bỏ
+          {translateUI("Hủy bỏ")}
         </Button>,
         <Button
           key="submit"
@@ -141,25 +143,23 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
           loading={submitting}
           onClick={handleSubmit}
           className="velica-btn-primary"
-        >
-          Nộp đơn phúc khảo
-        </Button>,
+        >{translateUI("Nộp đơn phúc khảo")}</Button>,
       ]}
     >
       <div className="py-2">
         <Paragraph className="text-xs text-muted-color mb-3">
-          Sinh viên nộp đơn đề nghị phúc khảo để giảng viên xem lại toàn bộ bài làm trong kỳ thi và thực hiện chấm lại điểm số, ghi nhận xét nếu có sai sót.
+          {translateUI("Sinh viên nộp đơn đề nghị phúc khảo để giảng viên xem lại toàn bộ bài làm trong kỳ thi và thực hiện chấm lại điểm số, ghi nhận xét nếu có sai sót.")}
         </Paragraph>
 
         <Form form={form} layout="vertical">
           {/* 1. Chọn bài thi cần phúc khảo */}
           <Form.Item
             name="submissionId"
-            label={<span className="font-semibold text-xs">Bài thi đề nghị phúc khảo:</span>}
-            rules={[{ required: true, message: 'Vui lòng chọn bài thi cần phúc khảo' }]}
+            label={<span className="font-semibold text-xs">{translateUI("Bài thi đề nghị phúc khảo:")}</span>}
+            rules={[{ required: true, message: translateUI("Vui lòng chọn bài thi cần phúc khảo") }]}
           >
             <Select
-              placeholder="Chọn bài thi đã hoàn thành..."
+              placeholder={translateUI("Chọn bài thi đã hoàn thành...")}
               loading={loading}
               onChange={(subId) => {
                 setSelectedSubId(subId);
@@ -188,14 +188,14 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
 
               <div className="d-flex items-center justify-between pt-2 border-top text-xs flex-wrap gap-2">
                 <div>
-                  <span className="text-muted-color">Điểm bài thi: </span>
+                  <span className="text-muted-color">{translateUI("Điểm bài thi:")} </span>
                   <strong className="text-brand-color fs-15">
                     {activeSubmission.score ?? 0} / {activeSubmission.maxScore} đ
                   </strong>
                 </div>
                 {activeSubmission.submittedAt && (
                   <div className="text-muted-color text-2xs">
-                    Nộp bài: {new Date(activeSubmission.submittedAt).toLocaleString('vi-VN')}
+                    {translateUI("Nộp bài:")} {new Date(activeSubmission.submittedAt).toLocaleString(uiLocale)}
                   </div>
                 )}
               </div>
@@ -207,13 +207,13 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
             name="reason"
             label={<span className="font-semibold text-xs">Nội dung đơn phúc khảo:</span>}
             rules={[
-              { required: true, message: 'Vui lòng nhập nội dung đơn phúc khảo' },
-              { min: 10, message: 'Nội dung phải từ 10 ký tự trở lên' },
+              { required: true, message: translateUI("Vui lòng nhập nội dung đơn phúc khảo") },
+              { min: 10, message: translateUI("Nội dung phải từ 10 ký tự trở lên") },
             ]}
           >
             <TextArea
               rows={5}
-              placeholder="Nhập nội dung đơn đề nghị phúc khảo bài thi gửi cho giảng viên xem xét và chấm lại..."
+              placeholder={translateUI("Nhập nội dung đơn đề nghị phúc khảo bài thi gửi cho giảng viên xem xét và chấm lại...")}
             />
           </Form.Item>
         </Form>

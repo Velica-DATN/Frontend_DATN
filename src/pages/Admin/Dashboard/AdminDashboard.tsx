@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import type { Dayjs } from 'dayjs';
@@ -74,6 +75,7 @@ import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 const { Title, Text, Paragraph } = Typography;
 
 export const AdminDashboard: React.FC = () => {
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const navigate = useNavigate();
   const [usersSource, setUsers] = useState<User[]>([]);
   const [classesSource, setClasses] = useState<ClassRoom[]>([]);
@@ -354,7 +356,7 @@ export const AdminDashboard: React.FC = () => {
       width: 148,
       render: (ts: string) => (
         <span className="font-mono text-xs text-muted-color">
-          {new Date(ts).toLocaleString('vi-VN', {
+          {new Date(ts).toLocaleString(uiLocale, {
             day: '2-digit',
             month: '2-digit',
             hour: '2-digit',
@@ -403,50 +405,48 @@ export const AdminDashboard: React.FC = () => {
       {/* 1. Page Header */}
       <div className="velica-page-header">
         <div>
-          <h1 className="velica-page-title mb-0">
-            Tổng quan hệ thống
-          </h1>
+          <h1 className="velica-page-title mb-0">{translateUI("Tổng quan hệ thống")}</h1>
         </div>
 
         <Space wrap>
-          <Button loading={loading} onClick={() => void loadData()}>Tải lại</Button>
+          <Button loading={loading} onClick={() => void loadData()}>{translateUI("Tải lại")}</Button>
           <Button disabled={loading || loadError || !hasData} onClick={() => downloadCsv('thong-ke-van-hanh.csv', [
             ['Phạm vi', period ? period[0].format('DD/MM/YYYY') + ' – ' + period[1].format('DD/MM/YYYY') : 'Toàn bộ'],
-            ['Cập nhật', loadedAt?.toLocaleString('vi-VN') ?? ''],
+            ['Cập nhật', loadedAt?.toLocaleString(uiLocale) ?? ''],
             ['Chỉ số', 'Số lượng'],
             ['Tài khoản', users.length], ['Lớp học', classes.length],
             ['Đề thi', assessments.length], ['Bài nộp', submissions.length],
             ['Câu hỏi', questions.length], ['Phúc khảo', appeals.length],
-          ])}>Xuất thống kê</Button>
+          ])}>{translateUI("Xuất thống kê")}</Button>
         </Space>
       </div>
 
       <Space wrap className="mb-3">
-        <DatePicker.RangePicker aria-label="Khoảng thời gian thống kê" format="DD/MM/YYYY"
+        <DatePicker.RangePicker aria-label={translateUI("Khoảng thời gian thống kê")} format="DD/MM/YYYY"
           placeholder={['Từ ngày', 'Đến ngày']} value={period}
           onChange={(dates) => setPeriod(dates?.[0] && dates[1] ? [dates[0], dates[1]] : null)} />
-        {loadedAt && <Text type="secondary">Cập nhật {loadedAt.toLocaleString('vi-VN')}</Text>}
+        {loadedAt && <Text type="secondary">{translateUI("Cập nhật") + " "}{loadedAt.toLocaleString(uiLocale)}</Text>}
       </Space>
-      {loadError && <Alert type="error" className="mb-3" message="Không thể tải thống kê vận hành."
+      {loadError && <Alert type="error" className="mb-3" message={translateUI("Không thể tải thống kê vận hành.")}
         description={loadedAt ? 'Đang hiển thị bản dữ liệu tải thành công gần nhất.' : undefined} />}
-      {!loading && !loadError && !hasData && <Empty description="Không có dữ liệu trong khoảng đã chọn." />}
+      {!loading && !loadError && !hasData && <Empty description={translateUI("Không có dữ liệu trong khoảng đã chọn.")} />}
 
       {isMaintenance && (
         <Alert
-          message="Hệ thống đang bật Chế độ Bảo trì (Maintenance Mode)"
-          description="Người dùng không thuộc nhóm Quản trị viên sẽ thấy thông báo tạm dừng dịch vụ."
+          message={translateUI("Hệ thống đang bật Chế độ Bảo trì (Maintenance Mode)")}
+          description={translateUI("Người dùng không thuộc nhóm Quản trị viên sẽ thấy thông báo tạm dừng dịch vụ.")}
           type="error"
           className="mb-4 rounded-3"
         />
       )}
 
-      {loading && !loadedAt && <LoadingState label="Đang tải thống kê vận hành" />}
+      {loading && !loadedAt && <LoadingState label={translateUI("Đang tải thống kê vận hành")} />}
       {loadedAt && hasData && <>
       {/* 2. Core Operational Metrics (Real System Data) */}
       <Row gutter={[12, 12]} className="mb-4">
         <Col xs={24} sm={12} lg={6}>
           <StatCard
-            title="Tài khoản Người dùng"
+            title={translateUI("Tài khoản Người dùng")}
             value={userRoleData.total}
             subtext={`${userRoleData.items.find((i) => i.name === 'Sinh viên')?.value || 0} SV • ${userRoleData.items.find((i) => i.name === 'Giảng viên')?.value || 0} GV • ${userRoleData.items.find((i) => i.name === 'Quản trị viên')?.value || 0} Admin`}
             onClick={() => navigate(ROUTE_PATHS.ADMIN.USERS)}
@@ -454,21 +454,21 @@ export const AdminDashboard: React.FC = () => {
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <StatCard
-            title="Lớp học phần & Đề cương"
+            title={translateUI("Lớp học phần & Đề cương")}
             value={`${classes.length} Lớp`}
             subtext={`${syllabi.length} Đề cương môn học đã ban hành`}
           />
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <StatCard
-            title="Ngân hàng Câu hỏi"
+            title={translateUI("Ngân hàng Câu hỏi")}
             value={`${questions.length} Câu`}
             subtext={`${bloomDifficultyData.length} Mức độ nhận thức chuẩn Bloom`}
           />
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <StatCard
-            title="Đề thi & Kiểm tra"
+            title={translateUI("Đề thi & Kiểm tra")}
             value={`${assessments.length} Đề`}
             subtext={`${assessments.filter((a) => a.status === 'PUBLISHED').length} Đã công bố • ${assessments.filter((a) => a.status === 'DRAFT').length} Bản nháp`}
           />
@@ -486,7 +486,7 @@ export const AdminDashboard: React.FC = () => {
                   <Layers size={18} className="text-brand-color" />
                   <div>
                     <span className="font-bold text-sm text-primary-color">
-                      Cơ Cấu Ngân Hàng Câu Hỏi Theo Thang Đo Bloom
+                      {translateUI("Cơ Cấu Ngân Hàng Câu Hỏi Theo Thang Đo Bloom")}
                     </span>
                     <div className="text-2xs text-muted-color font-normal">
                       Thống kê độ khó câu hỏi phục vụ tự động hóa sinh đề thi
@@ -494,8 +494,7 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
                 <Tag color="purple" className="m-0 font-semibold text-2xs">
-                  {questions.length} Câu hỏi
-                </Tag>
+                  {questions.length}{" " + translateUI("Câu hỏi")}</Tag>
               </div>
             }
             className="velica-card h-100"
@@ -514,7 +513,7 @@ export const AdminDashboard: React.FC = () => {
                           <div className="velica-chart-tooltip bg-white p-2.5 border rounded shadow-sm text-xs">
                             <div className="font-bold text-dark">{data.level}</div>
                             <div className="text-muted-color mt-1">
-                              Số lượng: <strong>{data.count} câu</strong>
+                              Số lượng: <strong>{data.count}{" " + translateUI("câu")}</strong>
                             </div>
                             <div className="text-brand-color">
                               Tỷ trọng: <strong>{data.percentage}%</strong> ngân hàng
@@ -535,10 +534,10 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             <div className="velica-chart-meta-row mt-2 pt-2 border-top d-flex justify-between flex-wrap text-2xs text-secondary-color">
-              <span>Nhận biết (Easy): <strong>{bloomDifficultyData[0]?.count || 0} câu</strong></span>
-              <span>Thông hiểu (Medium): <strong>{bloomDifficultyData[1]?.count || 0} câu</strong></span>
-              <span>Vận dụng (Hard): <strong>{bloomDifficultyData[2]?.count || 0} câu</strong></span>
-              <span>Vận dụng cao (Very Hard): <strong>{bloomDifficultyData[3]?.count || 0} câu</strong></span>
+              <span>Nhận biết (Easy): <strong>{bloomDifficultyData[0]?.count || 0}{" " + translateUI("câu")}</strong></span>
+              <span>Thông hiểu (Medium): <strong>{bloomDifficultyData[1]?.count || 0}{" " + translateUI("câu")}</strong></span>
+              <span>Vận dụng (Hard): <strong>{bloomDifficultyData[2]?.count || 0}{" " + translateUI("câu")}</strong></span>
+              <span>Vận dụng cao (Very Hard): <strong>{bloomDifficultyData[3]?.count || 0}{" " + translateUI("câu")}</strong></span>
             </div>
           </Card>
         </Col>
@@ -586,7 +585,7 @@ export const AdminDashboard: React.FC = () => {
                         return (
                           <div className="velica-chart-tooltip bg-white p-2 border rounded shadow-sm text-xs">
                             <div className="font-bold" style={{ color: data.color }}>{data.name}</div>
-                            <div>Số lượng: <strong>{data.value} câu</strong></div>
+                            <div>Số lượng: <strong>{data.value}{" " + translateUI("câu")}</strong></div>
                             <div>Tỷ trọng: <strong>{data.percentage}%</strong></div>
                           </div>
                         );
@@ -636,8 +635,7 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
                 <Tag color="blue" className="m-0 font-semibold text-2xs">
-                  {assessments.length} Bài thi
-                </Tag>
+                  {assessments.length}{" " + translateUI("Bài thi")}</Tag>
               </div>
             }
             className="velica-card h-100"
@@ -698,8 +696,7 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
                 <Tag color="cyan" className="m-0 font-semibold text-2xs">
-                  {submissionStatus.total} Bài nộp
-                </Tag>
+                  {submissionStatus.total}{" " + translateUI("Bài nộp")}</Tag>
               </div>
             }
             className="velica-card h-100"
@@ -805,7 +802,7 @@ export const AdminDashboard: React.FC = () => {
                   className="p-0 text-brand-color text-xs"
                   onClick={() => navigate(`${ROUTE_PATHS.ADMIN.AUDIT_LOGS}?type=APPEAL`)}
                 >
-                  Xem thanh tra phúc khảo <ArrowRight size={12} className="inline ms-0.5" />
+                  {translateUI("Xem thanh tra phúc khảo")} <ArrowRight size={12} className="inline ms-0.5" />
                 </Button>
               </div>
             </div>
@@ -824,7 +821,7 @@ export const AdminDashboard: React.FC = () => {
                   </span>
                 </div>
                 <Tag color="cyan" className="m-0 text-2xs">
-                  {userRoleData.activePercent}% Hoạt động
+                  {userRoleData.activePercent}{translateUI("% Hoạt động")}
                 </Tag>
               </div>
             }
@@ -834,7 +831,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="p-3 bg-light rounded-2 border">
                 <div className="d-flex justify-between items-center text-xs mb-1">
                   <span className="text-secondary-color">Tài khoản đang kích hoạt:</span>
-                  <strong className="text-success fs-15">{userRoleData.activeCount} / {userRoleData.total} tài khoản</strong>
+                  <strong className="text-success fs-15">{userRoleData.activeCount} / {userRoleData.total} {translateUI("tài khoản")}</strong>
                 </div>
                 <Progress percent={userRoleData.activePercent} strokeColor="#06B6D4" size="small" showInfo={false} />
               </div>
@@ -864,7 +861,7 @@ export const AdminDashboard: React.FC = () => {
                   className="p-0 text-brand-color text-xs"
                   onClick={() => navigate(ROUTE_PATHS.ADMIN.USERS)}
                 >
-                  Quản lý tài khoản <ArrowRight size={12} className="inline ms-0.5" />
+                  {translateUI("Quản lý tài khoản")} <ArrowRight size={12} className="inline ms-0.5" />
                 </Button>
               </div>
             </div>
@@ -883,7 +880,7 @@ export const AdminDashboard: React.FC = () => {
               <Users size={18} />
             </div>
             <div className="flex-1">
-              <span className="velica-cell-title">Quản lý người dùng</span>
+              <span className="velica-cell-title">{translateUI("Quản lý người dùng")}</span>
               <span className="velica-cell-desc">Cấp tài khoản, quản lý trạng thái truy cập</span>
             </div>
             <ArrowRight size={14} className="text-muted-color" />
@@ -920,7 +917,7 @@ export const AdminDashboard: React.FC = () => {
               onClick={() => navigate(ROUTE_PATHS.ADMIN.AUDIT_LOGS)}
               className="p-0 font-medium text-brand-color"
             >
-              Xem tất cả nhật ký <ArrowRight size={13} className="ml-1 inline" />
+              {translateUI("Xem tất cả nhật ký")} <ArrowRight size={13} className="ml-1 inline" />
             </Button>
           </div>
         }

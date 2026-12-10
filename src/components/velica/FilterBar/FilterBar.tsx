@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import React, { useState, useEffect, useRef } from 'react';
 import { Input, Button } from 'antd';
 import { Search, X } from 'lucide-react';
@@ -19,6 +20,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   onClearFilters,
   hasActiveFilters = false,
 }) => {
+  const { t: translateUI } = useI18n();
   const [searchTerm, setSearchTerm] = useState(initialSearch);
   const lastSearch = useRef(initialSearch);
   const notifySearch = useRef(onSearchChange);
@@ -48,8 +50,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       <div className="velica-filterbar-left">
         <div className="velica-filterbar-search-wrap">
           <Input
-            placeholder={placeholder}
-            aria-label={placeholder}
+            placeholder={translateUI(placeholder)}
+            aria-label={translateUI(placeholder)}
             prefix={<Search size={16} aria-hidden />}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -64,9 +66,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         <Button
           size="small"
           onClick={handleClear}
-        >
-          Xóa bộ lọc
-        </Button>
+        >{translateUI("Xóa bộ lọc")}</Button>
       )}
     </div>
   );

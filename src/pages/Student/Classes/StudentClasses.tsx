@@ -1,3 +1,4 @@
+import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Form, Input, Modal, Typography, message } from 'antd';
@@ -11,6 +12,7 @@ import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { useNavigate } from 'react-router-dom';
 
 export const StudentClasses = () => {
+  const { t: translateUI } = useI18n();
   const navigate = useNavigate();
   const [classes, setClasses] = useState<ClassRoom[]>([]);
   const [loading, setLoading] = useState(true);
@@ -18,7 +20,7 @@ export const StudentClasses = () => {
   const [search, setSearch] = useListViewState('search', '');
   const [joinOpen, setJoinOpen] = useState(false);
   const [joining, setJoining] = useState(false);
-  const [joinError, setJoinError] = useState('');
+  const [joinError, setJoinError] = useLocalizedError();
   const [form] = Form.useForm<{ code: string }>();
 
   const load = async () => {
@@ -41,7 +43,7 @@ export const StudentClasses = () => {
       message.success('Đã tham gia lớp học.');
       await load();
     } catch (error) {
-      setJoinError(error instanceof Error ? error.message : 'Không thể tham gia lớp.');
+      setJoinError(error, "Không thể tham gia lớp.");
     } finally { setJoining(false); }
   };
 
@@ -51,18 +53,18 @@ export const StudentClasses = () => {
 
   return <div className="animate-fade-in">
     <header className="velica-page-header">
-      <div className="velica-page-header-start"><h1 className="velica-page-title">Lớp học của tôi</h1></div>
+      <div className="velica-page-header-start"><h1 className="velica-page-title">{translateUI("Lớp học của tôi")}</h1></div>
       <div className="velica-page-header-end">
         <Button type="primary" onClick={() => {
           form.resetFields();
           setJoinError('');
           setJoinOpen(true);
-        }}>Tham gia bằng mã</Button>
+        }}>{translateUI("Tham gia bằng mã")}</Button>
       </div>
     </header>
-    <FilterBar initialSearch={search} placeholder="Tìm theo tên lớp, mã lớp hoặc giảng viên" onSearchChange={setSearch} />
-    {loadError && <Alert type="error" className="mb-3" message="Không thể tải danh sách lớp."
-      action={<Button size="small" onClick={() => void load()}>Thử lại</Button>} />}
+    <FilterBar initialSearch={search} placeholder={translateUI("Tìm theo tên lớp, mã lớp hoặc giảng viên")} onSearchChange={setSearch} />
+    {loadError && <Alert type="error" className="mb-3" message={translateUI("Không thể tải danh sách lớp.")}
+      action={<Button size="small" onClick={() => void load()}>{translateUI("Thử lại")}</Button>} />}
     <RecordTable<ClassRoom> loading={loading} dataSource={visible} scroll={{ x: 640 }} columns={[
       { title: 'Lớp học', key: 'name', render: (_, item) => <>
         <Link className="velica-cell-title" to={classPath(item.id)}>{item.name}</Link>
@@ -71,15 +73,15 @@ export const StudentClasses = () => {
       { title: 'Giảng viên', dataIndex: 'teacherName', width: 150 },
       { title: 'Đề cương', dataIndex: 'syllabusName', width: 172 },
       { title: 'Thao tác', key: 'actions', width: 96, align: 'right', render: (_, item) =>
-        <ActionMenu compact label={'Thao tác lớp ' + item.code} items={[
-          { key: 'assessments', label: 'Bài kiểm tra', onClick: () => navigate(classPath(item.id) + '?tab=assessments') },
+        <ActionMenu compact label={translateUI("Thao tác lớp {name}", { name: item.code })} items={[
+          { key: 'assessments', label: translateUI("Bài kiểm tra"), onClick: () => navigate(classPath(item.id) + '?tab=assessments') },
         ]} /> },
     ]} />
-    <Modal title="Tham gia lớp bằng mã" open={joinOpen} onCancel={() => { if (!joining) setJoinOpen(false); }}
-      onOk={() => form.submit()} confirmLoading={joining} okText="Tham gia" cancelText="Hủy">
+    <Modal title={translateUI("Tham gia lớp bằng mã")} open={joinOpen} forceRender onCancel={() => { if (!joining) setJoinOpen(false); }}
+      onOk={() => form.submit()} confirmLoading={joining} okText="Tham gia" cancelText={translateUI("Hủy")}>
       <Form form={form} layout="vertical" onFinish={join} disabled={joining} onValuesChange={() => setJoinError('')}>
-        <Form.Item name="code" label="Mã lớp do giảng viên cung cấp"
-          rules={[{ required: true, whitespace: true, message: 'Nhập mã lớp.' }]}
+        <Form.Item name="code" label={translateUI("Mã lớp do giảng viên cung cấp")}
+          rules={[{ required: true, whitespace: true, message: translateUI("Nhập mã lớp.") }]}
           validateStatus={joinError ? 'error' : undefined} help={joinError || undefined}>
           <Input autoComplete="off" />
         </Form.Item>

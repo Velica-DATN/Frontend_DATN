@@ -1,3 +1,4 @@
+import { useI18n, useLocalizedError } from "../../i18n/I18n";
 import { TableValidationCell } from './TableValidationCell';
 import { RecordTable } from './RecordTable';
 import { useState, type ReactNode } from 'react';
@@ -54,9 +55,10 @@ interface CsvImportProps {
 }
 
 export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onComplete, renderTrigger }: CsvImportProps) => {
+  const { t: translateUI } = useI18n();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<CsvPreviewRow[]>([]);
-  const [error, setError] = useState('');
+  const [error, setError] = useLocalizedError();
   const [busy, setBusy] = useState(false);
   const [onlyErrors, setOnlyErrors] = useState(false);
   const invalid = rows.filter((row) => row.errors.length > 0);
@@ -76,7 +78,7 @@ export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onC
       if (!result.length) throw new Error('CSV chưa có dữ liệu.');
       setRows(await preview(result));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể đọc CSV.');
+      setError(cause, "Không thể đọc CSV.");
     } finally {
       setBusy(false);
     }
@@ -91,7 +93,7 @@ export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onC
       setOpen(false);
       onComplete();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể xác nhận nhập CSV.');
+      setError(cause, "Không thể xác nhận nhập CSV.");
     } finally {
       setBusy(false);
     }
@@ -101,18 +103,17 @@ export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onC
   return <>
     {renderTrigger ? renderTrigger(show) : <Button onClick={show}>{title}</Button>}
     <Modal width="min(900px, calc(100vw - 32px))" open={open} title={title} onCancel={() => { if (!busy) setOpen(false); }} onOk={() => void apply()}
-      confirmLoading={busy} okText="Xác nhận nhập" cancelText="Hủy"
+      confirmLoading={busy} okText={translateUI("Xác nhận nhập")} cancelText={translateUI("Hủy")}
       okButtonProps={{ disabled: !rows.length || invalid.length > 0 }}>
       <p>Tiêu đề file: <code>{header.join(',')}</code></p>
       {extendedHeader && <p>Để gắn bài học và CLO: <code>{extendedHeader.join(',')}</code></p>}
       <Upload accept=".csv,text/csv" showUploadList={false} beforeUpload={(file) => { void read(file); return false; }}>
-        <Button loading={busy}>Chọn CSV</Button>
+        <Button loading={busy}>{translateUI("Chọn CSV")}</Button>
       </Upload>
       {error && <Alert className="mt-2" type="error" message={error} />}
       {rows.length > 0 && <div className="d-flex flex-wrap gap-3 mt-3">
-        <span role="status">{rows.length - invalid.length}/{rows.length} dòng hợp lệ</span>
-        {invalid.length > 0 && <Checkbox checked={onlyErrors} onChange={(event) => setOnlyErrors(event.target.checked)}>
-          Chỉ xem {invalid.length} dòng lỗi
+        <span role="status">{rows.length - invalid.length}/{rows.length} {translateUI("dòng hợp lệ")}</span>
+        {invalid.length > 0 && <Checkbox checked={onlyErrors} onChange={(event) => setOnlyErrors(event.target.checked)}>{translateUI("Chỉ xem") + " "}{invalid.length} {translateUI("dòng lỗi")}
         </Checkbox>}
       </div>}
       <RecordTable<CsvPreviewRow> embedded primaryColumn="Nội dung" className="mt-3" rowKey="line" size="small" key={String(onlyErrors)} dataSource={onlyErrors ? invalid : rows} scroll={{ x: 540 }} pagination={{ defaultPageSize: 8 }}

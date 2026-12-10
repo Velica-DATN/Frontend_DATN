@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -19,6 +20,7 @@ import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 
 
 export const StudentAssessments: React.FC = () => {
+  const { t: translateUI } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -96,7 +98,7 @@ export const StudentAssessments: React.FC = () => {
             <span className="velica-cell-title font-semibold">{title}</span>
           </Tooltip>
           <span className="velica-cell-desc-single text-xs text-muted-color d-block truncate">
-            {record.className ?? 'Chưa có tên lớp'} • Trọng số: <strong>{record.weight}%</strong> • {record.totalQuestions} câu hỏi
+            {record.className ?? translateUI("Chưa có tên lớp")} • Trọng số: <strong>{record.weight}%</strong> • {record.totalQuestions} {translateUI("câu hỏi")}
           </span>
         </div>
       ),
@@ -107,11 +109,11 @@ export const StudentAssessments: React.FC = () => {
       key: 'type',
       width: 110,
       render: (type: string) => {
-        if (type === 'HOMEWORK') return <span>Bài tập về nhà</span>;
-        if (type === 'QUIZ') return <span>Trắc nghiệm</span>;
-        if (type === 'MIDTERM') return <span>Giữa kỳ</span>;
-        if (type === 'FINAL') return <span>Cuối kỳ</span>;
-        if (type === 'ASSIGNMENT') return <span>Bài tập lớn</span>;
+        if (type === 'HOMEWORK') return <span>{translateUI("Bài tập về nhà")}</span>;
+        if (type === 'QUIZ') return <span>{translateUI("Trắc nghiệm")}</span>;
+        if (type === 'MIDTERM') return <span>{translateUI("Giữa kỳ")}</span>;
+        if (type === 'FINAL') return <span>{translateUI("Cuối kỳ")}</span>;
+        if (type === 'ASSIGNMENT') return <span>{translateUI("Bài tập lớn")}</span>;
         return <span>{type}</span>;
       },
     },
@@ -131,7 +133,7 @@ export const StudentAssessments: React.FC = () => {
           return (
             <div>
               <div className={sub.score !== null ? 'velica-score-high' : 'text-warning-color font-semibold'}>
-                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : 'Chưa công bố'}
+                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : translateUI("Chưa công bố")}
               </div>
               <StatusBadge status={sub.gradingStatus} size="sm" />
             </div>
@@ -155,15 +157,13 @@ export const StudentAssessments: React.FC = () => {
               size="small"
               onClick={() => handleOpenReview(sub)}
               className="velica-btn-action"
-            >
-              Xem bài làm
-            </Button>
+            >{translateUI("Xem bài làm")}</Button>
           );
         }
 
         const instructions = ROUTE_PATHS.STUDENT.ASSESSMENT_INSTRUCTIONS.replace(':id', encodeURIComponent(record.id));
         if (record.status === 'CLOSED' || (record.endTime && Date.parse(record.endTime) <= Date.now())) {
-          return <Typography.Text type="secondary">Đã đóng ca</Typography.Text>;
+          return <Typography.Text type="secondary">{translateUI("Đã đóng ca")}</Typography.Text>;
         }
 
         return <Button size="small" onClick={() => navigate(instructions)}>
@@ -179,7 +179,7 @@ export const StudentAssessments: React.FC = () => {
       <div className="velica-page-header">
         <div className="velica-page-header-start">
           <h1 className="velica-page-title">
-            Bài thi và bài tập
+            {translateUI("Bài thi và bài tập")}
           </h1>
         </div>
       </div>
@@ -188,7 +188,7 @@ export const StudentAssessments: React.FC = () => {
       <div className="velica-filter-toolbar">
         <div className="velica-filter-search">
           <FilterBar initialSearch={search}
-            placeholder="Tìm kiếm bài thi theo tên hoặc lớp học phần..."
+            placeholder={translateUI("Tìm kiếm bài thi theo tên hoặc lớp học phần...")}
             onSearchChange={(val) => {
               setSearch(val);
               setPage(1);
@@ -203,9 +203,9 @@ export const StudentAssessments: React.FC = () => {
             setPage(1);
           }}
           options={[
-            { label: `Tất cả (${publishedAssessments.length})`, value: 'ALL' },
-            { label: `Chưa nộp (${pendingCount})`, value: 'PENDING' },
-            { label: `Đã nộp (${completedCount})`, value: 'COMPLETED' },
+            { label: translateUI("Tất cả ({count})", { count: publishedAssessments.length }), value: 'ALL' },
+            { label: translateUI("Chưa nộp ({count})", { count: pendingCount }), value: 'PENDING' },
+            { label: translateUI("Đã nộp ({count})", { count: completedCount }), value: 'COMPLETED' },
           ]}
         />
       </div>
@@ -221,7 +221,7 @@ export const StudentAssessments: React.FC = () => {
             pageSize: pageSize,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
-            showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài thi`,
+            showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} bài thi", { first, last, total }),
             onChange: (p, ps) => {
               setPage(p);
               setPageSize(ps);

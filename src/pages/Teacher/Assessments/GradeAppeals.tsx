@@ -1,3 +1,4 @@
+import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { ManualGrading } from './ManualGrading';
@@ -10,11 +11,13 @@ import { APPEAL_STATUS } from '../../../constants/assessmentConstants';
 import { Assessment, GradeAppeal } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
+import { LoadingState } from '../../../components/velica/LoadingState';
 
 type Filter = 'ALL' | 'PENDING' | 'RESOLVED';
 type Decision = typeof APPEAL_STATUS.APPROVED | typeof APPEAL_STATUS.REJECTED;
 
 export const GradeAppeals = () => {
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -23,13 +26,16 @@ export const GradeAppeals = () => {
   const [examId, setExamId] = useListViewState('examId', id);
   const [filter, setFilter] = useListViewState<Filter>('filter', 'ALL');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [decisionError, setDecisionError] = useState('');
-  const [block, setBlock] = useState<string | null>();
+  const [error, setError] = useLocalizedError();
+  const [decisionError, setDecisionError] = useLocalizedError();
+  const [decisionState, setDecisionState] = useState<Awaited<ReturnType<typeof gradingService.getAppealDecisionState>>>();
+  const [decisionCheckError, setDecisionCheckError] = useLocalizedError();
+  const [decisionRetry, setDecisionRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [form] = Form.useForm<{ response: string; score?: number }>();
   const selected = entries.find((entry) => entry.id === params.get('appealId'));
-  const canDecide = Boolean(selected && block === null);
+  const isPending = selected?.status === APPEAL_STATUS.PENDING;
+  const canDecide = isPending && decisionState?.status === 'READY';
 
   const refresh = async (assessmentId?: string) => {
     setLoading(true);
@@ -39,7 +45,7 @@ export const GradeAppeals = () => {
       setEntries(appeals);
       setExams(assessments);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể tải danh sách phúc khảo.');
+      setError(cause, "Không thể tải danh sách phúc khảo.");
     } finally {
       setLoading(false);
     }
@@ -48,16 +54,17 @@ export const GradeAppeals = () => {
   useEffect(() => { void refresh(examId); }, [id]);
   useEffect(() => {
     let active = true;
-    setBlock(undefined);
+    setDecisionState(undefined);
     setDecisionError('');
-    if (selected) {
+    setDecisionCheckError('');
+    if (selected?.status === APPEAL_STATUS.PENDING) {
       form.setFieldsValue({ score: selected.updatedScore ?? selected.currentScore, response: selected.teacherResponse ?? '' });
       void gradingService.getAppealDecisionState(selected.id)
-        .then((reason) => { if (active) setBlock(reason); })
-        .catch((cause) => { if (active) setBlock(cause instanceof Error ? cause.message : 'Không thể kiểm tra điều kiện xử lý.'); });
+        .then((state) => { if (active) setDecisionState(state); })
+        .catch((cause) => { if (active) setDecisionCheckError(cause, "Không thể kiểm tra điều kiện xử lý."); });
     }
     return () => { active = false; };
-  }, [selected, form]);
+  }, [selected, form, decisionRetry]);
 
   const decide = async (decision: Decision) => {
     if (!selected || !canDecide || busy) return;
@@ -69,9 +76,9 @@ export const GradeAppeals = () => {
       const current = await gradingService.respondAppeal(selected.id, decision, fields.response,
         decision === APPEAL_STATUS.APPROVED && fields.score !== selected.currentScore ? fields.score : undefined);
       setEntries((items) => items.map((item) => item.id === current.id ? { ...current } : item));
-      message.success('Đã lưu quyết định phúc khảo.');
+      message.success(translateUI("Đã lưu quyết định phúc khảo."));
     } catch (cause) {
-      setDecisionError(cause instanceof Error ? cause.message : 'Không thể lưu quyết định.');
+      setDecisionError(cause, "Không thể lưu quyết định.");
     } finally {
       setBusy(false);
     }
@@ -84,43 +91,55 @@ export const GradeAppeals = () => {
     <DetailHeading title={'Phúc khảo · ' + selected.studentName}
       parent={{ to: id ? ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', id) : ROUTE_PATHS.TEACHER.GRADE_APPEALS, label: 'Phúc khảo' }}
       ancestor={id ? { to: ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id), label: 'Kết quả bài thi' } : undefined}
-      currentLabel="Chi tiết đơn" onParentClick={(to) => { if (!busy) navigate(to); }} />
+      currentLabel={translateUI("Chi tiết đơn")} onParentClick={(to) => { if (!busy) navigate(to); }} />
     <div className="velica-appeal-workspace">
-    <Card size="small" title="Đơn phúc khảo" className="velica-score-panel">
+    <Card size="small" title={<h2>{translateUI("Đơn phúc khảo")}</h2>} className="velica-score-panel velica-reading-panel">
       <Space direction="vertical" size="middle" className="w-100">
           <Descriptions column={1} items={[
-            { key: 'exam', label: 'Bài thi', children: selected.assessmentTitle },
-            { key: 'score', label: 'Điểm khi gửi đơn', children: `${selected.currentScore} / ${selected.maxPoints}` },
-            { key: 'status', label: 'Trạng thái', children: <StatusBadge status={selected.status} /> },
-            ...(selected.updatedScore != null ? [{ key: 'new', label: 'Điểm sau quyết định', children: selected.updatedScore }] : []),
+            { key: 'exam', label: translateUI("Bài thi"), children: selected.assessmentTitle },
+            { key: 'score', label: translateUI("Điểm khi gửi đơn"), children: `${selected.currentScore} / ${selected.maxPoints}` },
+            { key: 'status', label: translateUI("Trạng thái"), children: <StatusBadge status={selected.status} /> },
+            ...(selected.updatedScore != null ? [{ key: 'new', label: translateUI("Điểm sau quyết định"), children: selected.updatedScore }] : []),
           ]} />
-          <section className="velica-detail-section">
-            <h3>Yêu cầu của sinh viên</h3>
-            <Typography.Paragraph className="mb-0">{selected.reason}</Typography.Paragraph>
-          </section>
-          {block && <Alert type="info" message={block} />}
+          {isPending && !decisionState && !decisionCheckError &&
+            <LoadingState variant="inline" label={translateUI("Đang kiểm tra điều kiện điều chỉnh điểm")} />}
+          {decisionCheckError && <Alert type="error" message={decisionCheckError}
+            action={<Button size="small" onClick={() => setDecisionRetry((value) => value + 1)}>{translateUI("Thử lại")}</Button>} />}
+          {decisionState?.status === 'LOCKED' && <Alert type="warning" message={decisionState.reason}
+            action={<Button size="small" onClick={() => navigate(
+              ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', encodeURIComponent(decisionState.classId)) + '?tab=gradebook',
+            )}>{translateUI("Mở sổ điểm")}</Button>} />}
+          {decisionState?.status === 'UNPUBLISHED' && <Alert type="info" message={decisionState.reason}
+            action={<Button size="small" onClick={() => navigate(
+              ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', encodeURIComponent(selected.assessmentId)),
+            )}>{translateUI("Xem kết quả")}</Button>} />}
           {decisionError && <Alert type="error" message={decisionError} />}
-          {canDecide ? <Form form={form} layout="vertical">
-            <Form.Item name="score" label={`Điểm sau quyết định / ${selected.maxPoints}`} extra="Giữ nguyên nếu quyết định không làm đổi điểm."
-              rules={[{ required: true }, { type: 'number', min: 0, max: selected.maxPoints }]}>
-              <InputNumber min={0} max={selected.maxPoints} precision={2} />
+          {isPending ? <Form form={form} layout="vertical" disabled={!canDecide || busy}>
+            <Form.Item name="score" label={translateUI("Điểm sau phúc khảo")} extra={`Thang điểm ${selected.maxPoints}. Điểm chỉ cập nhật khi chấp nhận đơn.`}
+              rules={[{ required: true, message: translateUI("Nhập điểm sau phúc khảo.") },
+                { type: 'number', min: 0, max: selected.maxPoints, message: `Điểm phải từ 0 đến ${selected.maxPoints}.` }]}>
+              <InputNumber className="w-100" min={0} max={selected.maxPoints} precision={2} />
             </Form.Item>
-            <Form.Item name="response" label="Lý do quyết định" rules={[{ required: true, whitespace: true, message: 'Hãy nhập lý do quyết định.' }]}>
+            <Form.Item name="response" label={translateUI("Lý do quyết định")} rules={[{ required: true, whitespace: true, message: translateUI("Hãy nhập lý do quyết định.") }]}>
               <Input.TextArea rows={4} />
             </Form.Item>
           </Form> : selected.teacherResponse && <section className="velica-detail-section">
-            <h3>Phản hồi của giảng viên</h3>
+            <h3>{translateUI("Phản hồi của giảng viên")}</h3>
             <Typography.Paragraph className="mb-0">{selected.teacherResponse}</Typography.Paragraph>
           </section>}
 
       {canDecide && <div className="velica-page-header-end">
-        <Button danger disabled={busy} onClick={() => void decide(APPEAL_STATUS.REJECTED)}>Từ chối đơn</Button>
-        <Button type="primary" disabled={busy} onClick={() => void decide(APPEAL_STATUS.APPROVED)}>Chấp nhận đơn</Button>
+        <Button danger disabled={busy} onClick={() => void decide(APPEAL_STATUS.REJECTED)}>{translateUI("Từ chối đơn")}</Button>
+        <Button type="primary" disabled={busy} onClick={() => void decide(APPEAL_STATUS.APPROVED)}>{translateUI("Chấp nhận đơn")}</Button>
       </div>}
+          <section className="velica-detail-section">
+            <h3>{translateUI("Yêu cầu của sinh viên")}</h3>
+            <Typography.Paragraph className="mb-0">{selected.reason}</Typography.Paragraph>
+          </section>
       </Space>
     </Card>
     <section className="velica-appeal-evidence">
-      <h2 className="velica-section-title">Bài làm và rubric</h2>
+      <h2 className="velica-section-title">{translateUI("Bài làm và rubric")}</h2>
       <ManualGrading embeddedSubmissionId={selected.submissionId} />
     </section>
     </div>
@@ -128,29 +147,29 @@ export const GradeAppeals = () => {
 
   return (
     <Space direction="vertical" size="large" className="w-100">
-      <DetailHeading title="Phúc khảo" parent={id ? { to: ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id), label: 'Kết quả bài thi' } : undefined}
+      <DetailHeading title={translateUI("Phúc khảo")} parent={id ? { to: ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id), label: 'Kết quả bài thi' } : undefined}
          />
       <Card size="small">
         <Space wrap>
           <Segmented<Filter> value={filter} onChange={setFilter} options={[
-            { value: 'ALL', label: 'Tất cả' },
-            { value: 'PENDING', label: `Chờ xử lý (${entries.filter((item) => item.status === APPEAL_STATUS.PENDING).length})` },
-            { value: 'RESOLVED', label: 'Đã xử lý' },
+            { value: 'ALL', label: translateUI("Tất cả") },
+            { value: 'PENDING', label: translateUI("Chờ xử lý ({count})", { count: entries.filter((item) => item.status === APPEAL_STATUS.PENDING).length }) },
+            { value: 'RESOLVED', label: translateUI("Đã xử lý") },
           ]} />
-          {!id && <Select aria-label="Lọc bài thi" allowClear placeholder="Tất cả bài thi" style={{ minWidth: 220 }}
+          {!id && <Select aria-label={translateUI("Lọc bài thi")} allowClear placeholder={translateUI("Tất cả bài thi")} style={{ minWidth: 220 }}
             value={examId} options={exams.map((exam) => ({ label: exam.title, value: exam.id }))}
             onChange={(value) => { setExamId(value); void refresh(value); }} />}
         </Space>
       </Card>
-      {error && <Alert type="error" message={error} action={<Button onClick={() => void refresh(examId)}>Thử lại</Button>} />}
+      {error && <Alert type="error" message={error} action={<Button onClick={() => void refresh(examId)}>{translateUI("Thử lại")}</Button>} />}
       <RecordTable<GradeAppeal> primaryColumn="Bài thi" rowKey="id" dataSource={rows} loading={loading} scroll={{ x: 720 }}
-        locale={{ emptyText: 'Chưa có đơn phù hợp.' }} columns={[
-          { title: 'Sinh viên', width: 166, dataIndex: 'studentName' },
+        locale={{ emptyText: translateUI("Chưa có đơn phù hợp.") }} columns={[
+          { title: 'Sinh viên', dataIndex: 'studentName' },
           { title: 'Bài thi', dataIndex: 'assessmentTitle' },
-          { title: 'Ngày gửi', width: 106, render: (_, entry) => new Date(entry.createdAt).toLocaleDateString('vi-VN') },
+          { title: 'Ngày gửi', width: 106, render: (_, entry) => new Date(entry.createdAt).toLocaleDateString(uiLocale) },
           { title: 'Trạng thái', width: 116, render: (_, entry) => <StatusBadge status={entry.status} /> },
-          { title: 'Thao tác', width: 134, render: (_, entry) => <Button type={entry.status === APPEAL_STATUS.PENDING ? 'primary' : 'default'}
-            onClick={() => setParams({ appealId: entry.id })}>{entry.status === APPEAL_STATUS.PENDING ? 'Mở đơn' : 'Xem quyết định'}</Button> },
+          { title: 'Thao tác', width: 134, render: (_, entry) => <Button size="small" type={entry.status === APPEAL_STATUS.PENDING ? 'primary' : 'default'}
+            onClick={() => setParams({ appealId: entry.id })}>{entry.status === APPEAL_STATUS.PENDING ? translateUI("Mở đơn") : translateUI("Xem quyết định")}</Button> },
         ]} />
     </Space>
   );

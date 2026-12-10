@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { Checkbox, Image, Input, Radio, Space, Tag, Typography } from 'antd';
 import { QUESTION_TYPE, type QuestionType } from '../../../constants/assessmentConstants';
 import type { Question } from '../../../interfaces/velica.interfaces';
@@ -43,24 +44,28 @@ export function resolveAnswerSelection(value: string, type: QuestionType, option
 }
 
 export function QuestionOptionLabel({ type, index, text }: { type: QuestionType; index: number; text: string }) {
+  const { t } = useI18n();
+  const label = type === QUESTION_TYPE.TRUE_FALSE && (text === 'Đúng' || text === 'Sai') ? t(text) : text;
   return <span className="question-option-label">
     {type !== QUESTION_TYPE.TRUE_FALSE && <span className="question-option-key">{type === QUESTION_TYPE.FILL_BLANK ? index + 1 : optionLetter(index)}</span>}
-    <span className="question-option-text"><MathRenderer content={text || 'Chưa nhập nội dung'} /></span>
+    <span className="question-option-text"><MathRenderer content={label || t('Chưa nhập nội dung')} /></span>
   </span>;
 }
 
 export type QuestionContent = Pick<Question, 'content' | 'type' | 'options' | 'explanation' | 'imageUrl' | 'imageAlt' | 'fillBlankMatch'>;
 
 export function QuestionPrompt({ content, imageUrl, imageAlt }: Pick<Question, 'content' | 'imageUrl' | 'imageAlt'>) {
+  const { t: translateUI } = useI18n();
   return <div className="question-prompt">
-    {content?.trim() ? <MathRenderer content={content} /> : <Typography.Text type="secondary">Chưa nhập nội dung câu hỏi.</Typography.Text>}
-    {imageUrl && <Image src={imageUrl} alt={imageAlt?.trim() || 'Ảnh đính kèm câu hỏi'} />}
+    {content?.trim() ? <MathRenderer content={content} /> : <Typography.Text type="secondary">{translateUI("Chưa nhập nội dung câu hỏi.")}</Typography.Text>}
+    {imageUrl && <Image src={imageUrl} alt={imageAlt?.trim() || translateUI('Ảnh đính kèm câu hỏi')} />}
   </div>;
 }
 
 export function QuestionView({ question, showAnswers = false, rubricName, selected = [], review = false }: {
   question: QuestionContent; showAnswers?: boolean; rubricName?: string; selected?: string[]; review?: boolean;
 }) {
+  const { t: translateUI } = useI18n();
   const { type, options, explanation } = question;
   const essay = type === QUESTION_TYPE.ESSAY;
   const blank = type === QUESTION_TYPE.FILL_BLANK;
@@ -69,35 +74,35 @@ export function QuestionView({ question, showAnswers = false, rubricName, select
   return <div className="question-view">
     <QuestionPrompt content={question.content} imageUrl={question.imageUrl} imageAlt={question.imageAlt} />
     {showOptions && <section className="question-view-section">
-      <Typography.Title level={5}>{blank ? 'Đáp án được chấp nhận' : 'Phương án trả lời'}</Typography.Title>
+      <Typography.Title level={5}>{blank ? translateUI("Đáp án được chấp nhận") : translateUI("Phương án trả lời")}</Typography.Title>
       {blank && <Typography.Text type="secondary">{question.fillBlankMatch === 'EXACT' ? 'Phân biệt chữ hoa và chữ thường' : 'Bỏ qua chữ hoa và chữ thường'}</Typography.Text>}
       {options?.length ? <ul className="question-options">
         {options.map((option, index) => {
           const correct = showAnswers && option.isCorrect;
           const chosen = selected.includes(option.id);
           return <li className="question-option" data-correct={correct || undefined} data-selected={chosen || undefined} key={option.id ?? index}>
-            {type === QUESTION_TYPE.MULTI_CHOICE && !showAnswers && !review && <Checkbox checked={false} disabled aria-label="Ô chọn phương án" />}
+            {type === QUESTION_TYPE.MULTI_CHOICE && !showAnswers && !review && <Checkbox checked={false} disabled aria-label={translateUI("Ô chọn phương án")} />}
             {(type === QUESTION_TYPE.MCQ || type === QUESTION_TYPE.TRUE_FALSE) && !showAnswers && !review &&
-              <Radio checked={false} disabled aria-label="Ô chọn phương án" />}
+              <Radio checked={false} disabled aria-label={translateUI("Ô chọn phương án")} />}
             <QuestionOptionLabel type={type} index={index} text={option.text} />
             {(chosen || (correct && !blank)) && <Space size={4} wrap>
-              {chosen && <Tag color="processing">Đã chọn</Tag>}
-              {correct && !blank && <Tag color="success">Đáp án đúng</Tag>}
+              {chosen && <Tag color="processing">{translateUI("Đã chọn")}</Tag>}
+              {correct && !blank && <Tag color="success">{translateUI("Đáp án đúng")}</Tag>}
             </Space>}
           </li>;
         })}
-      </ul> : <Typography.Text type="secondary">{blank ? 'Chưa có đáp án.' : 'Không có dữ liệu phương án.'}</Typography.Text>}
+      </ul> : <Typography.Text type="secondary">{blank ? translateUI("Chưa có đáp án.") : translateUI("Không có dữ liệu phương án.")}</Typography.Text>}
     </section>}
     {textResponse && !showAnswers && !review && <div className="question-view-section">
-      <Typography.Title level={5}>Câu trả lời</Typography.Title>
-      {essay ? <Input.TextArea disabled rows={3} aria-label="Câu trả lời tự luận" /> : <Input disabled aria-label="Ô điền đáp án" />}
+      <Typography.Title level={5}>{translateUI("Câu trả lời")}</Typography.Title>
+      {essay ? <Input.TextArea disabled rows={3} aria-label={translateUI("Câu trả lời tự luận")} /> : <Input disabled aria-label={translateUI("Ô điền đáp án")} />}
     </div>}
     {essay && showAnswers && rubricName && <section className="question-view-section">
-      <Typography.Title level={5}>Rubric chấm</Typography.Title>
+      <Typography.Title level={5}>{translateUI("Rubric chấm")}</Typography.Title>
       <Typography.Text>{rubricName}</Typography.Text>
     </section>}
     {showAnswers && explanation?.trim() && <section className="question-view-section">
-      <Typography.Title level={5}>Giải thích đáp án</Typography.Title>
+      <Typography.Title level={5}>{translateUI("Giải thích đáp án")}</Typography.Title>
       <MathRenderer content={explanation} />
     </section>}
   </div>;

@@ -1,3 +1,4 @@
+import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { useCallback, useEffect, useState } from 'react';
@@ -12,6 +13,7 @@ import type { Lesson, Question, QuestionLevel } from '../../../interfaces/velica
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
 export const LessonDetail = () => {
+  const { t: translateUI, tError } = useI18n();
   const navigate = useNavigate();
   const syllabusId = (useLocation().state as { syllabusId?: string } | null)?.syllabusId;
   const { id } = useParams();
@@ -19,7 +21,7 @@ export const LessonDetail = () => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [levels, setLevels] = useState<QuestionLevel[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useLocalizedError();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -31,7 +33,7 @@ export const LessonDetail = () => {
       setQuestions(bank);
       setLevels(bloom);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không tải được bài giảng.');
+      setError(cause, "Không tải được bài giảng.");
     } finally {
       setLoading(false);
     }
@@ -44,29 +46,29 @@ export const LessonDetail = () => {
       await questionService.update(questionId, { lessonId: undefined, lessonTitle: undefined, cloId: undefined });
       message.success('Đã gỡ câu hỏi khỏi bài giảng.');
       await load();
-    } catch (cause) { message.error(cause instanceof Error ? cause.message : 'Không thể gỡ câu hỏi.'); }
+    } catch (cause) { message.error(tError(cause, "Không thể gỡ câu hỏi.")); }
   };
   const bankLink = ROUTE_PATHS.TEACHER.QUESTION_BANK + '?lessonId=' + encodeURIComponent(id ?? '');
 
   return <div className="animate-fade-in">
-    <DetailHeading title={lesson?.title ?? 'Chi tiết bài giảng'}
+    <DetailHeading title={lesson?.title ?? translateUI("Chi tiết bài giảng")}
       parent={{ to: ROUTE_PATHS.TEACHER.LESSONS + (syllabusId ? '?syllabusId=' + encodeURIComponent(syllabusId) : ''), label: 'Bài giảng' }}
       metadata={lesson && <>
-        <Tag>Bài {lesson.orderIndex}</Tag>
+        <Tag>{translateUI("Bài") + " "}{lesson.orderIndex}</Tag>
         {lesson.syllabusName && <Typography.Text type="secondary">{lesson.syllabusName}</Typography.Text>}
         {lesson.cloIds?.map((clo) => <Tag key={clo} color="blue">{clo}</Tag>)}
       </>}
       actions={lesson && <>
-        <Button onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', lesson.syllabusId))}>Xem đề cương</Button>
-        <Button type="primary" onClick={() => navigate(bankLink)}>Mở ngân hàng câu hỏi</Button>
+        <Button onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', lesson.syllabusId))}>{translateUI("Xem đề cương")}</Button>
+        <Button type="primary" onClick={() => navigate(bankLink)}>{translateUI("Mở ngân hàng câu hỏi")}</Button>
       </>} />
-    {error ? <Alert type="error" message={error} action={<Button size="small" onClick={() => void load()}>Thử lại</Button>} />
-      : loading && !lesson ? <LoadingState label="Đang tải bài giảng" />
-        : !lesson ? <Empty description="Không tìm thấy bài giảng." /> : <Space direction="vertical" size="middle" className="w-100">
-          {lesson.description && <Card size="small" title="Mô tả bài giảng">
+    {error ? <Alert type="error" message={error} action={<Button size="small" onClick={() => void load()}>{translateUI("Thử lại")}</Button>} />
+      : loading && !lesson ? <LoadingState label={translateUI("Đang tải bài giảng")} />
+        : !lesson ? <Empty description={translateUI("Không tìm thấy bài giảng.")} /> : <Space direction="vertical" size="middle" className="w-100">
+          {lesson.description && <Card size="small" title={translateUI("Mô tả bài giảng")}>
             <Typography.Paragraph className="mb-0">{lesson.description}</Typography.Paragraph>
           </Card>}
-          {lesson.content && lesson.content !== lesson.description && <Card size="small" title="Nội dung bài giảng">
+          {lesson.content && lesson.content !== lesson.description && <Card size="small" title={translateUI("Nội dung bài giảng")}>
             <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><MathRenderer content={lesson.content} /></div>
           </Card>}
           <Card size="small" title={'Câu hỏi liên kết · ' + questions.length}>
@@ -76,11 +78,11 @@ export const LessonDetail = () => {
                     style={{ height: 'auto', whiteSpace: 'normal' }} onClick={() => navigate(bankLink + '&questionId=' + encodeURIComponent(question.id))}>
                     <MathRenderer content={question.content} />
                   </Button> },
-                  { title: 'Loại câu', width: 112, render: (_, question) => QUESTION_TYPE_LABELS[question.type] },
+                  { title: 'Loại câu', width: 112, render: (_, question) => translateUI(QUESTION_TYPE_LABELS[question.type]) },
                   { title: 'Bloom', width: 108, render: (_, question) => levels.find((level) => level.levelKey === question.difficulty)?.name ?? question.difficulty },
-                  { title: 'Thao tác', width: 92, align: 'right', render: (_, question) => <Popconfirm icon={null} title="Gỡ liên kết với bài giảng?"
-                    description="Câu hỏi vẫn nằm trong ngân hàng." onConfirm={() => unlink(question.id)} okText="Gỡ" cancelText="Hủy">
-                    <Button type="text" danger aria-label="Gỡ liên kết" icon={<Trash2 size={15} />} />
+                  { title: 'Thao tác', width: 92, align: 'right', render: (_, question) => <Popconfirm icon={null} title={translateUI("Gỡ liên kết với bài giảng?")}
+                    description={translateUI("Câu hỏi vẫn nằm trong ngân hàng.")} onConfirm={() => unlink(question.id)} okText="Gỡ" cancelText={translateUI("Hủy")}>
+                    <Button type="text" danger aria-label={translateUI("Gỡ liên kết")} icon={<Trash2 size={15} />} />
                   </Popconfirm> },
                 ]} />
           </Card>

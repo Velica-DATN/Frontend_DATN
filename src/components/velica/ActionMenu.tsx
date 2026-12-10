@@ -2,6 +2,7 @@ import React from 'react';
 import { Button, Dropdown } from 'antd';
 import type { MenuProps } from 'antd';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
+import { useI18n } from '../../i18n/I18n';
 
 export interface ActionMenuItem {
   key: string;
@@ -22,9 +23,11 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   label = 'Thao tác',
   compact = false,
 }) => {
+  const { t } = useI18n();
+  const displayLabel = t(label);
   const menuItems: MenuProps['items'] = items.map((item) => ({
     key: item.key,
-    label: item.label,
+    label: t(item.label),
     disabled: item.disabled,
     danger: item.danger,
     onClick: item.onClick,
@@ -35,11 +38,11 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
       <Button
         size={compact ? 'small' : 'middle'}
         className={compact ? 'velica-compact-action' : undefined}
-        aria-label={label}
-        title={compact ? label : undefined}
+        aria-label={displayLabel}
+        title={compact ? displayLabel : undefined}
         icon={compact ? <MoreHorizontal size={16} aria-hidden /> : undefined}
       >
-        {!compact && <>{label}<ChevronDown size={14} aria-hidden /></>}
+        {!compact && <>{displayLabel}<ChevronDown size={14} aria-hidden /></>}
       </Button>
     </Dropdown>
   );

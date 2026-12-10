@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { ActionMenu } from '../../../components/velica/ActionMenu';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -25,6 +26,7 @@ import { QUESTION_DIFFICULTY } from '../../../constants/assessmentConstants';
 const { Title, Text } = Typography;
 
 export const QuestionLevels: React.FC = () => {
+  const { t: translateUI } = useI18n();
   const [levels, setLevels] = useState<QuestionLevel[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -82,10 +84,10 @@ export const QuestionLevels: React.FC = () => {
   const handleDelete = async (lvl: QuestionLevel) => {
     if (lvl.inUseCount > 0) {
       Modal.error({
-        title: 'Không thể xóa mức độ câu hỏi!',
+        title: translateUI("Không thể xóa mức độ câu hỏi!"),
         icon: <AlertCircle size={22} className="text-danger-color" aria-hidden />,
         content: `Mức độ "${lvl.name}" hiện đang được sử dụng trong ${lvl.inUseCount} câu hỏi trong ngân hàng. Bạn cần điều chỉnh các câu hỏi này sang mức độ khác trước khi xóa.`,
-        okText: 'Đã hiểu',
+        okText: translateUI("Đã hiểu"),
       });
       return;
     }
@@ -133,7 +135,7 @@ export const QuestionLevels: React.FC = () => {
       dataIndex: 'inUseCount',
       key: 'inUseCount',
       render: (count: number) => (
-        <Tag color={count > 0 ? 'geekblue' : 'default'}>{count} câu hỏi</Tag>
+        <Tag color={count > 0 ? 'geekblue' : 'default'}>{count} {translateUI("câu hỏi")}</Tag>
       ),
     },
     {
@@ -142,9 +144,9 @@ export const QuestionLevels: React.FC = () => {
       width: 84,
       align: 'right' as const,
       render: (_: unknown, record: QuestionLevel) => (
-        <ActionMenu compact label={'Thao tác mức Bloom ' + record.name} items={[
-          { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(record) },
-          { key: 'delete', label: 'Xóa mức Bloom', danger: true, onClick: () => void handleDelete(record) },
+        <ActionMenu compact label={translateUI("Thao tác mức Bloom {name}", { name: record.name })} items={[
+          { key: 'edit', label: translateUI("Chỉnh sửa"), onClick: () => handleOpenEdit(record) },
+          { key: 'delete', label: translateUI("Xóa mức Bloom"), danger: true, onClick: () => void handleDelete(record) },
         ]} />
       ),
     },
@@ -152,9 +154,9 @@ export const QuestionLevels: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
-      <DetailHeading title="Quản lý mức độ câu hỏi" currentLabel="Mức độ câu hỏi"
+      <DetailHeading title={translateUI("Quản lý mức độ câu hỏi")} currentLabel="Mức độ câu hỏi"
         parent={{ to: ROUTE_PATHS.TEACHER.QUESTION_BANK, label: 'Ngân hàng câu hỏi' }}
-        actions={<Button type="primary" onClick={handleOpenCreate}>Thêm mức độ</Button>} />
+        actions={<Button type="primary" onClick={handleOpenCreate}>{translateUI("Thêm mức độ")}</Button>} />
 
       <RecordTable dataSource={levels} columns={columns} loading={loading} scroll={{ x: 665 }} />
 
@@ -171,17 +173,18 @@ export const QuestionLevels: React.FC = () => {
           </div>
         }
         open={isModalOpen}
+        forceRender
         onClose={() => setIsModalOpen(false)}
         width="min(480px, 100vw)"
         extra={
           <Space wrap>
-            <Button onClick={() => setIsModalOpen(false)}>Hủy</Button>
+            <Button onClick={() => setIsModalOpen(false)}>{translateUI("Hủy")}</Button>
             <Button
               type="primary"
               onClick={handleFormSubmit}
               className="velica-btn-primary"
             >
-              {editingLevel ? 'Lưu thay đổi' : 'Tạo mức độ'}
+              {editingLevel ? translateUI("Lưu thay đổi") : 'Tạo mức độ'}
             </Button>
           </Space>
         }
@@ -212,7 +215,7 @@ export const QuestionLevels: React.FC = () => {
 
             <Form.Item
               name="weight"
-              label="Hệ số trọng số"
+              label={translateUI("Hệ số trọng số")}
               rules={[{ required: true }]}
               className="velica-form-col-fixed-md"
             >

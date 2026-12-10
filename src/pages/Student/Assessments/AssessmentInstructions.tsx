@@ -1,8 +1,9 @@
+import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import React, { useState, useEffect } from 'react';
 import { Card, Typography, Button, Space, Tag, Alert, Row, Col, Divider, Tooltip } from 'antd';
-import { Clock, ShieldAlert, CheckCircle, Calendar, AlertCircle } from 'lucide-react';
+import { Clock, CheckCircle, Calendar, AlertCircle } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { assessmentService, gradingService } from '../../../api/services';
@@ -12,22 +13,23 @@ import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 const { Title, Text, Paragraph } = Typography;
 
 export const AssessmentInstructions: React.FC = () => {
+  const { t: translateUI } = useI18n();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [assessment, setAssessment] = useState<Assessment | null>(null);
   const [existingSubmission, setExistingSubmission] = useState<Submission | null>(null);
   const [loading, setLoading] = useState(true);
-  const [hasAttempt, setHasAttempt] = useState(false);
+  const [attempt, setAttempt] = useState<Awaited<ReturnType<typeof assessmentService.getMyAttempt>>>(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     Promise.all([id ? assessmentService.getStudentDetails(id) : null, gradingService.getMySubmissions(),
       id ? assessmentService.getMyAttempt(id) : null])
-      .then(([details, submissions, attempt]) => {
+      .then(([details, submissions, existingAttempt]) => {
         if (cancelled) return;
         setAssessment(details);
-        setHasAttempt(Boolean(attempt));
+        setAttempt(existingAttempt);
         setExistingSubmission(submissions.find((entry) => entry.assessmentId === id) ?? null);
       })
       .catch(() => { if (!cancelled) setAssessment(null); })
@@ -35,8 +37,8 @@ export const AssessmentInstructions: React.FC = () => {
     return () => { cancelled = true; };
   }, [id]);
 
-  if (loading) return <LoadingState label="Đang tải thông tin bài thi" variant="page" />;
-  if (!assessment) return <Alert message="Bài thi không khả dụng với tài khoản của bạn." type="warning" />;
+  if (loading) return <LoadingState label={translateUI("Đang tải thông tin bài thi")} variant="page" />;
+  if (!assessment) return <Alert message={translateUI("Bài thi không khả dụng với tài khoản của bạn.")} type="warning" />;
 
   const handleStartExam = () => {
     navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_TAKING.replace(':id', assessment.id));
@@ -47,8 +49,11 @@ export const AssessmentInstructions: React.FC = () => {
   const endTime = assessment?.endTime ? dayjs(assessment.endTime) : null;
 
   const isBeforeStart = Boolean(startTime && startTime.isValid() && now.isBefore(startTime));
-  const isAfterEnd = Boolean(endTime && endTime.isValid() && now.isAfter(endTime));
-  const canStart = !existingSubmission && (hasAttempt || (!isBeforeStart && !isAfterEnd));
+  const isAfterEnd = Boolean(endTime && endTime.isValid() && !now.isBefore(endTime));
+  const attemptExpired = Boolean(attempt && now.valueOf() >= Date.parse(attempt.cutoffAt));
+  const canStart = !existingSubmission && (attempt
+    ? now.valueOf() < Date.parse(attempt.cutoffAt)
+    : Boolean(startTime?.isValid() && endTime?.isValid() && !isBeforeStart && !isAfterEnd));
 
   return (
     <div className="animate-fade-in max-w-720 mx-auto">
@@ -62,14 +67,14 @@ export const AssessmentInstructions: React.FC = () => {
         {/* Time Window Status Alerts */}
         {existingSubmission && (
           <Alert
-            message="Bạn đã hoàn tất bài thi này"
+            message={translateUI("Bạn đã hoàn tất bài thi này")}
             description={
               <div>
-                Hệ thống đã ghi nhận bài nộp của bạn vào lúc{' '}
+                {translateUI("Hệ thống đã ghi nhận bài nộp của bạn vào lúc")}{' '}
                 <strong>
                   {existingSubmission.submittedAt
                     ? dayjs(existingSubmission.submittedAt).format('HH:mm DD/MM/YYYY')
-                    : 'thời gian trước đó'}
+                    : translateUI('thời gian trước đó')}
                 </strong>
                 .
               </div>
@@ -82,11 +87,11 @@ export const AssessmentInstructions: React.FC = () => {
 
         {!existingSubmission && isBeforeStart && (
           <Alert
-            message="Chưa đến thời gian mở đề thi"
+            message={translateUI("Chưa đến thời gian mở đề thi")}
             description={
               <div>
-                Đề thi này được cấu hình mở từ lúc <strong>{startTime?.format('HH:mm DD/MM/YYYY')}</strong>. 
-                Thí sinh vui lòng quay lại khi đến khung giờ quy định.
+                {translateUI("Đề thi này được cấu hình mở từ lúc")} <strong>{startTime?.format('HH:mm DD/MM/YYYY')}</strong>.{' '}
+                {translateUI('Thí sinh vui lòng quay lại khi đến khung giờ quy định.')}
               </div>
             }
             type="info"
@@ -97,11 +102,11 @@ export const AssessmentInstructions: React.FC = () => {
 
         {!existingSubmission && isAfterEnd && (
           <Alert
-            message="Kỳ thi đã chính thức kết thúc"
+            message={translateUI("Kỳ thi đã chính thức kết thúc")}
             description={
               <div>
-                Hạn chót nộp bài đã khép lại vào lúc <strong>{endTime?.format('HH:mm DD/MM/YYYY')}</strong>. 
-                Hệ thống không còn tiếp nhận lượt làm bài mới cho kỳ thi này.
+                {translateUI("Hạn chót nộp bài đã khép lại vào lúc")} <strong>{endTime?.format('HH:mm DD/MM/YYYY')}</strong>.{' '}
+                {translateUI('Hệ thống không còn tiếp nhận lượt làm bài mới cho kỳ thi này.')}
               </div>
             }
             type="error"
@@ -112,12 +117,13 @@ export const AssessmentInstructions: React.FC = () => {
 
         {!existingSubmission && !isBeforeStart && !isAfterEnd && endTime && (
           <Alert
-            message="Khung giờ thi đang mở"
+            message={translateUI("Khung giờ thi đang mở")}
             description={
               <div>
-                Bạn có thể làm bài ngay bây giờ. Đồng hồ đếm ngược{' '}
-                <strong>{assessment?.timeLimitMinutes || 45} phút</strong> sẽ bắt đầu khi bạn nhấn vào nút bên dưới.{' '}
-                Hạn chót toàn bộ hệ thống thu bài là <strong>{endTime.format('HH:mm DD/MM/YYYY')}</strong>.
+                {translateUI("Bạn có thể làm bài ngay bây giờ. Đồng hồ đếm ngược")}{' '}
+                {attempt ? <>{translateUI("Mốc hết giờ của lượt thi:")} <strong>{dayjs(attempt.cutoffAt).format('HH:mm DD/MM/YYYY')}</strong>.{' '}</>
+                  : <>{translateUI("Thời lượng tối đa:")} <strong>{assessment.timeLimitMinutes}{" " + translateUI("phút")}</strong>.{' '}</>}
+                {translateUI("Hạn chót toàn bộ hệ thống thu bài là")} <strong>{endTime.format('HH:mm DD/MM/YYYY')}</strong>.
               </div>
             }
             type="success"
@@ -130,23 +136,21 @@ export const AssessmentInstructions: React.FC = () => {
         <Row gutter={[16, 16]} className="mb-4">
           <Col xs={12} sm={6}>
             <div className="velica-spec-box">
-              <Text type="secondary" className="velica-spec-label">Thời gian làm bài</Text>
+              <Text type="secondary" className="velica-spec-label">{translateUI("Thời gian làm bài")}</Text>
               <div className="velica-spec-val">
-                {assessment?.timeLimitMinutes} phút
-              </div>
+                {assessment?.timeLimitMinutes}{" " + translateUI("phút")}</div>
             </div>
           </Col>
           <Col xs={12} sm={6}>
             <div className="velica-spec-box">
-              <Text type="secondary" className="velica-spec-label">Tổng số câu hỏi</Text>
+              <Text type="secondary" className="velica-spec-label">{translateUI("Tổng số câu hỏi")}</Text>
               <div className="velica-spec-val">
-                {assessment?.totalQuestions} câu
-              </div>
+                {assessment?.totalQuestions}{" " + translateUI("câu")}</div>
             </div>
           </Col>
           <Col xs={12} sm={6}>
             <div className="velica-spec-box">
-              <Text type="secondary" className="velica-spec-label">Thang điểm</Text>
+              <Text type="secondary" className="velica-spec-label">{translateUI("Thang điểm")}</Text>
               <div className="velica-spec-val">
                 {assessment?.maxScore} / {assessment?.scoreScale} đ
               </div>
@@ -154,36 +158,31 @@ export const AssessmentInstructions: React.FC = () => {
           </Col>
           <Col xs={12} sm={6}>
             <div className="velica-spec-box">
-              <Text type="secondary" className="velica-spec-label">Số lần làm bài</Text>
+              <Text type="secondary" className="velica-spec-label">{translateUI("Số lần làm bài")}</Text>
               <div className="velica-spec-val">
-                {assessment?.maxAttempts} lần
+                {assessment?.maxAttempts} {translateUI("lần")}
               </div>
             </div>
           </Col>
         </Row>
 
-        {/* Anti-cheat Policy Alert */}
         <Alert
-          message="Nội quy phòng thi trực tuyến & Cơ chế Giám sát Chống Gian lận (Velica Safe Exam)"
-          description={
-            <ul className="m-0 pl-3 leading-relaxed text-sm">
-              <li><strong>Khóa phiên thi độc quyền (Single Active Session):</strong> Mỗi thí sinh chỉ được mở bài làm trên 1 thiết bị duy nhất. Hành vi đăng nhập đồng thời từ máy thứ 2 (hoặc nhờ làm bài hộ) sẽ bị hệ thống chặn tự động và kích hoạt cảnh báo vi phạm đỏ đến Giám thị.</li>
-              <li><strong>Xử lý sự cố phần cứng:</strong> Nếu máy tính sập nguồn hoặc rớt mạng, thí sinh có thể dùng máy dự phòng và chọn <em>"Yêu cầu chuyển thiết bị do sự cố"</em> để Giám thị xác nhận khôi phục bài làm.</li>
-              <li><strong>Chống sao chép & Thi hộ:</strong> Hệ thống tự động phát hiện chuyển tab, thu nhỏ cửa sổ, hành vi điều khiển từ xa (Remote Desktop), đồng thời sao lưu tự động bài làm liên tục mỗi 30 giây.</li>
-              <li>Hết thời gian làm bài hoặc chạm mốc đóng đề, hệ thống sẽ tự động thu bài và nộp kết quả hiện tại.</li>
-            </ul>
-          }
-          type="warning"
-          icon={<ShieldAlert size={20} />}
-          className="mb-4 rounded-3 border-0 bg-subtle"
+          message={translateUI("Quy tắc của ca thi")}
+          description={<ul className="mb-0">
+            <li>{assessment.requiresExamPin ? translateUI("Cần mã PIN do giảng viên cung cấp để bắt đầu lượt thi.") : translateUI("Ca thi không yêu cầu PIN.")}</li>
+            <li>{translateUI("Mỗi sinh viên có một lượt thi. Khi quay lại trên cùng thiết bị, lượt đang làm giữ mốc hết giờ ban đầu.")}</li>
+            <li>{assessment.allowBackNavigation ? translateUI("Có thể quay lại câu trước.") : translateUI("Bài thi không cho quay lại câu trước.")}</li>
+            {assessment.enableProctoring && <li>{translateUI("Hệ thống ghi nhận tín hiệu chuyển tab để giảng viên đối chiếu.")}</li>}
+            <li>{translateUI("Bài được chốt khi hết thời lượng hoặc đến giờ đóng ca, tùy mốc nào đến trước.")}</li>
+          </ul>}
+          type="info"
+          className="mb-4"
         />
 
         <div className="mb-4">
-          <Text strong className="d-block text-brand-color mb-2">
-            Hướng dẫn từ Giảng viên:
-          </Text>
+          <Text strong className="d-block mb-2">{translateUI("Hướng dẫn của giảng viên")}</Text>
           <Paragraph className="velica-lesson-content-box m-0">
-            {assessment?.instructions || 'Đọc kỹ câu hỏi trước khi trả lời. Đối với câu tự luận, hãy phân tích dựa trên các ca sử dụng thực tế và nguyên lý Clean Architecture.'}
+            {assessment.instructions?.trim() || translateUI("Giảng viên chưa thêm hướng dẫn riêng.")}
           </Paragraph>
         </div>
 
@@ -196,7 +195,7 @@ export const AssessmentInstructions: React.FC = () => {
               }
               size="large"
             >
-              Xem lại kết quả bài nộp đã hoàn thành
+              {translateUI("Xem lại kết quả bài nộp đã hoàn thành")}
             </Button>
           ) : (
             <Button
@@ -205,11 +204,13 @@ export const AssessmentInstructions: React.FC = () => {
               disabled={!canStart}
               size="large"
             >
-              {isBeforeStart
-                ? 'Chưa đến giờ mở đề thi'
+              {attemptExpired
+                ? translateUI("Lượt thi đã hết giờ")
+                : isBeforeStart
+                ? translateUI("Chưa đến giờ mở đề thi")
                 : isAfterEnd
-                ? 'Kỳ thi đã đóng'
-                : 'Bắt đầu làm bài thi ngay'}
+                ? translateUI("Kỳ thi đã đóng")
+                : attempt ? translateUI("Tiếp tục làm bài") : translateUI("Bắt đầu làm bài")}
             </Button>
           )}
         </div>

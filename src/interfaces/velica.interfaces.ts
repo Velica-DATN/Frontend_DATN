@@ -290,6 +290,7 @@ export interface Assessment {
   questionIds: string[];
   questionPoints?: Record<string, number>;
   questionRubrics?: Record<string, string>;
+  paperVersionId?: string;
   revision?: number;
   gradesPublishedAt?: string;
   absentStudentIds?: string[];

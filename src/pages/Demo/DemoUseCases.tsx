@@ -1,5 +1,6 @@
+import viVN from 'antd/locale/vi_VN';
 import { useState } from 'react';
-import { Alert, Button, Card, Col, Empty, Input, List, Row, Select, Space, Steps, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Col, ConfigProvider, Empty, Input, List, Row, Select, Space, Steps, Tag, Typography } from 'antd';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { assessmentService, classService, gradingService, userService } from '../../api/services';
 import { ROLE, ROLE_LABELS, UserRole } from '../../constants/roleConstants';
@@ -108,7 +109,7 @@ function CasePreview({ entry }: { entry: UseCase }) {
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       <Select<CaseKind> value={kind} aria-label="Loại kịch bản" style={{ width: '100%', maxWidth: 340 }}
         onChange={(next) => { setKind(next); setStep(0); setCaseIndex(0); setPlayed(false); }} options={[
-          { value: 'normal', label: 'Luồng chính' },
+          { value: 'normal', label: "Luồng chính" },
           { value: 'alternative', label: `Luồng thay thế (${entry.alternative.length})`, disabled: !entry.alternative.length },
           { value: 'exceptions', label: `Ngoại lệ (${entry.exceptions.length})`, disabled: !entry.exceptions.length },
         ]} />
@@ -124,7 +125,7 @@ function CasePreview({ entry }: { entry: UseCase }) {
           <Space wrap>
             <Button disabled={step === 0} onClick={() => setStep((value) => value - 1)}>Bước trước</Button>
             <Button type="primary" disabled={complete} onClick={() => setStep((value) => value + 1)}>
-              {step === steps.length - 1 ? 'Xem kết quả' : 'Thực hiện bước'}
+              {step === steps.length - 1 ? "Xem kết quả" : "Thực hiện bước"}
             </Button>
           </Space>
         </>
@@ -161,21 +162,23 @@ export const DemoUseCases = () => {
     try {
       userService.enterDemoRole(role);
       navigate(await workArea(selected, role));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không mở được khu vực demo.');
+    } catch {
+      setError("Không mở được khu vực demo.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <main className="container py-4">
+    <ConfigProvider locale={viVN}><main lang="vi" className="container py-4">
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
         <Typography.Title level={2} className="m-0">Demo use case Velica</Typography.Title>
-        <Button onClick={() => navigate(ROUTE_PATHS.HOME)}>Về ứng dụng</Button>
+        <Space wrap>
+          <Button onClick={() => navigate(ROUTE_PATHS.HOME)}>Về ứng dụng</Button>
+        </Space>
       </div>
       <Typography.Paragraph type="secondary">
-        {useCases.length} use case từ Report 3. Chọn tình huống để xem phản hồi theo đặc tả hoặc mở màn nghiệp vụ với tài khoản mẫu.
+        {`${useCases.length} use case từ Report 3. Chọn tình huống để xem phản hồi theo đặc tả hoặc mở màn nghiệp vụ với tài khoản mẫu.`}
       </Typography.Paragraph>
       <Row gutter={[18, 18]}>
         <Col xs={24} lg={8}>
@@ -212,7 +215,7 @@ export const DemoUseCases = () => {
               <Space wrap>
                 {guest ? <Button onClick={() => navigate(guest)}>Mở màn nghiệp vụ</Button> :
                   rolesFor(selected).map((role) => <Button key={role} loading={busy} onClick={() => void open(role)}>
-                    Mở với vai trò {ROLE_LABELS[role]}
+                    {"Mở với vai trò"} {ROLE_LABELS[role]}
                   </Button>)}
               </Space>
               {error && <Alert className="mt-2" type="error" message={error} />}
@@ -227,6 +230,6 @@ export const DemoUseCases = () => {
           </Space>
         </Col>
       </Row>
-    </main>
+    </main></ConfigProvider>
   );
 };

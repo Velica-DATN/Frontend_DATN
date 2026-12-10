@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../LoadingState';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Modal, Input, Tag, Badge } from 'antd';
@@ -45,6 +46,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   onClose,
   activeRole,
 }) => {
+  const { t: translateUI } = useI18n();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -282,7 +284,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             id="velica-spotlight-input"
             autoFocus
             variant="borderless"
-            placeholder="Tìm kiếm trang, lớp học, đề thi, ngân hàng câu hỏi..."
+            placeholder={translateUI("Tìm kiếm trang, lớp học, đề thi, ngân hàng câu hỏi...")}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -291,16 +293,16 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             className="p-0 text-sm font-medium w-100"
           />
           <span className="badge bg-light text-muted-color border font-monospace px-2 py-1 text-xs">
-            ESC để đóng
+            {translateUI("ESC để đóng")}
           </span>
         </div>
 
         {/* Results List */}
         <div className="velica-command-results-list max-h-460 overflow-y-auto p-2 bg-light">
-          {filteredItems.length === 0 && recordStatus === 'loading' ? <LoadingState variant="inline" label="Đang tải kết quả" /> : filteredItems.length === 0 ? (
+          {filteredItems.length === 0 && recordStatus === 'loading' ? <LoadingState variant="inline" label={translateUI("Đang tải kết quả")} /> : filteredItems.length === 0 ? (
             <div className="text-center py-5 text-muted-color">
               <Search size={28} className="text-muted mb-2 opacity-50" />
-              <div className="font-semibold text-sm">Không tìm thấy kết quả phù hợp</div>
+              <div className="font-semibold text-sm">{translateUI("Không tìm thấy kết quả phù hợp")}</div>
               <div className="text-xs text-muted-color mt-1">
                 {recordStatus === 'error'
                   ? 'Không tải được dữ liệu. Hãy mở lại ô tìm kiếm.' : 'Thử tên lớp, đề thi, câu hỏi hoặc rubric.'}
@@ -378,10 +380,10 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           <div className="d-flex items-center gap-3">
             <span>
               <kbd className="border bg-light px-1 py-0.5 rounded">↑</kbd>{' '}
-              <kbd className="border bg-light px-1 py-0.5 rounded">↓</kbd> để di chuyển
+              <kbd className="border bg-light px-1 py-0.5 rounded">↓</kbd> {translateUI("để di chuyển")}
             </span>
             <span>
-              <kbd className="border bg-light px-1 py-0.5 rounded">↵</kbd> để chọn
+              <kbd className="border bg-light px-1 py-0.5 rounded">↵</kbd> {translateUI("để chọn")}
             </span>
           </div>
           <div>

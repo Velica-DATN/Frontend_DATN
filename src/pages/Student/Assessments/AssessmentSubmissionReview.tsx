@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import React, { useState, useEffect } from 'react';
@@ -27,7 +28,7 @@ import {
   ShieldCheck,
   History,
 } from 'lucide-react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { Submission, Assessment, Question } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -38,7 +39,9 @@ import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/Gr
 const { Title, Text, Paragraph } = Typography;
 
 export const AssessmentSubmissionReview: React.FC = () => {
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const navigate = useNavigate();
+  const fromReceipt = (useLocation().state as { fromReceipt?: boolean } | null)?.fromReceipt;
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const subIdParam = searchParams.get('subId');
@@ -73,14 +76,14 @@ export const AssessmentSubmissionReview: React.FC = () => {
     loadReviewData();
   }, [id, subIdParam]);
 
-  if (loading) return <LoadingState label="Đang tải chi tiết bài làm" variant="page" />;
+  if (loading) return <LoadingState label={translateUI("Đang tải chi tiết bài làm")} variant="page" />;
 
   if (submission && !assessment?.gradesPublishedAt) {
     return (
       <Alert
         type="info"
-        message="Điểm bài thi chưa được công bố"
-        action={<Button onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', submission.assessmentId))}>Xem biên nhận</Button>}
+        message={translateUI("Điểm bài thi chưa được công bố")}
+        action={<Button onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', submission.assessmentId))}>{translateUI("Xem biên nhận")}</Button>}
       />
     );
   }
@@ -88,12 +91,12 @@ export const AssessmentSubmissionReview: React.FC = () => {
   if (!submission) {
     return (
       <div className="animate-fade-in">
-        <DetailHeading title="Xem bài làm" parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }} />
+        <DetailHeading title={translateUI("Xem bài làm")} parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }} />
         <Card className="velica-card max-w-560 mx-auto py-5 mt-3 text-center">
           <FileText size={48} className="text-muted-color mx-auto mb-3 opacity-50" />
-          <Title level={4}>Không tìm thấy bài làm</Title>
+          <Title level={4}>{translateUI("Không tìm thấy bài làm")}</Title>
           <Paragraph type="secondary">
-            Bài kiểm tra chưa có bài nộp hoặc bạn chưa hoàn thành bài thi này.
+            {translateUI("Bài kiểm tra chưa có bài nộp hoặc bạn chưa hoàn thành bài thi này.")}
           </Paragraph>
         </Card>
       </div>
@@ -108,30 +111,36 @@ export const AssessmentSubmissionReview: React.FC = () => {
   return (
     <div className="animate-fade-in submitted-paper-page">
       <div className="mb-3">
-        <DetailHeading title={submission.assessmentTitle} currentLabel="Xem bài làm" parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }}
+        <DetailHeading title={submission.assessmentTitle} currentLabel={translateUI("Xem bài làm")} parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }}
+          returnTo={fromReceipt ? {
+            to: ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', encodeURIComponent(submission.assessmentId)),
+            label: 'Về biên nhận',
+          } : undefined}
 
           metadata={<>
             {submission.className && <Tag>{submission.className}</Tag>}
-            {submission.submittedAt && <Typography.Text type="secondary">
-              Nộp lúc {new Date(submission.submittedAt).toLocaleString('vi-VN')}
+            {submission.submittedAt && <Typography.Text type="secondary">{translateUI("Nộp lúc") + " "}{new Date(submission.submittedAt).toLocaleString(uiLocale)}
             </Typography.Text>}
           </>}
           actions={appealState?.existingId
-            ? <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.GRADE_REVIEWS)}>Theo dõi đơn</Button>
+            ? <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.GRADE_REVIEWS)}>{translateUI("Theo dõi đơn")}</Button>
             : !appealState?.reason && appealState
-              ? <Button type="primary" onClick={() => setAppealModalOpen(true)}>Gửi phúc khảo</Button>
+              ? <Button type="primary" onClick={() => setAppealModalOpen(true)}>{translateUI("Gửi phúc khảo")}</Button>
               : undefined} />
       </div>
-      <Card size="small" className="mb-3 velica-score-panel" title="Điểm chính thức">
+      <Card size="small" className="mb-3 velica-score-panel" title={translateUI("Điểm chính thức")}>
         <Typography.Text strong className="text-xl">{submission.score == null
-          ? 'Chờ chấm' : submission.score + ' / ' + submission.maxScore}</Typography.Text>
+          ? translateUI("Chờ chấm") : submission.score + ' / ' + submission.maxScore}</Typography.Text>
         <Typography.Paragraph type="secondary" className="mb-0 mt-1">
-          {correctCount} câu trắc nghiệm đúng · {totalQuestions} câu trong bài
+          {correctCount} {translateUI("câu trắc nghiệm đúng ·")} {totalQuestions} {translateUI("câu trong bài")}
         </Typography.Paragraph>
       </Card>
+      {submission.overallFeedback?.trim() && <Card size="small" className="mb-3" title={translateUI("Phản hồi của giảng viên")}>
+        <Typography.Paragraph className="mb-0">{submission.overallFeedback}</Typography.Paragraph>
+      </Card>}
       {appealState?.reason && !appealState.existingId ? <Alert className="mb-3" type="info" message={appealState.reason} />
         : appealState?.deadline && !appealState.existingId && <Typography.Paragraph type="secondary">
-          Hạn gửi phúc khảo: {new Date(appealState.deadline).toLocaleString('vi-VN')}
+          {translateUI("Hạn gửi phúc khảo:")} {new Date(appealState.deadline).toLocaleString(uiLocale)}
         </Typography.Paragraph>}
 
       {/* Grade Override / Audit Transparency Alert Banner */}
@@ -149,11 +158,11 @@ export const AssessmentSubmissionReview: React.FC = () => {
               </span>
               <div className="d-flex items-center gap-1.5 flex-wrap">
                 <Tag color={submission.overrideType === 'APPEAL' ? 'purple' : 'blue'} className="m-0 font-semibold text-xs">
-                  {submission.overrideType === 'APPEAL' ? 'Phúc khảo thành công' : 'Sửa trực tiếp'}
+                  {submission.overrideType === 'APPEAL' ? 'Phúc khảo thành công' : translateUI("Sửa trực tiếp")}
                 </Tag>
                 {submission.appealId && (
                   <Tag className="m-0 font-mono text-2xs">
-                    Mã đơn: {submission.appealId}
+                    {translateUI("Mã đơn:")} {submission.appealId}
                   </Tag>
                 )}
               </div>
@@ -162,10 +171,10 @@ export const AssessmentSubmissionReview: React.FC = () => {
           description={
             <div className="mt-1">
               <div className="d-flex items-center gap-2 flex-wrap mb-1">
-                <span>Điểm ban đầu: <del className="text-muted-color">{submission.originalScore !== null && submission.originalScore !== undefined ? `${submission.originalScore}đ` : '—'}</del></span>
+                <span>{translateUI("Điểm ban đầu:")} <del className="text-muted-color">{submission.originalScore !== null && submission.originalScore !== undefined ? `${submission.originalScore}đ` : '—'}</del></span>
 
                 <span>• Người thực hiện: <strong className="text-dark">{submission.overriddenBy ?? 'Chưa có thông tin'}</strong></span>
-                {submission.overriddenAt && <span>• Thời gian: {new Date(submission.overriddenAt).toLocaleString('vi-VN')}</span>}
+                {submission.overriddenAt && <span>• Thời gian: {new Date(submission.overriddenAt).toLocaleString(uiLocale)}</span>}
               </div>
               <div className="text-secondary-color">
                 {submission.overrideType === 'APPEAL' ? 'Kết luận & Nhận xét phúc khảo: ' : 'Căn cứ / Lý do điều chỉnh: '}
@@ -177,9 +186,9 @@ export const AssessmentSubmissionReview: React.FC = () => {
       )}
 
       {assessment?.allowReview === false
-        ? <Alert type="info" message="Giảng viên chưa mở quyền xem chi tiết bài làm." />
+        ? <Alert type="info" message={translateUI("Giảng viên chưa mở quyền xem chi tiết bài làm.")} />
         : <SubmittedPaper entries={submission.answers.map((answer) => ({ answer, question: questionsMap[answer.questionId] }))}
-          showAnswers={Boolean(assessment?.showCorrectAnswers)} responseLabel="Câu trả lời của bạn" />}
+          showAnswers={Boolean(assessment?.showCorrectAnswers)} responseLabel={translateUI("Câu trả lời của bạn")} />}
 
       {/* Grade Appeal Request Modal */}
       <GradeAppealModal

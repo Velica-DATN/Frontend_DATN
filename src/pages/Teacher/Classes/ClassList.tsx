@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -29,6 +30,7 @@ import { ActionMenu } from '../../../components/velica/ActionMenu';
 const { Text } = Typography;
 
 export const ClassList: React.FC = () => {
+  const { t: translateUI, tError } = useI18n();
   const navigate = useNavigate();
   const [classes, setClasses] = useState<ClassRoom[]>([]);
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
@@ -85,7 +87,7 @@ export const ClassList: React.FC = () => {
           ...values,
           syllabusName: syl?.name,
         });
-        message.success('Cập nhật thông tin lớp học thành công!');
+        message.success(translateUI("Cập nhật thông tin lớp học thành công!"));
       } else {
         await classService.createClass({
           ...values,
@@ -93,7 +95,7 @@ export const ClassList: React.FC = () => {
           teacherName: currentUser.fullName,
           syllabusName: syl?.name,
         });
-        message.success('Tạo lớp học phần mới thành công!');
+        message.success(translateUI("Tạo lớp học phần mới thành công!"));
       }
       setIsModalOpen(false);
       loadData();
@@ -107,15 +109,15 @@ export const ClassList: React.FC = () => {
   const handleDelete = async (cls: ClassRoom) => {
     Modal.confirm({
       icon: null,
-      title: `Lưu trữ lớp "${cls.name}"?`,
-      content: 'Lớp sẽ chuyển sang danh sách lưu trữ và vẫn giữ lịch sử học tập.',
-      okText: 'Lưu trữ', cancelText: 'Hủy',
+      title: translateUI('Lưu trữ lớp "{name}"?', { name: cls.name }),
+      content: translateUI("Lớp sẽ chuyển sang danh sách lưu trữ và vẫn giữ lịch sử học tập."),
+      okText: translateUI("Lưu trữ"), cancelText: translateUI("Hủy"),
       onOk: async () => {
         try {
           await classService.deleteClass(cls.id);
           loadData();
         } catch (cause) {
-          message.error(cause instanceof Error ? cause.message : 'Không thể lưu trữ lớp.');
+          message.error(tError(cause, "Không thể lưu trữ lớp."));
           throw cause;
         }
       },
@@ -124,7 +126,7 @@ export const ClassList: React.FC = () => {
 
   const handleRestore = async (cls: ClassRoom) => {
     await classService.restoreClass(cls.id);
-    message.success(`Đã khôi phục lớp học "${cls.code}" thành công!`);
+    message.success(translateUI('Đã khôi phục lớp học "{code}" thành công!', { code: cls.code }));
     loadData();
   };
 
@@ -172,7 +174,7 @@ export const ClassList: React.FC = () => {
       ellipsis: true,
       render: (name: string, record: ClassRoom) => name && record.syllabusId ? <Button type="link" className="velica-cell-title p-0" title={name}
         onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', record.syllabusId))}>{name}</Button>
-        : <Text type="secondary">Chưa gán</Text>,
+        : <Text type="secondary">{translateUI("Chưa gán")}</Text>,
     },
     {
       title: 'Số sinh viên',
@@ -180,16 +182,16 @@ export const ClassList: React.FC = () => {
       key: 'memberCount',
       width: 98,
       align: 'center' as const,
-      render: (count: number) => <span>{count} sinh viên</span>,
+      render: (count: number) => <span>{count === 1 ? translateUI('1 sinh viên') : translateUI('{count} sinh viên', { count })}</span>,
     },
     {
       title: 'Thao tác', key: 'action', width: 108, align: 'right' as const,
       render: (_: unknown, record: ClassRoom) => record.isDeleted
-        ? <Button size="small" onClick={() => void handleRestore(record)}>Khôi phục</Button>
-        : <ActionMenu compact label={`Thao tác cho lớp ${record.code}`} items={[
-          { key: 'analytics', label: 'Xem phân tích lớp', onClick: () => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id) + '?tab=analytics') },
-          { key: 'edit', label: 'Sửa lớp', onClick: () => handleOpenEdit(record) },
-          { key: 'archive', label: 'Lưu trữ lớp', danger: true, onClick: () => void handleDelete(record) },
+        ? <Button size="small" onClick={() => void handleRestore(record)}>{translateUI("Khôi phục")}</Button>
+        : <ActionMenu compact label={translateUI('Thao tác cho lớp {code}', { code: record.code })} items={[
+          { key: 'analytics', label: translateUI("Xem phân tích lớp"), onClick: () => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id) + '?tab=analytics') },
+          { key: 'edit', label: translateUI("Sửa lớp"), onClick: () => handleOpenEdit(record) },
+          { key: 'archive', label: translateUI("Lưu trữ lớp"), danger: true, onClick: () => void handleDelete(record) },
         ]} />,
     },
   ];
@@ -199,9 +201,7 @@ export const ClassList: React.FC = () => {
       {/* Modern Untitled UI Header */}
       <div className="velica-page-header">
         <div className="velica-page-header-start">
-          <h1 className="velica-page-title">
-            Lớp học phần
-          </h1>
+          <h1 className="velica-page-title">{translateUI("Lớp học phần")}</h1>
         </div>
 
         <div className="velica-page-header-end">
@@ -209,9 +209,7 @@ export const ClassList: React.FC = () => {
             type="primary"
             onClick={handleOpenCreate}
             className="velica-btn-primary"
-          >
-            Tạo lớp
-          </Button>
+          >{translateUI("Tạo lớp")}</Button>
         </div>
       </div>
 
@@ -219,7 +217,7 @@ export const ClassList: React.FC = () => {
       <div className="velica-filter-toolbar">
         <div className="velica-filter-search">
           <FilterBar initialSearch={search}
-            placeholder="Tìm theo tên lớp hoặc mã lớp..."
+            placeholder={translateUI("Tìm theo tên lớp hoặc mã lớp...")}
             onSearchChange={(value) => { setSearch(value); setPage(1); }}
           />
         </div>
@@ -230,8 +228,8 @@ export const ClassList: React.FC = () => {
             value={activeTab}
             onChange={(value) => { setActiveTab(value as 'active' | 'archived'); setPage(1); }}
             options={[
-              { label: `Đang giảng dạy (${classes.filter((c) => !c.isDeleted).length})`, value: 'active' },
-              { label: `Đã lưu trữ (${classes.filter((c) => !!c.isDeleted).length})`, value: 'archived' },
+              { label: translateUI('Đang giảng dạy ({count})', { count: classes.filter((c) => !c.isDeleted).length }), value: 'active' },
+              { label: translateUI('Đã lưu trữ ({count})', { count: classes.filter((c) => c.isDeleted).length }), value: 'archived' },
             ]}
           />
         </div>
@@ -247,7 +245,7 @@ export const ClassList: React.FC = () => {
               pageSize: pageSize,
               showSizeChanger: true,
               pageSizeOptions: ['8', '15', '25', '50'],
-              showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} lớp học`,
+              showTotal: (total, [first, last]) => translateUI('Hiển thị {first}–{last} / {total} lớp học', { first, last, total }),
               onChange: (p, ps) => {
                 setPage(p);
                 setPageSize(ps);
@@ -261,25 +259,26 @@ export const ClassList: React.FC = () => {
         title={
           <div>
             <div className="velica-drawer-title">
-              {editingClass ? 'Chỉnh sửa thông tin lớp' : 'Tạo lớp học phần mới'}
+              {editingClass ? translateUI("Chỉnh sửa thông tin lớp") : translateUI("Tạo lớp học phần mới")}
             </div>
             <div className="velica-drawer-subtitle">
-              Khai báo mã lớp và gắn kết đề cương môn học đào tạo.
+              {translateUI("Khai báo mã lớp và gắn kết đề cương môn học đào tạo.")}
             </div>
           </div>
         }
         open={isModalOpen}
+        forceRender
         onClose={() => setIsModalOpen(false)}
         width={560}
         extra={
           <Space>
-            <Button onClick={() => setIsModalOpen(false)}>Hủy</Button>
+            <Button onClick={() => setIsModalOpen(false)}>{translateUI("Hủy")}</Button>
             <Button
               type="primary"
               onClick={handleFormSubmit}
               className="velica-btn-primary"
             >
-              {editingClass ? 'Lưu thay đổi' : 'Tạo lớp'}
+              {editingClass ? translateUI("Lưu thay đổi") : translateUI("Tạo lớp")}
             </Button>
           </Space>
         }
@@ -288,36 +287,38 @@ export const ClassList: React.FC = () => {
           <div className="p-3 bg-amber-50 border border-amber-200 rounded-3 mb-3 text-xs text-amber-900 leading-relaxed">
             <div className="font-bold d-flex items-center gap-1.5 mb-1 text-amber-950">
               <AlertTriangle size={14} className="text-amber-600" />
-              Lưu ý nghiệp vụ khảo thí khi điều chỉnh lớp học:
+              {translateUI("Lưu ý nghiệp vụ khảo thí khi điều chỉnh lớp học:")}
             </div>
-            Lớp học hiện có <strong>{editingClass.memberCount} sinh viên</strong> và <strong>{editingClass.assessmentCount} bài kiểm tra</strong>.
-            Việc đổi Mã lớp hoặc Đề cương môn học (Syllabus) sẽ tác động trực tiếp đến phân quyền làm bài của sinh viên và ma trận chuẩn đầu ra CLO.
+            {translateUI('Lớp có {students} sinh viên và {assessments} bài kiểm tra.', {
+              students: editingClass.memberCount, assessments: editingClass.assessmentCount,
+            })}{' '}
+            {translateUI("Việc đổi Mã lớp hoặc Đề cương môn học (Syllabus) sẽ tác động trực tiếp đến phân quyền làm bài của sinh viên và ma trận chuẩn đầu ra CLO.")}
           </div>
         )}
 
         <Form form={form} layout="vertical" className="velica-drawer-form">
           <Form.Item
             name="code"
-            label="Mã lớp học phần"
-            rules={[{ required: true, message: 'Vui lòng nhập mã lớp (vd: SE301.P01)' }]}
+            label={translateUI("Mã lớp học phần")}
+            rules={[{ required: true, message: translateUI("Vui lòng nhập mã lớp (vd: SE301.P01)") }]}
           >
             <Input placeholder="Vd: SE301.P01" />
           </Form.Item>
 
           <Form.Item
             name="name"
-            label="Tên lớp học phần"
-            rules={[{ required: true, message: 'Vui lòng nhập tên lớp' }]}
+            label={translateUI("Tên lớp học phần")}
+            rules={[{ required: true, message: translateUI("Vui lòng nhập tên lớp") }]}
           >
-            <Input placeholder="Vd: Kiến Trúc Phần Mềm - Nhóm 01" />
+            <Input placeholder={translateUI("Vd: Kiến Trúc Phần Mềm - Nhóm 01")} />
           </Form.Item>
 
           <Form.Item
             name="syllabusId"
-            label="Đề cương môn học phụ trách"
-            rules={[{ required: true, message: 'Vui lòng chọn đề cương' }]}
+            label={translateUI("Đề cương môn học phụ trách")}
+            rules={[{ required: true, message: translateUI("Vui lòng chọn đề cương") }]}
           >
-            <Select placeholder="Chọn đề cương môn học">
+            <Select placeholder={translateUI("Chọn đề cương môn học")}>
               {syllabi.map((s) => (
                 <Select.Option key={s.id} value={s.id}>
                   {s.code} - {s.name}
@@ -326,8 +327,8 @@ export const ClassList: React.FC = () => {
             </Select>
           </Form.Item>
 
-          <Form.Item name="description" label="Mô tả / Ghi chú lớp">
-            <Input.TextArea rows={3} placeholder="Mô tả thông tin buổi học, phòng học, ghi chú..." />
+          <Form.Item name="description" label={translateUI("Mô tả / Ghi chú lớp")}>
+            <Input.TextArea rows={3} placeholder={translateUI("Mô tả thông tin buổi học, phòng học, ghi chú...")} />
           </Form.Item>
         </Form>
       </Drawer>

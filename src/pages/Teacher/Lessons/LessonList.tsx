@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { ActionMenu } from '../../../components/velica/ActionMenu';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -13,6 +14,7 @@ import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 import { LessonFormDrawer, LessonFormValues } from './components/LessonFormDrawer';
 
 export const LessonList: React.FC = () => {
+  const { t: translateUI } = useI18n();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -194,7 +196,7 @@ export const LessonList: React.FC = () => {
         align: 'center',
         render: (count: number) => (
           <Tag color="purple" className="text-xs font-medium m-0 px-2 py-0.5">
-            {count || 0} câu hỏi
+            {count || 0} {translateUI("câu hỏi")}
           </Tag>
         ),
       },
@@ -204,13 +206,13 @@ export const LessonList: React.FC = () => {
         width: 84,
         align: 'right' as const,
         render: (_: unknown, record: Lesson) => (
-          <ActionMenu compact label={'Thao tác chủ đề ' + record.title} items={[
-            { key: 'view', label: 'Xem câu hỏi', onClick: () => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id), { state: { syllabusId: selectedSyllabus } }) },
-            { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(record) },
-            { key: 'delete', label: 'Xóa chủ đề', danger: true, onClick: () => Modal.confirm({
+          <ActionMenu compact label={translateUI("Thao tác chủ đề {name}", { name: record.title })} items={[
+            { key: 'view', label: translateUI("Xem câu hỏi"), onClick: () => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id), { state: { syllabusId: selectedSyllabus } }) },
+            { key: 'edit', label: translateUI("Chỉnh sửa"), onClick: () => handleOpenEdit(record) },
+            { key: 'delete', label: translateUI("Xóa chủ đề"), danger: true, onClick: () => Modal.confirm({
               icon: null,
-              title: 'Xóa chủ đề ' + record.title + '?', content: 'Chủ đề sẽ bị xóa khỏi đề cương.',
-              okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true }, onOk: () => handleDelete(record.id),
+              title: 'Xóa chủ đề ' + record.title + '?', content: translateUI("Chủ đề sẽ bị xóa khỏi đề cương."),
+              okText: translateUI("Xóa"), cancelText: translateUI("Hủy"), okButtonProps: { danger: true }, onOk: () => handleDelete(record.id),
             }) },
           ]} />
         ),
@@ -224,9 +226,7 @@ export const LessonList: React.FC = () => {
       {/* Modern Header */}
       <header className="velica-page-header">
         <div className="velica-page-header-start">
-          <h1 className="velica-page-title">
-            Chủ đề bài giảng
-          </h1>
+          <h1 className="velica-page-title">{translateUI("Chủ đề bài giảng")}</h1>
         </div>
 
         <div className="velica-page-header-end">
@@ -234,9 +234,9 @@ export const LessonList: React.FC = () => {
             type="primary"
             onClick={handleOpenCreate}
             className="velica-btn-primary"
-            aria-label="Tạo chủ đề mới cho đề cương"
+            aria-label={translateUI("Tạo chủ đề mới cho đề cương")}
           >
-            Tạo chủ đề mới
+            {translateUI("Tạo chủ đề mới")}
           </Button>
         </div>
       </header>
@@ -277,7 +277,7 @@ export const LessonList: React.FC = () => {
               className="velica-btn-action text-xs"
               aria-label={`Xem chi tiết đề cương ${activeSyllabus.name}`}
             >
-              Xem chi tiết Đề cương này ↗
+              {translateUI("Xem chi tiết Đề cương này ↗")}
             </Button>
           </div>
         </section>
@@ -307,8 +307,8 @@ export const LessonList: React.FC = () => {
       </FilterBar>
 
       {/* Main Table */}
-      {loadError && <Alert type="error" className="mb-3" message="Không thể tải chủ đề bài giảng."
-        action={<Button size="small" onClick={() => void loadData()}>Thử lại</Button>} />}
+      {loadError && <Alert type="error" className="mb-3" message={translateUI("Không thể tải chủ đề bài giảng.")}
+        action={<Button size="small" onClick={() => void loadData()}>{translateUI("Thử lại")}</Button>} />}
       <RecordTable
           dataSource={filteredLessons}
           columns={columns}
