@@ -56,7 +56,7 @@ import {
   GradeAuditLog,
 } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
+import { StudentAssessmentAction, StudentAssessmentStatus } from '../Assessments/StudentAssessmentRow';
 import { SyllabusView } from '../../../components/velica/SyllabusView/SyllabusView';
 import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/GradeAppealModal';
 
@@ -136,10 +136,6 @@ export const StudentClassDetail: React.FC = () => {
     return () => { active = false; };
   }, [id, loadAttempt]);
 
-  const handleOpenReview = (submission: Submission) => {
-    navigate(`/student/assessments/${submission.assessmentId}/review`);
-  };
-
   const handleOpenAppeal = () => {
     setAppealModalOpen(true);
   };
@@ -183,60 +179,14 @@ export const StudentClassDetail: React.FC = () => {
       render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} showDuration />,
     },
     {
-      title: 'Điểm số & Tình trạng',
-      key: 'scoreStatus',
-      width: 146,
-      render: (_: unknown, record: Assessment) => {
-        const sub = submissions.find((s) => s.assessmentId === record.id);
-        if (sub) {
-          return (
-            <div>
-              <div className={sub.score !== null ? 'velica-score-high' : 'text-warning-color font-semibold'}>
-                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : translateUI("Chưa công bố")}
-              </div>
-              <StatusBadge status={sub.gradingStatus} size="sm" />
-            </div>
-          );
-        }
-        return <StatusBadge status={record.status} size="sm" />;
-      },
+      title: 'Điểm số & Tình trạng', key: 'scoreStatus', width: 146,
+      render: (_: unknown, record: Assessment) => <StudentAssessmentStatus assessment={record}
+        submission={submissions.find((entry) => entry.assessmentId === record.id)} />,
     },
     {
-      title: 'Thao tác',
-      key: 'action',
-      width: 126,
-      fixed: 'right' as const,
-      align: 'right' as const,
-      render: (_: unknown, record: Assessment) => {
-        const sub = submissions.find((s) => s.assessmentId === record.id);
-
-        if (sub) {
-          return (
-            <Button
-              size="small"
-              onClick={() => handleOpenReview(sub)}
-              className="velica-btn-action"
-            >{translateUI("Xem bài làm")}</Button>
-          );
-        }
-
-        if (record.status === 'PUBLISHED') {
-          return (
-            <Button
-              type="primary"
-              size="small"
-              onClick={() =>
-                navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_INSTRUCTIONS.replace(':id', record.id))
-              }
-              className="velica-btn-primary"
-            >
-              {translateUI("Vào thi ngay")}
-            </Button>
-          );
-        }
-
-        return <span className="text-xs text-muted-color">{translateUI("Chưa mở")}</span>;
-      },
+      title: 'Thao tác', key: 'action', width: 169, align: 'right' as const,
+      render: (_: unknown, record: Assessment) => <StudentAssessmentAction assessment={record}
+        submission={submissions.find((entry) => entry.assessmentId === record.id)} />,
     },
   ];
 

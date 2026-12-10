@@ -2023,3 +2023,23 @@ Cần chấm|Needs grading
 Đã đủ tiêu chí|Rubric complete
 Cần chấm ({count})|Needs grading ({count})
 Không còn câu tự luận cần chấm.|No written responses left to grade.
+Chờ công bố điểm|Awaiting grade release
+Điểm sẽ hiển thị sau khi giảng viên công bố.|Your grade will appear after the instructor releases the results.
+Chờ kết nối để lưu|Waiting for connection
+Chờ đồng bộ|Pending sync
+Đã lưu|Saved
+Bỏ đánh dấu xem lại|Unmark for review
+Đánh dấu xem lại|Mark for review
+Đã đánh dấu xem lại|Marked for review
+Câu đã đánh dấu ({count})|Marked questions ({count})
+Chưa có câu đánh dấu xem lại.|No questions marked for review.
+{count} câu có thay đổi chưa đồng bộ.|Unsynced changes in {count} questions.
+Lần lưu gần nhất: {time}|Last saved at {time}
+Câu trả lời được lưu tự động.|Answers are saved automatically.
+Lưu câu trả lời|Save answers
+Còn {count} câu đánh dấu xem lại.|Questions still marked for review: {count}.
+Chưa thể lưu. Hãy thử lại.|Could not save. Try again.
+Hệ thống sẽ đồng bộ câu trả lời trước khi nộp.|Answers will be synced before submission.
+Đã hết giờ. Hệ thống chỉ chốt các câu trả lời đã nhận.|Time is up. Only answers already received will be submitted.
+{count}/{total} câu đạt điểm tối đa|{count}/{total} questions received full credit
+Đang lưu|Saving

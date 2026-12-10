@@ -1,0 +1,188 @@
+.velica-student-taking {
+  width: min(100%, 1380px);
+  margin-inline: auto;
+  padding: 16px clamp(12px, 3vw, 32px) 32px;
+}
+
+.velica-exam-toolbar {
+  padding: 14px 16px;
+  border: 1px solid var(--velica-border);
+  border-inline-start: 4px solid var(--velica-primary);
+  border-radius: var(--radius-lg);
+  background: var(--velica-bg-subtle);
+}
+
+.velica-exam-toolbar > h1 {
+  flex: 1 1 300px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.velica-exam-question {
+  scroll-margin-top: 12px;
+}
+
+#exam-question-navigation {
+  scroll-margin-top: 12px;
+}
+
+.velica-exam-options {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.velica-exam-options :is(.ant-radio-wrapper, .ant-checkbox-wrapper) {
+  min-height: 46px;
+  margin-inline: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--velica-table-row-border);
+  border-radius: var(--radius-md);
+  background: var(--velica-bg-subtle);
+}
+
+.velica-exam-options :is(.ant-radio-wrapper-checked, .ant-checkbox-wrapper-checked) {
+  border-color: var(--velica-border-focus);
+  background: var(--velica-brand-bg);
+}
+
+.velica-exam-question-actions,
+.velica-exam-legend,
+.velica-exam-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.velica-exam-question-actions {
+  justify-content: space-between;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--velica-border);
+}
+
+.velica-exam-question-actions button[aria-pressed='true'] {
+  border-color: var(--velica-warning-border);
+  color: var(--velica-warning-text);
+  background: var(--velica-warning-bg);
+}
+
+.velica-exam-progress {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin-block-end: 12px;
+}
+
+.velica-exam-progress .ant-progress {
+  width: 100%;
+}
+
+.velica-exam-sidebar .velica-taking-question-index {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  max-height: 12rem;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.velica-exam-sidebar .velica-taking-question-index .ant-btn {
+  min-height: 44px;
+  gap: 3px;
+}
+
+.velica-exam-state[data-state='saved'] {
+  --exam-state-bg: var(--velica-success-bg);
+  --exam-state-text: var(--velica-success-text);
+  --exam-state-border: var(--velica-success-border);
+}
+
+.velica-exam-state[data-state='pending'] {
+  --exam-state-bg: var(--velica-warning-bg);
+  --exam-state-text: var(--velica-warning-text);
+  --exam-state-border: var(--velica-warning-border);
+}
+
+.velica-exam-state[data-state='empty'] {
+  --exam-state-bg: var(--velica-neutral-bg);
+  --exam-state-text: var(--velica-text-secondary);
+  --exam-state-border: var(--velica-neutral-border);
+}
+
+.velica-student-taking .velica-exam-state:is(.ant-tag, .ant-btn:not(:disabled)) {
+  background: var(--exam-state-bg);
+  color: var(--exam-state-text);
+  border-color: var(--exam-state-border);
+}
+
+.velica-exam-sidebar .ant-btn[aria-current='step'] {
+  outline: 2px solid var(--velica-border-focus);
+  outline-offset: -2px;
+}
+
+.velica-exam-legend,
+.velica-exam-save {
+  margin-block-start: 12px;
+}
+
+.velica-exam-save {
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--velica-border);
+  color: var(--velica-text-secondary);
+  font-size: var(--velica-font-xs);
+}
+
+.velica-exam-summary-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.velica-exam-receipt-id {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.velica-exam-result-panel {
+  border-inline-start: 4px solid var(--velica-primary);
+}
+
+.velica-student-assessment-action.ant-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+}
+
+.velica-student-review .submitted-paper-index {
+  max-height: 108px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--velica-border);
+  border-radius: var(--radius-md);
+  background: var(--velica-bg-surface);
+}
+
+@media (min-width: 992px) {
+  .velica-student-taking .velica-exam-nav-link {
+    display: none;
+  }
+
+  .velica-exam-sidebar > .ant-card {
+    position: sticky;
+    top: 12px;
+  }
+
+  .velica-exam-summary-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .velica-student-review .submitted-paper-index {
+    position: sticky;
+    top: 56px;
+    z-index: 5;
+  }
+
+  .velica-student-review .submitted-question {
+    scroll-margin-block-start: 176px;
+  }
+}

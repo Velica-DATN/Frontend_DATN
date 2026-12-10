@@ -1,8 +1,8 @@
 import { useI18n, useLocalizedError } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
-import { TriangleAlert } from 'lucide-react';
+import { Bookmark, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Col, Input, Modal, Radio, Result, Row, Space, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Col, Input, Modal, Progress, Radio, Result, Row, Space, Tag, Typography } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { Assessment, ExamAttempt, Question } from '../../../interfaces/velica.interfaces';
@@ -10,11 +10,12 @@ import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { TimerDisplay } from '../../../components/velica/TimerDisplay/TimerDisplay';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import { answerSelection, QuestionOptionLabel, QuestionPrompt } from '../../../components/velica/QuestionView/QuestionView';
+import './studentAssessment.css';
 
 type AnswerRevision = Pick<ExamAttempt, 'answers' | 'revision'>;
 
 export const AssessmentTaking = () => {
-  const { t: translateUI } = useI18n();
+  const { t: translateUI, locale } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const [assessment, setAssessment] = useState<Assessment | null>(null);
@@ -23,8 +24,16 @@ export const AssessmentTaking = () => {
   const [draft, setDraft] = useState<AnswerRevision>({ answers: {}, revision: 0 });
   const latestDraft = useRef(draft);
   const acceptedRevision = useRef(0);
+  const activeAttemptId = useRef<string>();
+  const activeSave = useRef<{ attemptId: string; promise: Promise<void> }>();
+  const [acceptedAnswers, setAcceptedAnswers] = useState<ExamAttempt['answers']>({});
+  const [acceptedAt, setAcceptedAt] = useState<string>();
+  const [savingAnswers, setSavingAnswers] = useState(false);
+  const [marked, setMarked] = useState<Set<string>>(() => new Set());
+  const [markedOnly, setMarkedOnly] = useState(false);
   const submitting = useRef(false);
   const [index, setIndex] = useState(0);
+  const questionRef = useRef<HTMLDivElement>(null);
   const [remaining, setRemaining] = useState(0);
   const [online, setOnline] = useState(navigator.onLine);
   const [saveMessage, setSaveMessage] = useState('');
@@ -43,6 +52,8 @@ export const AssessmentTaking = () => {
       setBusy(true);
       setError('');
       setAttempt(null);
+      activeAttemptId.current = undefined;
+      setSavingAnswers(false);
       setPinRequired(false);
       try {
         if (!id) throw new Error('Thiếu mã bài thi.');
@@ -74,6 +85,12 @@ export const AssessmentTaking = () => {
         const recovered = { answers: activeAttempt.answers, revision: activeAttempt.revision };
         latestDraft.current = recovered;
         acceptedRevision.current = activeAttempt.revision;
+        activeAttemptId.current = activeAttempt.id;
+        setAcceptedAnswers(activeAttempt.answers);
+        setAcceptedAt(activeAttempt.acceptedAt);
+        setMarked(new Set());
+        setMarkedOnly(false);
+        setSaveMessage('');
         setIndex(0);
         setDraft(recovered);
         setAssessment(details);
@@ -87,7 +104,7 @@ export const AssessmentTaking = () => {
       }
     };
     void load();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; activeAttemptId.current = undefined; };
   }, [id, navigate, retry]);
 
   useEffect(() => {
@@ -135,22 +152,39 @@ export const AssessmentTaking = () => {
     return () => { active = false; window.clearTimeout(timer); };
   }, [assessmentId, attemptId, online]);
 
-  const synchronize = useCallback(async () => {
-    if (!attempt || !navigator.onLine || Date.now() >= Date.parse(attempt.cutoffAt)) return;
+  const synchronize = useCallback(async function flushAnswers() {
+    if (!attempt || activeAttemptId.current !== attempt.id || !navigator.onLine || Date.now() >= Date.parse(attempt.cutoffAt)) return;
+    if (activeSave.current?.attemptId === attempt.id) {
+      await activeSave.current.promise;
+      if (latestDraft.current.revision > acceptedRevision.current) await flushAnswers();
+      return;
+    }
     const current = latestDraft.current;
     if (current.revision <= acceptedRevision.current) return;
-    const accepted = await assessmentService.saveExamAnswers(attempt.assessmentId, current.revision, current.answers);
-    acceptedRevision.current = Math.max(acceptedRevision.current, accepted.revision);
-    if (latestDraft.current.revision <= accepted.revision) {
-      latestDraft.current = accepted;
-      setDraft(accepted);
-      setSaveMessage('Đã đồng bộ với dịch vụ khảo thí');
+    setSavingAnswers(true);
+    const promise = assessmentService.saveExamAnswers(attempt.assessmentId, current.revision, current.answers).then((accepted) => {
+      if (activeAttemptId.current !== attempt.id || accepted.revision < acceptedRevision.current) return;
+      acceptedRevision.current = accepted.revision;
+      setAcceptedAnswers(accepted.answers);
+      setAcceptedAt(accepted.acceptedAt);
+      if (latestDraft.current.revision <= accepted.revision) {
+        latestDraft.current = accepted;
+        setDraft(accepted);
+        setSaveMessage('');
+      }
+    });
+    activeSave.current = { attemptId: attempt.id, promise };
+    try {
+      await promise;
+    } finally {
+      if (activeSave.current?.promise === promise) activeSave.current = undefined;
+      if (activeAttemptId.current === attempt.id) setSavingAnswers(false);
     }
   }, [attempt]);
 
   useEffect(() => {
     if (!attempt || !online) return;
-    const sync = () => { void synchronize().catch(() => setSaveMessage('Còn câu trả lời chờ đồng bộ')); };
+    const sync = () => { void synchronize().catch(() => setSaveMessage('Chưa thể lưu. Hãy thử lại.')); };
     sync();
     const timer = window.setInterval(sync, 5000);
     return () => window.clearInterval(timer);
@@ -183,7 +217,7 @@ export const AssessmentTaking = () => {
     const updated = { revision: current.revision + 1, answers: { ...current.answers, [questionId]: value } };
     latestDraft.current = updated;
     setDraft(updated);
-    setSaveMessage('Đang chờ đồng bộ câu trả lời');
+    setSaveMessage('');
   };
 
   if (busy) return <LoadingState label={translateUI("Đang mở lượt thi")} variant="page" />;
@@ -212,19 +246,37 @@ export const AssessmentTaking = () => {
   }
 
   const question = questions[index];
+  const moveToQuestion = (position: number) => {
+    setIndex(position);
+    questionRef.current?.scrollIntoView({ block: 'start' });
+  };
   const value = question ? draft.answers[question.id] ?? '' : '';
   const answered = questions.filter((entry) => draft.answers[entry.id]?.trim()).length;
   const readOnly = remaining <= 0 || submittingUi;
+  const statusOf = (questionId: string) => {
+    const current = draft.answers[questionId] ?? '';
+    if (current !== (acceptedAnswers[questionId] ?? '')) return 'pending';
+    return current.trim() ? 'saved' : 'empty';
+  };
+  const questionStatus = {
+    pending: translateUI(!online ? 'Chờ kết nối để lưu' : savingAnswers ? 'Đang lưu' : 'Chờ đồng bộ'),
+    saved: translateUI('Đã lưu'),
+    empty: translateUI('Chưa trả lời'),
+  };
+  const pendingCount = questions.filter((entry) => statusOf(entry.id) === 'pending').length;
+  const visibleQuestions = questions.map((entry, position) => ({ entry, position }))
+    .filter(({ entry }) => !markedOnly || marked.has(entry.id));
   const options = question?.options?.map((option, index) => ({
     label: <QuestionOptionLabel type={question.type} index={index} text={option.text} />, value: option.id,
   })) ?? [];
 
   return (
-    <main className="container py-4">
+    <section className="velica-student-taking">
       <Space direction="vertical" size="large" className="w-100">
-        <div className="velica-taking-header">
+        <div className="velica-taking-header velica-exam-toolbar">
           <h1 className="velica-page-title">{assessment.title}</h1>
           <Space wrap>
+            {questions.length > 0 && <Button className="velica-exam-nav-link" href="#exam-question-navigation">{translateUI('Câu hỏi')}</Button>}
             <TimerDisplay totalSeconds={remaining} size="md" />
             <Button type="primary" disabled={!online} loading={submittingUi} onClick={() => setConfirm(true)}>
               {remaining > 0 ? translateUI("Nộp bài") : translateUI("Lấy biên nhận")}
@@ -233,43 +285,75 @@ export const AssessmentTaking = () => {
         </div>
         {!online && <Alert type="warning" message={translateUI("Mất kết nối. Giữ màn làm bài mở để đồng bộ khi có mạng.")} />}
         {error && <Alert type="error" message={translateUI(error)} />}
-        <Typography.Text type="secondary" role="status">{translateUI(saveMessage)}</Typography.Text>
         {question && <Row gutter={[16, 16]}>
-          <Col xs={24} md={17}>
-            <Card title={translateUI('Câu {current} / {total} · {points} điểm', {
+          <Col xs={24} lg={17}>
+            <div ref={questionRef} className="velica-exam-question"><Card className="velica-reading-panel" title={translateUI('Câu {current} / {total} · {points} điểm', {
               current: index + 1, total: questions.length, points: question.points ?? 0,
-            })}>
+            })} extra={<Tag className="m-0 velica-exam-state" data-state={statusOf(question.id)}>{questionStatus[statusOf(question.id)]}</Tag>}>
               <Space direction="vertical" size="large" className="w-100">
                 <QuestionPrompt content={question.content} imageUrl={question.imageUrl} imageAlt={question.imageAlt} />
                 {question.type === QUESTION_TYPE.MULTI_CHOICE ? (
-                  <Checkbox.Group className="d-flex flex-column gap-2" options={options} value={answerSelection(value, question.type)}
+                  <Checkbox.Group className="velica-exam-options" options={options} value={answerSelection(value, question.type)}
                     disabled={readOnly} onChange={(values) => answerQuestion(question.id, values.length ? JSON.stringify(values) : '')} />
                 ) : question.type === QUESTION_TYPE.ESSAY || question.type === QUESTION_TYPE.FILL_BLANK ? (
                   <Input.TextArea autoSize={{ minRows: question.type === QUESTION_TYPE.ESSAY ? 5 : 1 }}
                     aria-label={translateUI("Câu trả lời của bạn")} disabled={readOnly} value={value}
                     onChange={(event) => answerQuestion(question.id, event.target.value)} />
                 ) : (
-                  <Radio.Group className="d-flex flex-column gap-2" options={options} value={value}
+                  <Radio.Group className="velica-exam-options" options={options} value={value}
                     disabled={readOnly} onChange={(event) => answerQuestion(question.id, event.target.value)} />
                 )}
-                <Space wrap>
-                  <Button disabled={index === 0 || !assessment.allowBackNavigation} onClick={() => setIndex(index - 1)}>{translateUI("Câu trước")}</Button>
-                  <Button disabled={index >= questions.length - 1} onClick={() => setIndex(index + 1)}>{translateUI('Câu tiếp theo')}</Button>
-                </Space>
+                <div className="velica-exam-question-actions">
+                  <Space wrap>
+                  <Button disabled={index === 0 || !assessment.allowBackNavigation} onClick={() => moveToQuestion(index - 1)}>{translateUI("Câu trước")}</Button>
+                  <Button type="primary" disabled={index >= questions.length - 1} onClick={() => moveToQuestion(index + 1)}>{translateUI('Câu tiếp theo')}</Button>
+                  </Space>
+                  {assessment.allowBackNavigation && <Button icon={<Bookmark size={16} />} disabled={readOnly}
+                    aria-pressed={marked.has(question.id)} onClick={() => {
+                      setMarked((current) => {
+                        const next = new Set(current);
+                        if (next.has(question.id)) next.delete(question.id);
+                        else next.add(question.id);
+                        return next;
+                      });
+                    }}>{translateUI(marked.has(question.id) ? 'Bỏ đánh dấu xem lại' : 'Đánh dấu xem lại')}</Button>}
+                </div>
               </Space>
-            </Card>
+            </Card></div>
           </Col>
-          <Col xs={24} md={7}>
-            <Card title={translateUI('Đã trả lời {answered}/{total}', { answered, total: questions.length })}>
+          <Col xs={24} lg={7} className="velica-exam-sidebar">
+            <Card id="exam-question-navigation" className="velica-reading-panel" title={translateUI('Điều hướng câu hỏi')}>
+              <div className="velica-exam-progress">
+                <Typography.Text strong>{translateUI('Đã trả lời {answered}/{total}', { answered, total: questions.length })}</Typography.Text>
+                <Progress percent={Math.round(answered / questions.length * 100)} showInfo={false} size="small" />
+                {assessment.allowBackNavigation && <Button size="small" aria-pressed={markedOnly}
+                  type={markedOnly ? 'primary' : 'default'} onClick={() => setMarkedOnly((current) => !current)}>
+                  {translateUI('Câu đã đánh dấu ({count})', { count: marked.size })}
+                </Button>}
+              </div>
               <div className="velica-taking-question-index">
-                {questions.map((entry, position) => (
-                  <Button key={entry.id} aria-label={translateUI(draft.answers[entry.id]?.trim()
-                    ? 'Câu {number}, đã trả lời' : 'Câu {number}, chưa trả lời', { number: position + 1 })}
+                {visibleQuestions.map(({ entry, position }) => (
+                  <Button key={entry.id} className="velica-exam-state" data-state={statusOf(entry.id)}
+                    title={translateUI('Câu {number} · {status}', { number: position + 1, status: questionStatus[statusOf(entry.id)] })}
+                    aria-label={translateUI('Câu {number} · {status}', { number: position + 1, status: questionStatus[statusOf(entry.id)] })
+                      + (marked.has(entry.id) ? ' · ' + translateUI('Đã đánh dấu xem lại') : '')}
                     aria-current={position === index ? 'step' : undefined}
-                    type={position === index ? 'primary' : draft.answers[entry.id]?.trim() ? 'default' : 'dashed'}
                     disabled={!assessment.allowBackNavigation && position !== index}
-                    onClick={() => setIndex(position)}>{position + 1}</Button>
+                    onClick={() => moveToQuestion(position)}>{position + 1}{marked.has(entry.id) && <Bookmark size={12} fill="currentColor" aria-hidden />}</Button>
                 ))}
+              </div>
+              {!visibleQuestions.length && <Typography.Text type="secondary">{translateUI('Chưa có câu đánh dấu xem lại.')}</Typography.Text>}
+              <div className="velica-exam-legend">
+                {(['saved', 'pending', 'empty'] as const).map((state) => <Tag key={state} className="velica-exam-state" data-state={state}>{questionStatus[state]}</Tag>)}
+              </div>
+              <div className="velica-exam-save" role="status">
+                {pendingCount > 0
+                  ? translateUI('{count} câu có thay đổi chưa đồng bộ.', { count: pendingCount })
+                  : acceptedAt ? translateUI('Lần lưu gần nhất: {time}', { time: new Date(acceptedAt).toLocaleTimeString(locale) })
+                    : translateUI('Câu trả lời được lưu tự động.')}
+                {pendingCount > 0 && <Button size="small" loading={savingAnswers} disabled={!online || readOnly}
+              onClick={() => void synchronize().catch(() => setSaveMessage('Chưa thể lưu. Hãy thử lại.'))}>{translateUI('Lưu câu trả lời')}</Button>}
+                {pendingCount > 0 && saveMessage && <Typography.Text type="secondary">{translateUI(saveMessage)}</Typography.Text>}
               </div>
             </Card>
           </Col>
@@ -279,7 +363,11 @@ export const AssessmentTaking = () => {
         onCancel={() => setConfirm(false)} confirmLoading={submittingUi}
         onOk={async () => { await submit(); setConfirm(false); }}>
         {translateUI('Còn {count} câu chưa trả lời.', { count: questions.length - answered })}
+        {marked.size > 0 && <div>{translateUI('Còn {count} câu đánh dấu xem lại.', { count: marked.size })}</div>}
+        {pendingCount > 0 && <div>{translateUI(remaining > 0
+          ? 'Hệ thống sẽ đồng bộ câu trả lời trước khi nộp.'
+          : 'Đã hết giờ. Hệ thống chỉ chốt các câu trả lời đã nhận.')}</div>}
       </Modal>
-    </main>
+    </section>
   );
 };

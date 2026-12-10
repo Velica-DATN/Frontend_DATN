@@ -14,8 +14,8 @@ export function AssessmentScheduleCell({ startTime, endTime, timeLimitMinutes, s
 > & { showDuration?: boolean }) {
   const { t, locale } = useI18n();
   return <div className="velica-table-schedule">
-    <div><span>{t('Mở')}</span>{formatDate(startTime, t('Tự do'), locale)}</div>
-    <div><span>{t('Hạn')}</span>{formatDate(endTime, t('Không giới hạn'), locale)}</div>
+    <div><span>{t('Mở')}</span> {formatDate(startTime, t('Tự do'), locale)}</div>
+    <div><span>{t('Hạn')}</span> {formatDate(endTime, t('Không giới hạn'), locale)}</div>
     {showDuration && <span className="velica-table-metadata">{timeLimitMinutes > 0
       ? t('{minutes} phút', { minutes: timeLimitMinutes })
       : t('Thời lượng tự do')}</span>}

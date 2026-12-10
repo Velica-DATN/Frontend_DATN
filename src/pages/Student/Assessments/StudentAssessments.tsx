@@ -4,8 +4,6 @@ import { AssessmentScheduleCell } from '../../../components/velica/AssessmentSch
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
-  Button,
-  Typography,
   Segmented,
   Input,
   Tooltip,
@@ -13,8 +11,7 @@ import {
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { Assessment, Submission } from '../../../interfaces/velica.interfaces';
-import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
+import { StudentAssessmentAction, StudentAssessmentStatus } from './StudentAssessmentRow';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 
 
@@ -51,10 +48,6 @@ export const StudentAssessments: React.FC = () => {
     };
     fetchData();
   }, [searchParams, navigate]);
-
-  const handleOpenReview = (sub: Submission) => {
-    navigate(`/student/assessments/${sub.assessmentId}/review`);
-  };
 
   // Filter assessments
   const publishedAssessments = assessments.filter((a) => a.status !== 'DRAFT');
@@ -93,7 +86,7 @@ export const StudentAssessments: React.FC = () => {
       key: 'title',
       ellipsis: true,
       render: (title: string, record: Assessment) => (
-        <div className="overflow-hidden min-w-0" style={{ maxWidth: 260 }}>
+        <div className="overflow-hidden min-w-0">
           <Tooltip title={title} placement="topLeft">
             <span className="velica-cell-title font-semibold">{title}</span>
           </Tooltip>
@@ -107,10 +100,10 @@ export const StudentAssessments: React.FC = () => {
       title: 'Hình thức',
       dataIndex: 'type',
       key: 'type',
-      width: 110,
+      width: 112,
       render: (type: string) => {
         if (type === 'HOMEWORK') return <span>{translateUI("Bài tập về nhà")}</span>;
-        if (type === 'QUIZ') return <span>{translateUI("Trắc nghiệm")}</span>;
+        if (type === 'QUIZ') return <span>{translateUI('Bài kiểm tra')}</span>;
         if (type === 'MIDTERM') return <span>{translateUI("Giữa kỳ")}</span>;
         if (type === 'FINAL') return <span>{translateUI("Cuối kỳ")}</span>;
         if (type === 'ASSIGNMENT') return <span>{translateUI("Bài tập lớn")}</span>;
@@ -120,56 +113,18 @@ export const StudentAssessments: React.FC = () => {
     {
       title: 'Lịch',
       key: 'schedule',
-      width: 174,
+      width: 185,
       render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} showDuration />,
     },
     {
-      title: 'Điểm số & Tình trạng',
-      key: 'scoreStatus',
-      width: 146,
-      render: (_: unknown, record: Assessment) => {
-        const sub = submissions.find((s) => s.assessmentId === record.id);
-        if (sub) {
-          return (
-            <div>
-              <div className={sub.score !== null ? 'velica-score-high' : 'text-warning-color font-semibold'}>
-                {sub.score !== null ? `${sub.score} / ${sub.maxScore} đ` : translateUI("Chưa công bố")}
-              </div>
-              <StatusBadge status={sub.gradingStatus} size="sm" />
-            </div>
-          );
-        }
-        return <StatusBadge status={record.status} size="sm" />;
-      },
+      title: 'Điểm số & Tình trạng', key: 'scoreStatus', width: 146,
+      render: (_: unknown, record: Assessment) => <StudentAssessmentStatus assessment={record}
+        submission={submissions.find((entry) => entry.assessmentId === record.id)} />,
     },
     {
-      title: 'Thao tác',
-      key: 'action',
-      width: 126,
-      fixed: 'right' as const,
-      align: 'right' as const,
-      render: (_: unknown, record: Assessment) => {
-        const sub = submissions.find((s) => s.assessmentId === record.id);
-
-        if (sub) {
-          return (
-            <Button
-              size="small"
-              onClick={() => handleOpenReview(sub)}
-              className="velica-btn-action"
-            >{translateUI("Xem bài làm")}</Button>
-          );
-        }
-
-        const instructions = ROUTE_PATHS.STUDENT.ASSESSMENT_INSTRUCTIONS.replace(':id', encodeURIComponent(record.id));
-        if (record.status === 'CLOSED' || (record.endTime && Date.parse(record.endTime) <= Date.now())) {
-          return <Typography.Text type="secondary">{translateUI("Đã đóng ca")}</Typography.Text>;
-        }
-
-        return <Button size="small" onClick={() => navigate(instructions)}>
-          {record.startTime && Date.parse(record.startTime) > Date.now() ? translateUI("Xem lịch thi") : translateUI("Mở bài thi")}
-        </Button>;
-      },
+      title: 'Thao tác', key: 'action', width: 169, align: 'right' as const,
+      render: (_: unknown, record: Assessment) => <StudentAssessmentAction assessment={record}
+        submission={submissions.find((entry) => entry.assessmentId === record.id)} />,
     },
   ];
 

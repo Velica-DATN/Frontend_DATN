@@ -1,6 +1,8 @@
 import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
+import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
+import './studentAssessment.css';
 import React, { useState, useEffect } from 'react';
 import {
   Card,
@@ -80,11 +82,19 @@ export const AssessmentSubmissionReview: React.FC = () => {
 
   if (submission && !assessment?.gradesPublishedAt) {
     return (
-      <Alert
-        type="info"
-        message={translateUI("Điểm bài thi chưa được công bố")}
-        action={<Button onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', submission.assessmentId))}>{translateUI("Xem biên nhận")}</Button>}
-      />
+      <section className="velica-workspace">
+        <DetailHeading title={submission.assessmentTitle} currentLabel={translateUI('Kết quả')}
+          parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }}
+          metadata={<><StatusBadge status="SUBMITTED" />{submission.className && <Tag>{submission.className}</Tag>}</>}
+          actions={<Button type="primary" onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', submission.assessmentId))}>
+            {translateUI('Xem biên nhận')}
+          </Button>} />
+        <Card size="small" className="velica-reading-panel velica-exam-result-panel"
+          title={<h2>{translateUI('Điểm bài thi chưa được công bố')}</h2>}>
+          <Typography.Paragraph>{translateUI('Điểm sẽ hiển thị sau khi giảng viên công bố.')}</Typography.Paragraph>
+          <Typography.Text type="secondary">{translateUI('Nộp lúc')} {new Date(submission.submittedAt).toLocaleString(uiLocale)}</Typography.Text>
+        </Card>
+      </section>
     );
   }
 
@@ -104,18 +114,18 @@ export const AssessmentSubmissionReview: React.FC = () => {
   }
 
   const totalQuestions = submission.answers.length;
-  const correctCount = submission.answers.filter(
-    (a) => a.pointsAwarded !== null && a.pointsAwarded !== undefined && a.pointsAwarded > 0 && a.questionType !== 'ESSAY'
+  const fullCreditCount = submission.answers.filter(
+    (a) => a.maxPoints > 0 && a.pointsAwarded === a.maxPoints
   ).length;
 
   return (
-    <div className="animate-fade-in submitted-paper-page">
+    <div className="animate-fade-in submitted-paper-page velica-student-review">
       <div className="mb-3">
         <DetailHeading title={submission.assessmentTitle} currentLabel={translateUI("Xem bài làm")} parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }}
-          returnTo={fromReceipt ? {
+          returnTo={{
             to: ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', encodeURIComponent(submission.assessmentId)),
-            label: 'Về biên nhận',
-          } : undefined}
+            label: fromReceipt ? 'Về biên nhận' : 'Xem biên nhận',
+          }}
 
           metadata={<>
             {submission.className && <Tag>{submission.className}</Tag>}
@@ -128,12 +138,12 @@ export const AssessmentSubmissionReview: React.FC = () => {
               ? <Button type="primary" onClick={() => setAppealModalOpen(true)}>{translateUI("Gửi phúc khảo")}</Button>
               : undefined} />
       </div>
-      <Card size="small" className="mb-3 velica-score-panel" title={translateUI("Điểm chính thức")}>
+      <Card size="small" className="mb-3 velica-reading-panel velica-score-panel velica-exam-result-panel" title={<h2>{translateUI("Điểm chính thức")}</h2>}>
         <Typography.Text strong className="text-xl">{submission.score == null
           ? translateUI("Chờ chấm") : submission.score + ' / ' + submission.maxScore}</Typography.Text>
-        <Typography.Paragraph type="secondary" className="mb-0 mt-1">
-          {correctCount} {translateUI("câu trắc nghiệm đúng ·")} {totalQuestions} {translateUI("câu trong bài")}
-        </Typography.Paragraph>
+        {totalQuestions > 0 && assessment?.allowReview !== false && <Typography.Paragraph type="secondary" className="mb-0 mt-1">
+          {translateUI('{count}/{total} câu đạt điểm tối đa', { count: fullCreditCount, total: totalQuestions })}
+        </Typography.Paragraph>}
       </Card>
       {submission.overallFeedback?.trim() && <Card size="small" className="mb-3" title={translateUI("Phản hồi của giảng viên")}>
         <Typography.Paragraph className="mb-0">{submission.overallFeedback}</Typography.Paragraph>
