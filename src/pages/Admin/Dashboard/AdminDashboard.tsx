@@ -1,3 +1,4 @@
+import { RecordTable } from '../../../components/velica/RecordTable';
 import type { Dayjs } from 'dayjs';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -8,7 +9,6 @@ import {
   Col,
   Typography,
   Button,
-  Table,
   Tag,
   Space,
   Alert,
@@ -32,7 +32,6 @@ import {
   PieChart as PieIcon,
   BarChart3,
   AlertTriangle,
-  RotateCcw,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -351,7 +350,7 @@ export const AdminDashboard: React.FC = () => {
       title: 'Thời gian',
       dataIndex: 'timestamp',
       key: 'timestamp',
-      width: 150,
+      width: 148,
       render: (ts: string) => (
         <span className="font-mono text-xs text-muted-color">
           {new Date(ts).toLocaleString('vi-VN', {
@@ -367,7 +366,7 @@ export const AdminDashboard: React.FC = () => {
       title: 'Tài khoản & Vai trò',
       dataIndex: 'userName',
       key: 'userName',
-      width: 190,
+      width: 180,
       render: (name: string, record: AuditLogItem) => (
         <div>
           <Text strong className="velica-cell-title text-xs">{name}</Text>
@@ -381,7 +380,7 @@ export const AdminDashboard: React.FC = () => {
       title: 'Hành động',
       dataIndex: 'action',
       key: 'action',
-      width: 160,
+      width: 140,
       render: (act: string) => {
         let color = 'blue';
         if (act.includes('OVERRIDE') || act.includes('GRADE')) color = 'purple';
@@ -409,7 +408,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         <Space wrap>
-          <Button icon={<RotateCcw size={15} />} loading={loading} onClick={() => void loadData()}>Tải lại</Button>
+          <Button loading={loading} onClick={() => void loadData()}>Tải lại</Button>
           <Button disabled={loading || loadError || !hasData} onClick={() => downloadCsv('thong-ke-van-hanh.csv', [
             ['Phạm vi', period ? period[0].format('DD/MM/YYYY') + ' – ' + period[1].format('DD/MM/YYYY') : 'Toàn bộ'],
             ['Cập nhật', loadedAt?.toLocaleString('vi-VN') ?? ''],
@@ -427,7 +426,7 @@ export const AdminDashboard: React.FC = () => {
           onChange={(dates) => setPeriod(dates?.[0] && dates[1] ? [dates[0], dates[1]] : null)} />
         <Text type="secondary">{loadedAt ? 'Cập nhật ' + loadedAt.toLocaleString('vi-VN') : 'Đang tải dữ liệu'}</Text>
       </Space>
-      {loadError && <Alert type="error" showIcon className="mb-3" message="Không thể tải thống kê vận hành."
+      {loadError && <Alert type="error" className="mb-3" message="Không thể tải thống kê vận hành."
         description={loadedAt ? 'Đang hiển thị bản dữ liệu tải thành công gần nhất.' : undefined} />}
       {!loading && !loadError && !hasData && <Empty description="Không có dữ liệu trong khoảng đã chọn." />}
 
@@ -436,7 +435,6 @@ export const AdminDashboard: React.FC = () => {
           message="Hệ thống đang bật Chế độ Bảo trì (Maintenance Mode)"
           description="Người dùng không thuộc nhóm Quản trị viên sẽ thấy thông báo tạm dừng dịch vụ."
           type="error"
-          showIcon
           className="mb-4 rounded-3"
         />
       )}
@@ -925,12 +923,12 @@ export const AdminDashboard: React.FC = () => {
         }
         className="velica-card"
       >
-        <Table
+        <RecordTable embedded
           dataSource={auditLogs.slice(0, 5)}
-          columns={auditColumns}
+          primaryColumn="Tài khoản & Vai trò" columns={auditColumns}
           rowKey="id"
           pagination={false}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: 720 }}
           size="middle"
         />
       </Card>

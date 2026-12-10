@@ -1,8 +1,8 @@
+import { TableValidationCell } from '../../../components/velica/TableValidationCell';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
@@ -25,7 +25,6 @@ import {
 } from 'antd';
 import { ProgressBar as BsProgressBar } from 'react-bootstrap';
 import {
-  UserPlus,
   Ban,
   Trash2,
   Mail,
@@ -330,7 +329,6 @@ export const ClassDetail: React.FC = () => {
     {
       title: 'Sinh viên & Email',
       key: 'student',
-      width: 280,
       render: (_: unknown, record: ClassMember) => (
         <div className="velica-cell-user">
           <Avatar className="velica-avatar-brand">
@@ -356,7 +354,7 @@ export const ClassDetail: React.FC = () => {
     {
       title: 'Trạng thái',
       key: 'status',
-      width: 160,
+      width: 132,
       render: (_: unknown, record: ClassMember) => {
         if (record.isDeleted) {
           return <Tag color="default">Đã xóa mềm</Tag>;
@@ -370,7 +368,7 @@ export const ClassDetail: React.FC = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 170,
+      width: 144,
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: ClassMember) => {
@@ -431,7 +429,7 @@ export const ClassDetail: React.FC = () => {
       title: 'Hình thức',
       dataIndex: 'type',
       key: 'type',
-      width: 120,
+      width: 106,
       render: (type: string) => {
         if (type === 'HOMEWORK') return <span>Bài tập về nhà</span>;
         if (type === 'QUIZ') return <span>Trắc nghiệm</span>;
@@ -445,27 +443,27 @@ export const ClassDetail: React.FC = () => {
       title: 'Trọng số HP',
       dataIndex: 'weight',
       key: 'weight',
-      width: 90,
+      width: 86,
       align: 'center' as const,
       render: (weight: number) => <span className="velica-cell-weight">{weight}%</span>,
     },
     {
       title: 'Lịch',
       key: 'schedule',
-      width: 205,
+      width: 174,
       render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} />,
     },
     {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: 125,
+      width: 132,
       render: (status: string) => <StatusBadge status={status} size="sm" />,
     },
     {
       title: 'Thao tác',
       key: 'action',
-      width: 150,
+      width: 144,
       align: 'right' as const,
       render: (_: unknown, record: Assessment) => <AssessmentRowActions assessment={record}
         onDelete={() => void handleDeleteAssessment(record.id)} />,
@@ -489,7 +487,7 @@ export const ClassDetail: React.FC = () => {
       title: 'Mức độ Bloom',
       dataIndex: 'difficulty',
       key: 'difficulty',
-      width: 130,
+      width: 116,
       render: (diff: string) => {
         if (diff === 'EASY') return <Tag color="green">Nhớ (Dễ)</Tag>;
         if (diff === 'MEDIUM') return <Tag color="blue">Hiểu (TB)</Tag>;
@@ -501,7 +499,7 @@ export const ClassDetail: React.FC = () => {
       title: 'Tỷ lệ trả lời đúng',
       dataIndex: 'correctRate',
       key: 'correctRate',
-      width: 160,
+      width: 124,
       render: (rate: number) => (
         <div>
           <div className="d-flex justify-between text-xs mb-1">
@@ -521,14 +519,14 @@ export const ClassDetail: React.FC = () => {
       title: 'Thời gian TB',
       dataIndex: 'avgTimeSeconds',
       key: 'avgTimeSeconds',
-      width: 110,
+      width: 96,
       render: (secs: number) => <span>{secs}s</span>,
     },
     {
       title: 'Chỉ số phân biệt (D)',
       dataIndex: 'discriminationIndex',
       key: 'discriminationIndex',
-      width: 140,
+      width: 122,
       render: (idx: number) => (
         <span className={idx >= 0.4 ? 'font-semibold text-success-color' : 'font-semibold text-warning-color'}>
           {idx.toFixed(2)} (Rất tốt)
@@ -539,7 +537,7 @@ export const ClassDetail: React.FC = () => {
       title: 'Tỷ lệ chấp nhận (Acceptance)',
       dataIndex: 'recommendation',
       key: 'recommendation',
-      width: 160,
+      width: 126,
       render: (rec: string) => {
         if (rec === 'OK') return <Tag color="success">Đạt chuẩn khảo thí</Tag>;
         if (rec === 'TOO_EASY') return <Tag color="warning">Quá dễ (P &gt; 0.90)</Tag>;
@@ -557,14 +555,14 @@ export const ClassDetail: React.FC = () => {
       <Modal title="Xem trước danh sách ghi danh" open={Boolean(rosterPreview)} onCancel={() => setRosterPreview(undefined)}
         onOk={() => void confirmRoster()} okText="Ghi danh" cancelText="Hủy" confirmLoading={rosterBusy}
         okButtonProps={{ disabled: !rosterPreview?.length || rosterPreview.some((row) => Boolean(row.error)) }}>
-        <Table rowKey="line" size="small" dataSource={rosterPreview ?? []} columns={[
-          { title: 'Dòng', dataIndex: 'line' }, { title: 'Email', dataIndex: 'email' },
+        <RecordTable embedded primaryColumn="Sinh viên" rowKey="line" size="small" scroll={{ x: 580 }} dataSource={rosterPreview ?? []} columns={[
+          { title: 'Dòng', width: 64, dataIndex: 'line', align: 'center' }, { title: 'Email', width: 156, dataIndex: 'email' },
           { title: 'Sinh viên', dataIndex: 'name' },
-          { title: 'Kiểm tra', dataIndex: 'error', render: (error?: string) => error ?? 'Hợp lệ' },
+          { title: 'Kiểm tra', width: 176, dataIndex: 'error', render: (error?: string) => <TableValidationCell errors={error ? [error] : []} /> },
         ]} />
       </Modal>
       {/* Back button */}
-      <DetailHeading title={currentClass.name} backTo={ROUTE_PATHS.TEACHER.CLASSES} backLabel="Về danh sách lớp"
+      <DetailHeading title={currentClass.name} parent={{ to: ROUTE_PATHS.TEACHER.CLASSES, label: 'Lớp học' }}
         metadata={<>
           <Tag color="blue">{currentClass.code}</Tag>
           <Text type="secondary">{activeMembersCount} sinh viên</Text>
@@ -599,13 +597,13 @@ export const ClassDetail: React.FC = () => {
                       columns={assessmentColumns}
                       rowKey="id"
                       pagination={{
-                        pageSize: 8,
+                        defaultPageSize: 8,
                         showSizeChanger: true,
                         pageSizeOptions: ['8', '15', '25'],
                         showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài kiểm tra`,
                       }}
                       loading={loading}
-                      scroll={{ x: 1000 }}
+                      scroll={{ x: 815 }}
                     />
               </div>
             ),
@@ -619,7 +617,7 @@ export const ClassDetail: React.FC = () => {
             ),
             children: (
               <div>
-                <div className="mb-3">
+                <div className="class-analytics-nav">
                   <Segmented value={analyticsSubView} onChange={(nextSub) => {
                     setSearchParams((current) => {
                       const next = new URLSearchParams(current);
@@ -629,9 +627,9 @@ export const ClassDetail: React.FC = () => {
                       return next;
                     });
                   }} options={[
-                    { label: 'Tổng quan', value: 'COMPARATIVE' },
+                    { label: 'Kết quả lớp', value: 'COMPARATIVE' },
                     { label: 'Chuẩn đầu ra', value: 'CLO' },
-                    { label: 'Câu hỏi', value: 'PSYCHOMETRICS' },
+                    { label: 'Chất lượng câu hỏi', value: 'PSYCHOMETRICS' },
                   ]} />
                 </div>
                 <ClassAnalyticsPanel key={currentClass.id} classId={currentClass.id} classCode={currentClass.code}
@@ -675,7 +673,7 @@ export const ClassDetail: React.FC = () => {
                       ]}
                     />
 
-<Button type="primary" icon={<UserPlus size={15} />} disabled={currentClass.isDeleted} onClick={() => setIsAddMemberOpen(true)}>Thêm sinh viên</Button>
+<Button type="primary" disabled={currentClass.isDeleted} onClick={() => setIsAddMemberOpen(true)}>Thêm sinh viên</Button>
                   </div>
                 </div>
 
@@ -690,18 +688,18 @@ export const ClassDetail: React.FC = () => {
                         if (file) void readRosterFile(file);
                       }} />
                   </label>
-                  <Table
+                  <RecordTable embedded
                     dataSource={filteredMembers}
                     columns={memberColumns}
                     rowKey="id"
                     loading={loading}
                     pagination={{
-                      pageSize: 8,
+                      defaultPageSize: 8,
                       showSizeChanger: true,
                       pageSizeOptions: ['8', '15', '25', '50'],
                       showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} thành viên`,
                     }}
-                    scroll={{ x: 680 }}
+                    scroll={{ x: 620 }}
                   />
                 </div>
               </div>
@@ -750,7 +748,7 @@ export const ClassDetail: React.FC = () => {
         onClose={() => setIsStudentStatsDrawerOpen(false)}
         width={560}
       >
-        {selectedStudentStats && <LearnerProgress learner={selectedStudentStats.progress} />}
+        {selectedStudentStats && <LearnerProgress learner={selectedStudentStats.progress} threshold={selectedStudentStats.cloThreshold} />}
       </Drawer>
 
       {/* =====================================================================

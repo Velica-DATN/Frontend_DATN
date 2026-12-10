@@ -59,7 +59,6 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
         <Button
           type="link"
           size="small"
-          icon={<BookOpen size={13} />}
           onClick={() => setGuideModalOpen(true)}
           className="p-0 text-xs text-brand-color"
         >
@@ -133,42 +132,49 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
           </Card>
 
           <Card size="small" title="2. Các biểu thức thường dùng trong Đề thi">
-            <div className="table-responsive">
-              <table className="table table-sm table-bordered text-xs mb-0">
-                <thead className="table-light">
+            <div className="velica-native-table-scroll">
+              <table className="velica-native-table velica-reference-table" aria-label="Ví dụ cú pháp công thức">
+                <thead>
                   <tr>
-                    <th>Loại biểu thức</th>
-                    <th>Cú pháp nhập</th>
-                    <th>Kết quả hiển thị</th>
+                    <th scope="col" className="velica-row-number">STT</th>
+                    <th scope="col">Loại biểu thức</th>
+                    <th scope="col">Cú pháp nhập</th>
+                    <th scope="col">Kết quả hiển thị</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
+                    <td className="velica-row-number">1</td>
                     <td>Phân số</td>
                     <td><code>\frac{'{'}tử{'}'}{'{'}mẫu{'}'}</code></td>
                     <td><MathRenderer math="\frac{a+b}{c-d}" /></td>
                   </tr>
                   <tr>
+                    <td className="velica-row-number">2</td>
                     <td>Căn bậc hai, căn bậc n</td>
                     <td><code>\sqrt{'{'}x{'}'}, \sqrt[3]{'{'}8{'}'}</code></td>
                     <td><MathRenderer math="\sqrt{x^2+1}, \sqrt[3]{8} = 2" /></td>
                   </tr>
                   <tr>
+                    <td className="velica-row-number">3</td>
                     <td>Số mũ & Chỉ số</td>
                     <td><code>x^{'{'}2{'}'}, a_{'{'}i,j{'}'}</code></td>
                     <td><MathRenderer math="x^2 + y^2 = r^2, a_{i,j}" /></td>
                   </tr>
                   <tr>
+                    <td className="velica-row-number">4</td>
                     <td>Tổng & Tích phân</td>
                     <td><code>\sum_{'{'}i=1{'}'}^{'{'}n{'}'} x_i, \int_0^1 x dx</code></td>
                     <td><MathRenderer math="\sum_{i=1}^n x_i, \int_0^1 x dx = \frac{1}{2}" /></td>
                   </tr>
                   <tr>
+                    <td className="velica-row-number">5</td>
                     <td>Nghiệm phương trình bậc 2</td>
                     <td><code>x = \frac{'{'}-b \pm \sqrt{'{'}b^2 - 4ac{'}'}{'}'}{'{'}2a{'}'}</code></td>
                     <td><MathRenderer math="x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}" /></td>
                   </tr>
                   <tr>
+                    <td className="velica-row-number">6</td>
                     <td>Ký tự Hy Lạp</td>
                     <td><code>\alpha, \beta, \gamma, \Delta, \pi, \lambda, \sigma</code></td>
                     <td><MathRenderer math="\alpha, \beta, \gamma, \Delta, \pi, \lambda, \sigma" /></td>

@@ -3,16 +3,13 @@ import { Form, Input, Button, Typography, message, Steps, Alert } from 'antd';
 import {
   Mail,
   Lock,
-  ArrowRight,
   ArrowLeft,
-  KeyRound,
   CheckCircle2,
   ShieldCheck,
   RefreshCw,
   Clock,
   AlertTriangle,
   ShieldAlert,
-  Send,
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
@@ -279,8 +276,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 block
                 size="large"
                 loading={loading}
-                icon={<Send size={17} />}
-                className="velica-auth-cta-btn mt-2"
+                className="mt-2"
               >
                 Gửi liên kết đặt lại mật khẩu
               </Button>
@@ -338,7 +334,6 @@ export const ForgotPasswordPage: React.FC = () => {
             {isLockedByBruteforce && (
               <Alert
                 type="error"
-                showIcon
                 icon={<ShieldAlert size={18} />}
                 message="Mã xác thực đã bị vô hiệu hóa"
                 description={`Bạn đã nhập sai ${MAX_FAILED_ATTEMPTS} lần liên tiếp. Vui lòng bấm "Gửi lại" để nhận mã mới.`}
@@ -349,7 +344,6 @@ export const ForgotPasswordPage: React.FC = () => {
             {!isLockedByBruteforce && otpExpiresIn === 0 && (
               <Alert
                 type="warning"
-                showIcon
                 icon={<AlertTriangle size={18} />}
                 message="Yêu cầu đã hết hạn"
                 description="Liên kết và mã 5 phút đã hết hạn. Vui lòng gửi lại yêu cầu mới."
@@ -360,7 +354,6 @@ export const ForgotPasswordPage: React.FC = () => {
             {!isLockedByBruteforce && failedAttempts > 0 && otpExpiresIn > 0 && (
               <Alert
                 type="warning"
-                showIcon
                 message={`Nhập sai ${failedAttempts}/${MAX_FAILED_ATTEMPTS} lần`}
                 description={`Còn ${MAX_FAILED_ATTEMPTS - failedAttempts} lần thử trước khi mã bị khóa bảo mật.`}
                 className="mb-3"
@@ -416,8 +409,6 @@ export const ForgotPasswordPage: React.FC = () => {
               loading={loading}
               onClick={handleStep2Submit}
               disabled={isLockedByBruteforce || otpExpiresIn === 0 || otpValue.length < 6}
-              icon={<ShieldCheck size={17} />}
-              className="velica-auth-cta-btn"
             >
               Xác nhận mã bảo mật
             </Button>
@@ -489,8 +480,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 block
                 size="large"
                 loading={loading}
-                icon={<KeyRound size={17} />}
-                className="velica-auth-cta-btn mt-2"
+                className="mt-2"
               >
                 Lưu mật khẩu mới
               </Button>
@@ -516,9 +506,7 @@ export const ForgotPasswordPage: React.FC = () => {
               type="primary"
               block
               size="large"
-              icon={<ArrowRight size={17} />}
               onClick={() => navigate(ROUTE_PATHS.AUTH.LOGIN)}
-              className="velica-auth-cta-btn"
             >
               Đăng nhập ngay bây giờ
             </Button>

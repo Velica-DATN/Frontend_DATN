@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Col, Empty, Input, Radio, Row, Select, Space, Spin, Tag, Typography, message } from 'antd';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { gradingService } from '../../../api/services';
 import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -20,6 +20,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
   const [params] = useSearchParams();
   const appealId = params.get('appealId');
   const navigate = useNavigate();
+  const gradingSource = (useLocation().state as { gradingSource?: string } | null)?.gradingSource;
   const [data, setData] = useState<GradingPaper>();
   const [grades, setGrades] = useState<Record<string, EssayEntry>>({});
   const [feedback, setFeedback] = useState('');
@@ -51,7 +52,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
   }, [submissionId]);
 
   if (loading) return <Spin aria-label="Đang tải bài nộp" />;
-  if (!data) return <Alert showIcon type="error" message={error || 'Không tìm thấy bài nộp.'} />;
+  if (!data) return <Alert type="error" message={error || 'Không tìm thấy bài nộp.'} />;
 
   const { paper, questions, rubrics } = data;
   const allowEdit = data.editable && !appealId && !embeddedSubmissionId;
@@ -70,6 +71,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
   const score = answer?.questionType === QUESTION_TYPE.ESSAY ? essayScore(answer) : answer?.pointsAwarded;
   const target = appealId
     ? `${ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', paper.assessmentId)}?appealId=${encodeURIComponent(appealId)}`
+    : gradingSource === ROUTE_PATHS.TEACHER.GRADING_QUEUE ? gradingSource
     : ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', paper.assessmentId);
 
   const update = (item: Partial<EssayEntry>) => {
@@ -105,9 +107,11 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
 
   return (
     <Space direction="vertical" size="large" className="w-100">
-      {!embeddedSubmissionId && <DetailHeading title={paper.studentName} backTo={target} backLabel={appealId ? 'Về đơn phúc khảo' : 'Về hàng chờ chấm'}
+      {!embeddedSubmissionId && <DetailHeading title={paper.studentName} currentLabel="Chấm bài"
+        ancestor={gradingSource !== ROUTE_PATHS.TEACHER.GRADING_QUEUE ? { to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' } : undefined}
+        parent={{ to: target, label: appealId ? 'Đơn phúc khảo' : 'Hàng chờ chấm' }}
         metadata={<Typography.Text type="secondary">{paper.assessmentTitle}{paper.className && ` · ${paper.className}`}</Typography.Text>} />}
-      {!embeddedSubmissionId && !allowEdit && <Alert showIcon type="info" message={appealId ? 'Xem bài làm để xử lý đơn phúc khảo.' : data.readOnlyReason} />}
+      {!embeddedSubmissionId && !allowEdit && <Alert type="info" message={appealId ? 'Xem bài làm để xử lý đơn phúc khảo.' : data.readOnlyReason} />}
       <div className="velica-preview-toolbar">
         <Select value={answerIndex} aria-label="Chọn câu" style={{ minWidth: 'min(205px, 100%)' }} onChange={setAnswerIndex}
           options={paper.answers.map((item, index) => ({
@@ -131,7 +135,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
             <Card title={rubric?.title ?? 'Điểm câu hỏi'} extra={<Typography.Text strong className="velica-table-number">{score == null ? 'Chưa đủ tiêu chí' : `${score} / ${answer.maxPoints}`}</Typography.Text>}>
               {answer.questionType === QUESTION_TYPE.ESSAY ? (
                 <Space direction="vertical" className="w-100" size="middle">
-                  {!rubric && <Alert type="warning" showIcon message="Câu tự luận chưa có rubric khả dụng." />}
+                  {!rubric && <Alert type="warning" message="Câu tự luận chưa có rubric khả dụng." />}
                   {rubric?.criteria.map((criterion) => (
                     <div key={criterion.id}>
                       <Typography.Text strong>{criterion.title}</Typography.Text>

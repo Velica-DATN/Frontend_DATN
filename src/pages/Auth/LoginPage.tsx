@@ -90,7 +90,7 @@ export const LoginPage = () => {
                   { value: 'UNLINKED', label: 'Email chưa liên kết hoặc bị trùng' },
                   { value: 'OCCUPIED', label: 'Đã có phiên Web hoạt động' },
                 ]} />
-              {googleError && <Alert type="error" showIcon message={googleError} />}
+              {googleError && <Alert type="error" message={googleError} />}
             </Space>
           </Modal>
           <div className="d-flex justify-content-between gap-3 mt-3">

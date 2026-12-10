@@ -1162,7 +1162,8 @@ export const mockService = {
     const member = membersStore.find((entry) => entry.id === memberId && entry.role === 'STUDENT' && !entry.isDeleted);
     if (!member) throw new Error('Không tìm thấy sinh viên đang thuộc lớp.');
     const classroom = teacherClass(member.classId);
-    return { member, progress: classAnalyticsFor(classroom, [member], false).students[0] };
+    const report = classAnalyticsFor(classroom, [member], false);
+    return { member, progress: report.students[0], cloThreshold: report.policy.cloThreshold };
   },
   // Syllabi
   getSyllabi: async () => {

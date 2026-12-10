@@ -1,4 +1,4 @@
-/* Velica Design System Tokens - Modern SaaS Dashboard Aesthetics (Matthew Vogas / Untitled UI style) */
+/* Velica design tokens */
 :root {
   /* Brand Accent - Modern Deep Ocean Teal (#176B87) & Navy (#102A43) */
   --velica-primary: #176B87;
@@ -15,38 +15,50 @@
   --velica-charcoal: #102A43;
   --velica-charcoal-hover: #176B87;
 
-  /* Semantic Health & Status Badges (matching reference Healthy / At Risk / Open pills) */
-  --velica-success: #12B76A;
-  --velica-success-text: #027A48;
-  --velica-success-bg: #ECFDF3;
-  --velica-success-border: #ABEFC6;
+  /* Semantic foregrounds, tinted surfaces and borders */
+  --velica-neutral-text: #46566A;
+  --velica-neutral-bg: #F0F3F7;
+  --velica-neutral-border: #D9E1EA;
+  --velica-brand-text: #185469;
+  --velica-brand-bg: #E8F3F5;
+  --velica-brand-border: #C3DDE3;
 
-  --velica-warning: #F79009;
-  --velica-warning-text: #B54708;
-  --velica-warning-bg: #FFFAEB;
-  --velica-warning-border: #FEDF89;
+  --velica-success: #24745F;
+  --velica-success-text: #205C4C;
+  --velica-success-bg: #EAF5EF;
+  --velica-success-border: #BFDCCE;
 
-  --velica-error: #F04438;
-  --velica-error-text: #B42318;
-  --velica-error-bg: #FEF3F2;
-  --velica-error-border: #FECDCA;
+  --velica-warning: #936023;
+  --velica-warning-text: #784916;
+  --velica-warning-bg: #FAF2E2;
+  --velica-warning-border: #E7D1A8;
 
-  --velica-info: #2E90FA;
-  --velica-info-text: #175CD3;
-  --velica-info-bg: #EFF8FF;
-  --velica-info-border: #B2DDFF;
+  --velica-error: #AF4353;
+  --velica-error-text: #913346;
+  --velica-error-bg: #FAEDF0;
+  --velica-error-border: #E9C5CD;
 
-  /* Modern Clean Canvas & Surfaces (Body matches nav in pure white, sidebar in subtle muted gray) */
+  --velica-info: #356B9B;
+  --velica-info-text: #2C5680;
+  --velica-info-bg: #EBF2FA;
+  --velica-info-border: #C8D9EA;
+
+  /* Page canvas and surfaces */
   --velica-bg-page: #FFFFFF;
-  --velica-bg-sidebar: #F8F9FA;
+  --velica-bg-sidebar: #F6F8FB;
   --velica-bg-surface: #FFFFFF;
   --velica-bg-elevated: #FFFFFF;
-  --velica-bg-subtle: #F8F9FA;
-  --velica-bg-muted: #F2F4F7;
+  --velica-bg-subtle: #F6F8FB;
+  --velica-bg-muted: #F0F3F7;
   --velica-bg-hover: #EAECF0;
   --velica-border: #EAECF0;
   --velica-border-strong: #D0D5DD;
   --velica-border-focus: #176B87;
+  --velica-table-header-bg: #10243B;
+  --velica-table-header-text: #F5F8FC;
+  --velica-table-header-hover: #1B3652;
+  --velica-table-header-border: #294561;
+  --velica-table-row-border: #D8E0E9;
 
   /* Text Colors - Sleek Dark Slate & Cool Muted */
   --velica-text-primary: #102A43;
@@ -58,13 +70,13 @@
   --velica-text-link-hover: #102A43;
 
   /* Assessment Question Status */
-  --velica-answered: #12B76A;
+  --velica-answered: var(--velica-success);
   --velica-unanswered: #667085;
   --velica-current: #176B87;
-  --velica-flagged: #F79009;
+  --velica-flagged: var(--velica-warning);
   --velica-timer-normal: #101828;
-  --velica-timer-warning: #F79009;
-  --velica-timer-critical: #F04438;
+  --velica-timer-warning: var(--velica-warning-text);
+  --velica-timer-critical: var(--velica-error-text);
 
   /* Crisp Modern Shadows */
   --velica-shadow-xs: 0 1px 2px 0 rgba(16, 24, 40, 0.05);

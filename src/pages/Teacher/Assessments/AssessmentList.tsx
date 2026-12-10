@@ -1,9 +1,9 @@
+import { useListViewState } from '../../../router/useListViewState';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import dayjs from 'dayjs';
 import {
-  Table,
   Button,
   Space,
   Typography,
@@ -15,7 +15,6 @@ import {
   Select,
 } from 'antd';
 import {
-  Plus,
   Trash2,
   Award,
   History,
@@ -44,11 +43,11 @@ export const AssessmentList: React.FC = () => {
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [classes, setClasses] = useState<ClassRoom[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [classFilter, setClassFilter] = useState<string | undefined>(queryClassId || undefined);
-  const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
+  const [search, setSearch] = useListViewState('search', '');
+  const [classFilter, setClassFilter] = useListViewState<string | undefined>('classFilter', queryClassId || undefined);
+  const [statusFilter, setStatusFilter] = useListViewState<string | undefined>('statusFilter', undefined);
+  const [page, setPage] = useListViewState('page', 1);
+  const [pageSize, setPageSize] = useListViewState('pageSize', 8);
 
   // Audit Trail Drawer State
   const [auditDrawerAsm, setAuditDrawerAsm] = useState<Assessment | null>(null);
@@ -163,7 +162,7 @@ export const AssessmentList: React.FC = () => {
       title: 'Lớp học phần',
       dataIndex: 'className',
       key: 'className',
-      width: 140,
+      width: 134,
       ellipsis: true,
       render: (clsName: string, record: Assessment) => (
         <Tooltip title={`Bấm để mở Lớp ${clsName ?? 'Chưa có tên lớp'}`} placement="topLeft">
@@ -182,7 +181,7 @@ export const AssessmentList: React.FC = () => {
       title: 'Hình thức',
       dataIndex: 'type',
       key: 'type',
-      width: 120,
+      width: 106,
       render: (type: string) => {
         if (type === 'HOMEWORK') return <span>Bài tập về nhà</span>;
         if (type === 'QUIZ') return <span>Trắc nghiệm</span>;
@@ -194,6 +193,8 @@ export const AssessmentList: React.FC = () => {
     },
     {
       title: 'Trọng số',
+      align: 'right' as const,
+      className: 'velica-table-number',
       dataIndex: 'weight',
       key: 'weight',
       width: 80,
@@ -202,20 +203,20 @@ export const AssessmentList: React.FC = () => {
     {
       title: 'Lịch',
       key: 'schedule',
-      width: 205,
+      width: 174,
       render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} />,
     },
     {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: 120,
+      width: 118,
       render: (status: string) => <StatusBadge status={status} />,
     },
     {
       title: 'Thao tác',
       key: 'action',
-      width: 150,
+      width: 126,
       align: 'right' as const,
       render: (_: unknown, record: Assessment) => <AssessmentRowActions assessment={record}
         onAudit={() => void openAuditDrawer(record)} onDelete={() => handleDelete(record.id)} onDuplicate={() => void handleDuplicate(record.id)} />,
@@ -235,7 +236,6 @@ export const AssessmentList: React.FC = () => {
         <div className="velica-page-header-end">
           <Button
             type="primary"
-            icon={<Plus size={16} />}
             onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENT_BUILDER)}
             className="velica-btn-primary"
           >
@@ -244,7 +244,7 @@ export const AssessmentList: React.FC = () => {
         </div>
       </div>
 
-      <FilterBar
+      <FilterBar initialSearch={search}
         placeholder="Tìm kiếm theo tiêu đề bài kiểm tra..."
         onSearchChange={(val) => {
           setSearch(val);
@@ -309,7 +309,7 @@ export const AssessmentList: React.FC = () => {
               setPageSize(ps);
             },
           }}
-          scroll={{ x: 1080 }}
+          scroll={{ x: 802 }}
         />
 
       {/* Slide-over Audit Trail Drawer */}
@@ -341,19 +341,19 @@ export const AssessmentList: React.FC = () => {
               </div>
             </div>
 
-            <Table
+            <RecordTable embedded primaryColumn="Nội dung chi tiết thay đổi"
               dataSource={auditLogs}
               loading={loadingAudit}
               rowKey="id"
-              pagination={{ pageSize: 8, showSizeChanger: true }}
+              pagination={{ defaultPageSize: 8, showSizeChanger: true }}
               size="middle"
-              scroll={{ x: 800 }}
+              scroll={{ x: 740 }}
               columns={[
                 {
                   title: 'Thời gian',
                   dataIndex: 'timestamp',
                   key: 'timestamp',
-                  width: 140,
+                  width: 132,
                   render: (ts: string) => {
                     const d = dayjs(ts);
                     return (
@@ -372,7 +372,7 @@ export const AssessmentList: React.FC = () => {
                   title: 'Người thực hiện',
                   dataIndex: 'userName',
                   key: 'userName',
-                  width: 160,
+                  width: 140,
                   render: (name: string, record: AuditLogItem) => (
                     <div>
                       <span className="font-semibold text-xs text-slate-900 d-block">{name}</span>
@@ -386,7 +386,7 @@ export const AssessmentList: React.FC = () => {
                   title: 'Hành động',
                   dataIndex: 'action',
                   key: 'action',
-                  width: 155,
+                  width: 128,
                   render: (act: string) => {
                     const actionMap: Record<string, { label: string; color: string }> = {
                       PUBLISH_ASSESSMENT: { label: 'Xuất bản đề thi', color: 'success' },
@@ -421,7 +421,7 @@ export const AssessmentList: React.FC = () => {
                   title: 'Địa chỉ IP',
                   dataIndex: 'ipAddress',
                   key: 'ipAddress',
-                  width: 110,
+                  width: 116,
                   align: 'center' as const,
                   render: (ip: string) => <span className="font-mono text-2xs text-slate-400">{ip}</span>,
                 },

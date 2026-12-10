@@ -209,8 +209,8 @@
 
 .velica-mcq-auto-box {
   padding: 12px 16px;
-  background-color: #F0FDF4;
-  border: 1px solid #BBF7D0;
+  background-color: var(--velica-success-bg);
+  border: 1px solid var(--velica-success-border);
   border-radius: var(--radius-lg);
   color: #14532D;
   font-size: 13px;
@@ -241,22 +241,6 @@
   font-weight: 700;
   color: var(--velica-primary);
   margin-top: 2px;
-}
-
-.velica-btn-start {
-  background-color: var(--velica-primary) !important;
-  border-color: var(--velica-primary) !important;
-  height: 40px !important;
-  padding: 0 24px !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  border-radius: var(--radius-md) !important;
-  box-shadow: 0 1px 3px rgba(15, 15, 15, 0.08) !important;
-}
-.velica-btn-start:hover {
-  background-color: var(--velica-primary-hover) !important;
-  border-color: var(--velica-primary-hover) !important;
-  transform: translateY(-1px);
 }
 
 /* ==========================================================================
@@ -414,9 +398,9 @@
 }
 
 .velica-exam-palette-btn-flagged {
-  background-color: #FEF3C7 !important;
-  border-color: #F59E0B !important;
-  color: #92400E !important;
+  background-color: var(--velica-warning-bg) !important;
+  border-color: var(--velica-warning-border) !important;
+  color: var(--velica-warning-text) !important;
 }
 
 .velica-exam-palette-btn-answered {
@@ -642,9 +626,9 @@
 }
 
 .velica-exam-essay-tool-btn-primary {
-  background-color: #FFF7ED !important;
-  color: #C2410C !important;
-  border-color: #FDBA74 !important;
+  background-color: var(--velica-brand-bg) !important;
+  color: var(--velica-brand-text) !important;
+  border-color: var(--velica-brand-border) !important;
   font-weight: 600 !important;
 }
 

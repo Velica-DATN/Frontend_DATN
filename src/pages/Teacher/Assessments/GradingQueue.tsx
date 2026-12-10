@@ -1,7 +1,9 @@
+import { DetailHeading } from '../../../components/velica/DetailHeading';
+import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Alert, Button, Space, Typography, Tag, Select, Tooltip, Dropdown } from 'antd';
-import { ArrowLeft, CheckCircle2, Clock, Eye, Edit3, MoreVertical, FileText, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Clock, Eye, MoreVertical, FileText, ShieldAlert } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { gradingService } from '../../../api/services';
 import { Submission } from '../../../interfaces/velica.interfaces';
@@ -15,15 +17,16 @@ const { Title, Text } = Typography;
 export const GradingQueue: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const gradingSource = id ? ROUTE_PATHS.TEACHER.ASSESSMENT_GRADING.replace(':id', id) : ROUTE_PATHS.TEACHER.GRADING_QUEUE;
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string | undefined>('NEEDS_GRADING');
+  const [search, setSearch] = useListViewState('search', '');
+  const [statusFilter, setStatusFilter] = useListViewState<string | undefined>('statusFilter', 'NEEDS_GRADING');
   const [loadError, setLoadError] = useState('');
-  const [classFilter, setClassFilter] = useState<string | undefined>(undefined);
-  const [assessmentFilter, setAssessmentFilter] = useState<string | undefined>(undefined);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
+  const [classFilter, setClassFilter] = useListViewState<string | undefined>('classFilter', undefined);
+  const [assessmentFilter, setAssessmentFilter] = useListViewState<string | undefined>('assessmentFilter', undefined);
+  const [page, setPage] = useListViewState('page', 1);
+  const [pageSize, setPageSize] = useListViewState('pageSize', 8);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -76,7 +79,6 @@ export const GradingQueue: React.FC = () => {
       title: 'Sinh viên nộp bài',
       dataIndex: 'studentName',
       key: 'studentName',
-      width: 180,
       ellipsis: true,
       render: (name: string, record: Submission) => {
         const timeFormatted = record.submittedAt
@@ -103,7 +105,7 @@ export const GradingQueue: React.FC = () => {
       title: 'Lớp học phần',
       dataIndex: 'className',
       key: 'className',
-      width: 160,
+      width: 126,
       ellipsis: true,
       render: (cls: string, record: Submission) => {
         const cName = record.className ?? 'Chưa có tên lớp';
@@ -120,7 +122,6 @@ export const GradingQueue: React.FC = () => {
       title: 'Bài kiểm tra',
       dataIndex: 'assessmentTitle',
       key: 'assessmentTitle',
-      width: 220,
       ellipsis: true,
       render: (title: string) => (
         <Tooltip title={title} placement="topLeft">
@@ -134,7 +135,7 @@ export const GradingQueue: React.FC = () => {
       title: 'Trạng thái chấm',
       dataIndex: 'gradingStatus',
       key: 'gradingStatus',
-      width: 140,
+      width: 144,
       render: (status: string) => <StatusBadge status={status} size="sm" />,
     },
     {
@@ -142,7 +143,7 @@ export const GradingQueue: React.FC = () => {
       align: 'right' as const,
       dataIndex: 'score',
       key: 'score',
-      width: 110,
+      width: 100,
       render: (score: number | null, record: Submission) => (
         <span className={score !== null ? 'font-semibold text-success-color' : 'font-semibold text-warning-color'}>
           {score !== null ? `${score} / ${record.maxScore}` : 'Chờ chấm'}
@@ -153,7 +154,7 @@ export const GradingQueue: React.FC = () => {
       title: 'Vi phạm',
       dataIndex: 'violationCount',
       key: 'violationCount',
-      width: 110,
+      width: 86,
       align: 'center' as const,
       render: (count: number) =>
         count > 0 ? <Tag color="error" className="m-0">{count} vi phạm</Tag> : <span className="velica-table-metadata">0</span>,
@@ -161,7 +162,7 @@ export const GradingQueue: React.FC = () => {
     {
       title: 'Thao tác chính',
       key: 'action',
-      width: 205,
+      width: 146,
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: Submission) => {
@@ -171,7 +172,7 @@ export const GradingQueue: React.FC = () => {
               key: 'view',
               icon: <Eye size={14} />,
               label: 'Xem bài làm & Tiêu chí Rubric',
-              onClick: () => navigate(`/teacher/submissions/${record.id}/grading`),
+              onClick: () => navigate(`/teacher/submissions/${record.id}/grading`, { state: { gradingSource } }),
             },
             {
               key: 'appeals',
@@ -192,7 +193,7 @@ export const GradingQueue: React.FC = () => {
                     danger: true,
                     icon: <ShieldAlert size={14} />,
                     label: `Xem ${record.violationCount} biên bản vi phạm`,
-                    onClick: () => navigate(`/teacher/submissions/${record.id}/grading`),
+                    onClick: () => navigate(`/teacher/submissions/${record.id}/grading`, { state: { gradingSource } }),
                   },
                 ]
               : []),
@@ -200,12 +201,11 @@ export const GradingQueue: React.FC = () => {
         };
 
         return (
-          <Space size={6}>
+          <Space size={[4, 4]} wrap className="velica-table-actions">
             <Button
               type={record.gradingStatus === GRADING_STATUS.GRADED ? 'default' : 'primary'}
               size="small"
-              icon={<Edit3 size={14} />}
-              onClick={() => navigate(`/teacher/submissions/${record.id}/grading`)}
+              onClick={() => navigate(`/teacher/submissions/${record.id}/grading`, { state: { gradingSource } })}
               className={
                 record.gradingStatus === GRADING_STATUS.GRADED
                   ? 'velica-btn-action font-medium'
@@ -226,30 +226,10 @@ export const GradingQueue: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
-      {Boolean(id) && (
-        <div className="velica-back-nav-bar">
-          <Button
-            type="text"
-            icon={<ArrowLeft size={14} />}
-            onClick={() => navigate(ROUTE_PATHS.TEACHER.ASSESSMENTS)}
-            className="velica-back-btn"
-          >
-            Quay lại danh sách đề thi
-          </Button>
-        </div>
-      )}
-
-      {/* 1. Header Toolbar */}
-      <div className="velica-page-header">
-        <div className="velica-page-header-start">
-          <h1 className="velica-page-title">
-            Trung tâm Chấm điểm & Đánh giá Tự luận
-          </h1>
-        </div>
-      </div>
+      <DetailHeading title="Hàng chờ chấm" parent={id ? { to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' } : undefined} />
 
       {/* Multi-attribute FilterBar: Search, Class, Subject/Assessment, Status */}
-      <FilterBar
+      <FilterBar initialSearch={search}
         placeholder="Tìm theo tên sinh viên..."
         onSearchChange={(val) => {
           setSearch(val);
@@ -310,8 +290,8 @@ export const GradingQueue: React.FC = () => {
         </Select>
       </FilterBar>
 
-      {loadError && <Alert className="mb-3" type="error" showIcon message={loadError} action={<Button onClick={() => void loadData()}>Thử lại</Button>} />}
-        <RecordTable showRowNumbers
+      {loadError && <Alert className="mb-3" type="error" message={loadError} action={<Button onClick={() => void loadData()}>Thử lại</Button>} />}
+        <RecordTable
           locale={{ emptyText: 'Chưa có bài nộp phù hợp với bộ lọc.' }}
           dataSource={filteredSubmissions}
           columns={columns}
@@ -328,7 +308,7 @@ export const GradingQueue: React.FC = () => {
               setPageSize(ps);
             },
           }}
-          scroll={{ x: 1080 }}
+          scroll={{ x: 834 }}
         />
     </div>
   );

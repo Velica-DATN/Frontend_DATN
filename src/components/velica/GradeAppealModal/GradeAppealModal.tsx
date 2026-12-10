@@ -10,7 +10,7 @@ import {
   Tag,
   Divider,
 } from 'antd';
-import { ShieldAlert, Send, FileCheck2, HelpCircle, FileText, CheckCircle2 } from 'lucide-react';
+import { ShieldAlert, FileCheck2, HelpCircle, FileText, CheckCircle2 } from 'lucide-react';
 import { gradingService, userService } from '../../../api/services';
 import { Submission, GradeAppeal } from '../../../interfaces/velica.interfaces';
 
@@ -138,7 +138,6 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
         <Button
           key="submit"
           type="primary"
-          icon={<Send size={14} />}
           loading={submitting}
           onClick={handleSubmit}
           className="velica-btn-primary"

@@ -1,9 +1,10 @@
+import { useListViewState } from '../../../router/useListViewState';
 import { ActionMenu } from '../../../components/velica/ActionMenu';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Alert, Button, message, Modal, Tag, Select } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { Plus, BookOpen, ExternalLink, Layers } from 'lucide-react';
+import { BookOpen, ExternalLink, Layers } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { classService } from '../../../api/services';
 import { Lesson, Syllabus } from '../../../interfaces/velica.interfaces';
@@ -22,7 +23,7 @@ export const LessonList: React.FC = () => {
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState(false);
-  const [search, setSearch] = useState<string>('');
+  const [search, setSearch] = useListViewState<string>('search', '');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
 
@@ -131,7 +132,7 @@ export const LessonList: React.FC = () => {
             <button
               type="button"
               className="velica-cell-title text-left bg-transparent border-0 p-0 cursor-pointer hover:text-brand-color transition-colors font-semibold w-full"
-              onClick={() => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id))}
+              onClick={() => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id), { state: { syllabusId: selectedSyllabus } })}
               title={title}
               aria-label={`Xem chi tiết chủ đề: ${title}`}
             >
@@ -150,7 +151,7 @@ export const LessonList: React.FC = () => {
         title: 'Thuộc Đề cương Môn học',
         dataIndex: 'syllabusName',
         key: 'syllabusName',
-        width: 260,
+        width: 190,
         render: (name: string, record: Lesson) => (
           <button
             type="button"
@@ -171,7 +172,7 @@ export const LessonList: React.FC = () => {
         title: 'Chuẩn CLO',
         dataIndex: 'cloIds',
         key: 'cloIds',
-        width: 135,
+        width: 118,
         render: (cloIds: string[] | undefined) => {
           const list = cloIds ?? [];
           return (
@@ -189,7 +190,7 @@ export const LessonList: React.FC = () => {
         title: 'Ngân hàng câu hỏi',
         dataIndex: 'questionCount',
         key: 'questionCount',
-        width: 135,
+        width: 110,
         align: 'center',
         render: (count: number) => (
           <Tag color="purple" className="text-xs font-medium m-0 px-2 py-0.5">
@@ -200,11 +201,11 @@ export const LessonList: React.FC = () => {
       {
         title: 'Thao tác',
         key: 'action',
-        width: 96,
+        width: 84,
         align: 'right' as const,
         render: (_: unknown, record: Lesson) => (
           <ActionMenu compact label={'Thao tác chủ đề ' + record.title} items={[
-            { key: 'view', label: 'Xem câu hỏi', onClick: () => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id)) },
+            { key: 'view', label: 'Xem câu hỏi', onClick: () => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id), { state: { syllabusId: selectedSyllabus } }) },
             { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(record) },
             { key: 'delete', label: 'Xóa chủ đề', danger: true, onClick: () => Modal.confirm({
               title: 'Xóa chủ đề ' + record.title + '?', content: 'Chủ đề sẽ bị xóa khỏi đề cương.',
@@ -230,7 +231,6 @@ export const LessonList: React.FC = () => {
         <div className="velica-page-header-end">
           <Button
             type="primary"
-            icon={<Plus size={16} aria-hidden="true" />}
             onClick={handleOpenCreate}
             className="velica-btn-primary"
             aria-label="Tạo chủ đề mới cho đề cương"
@@ -270,7 +270,6 @@ export const LessonList: React.FC = () => {
           </div>
           <div className="d-flex items-center gap-2">
             <Button
-              icon={<BookOpen size={14} aria-hidden="true" />}
               onClick={() =>
                 navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', activeSyllabus.id))
               }
@@ -284,7 +283,7 @@ export const LessonList: React.FC = () => {
       )}
 
       {/* Search & Filter Toolbar */}
-      <FilterBar
+      <FilterBar initialSearch={search}
         placeholder="Tìm kiếm theo tiêu đề chủ đề hoặc mô tả..."
         onSearchChange={setSearch}
         onClearFilters={() => handleSyllabusFilterChange(undefined)}
@@ -307,14 +306,14 @@ export const LessonList: React.FC = () => {
       </FilterBar>
 
       {/* Main Table */}
-      {loadError && <Alert type="error" showIcon className="mb-3" message="Không thể tải chủ đề bài giảng."
+      {loadError && <Alert type="error" className="mb-3" message="Không thể tải chủ đề bài giảng."
         action={<Button size="small" onClick={() => void loadData()}>Thử lại</Button>} />}
       <RecordTable
           dataSource={filteredLessons}
           columns={columns}
           rowKey="id"
           loading={loading}
-          scroll={{ x: 760 }}
+          scroll={{ x: 720 }}
         />
 
       {/* Create / Edit Lesson Drawer Component */}

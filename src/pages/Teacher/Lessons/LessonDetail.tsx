@@ -1,8 +1,8 @@
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Empty, Popconfirm, Space, Spin, Tag, Typography, message } from 'antd';
-import { BookOpen, Trash2 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Trash2 } from 'lucide-react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { classService, questionService } from '../../../api/services';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
@@ -12,6 +12,7 @@ import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
 export const LessonDetail = () => {
   const navigate = useNavigate();
+  const syllabusId = (useLocation().state as { syllabusId?: string } | null)?.syllabusId;
   const { id } = useParams();
   const [lesson, setLesson] = useState<Lesson | null>();
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -47,18 +48,18 @@ export const LessonDetail = () => {
   const bankLink = ROUTE_PATHS.TEACHER.QUESTION_BANK + '?lessonId=' + encodeURIComponent(id ?? '');
 
   return <div className="animate-fade-in">
-    <DetailHeading title={lesson?.title ?? 'Chi tiết bài giảng'} backLabel="Về danh sách bài giảng"
-      backTo={ROUTE_PATHS.TEACHER.LESSONS + (lesson?.syllabusId ? '?syllabusId=' + encodeURIComponent(lesson.syllabusId) : '')}
+    <DetailHeading title={lesson?.title ?? 'Chi tiết bài giảng'}
+      parent={{ to: ROUTE_PATHS.TEACHER.LESSONS + (syllabusId ? '?syllabusId=' + encodeURIComponent(syllabusId) : ''), label: 'Bài giảng' }}
       metadata={lesson && <>
         <Tag>Bài {lesson.orderIndex}</Tag>
         {lesson.syllabusName && <Typography.Text type="secondary">{lesson.syllabusName}</Typography.Text>}
         {lesson.cloIds?.map((clo) => <Tag key={clo} color="blue">{clo}</Tag>)}
       </>}
       actions={lesson && <>
-        <Button icon={<BookOpen size={15} />} onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', lesson.syllabusId))}>Xem đề cương</Button>
+        <Button onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', lesson.syllabusId))}>Xem đề cương</Button>
         <Button type="primary" onClick={() => navigate(bankLink)}>Mở ngân hàng câu hỏi</Button>
       </>} />
-    {error ? <Alert type="error" showIcon message={error} action={<Button size="small" onClick={() => void load()}>Thử lại</Button>} />
+    {error ? <Alert type="error" message={error} action={<Button size="small" onClick={() => void load()}>Thử lại</Button>} />
       : loading && !lesson ? <Spin aria-label="Đang tải bài giảng" />
         : !lesson ? <Empty description="Không tìm thấy bài giảng." /> : <Space direction="vertical" size="middle" className="w-100">
           {lesson.description && <Card size="small" title="Mô tả bài giảng">
@@ -68,15 +69,15 @@ export const LessonDetail = () => {
             <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><MathRenderer content={lesson.content} /></div>
           </Card>}
           <Card size="small" title={'Câu hỏi liên kết · ' + questions.length}>
-            <RecordTable<Question> rowKey="id" dataSource={questions} loading={loading} scroll={{ x: 570 }} pagination={{ pageSize: 8 }}
+            <RecordTable<Question> rowKey="id" dataSource={questions} loading={loading} scroll={{ x: 560 }} pagination={{ defaultPageSize: 8 }}
                 locale={{ emptyText: 'Bài giảng chưa có câu hỏi liên kết.' }} columns={[
                   { title: 'Câu hỏi', render: (_, question) => <Button type="link" className="p-0 text-start"
                     style={{ height: 'auto', whiteSpace: 'normal' }} onClick={() => navigate(bankLink + '&questionId=' + encodeURIComponent(question.id))}>
                     <MathRenderer content={question.content} />
                   </Button> },
-                  { title: 'Loại câu', width: 120, render: (_, question) => QUESTION_TYPE_LABELS[question.type] },
-                  { title: 'Bloom', width: 115, render: (_, question) => levels.find((level) => level.levelKey === question.difficulty)?.name ?? question.difficulty },
-                  { title: 'Thao tác', width: 105, align: 'right', render: (_, question) => <Popconfirm title="Gỡ liên kết với bài giảng?"
+                  { title: 'Loại câu', width: 112, render: (_, question) => QUESTION_TYPE_LABELS[question.type] },
+                  { title: 'Bloom', width: 108, render: (_, question) => levels.find((level) => level.levelKey === question.difficulty)?.name ?? question.difficulty },
+                  { title: 'Thao tác', width: 92, align: 'right', render: (_, question) => <Popconfirm title="Gỡ liên kết với bài giảng?"
                     description="Câu hỏi vẫn nằm trong ngân hàng." onConfirm={() => unlink(question.id)} okText="Gỡ" cancelText="Hủy">
                     <Button type="text" danger aria-label="Gỡ liên kết" icon={<Trash2 size={15} />} />
                   </Popconfirm> },

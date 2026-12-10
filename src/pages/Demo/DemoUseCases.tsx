@@ -119,7 +119,7 @@ function CasePreview({ entry }: { entry: UseCase }) {
               title: description,
               status: index < step ? 'finish' : index === step ? 'process' : 'wait',
             }))} />
-          {complete && <Alert showIcon type="success" message="Kết quả theo đặc tả"
+          {complete && <Alert type="success" message="Kết quả theo đặc tả"
             description={entry.after.map((item) => <div key={item}>{item}</div>)} />}
           <Space wrap>
             <Button disabled={step === 0} onClick={() => setStep((value) => value - 1)}>Bước trước</Button>
@@ -134,7 +134,7 @@ function CasePreview({ entry }: { entry: UseCase }) {
             onChange={(next) => { setCaseIndex(next); setPlayed(false); }}
             options={scenarios.map((description, value) => ({ value, label: description }))} />
           <Button type="primary" onClick={() => setPlayed(true)} disabled={played}>Xem phản hồi mô phỏng</Button>
-          {played && <Alert showIcon type={kind === 'exceptions' ? 'error' : 'info'} message="Phản hồi theo đặc tả"
+          {played && <Alert type={kind === 'exceptions' ? 'error' : 'info'} message="Phản hồi theo đặc tả"
             description={scenarios[caseIndex]} />}
         </>
       )}
@@ -215,7 +215,7 @@ export const DemoUseCases = () => {
                     Mở với vai trò {ROLE_LABELS[role]}
                   </Button>)}
               </Space>
-              {error && <Alert className="mt-2" type="error" showIcon message={error} />}
+              {error && <Alert className="mt-2" type="error" message={error} />}
               <details className="mt-3">
                 <summary>Điều kiện và quy tắc</summary>
                 {[...selected.trigger, ...selected.before, ...selected.rules].map((item) => <div key={item}>{item}</div>)}

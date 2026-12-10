@@ -1,5 +1,7 @@
+import { TableValidationCell } from './TableValidationCell';
+import { RecordTable } from './RecordTable';
 import { useState, type ReactNode } from 'react';
-import { Alert, Button, Checkbox, Modal, Table, Upload, message } from 'antd';
+import { Alert, Button, Checkbox, Modal, Upload, message } from 'antd';
 
 export interface CsvPreviewRow {
   line: number;
@@ -106,18 +108,18 @@ export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onC
       <Upload accept=".csv,text/csv" showUploadList={false} beforeUpload={(file) => { void read(file); return false; }}>
         <Button loading={busy}>Chọn CSV</Button>
       </Upload>
-      {error && <Alert className="mt-2" showIcon type="error" message={error} />}
+      {error && <Alert className="mt-2" type="error" message={error} />}
       {rows.length > 0 && <div className="d-flex flex-wrap gap-3 mt-3">
         <span role="status">{rows.length - invalid.length}/{rows.length} dòng hợp lệ</span>
         {invalid.length > 0 && <Checkbox checked={onlyErrors} onChange={(event) => setOnlyErrors(event.target.checked)}>
           Chỉ xem {invalid.length} dòng lỗi
         </Checkbox>}
       </div>}
-      <Table<CsvPreviewRow> className="mt-3" rowKey="line" size="small" key={String(onlyErrors)} dataSource={onlyErrors ? invalid : rows} scroll={{ x: 540 }} pagination={{ pageSize: 8 }}
+      <RecordTable<CsvPreviewRow> embedded primaryColumn="Nội dung" className="mt-3" rowKey="line" size="small" key={String(onlyErrors)} dataSource={onlyErrors ? invalid : rows} scroll={{ x: 540 }} pagination={{ defaultPageSize: 8 }}
         locale={{ emptyText: 'Chọn CSV để xem trước.' }} columns={[
-          { title: 'Dòng', dataIndex: 'line', width: 70 },
+          { title: 'Dòng', dataIndex: 'line', align: 'center', width: 64 },
           { title: 'Nội dung', dataIndex: 'label' },
-          { title: 'Kiểm tra', dataIndex: 'errors', render: (errors: string[]) => errors.join(' · ') || 'Hợp lệ' },
+          { title: 'Kiểm tra', width: 190, dataIndex: 'errors', render: (errors: string[]) => <TableValidationCell errors={errors} /> },
         ]} />
     </Modal>
   </>;

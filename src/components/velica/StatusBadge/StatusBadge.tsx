@@ -105,9 +105,6 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, size = 
     <span
       className={`velica-badge-pill ${isSm ? 'velica-badge-pill-sm' : 'velica-badge-pill-md'} ${config.className}`}
     >
-      <span
-        className={`velica-badge-dot-element ${isSm ? 'velica-badge-dot-sm' : 'velica-badge-dot-md'}`}
-      />
       {displayText}
     </span>
   );

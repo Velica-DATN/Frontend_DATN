@@ -1,8 +1,8 @@
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import { Typography, Button, Tooltip, Drawer, Tag, Space } from 'antd';
-import { ArrowLeft, Eye, MessageSquare, ShieldCheck, CheckCircle2, ShieldAlert, FileText, ArrowRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { MessageSquare, ShieldCheck, CheckCircle2, FileText, ArrowRight } from 'lucide-react';
 import { gradingService } from '../../../api/services';
 import { GradeAppeal } from '../../../interfaces/velica.interfaces';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
@@ -13,7 +13,6 @@ import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/Gr
 const { Text } = Typography;
 
 export const GradeReviews: React.FC = () => {
-  const navigate = useNavigate();
   const [appeals, setAppeals] = useState<GradeAppeal[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedAppeal, setSelectedAppeal] = useState<GradeAppeal | null>(null);
@@ -40,7 +39,6 @@ export const GradeReviews: React.FC = () => {
       title: 'Bài thi đề nghị phúc khảo',
       dataIndex: 'assessmentTitle',
       key: 'assessmentTitle',
-      width: 260,
       render: (title: string, record: GradeAppeal) => (
         <div>
           <Text strong className="velica-cell-title cursor-pointer hover-text-brand" onClick={() => handleOpenDetail(record)}>
@@ -55,7 +53,7 @@ export const GradeReviews: React.FC = () => {
     {
       title: 'Điểm bài thi',
       key: 'score',
-      width: 160,
+      width: 110,
       render: (_: unknown, record: GradeAppeal) => (
         <div>
           <div className="font-semibold text-primary-color text-xs">
@@ -99,14 +97,14 @@ export const GradeReviews: React.FC = () => {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: 140,
+      width: 116,
       render: (status: string) => <StatusBadge status={status} size="sm" />,
     },
     {
       title: 'Nhận xét từ Giảng viên',
       dataIndex: 'teacherResponse',
       key: 'teacherResponse',
-      width: 240,
+      width: 176,
       ellipsis: true,
       render: (resp?: string, record?: GradeAppeal) => (
         <Tooltip title={resp || 'Đang chờ giảng viên xem lại bài thi và chấm điểm...'} placement="topLeft">
@@ -124,12 +122,11 @@ export const GradeReviews: React.FC = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 110,
+      width: 96,
       align: 'right' as const,
       render: (_: unknown, record: GradeAppeal) => (
         <Button
           size="small"
-          icon={<Eye size={13} />}
           onClick={() => handleOpenDetail(record)}
           className="velica-btn-action"
         >
@@ -141,42 +138,17 @@ export const GradeReviews: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
-      <div className="velica-back-nav-bar">
-        <Button
-          type="text"
-          icon={<ArrowLeft size={14} />}
-          onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}
-          className="velica-back-btn"
-        >
-          Quay lại Bài thi & Kiểm tra
-        </Button>
-      </div>
+      <DetailHeading title="Lịch sử phúc khảo" currentLabel="Phúc khảo"
+        parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }}
+        actions={<Button type="primary" onClick={() => setAppealModalOpen(true)}>Tạo đơn phúc khảo</Button>} />
 
-      <div className="velica-page-header">
-        <div className="velica-page-header-start">
-          <h1 className="velica-page-title">
-            Lịch sử Đơn đề nghị Phúc khảo
-          </h1>
-        </div>
-        <div className="velica-page-header-end">
-          <Button
-            type="primary"
-            icon={<ShieldAlert size={15} />}
-            onClick={() => setAppealModalOpen(true)}
-            className="velica-btn-primary"
-          >
-            Tạo đơn phúc khảo mới
-          </Button>
-        </div>
-      </div>
-
-        <RecordTable scroll={{ x: 690 }}
+        <RecordTable scroll={{ x: 744 }}
           dataSource={appeals}
           columns={columns}
           rowKey="id"
           loading={loading}
           pagination={{
-            pageSize: 8,
+            defaultPageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
             showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} đơn phúc khảo`,

@@ -11,7 +11,6 @@ import {
   Button,
   Tag,
   Tabs,
-  Table,
   Progress,
   List,
   Drawer,
@@ -38,7 +37,6 @@ import {
   Search,
   Mail,
   MessageSquarePlus,
-  Eye,
   Send,
   History,
   ShieldCheck,
@@ -148,7 +146,6 @@ export const StudentClassDetail: React.FC = () => {
       title: 'Bài đánh giá',
       dataIndex: 'title',
       key: 'title',
-      width: 270,
       ellipsis: true,
       render: (title: string, record: Assessment) => (
         <div style={{ maxWidth: 250 }}>
@@ -178,13 +175,13 @@ export const StudentClassDetail: React.FC = () => {
     {
       title: 'Lịch',
       key: 'schedule',
-      width: 205,
+      width: 174,
       render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} showDuration />,
     },
     {
       title: 'Điểm số & Tình trạng',
       key: 'scoreStatus',
-      width: 160,
+      width: 146,
       render: (_: unknown, record: Assessment) => {
         const sub = submissions.find((s) => s.assessmentId === record.id);
         if (sub) {
@@ -203,7 +200,7 @@ export const StudentClassDetail: React.FC = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 140,
+      width: 126,
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: Assessment) => {
@@ -213,7 +210,6 @@ export const StudentClassDetail: React.FC = () => {
           return (
             <Button
               size="small"
-              icon={<Eye size={14} />}
               onClick={() => handleOpenReview(sub)}
               className="velica-btn-action"
             >
@@ -276,7 +272,7 @@ export const StudentClassDetail: React.FC = () => {
       title: 'Vai trò trong lớp',
       dataIndex: 'role',
       key: 'role',
-      width: 140,
+      width: 124,
       render: () => (
         <Tag color="default" className="font-semibold">
           Sinh viên
@@ -287,7 +283,7 @@ export const StudentClassDetail: React.FC = () => {
       title: 'Ngày tham gia',
       dataIndex: 'joinedAt',
       key: 'joinedAt',
-      width: 140,
+      width: 118,
       render: (date: string) => <span className="text-xs text-muted-color">{date || '2026-08-20'}</span>,
     },
   ];
@@ -296,9 +292,9 @@ export const StudentClassDetail: React.FC = () => {
     <div className="animate-fade-in">
       {/* 1. Back button row */}
       <DetailHeading title={currentClass?.name ?? 'Chi tiết lớp'}
-        backTo={ROUTE_PATHS.STUDENT.CLASSES} backLabel="Về danh sách lớp"
+        parent={{ to: ROUTE_PATHS.STUDENT.CLASSES, label: 'Lớp học' }}
         metadata={currentClass && <><Tag>{currentClass.code}</Tag><Text type="secondary">{currentClass.teacherName}</Text></>} />
-      {loadErrors.length > 0 && <Alert type="error" showIcon className="mb-3"
+      {loadErrors.length > 0 && <Alert type="error" className="mb-3"
         message={'Không thể tải ' + loadErrors.join(', ') + '.'}
         action={<Button size="small" onClick={() => setLoadAttempt((value) => value + 1)}>Thử lại</Button>} />}
       {!currentClass && !loading && !loadErrors.length && <Typography.Paragraph>Không tìm thấy lớp trong danh sách của bạn.</Typography.Paragraph>}
@@ -323,7 +319,7 @@ export const StudentClassDetail: React.FC = () => {
             ),
             children: (
               <RecordTable dataSource={assessments} columns={assessmentColumns}
-                loading={loading} scroll={{ x: 1040 }} />
+                loading={loading} scroll={{ x: 790 }} />
             ),
           },
           {
@@ -346,12 +342,12 @@ export const StudentClassDetail: React.FC = () => {
             ),
             children: (
               <Card title={book?.total != null ? `Điểm tổng kết: ${book.total.toFixed(2)} / ${book.scale}` : 'Điểm tổng kết chưa công bố'}>
-                <Table rowKey="no" dataSource={book?.marks ?? []} pagination={false}
+                <RecordTable embedded rowKey="no" scroll={{ x: 365 }} dataSource={book?.marks ?? []} pagination={false}
                   locale={{ emptyText: 'Chưa có cột điểm công khai.' }}
                   columns={[
                     { title: 'Hạng mục', dataIndex: 'category' },
-                    { title: 'Trọng số', dataIndex: 'weight', render: (value: number) => `${value}%` },
-                    { title: 'Điểm', dataIndex: 'score', render: (value: number | null) => value?.toFixed(2) ?? 'Chưa có điểm' },
+                    { title: 'Trọng số', width: 88, align: 'right', className: 'velica-table-number', dataIndex: 'weight', render: (value: number) => `${value}%` },
+                    { title: 'Điểm', width: 122, align: 'right', className: 'velica-table-number', dataIndex: 'score', render: (value: number | null) => value?.toFixed(2) ?? 'Chưa có điểm' },
                   ]} />
                 <Typography.Title level={5} className="mt-4">Tiến độ chuẩn đầu ra</Typography.Title>
                 <List dataSource={book?.clo ?? []} locale={{ emptyText: 'Chưa có chuẩn đầu ra để theo dõi.' }}
@@ -389,16 +385,14 @@ export const StudentClassDetail: React.FC = () => {
                     Giảng viên phụ trách: <strong>{currentClass?.teacherName}</strong> • Tổng số: <strong>{activeClassMembers.length} thành viên</strong>
                   </div>
                 </div>
-                <div className="velica-table-container">
-                  <Table
+                <RecordTable embedded
                     dataSource={filteredMembers}
                     columns={studentMemberColumns}
                     rowKey="id"
-                    pagination={{ pageSize: 10, showSizeChanger: true }}
+                    pagination={{ defaultPageSize: 10, showSizeChanger: true }}
                     size="middle"
-                    scroll={{ x: 750 }}
+                    scroll={{ x: 610 }}
                   />
-                </div>
               </Card>
             ),
           },
@@ -427,17 +421,17 @@ export const StudentClassDetail: React.FC = () => {
             Chưa có lần điều chỉnh điểm nào từ giảng viên cho môn học này.
           </div>
         ) : (
-          <Table
-            dataSource={gradeAudits}
+          <RecordTable embedded
+            primaryColumn="Giảng viên & Lý do điều chỉnh" dataSource={gradeAudits} scroll={{ x: 660 }}
             rowKey="id"
-            pagination={{ pageSize: 8, showSizeChanger: true }}
+            pagination={{ defaultPageSize: 8, showSizeChanger: true }}
             size="middle"
             columns={[
               {
                 title: 'Thời gian',
                 dataIndex: 'timestamp',
                 key: 'timestamp',
-                width: 130,
+                width: 124,
                 render: (ts: string) => (
                   <div className="text-xs">
                     <div className="font-semibold text-dark">{new Date(ts).toLocaleDateString('vi-VN')}</div>
@@ -448,7 +442,7 @@ export const StudentClassDetail: React.FC = () => {
               {
                 title: 'Hình thức',
                 key: 'type',
-                width: 130,
+                width: 110,
                 render: (_: unknown, r: GradeAuditLog) => (
                   <div>
                     {r.type === 'APPEAL' ? (
@@ -474,13 +468,13 @@ export const StudentClassDetail: React.FC = () => {
                 title: 'Thành phần điểm',
                 dataIndex: 'componentName',
                 key: 'componentName',
-                width: 170,
+                width: 146,
                 render: (comp: string) => <strong className="text-xs text-dark">{comp}</strong>,
               },
               {
                 title: 'Biến động',
                 key: 'change',
-                width: 130,
+                width: 112,
                 align: 'center' as const,
                 render: (_: unknown, r: GradeAuditLog) => (
                   <div className="text-xs">

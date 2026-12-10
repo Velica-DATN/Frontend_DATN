@@ -21,8 +21,6 @@ import {
   Popconfirm,
 } from 'antd';
 import {
-  Save,
-  Plus,
   Trash2,
   BookOpen,
   Award,
@@ -318,16 +316,19 @@ export const SyllabusEditorPage: React.FC = () => {
     <div className="velica-page-container">
       <div className="mb-4">
         <DetailHeading title={isEditMode ? 'Sửa đề cương' : 'Tạo đề cương'}
+          parent={{ to: isEditMode && id ? ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', id) : ROUTE_PATHS.TEACHER.SYLLABUS, label: isEditMode && id ? 'Chi tiết đề cương' : 'Đề cương' }}
+          ancestor={isEditMode && id ? { to: ROUTE_PATHS.TEACHER.SYLLABUS, label: 'Đề cương' } : undefined}
+          onParentClick={(to) => {
+            if (saving) return;
+            const exit = () => navigate(to);
+            if (dirty) Modal.confirm({
+              title: 'Hủy các thay đổi chưa lưu?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: exit,
+            });
+            else exit();
+          }}
           metadata={isEditMode && originalSyllabus?.name}
           actions={<>
-            <Button disabled={saving} onClick={() => {
-              const exit = () => navigate(ROUTE_PATHS.TEACHER.SYLLABUS);
-              if (dirty) Modal.confirm({
-                title: 'Hủy các thay đổi chưa lưu?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: exit,
-              });
-              else exit();
-            }}>Hủy</Button>
-            <Button type="primary" icon={<Save size={16} />} loading={saving} onClick={handleSubmit}>Lưu đề cương</Button>
+            <Button type="primary" loading={saving} onClick={handleSubmit}>Lưu đề cương</Button>
           </>} />
       </div>
 
@@ -444,7 +445,6 @@ export const SyllabusEditorPage: React.FC = () => {
               <Alert
                 message="Định nghĩa danh mục chuẩn đầu ra (CLO) tại đây. Mục 'Cấu trúc & Điểm thành phần' bên dưới sẽ tự động lấy danh sách CLO này để bạn bấm chọn nhanh mà không cần gõ phím."
                 type="info"
-                showIcon
                 className="mb-3 text-xs"
               />
 
@@ -504,7 +504,6 @@ export const SyllabusEditorPage: React.FC = () => {
                     <Button
                       type="dashed"
                       block
-                      icon={<Plus size={15} />}
                       onClick={() =>
                         add({
                           code: `CLO${fields.length + 1}`,
@@ -550,7 +549,6 @@ export const SyllabusEditorPage: React.FC = () => {
                 <Alert
                   message={`Tổng trọng số hiện tại là ${totalWeight}%. Quy chế đào tạo yêu cầu tổng các điểm thành phần phải bằng đúng 100%.`}
                   type="warning"
-                  showIcon
                   className="mb-3 text-xs"
                 />
               )}
@@ -601,7 +599,6 @@ export const SyllabusEditorPage: React.FC = () => {
                                 type="text"
                                 danger
                                 size="small"
-                                icon={<Trash2 size={14} />}
                               >
                                 Xóa
                               </Button>
@@ -857,7 +854,6 @@ export const SyllabusEditorPage: React.FC = () => {
                     <Button
                       type="dashed"
                       block
-                      icon={<Plus size={15} />}
                       onClick={() =>
                         add({
                           category: 'Bài kiểm tra mới',
@@ -881,7 +877,7 @@ export const SyllabusEditorPage: React.FC = () => {
 
           {/* Sidebar Settings (Right 8 cols) */}
           <Col xs={24} lg={8}>
-            <Alert className="mb-3" showIcon type={totalWeight === 100 ? 'success' : 'warning'}
+            <Alert className="mb-3" type={totalWeight === 100 ? 'success' : 'warning'}
               message={'Tổng trọng số đánh giá: ' + totalWeight + '%'}
               description={totalWeight === 100 ? undefined : 'Điều chỉnh các hạng mục để tổng bằng 100%.'} />
 

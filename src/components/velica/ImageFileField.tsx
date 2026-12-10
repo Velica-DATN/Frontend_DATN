@@ -49,6 +49,6 @@ export function ImageFileField({ label, current, value, onChange, disabled }: Pr
       {src && <Button type="link" danger disabled={disabled} onClick={() => { setError(''); onChange(null); }}>Gỡ ảnh</Button>}
     </Space>
     <Typography.Text type="secondary">{IMAGE_FILE_HINT}</Typography.Text>
-    {error && <Alert type="error" showIcon message={error} />}
+    {error && <Alert type="error" message={error} />}
   </Space>;
 }

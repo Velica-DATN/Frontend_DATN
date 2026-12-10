@@ -83,17 +83,8 @@ h5, .ant-typography h5, h5.ant-typography {
 /* Responsive Form Controls & Buttons */
 .ant-input,
 .ant-select,
-.ant-picker,
-.ant-btn {
+.ant-picker {
   font-size: var(--velica-font-sm) !important;
-}
-
-.ant-btn-sm {
-  font-size: var(--velica-font-xs) !important;
-}
-
-.ant-btn-lg {
-  font-size: var(--velica-font-base) !important;
 }
 
 .ant-tag {
@@ -291,105 +282,11 @@ a:hover {
   box-shadow: 0 1px 2px 0 rgba(16, 24, 40, 0.04);
 }
 
-/* Primary Button - Deep Ocean Teal #176B87 */
-.ant-btn-primary {
-  background: #176B87 !important;
-  background-color: #176B87 !important;
-  border: 1px solid #176B87 !important;
-  border-color: #176B87 !important;
-  color: #FFFFFF !important;
-  font-weight: 500 !important;
-  border-radius: 8px !important;
-  box-shadow: 0 1px 2px 0 rgba(16, 42, 67, 0.08) !important;
-  transition: all 120ms ease !important;
-}
-.ant-btn-primary:hover {
-  background: #12566D !important;
-  background-color: #12566D !important;
-  border-color: #12566D !important;
-  color: #FFFFFF !important;
-  transform: translateY(-1px);
-}
-.ant-btn-primary:active {
-  background: #102A43 !important;
-  background-color: #102A43 !important;
-  border-color: #102A43 !important;
-}
-.ant-btn-primary span {
-  color: #FFFFFF !important;
-}
 
-/* Danger Destructive Button - Solid Red #DC2626 */
-.ant-btn-dangerous.ant-btn-primary,
-.velica-btn-danger,
-.velica-btn-danger.ant-btn {
-  background: #DC2626 !important;
-  background-color: #DC2626 !important;
-  border: 1px solid #DC2626 !important;
-  border-color: #DC2626 !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 1px 2px 0 rgba(220, 38, 38, 0.2) !important;
-}
-.ant-btn-dangerous.ant-btn-primary:hover,
-.velica-btn-danger:hover,
-.velica-btn-danger.ant-btn:hover {
-  background: #B91C1C !important;
-  background-color: #B91C1C !important;
-  border-color: #B91C1C !important;
-  color: #FFFFFF !important;
-}
-.ant-btn-dangerous.ant-btn-primary:active,
-.velica-btn-danger:active,
-.velica-btn-danger.ant-btn:active {
-  background: #991B1B !important;
-  background-color: #991B1B !important;
-  border-color: #991B1B !important;
-}
-.velica-btn-danger span {
-  color: #FFFFFF !important;
-}
-
-/* Default / Secondary Buttons */
-.ant-btn-default {
-  border-color: #D0D5DD !important;
-  color: #344054 !important;
-  font-weight: 500 !important;
-  border-radius: 8px !important;
-  box-shadow: 0 1px 2px 0 rgba(16, 24, 40, 0.04) !important;
-}
-.ant-btn-default:hover {
-  border-color: #98A2B3 !important;
-  color: #101828 !important;
-  background-color: #F9FAFB !important;
-}
 
 /* Table styling - Sleek Reference Enterprise Table */
 .ant-table-wrapper {
   width: 100% !important;
-}
-.ant-table-wrapper .ant-table-container,
-.ant-table-wrapper .ant-table-content {
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-}
-@media (max-width: 991px) {
-  .ant-table-wrapper .ant-table-container,
-  .ant-table-wrapper .ant-table-content {
-    overflow-x: auto;
-  }
-}
-.ant-table-wrapper .ant-table-content::-webkit-scrollbar {
-  height: 4px;
-}
-.ant-table-wrapper .ant-table-content::-webkit-scrollbar-track {
-  background: transparent;
-}
-.ant-table-wrapper .ant-table-content::-webkit-scrollbar-thumb {
-  background: #E4E7EC;
-  border-radius: 4px;
-}
-.ant-table-wrapper .ant-table-content::-webkit-scrollbar-thumb:hover {
-  background: #98A2B3;
 }
 .ant-table-wrapper .ant-table {
   background: #FFFFFF !important;
@@ -397,53 +294,75 @@ a:hover {
 }
 /* Shared table hierarchy. Cell padding follows the configured Ant Design density. */
 .ant-table-wrapper .ant-table-thead > tr > th {
-  color: var(--velica-text-secondary);
+  background: var(--velica-table-header-bg);
+  color: var(--velica-table-header-text);
+  border-bottom-color: var(--velica-table-header-border);
   font-size: var(--velica-font-xs);
   font-weight: 600;
   line-height: 1.4;
 }
 
+.ant-table-wrapper .ant-table-thead > tr > th:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right) {
+  background: var(--velica-table-header-bg);
+}
+
 .ant-table-wrapper .ant-table-tbody > tr > td {
+  border-bottom-color: var(--velica-table-row-border);
   font-size: var(--velica-font-base);
   line-height: 1.45;
   transition: background-color 120ms ease;
-}
-.ant-table-tbody > tr:not(.ant-table-row-selected):hover > td {
-  background-color: #F9FAFB !important;
 }
 
 /* =========================================================================
    Ant Design Table: Professional Layout & Fixed Action Column
    ========================================================================= */
-.ant-table-wrapper .ant-table-content {
+.ant-table-wrapper :is(.ant-table-content, .ant-table-body) {
   scrollbar-width: thin;
   scrollbar-color: #CBD5E1 transparent;
 }
-.ant-table-wrapper .ant-table-content::-webkit-scrollbar {
+.ant-table-wrapper :is(.ant-table-content, .ant-table-body)::-webkit-scrollbar {
   height: 5px;
   width: 5px;
 }
-.ant-table-wrapper .ant-table-content::-webkit-scrollbar-track {
+.ant-table-wrapper :is(.ant-table-content, .ant-table-body)::-webkit-scrollbar-track {
   background: transparent;
 }
-.ant-table-wrapper .ant-table-content::-webkit-scrollbar-thumb {
+.ant-table-wrapper :is(.ant-table-content, .ant-table-body)::-webkit-scrollbar-thumb {
   background: #CBD5E1;
   border-radius: 999px;
 }
-.ant-table-wrapper .ant-table-content::-webkit-scrollbar-thumb:hover {
+.ant-table-wrapper :is(.ant-table-content, .ant-table-body)::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
 
-/* Fixed Action Column Styling: Solid background and elevation ONLY when scrolling left */
-.ant-table-cell-fix-right {
+/* Match the full header band, including sticky and interactive cells. */
+.ant-table-wrapper .ant-table-thead > tr > th:is(.ant-table-column-sort, .ant-table-column-has-sorters:hover) {
+  background: var(--velica-table-header-hover);
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th::before {
+  background-color: var(--velica-table-header-border);
+}
+
+.ant-table-wrapper .ant-table-thead :is(.ant-table-column-sorter, .ant-table-filter-trigger) {
+  color: #B7CEE5;
+}
+
+.ant-table-wrapper .ant-table-thead :is(.ant-table-column-sorter .active, .ant-table-filter-trigger.active) {
+  color: #FFFFFF;
+}
+
+/* Only body cells should take the white surface of fixed columns. */
+.ant-table-tbody > tr:not(.ant-table-row-selected) > td.ant-table-cell-fix-right {
   background-color: #FFFFFF !important;
+}
+.ant-table-tbody td.ant-table-cell-fix-right {
   z-index: 3 !important;
   box-sizing: border-box !important;
   padding-left: 12px !important;
   padding-right: 12px !important;
 }
 .ant-table-thead th.ant-table-cell-fix-right {
-  background-color: #F8FAFC !important;
   z-index: 4 !important;
   box-sizing: border-box !important;
   padding-left: 12px !important;
@@ -559,6 +478,10 @@ a:hover {
 
 .velica-sidebar-menu .ant-menu-sub.ant-menu-inline .ant-menu-item {
   padding-inline-start: 32px !important;
+}
+
+.ant-table-tbody > tr:not(.ant-table-row-selected):hover > td {
+  background-color: #F9FAFB !important;
 }
 
 /* ==========================================================================
@@ -825,25 +748,6 @@ a:hover {
     min-width: 120px !important;
   }
 }
-.velica-flm-table .ant-table-thead > tr > th {
-  background-color: #F1F5F9 !important;
-  color: #1E293B !important;
-  font-weight: 700 !important;
-  border-bottom: 2px solid #CBD5E1 !important;
-  white-space: normal !important;
-}
-.velica-flm-table .ant-table-cell {
-  white-space: normal !important;
-  word-break: break-word !important;
-}
-.velica-flm-table .ant-table-cell-fix-right {
-  white-space: nowrap !important;
-}
-.velica-flm-table .ant-table-summary {
-  background-color: #F8FAFC !important;
-  font-weight: 700 !important;
-}
-
 /* Print Optimization */
 @media print {
   body {

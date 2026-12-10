@@ -4,6 +4,7 @@ import { Search, X } from 'lucide-react';
 
 interface FilterBarProps {
   placeholder?: string;
+  initialSearch?: string;
   onSearchChange: (value: string) => void;
   children?: React.ReactNode;
   onClearFilters?: () => void;
@@ -12,18 +13,22 @@ interface FilterBarProps {
 
 export const FilterBar: React.FC<FilterBarProps> = ({
   placeholder = 'Tìm kiếm...',
+  initialSearch = '',
   onSearchChange,
   children,
   onClearFilters,
   hasActiveFilters = false,
 }) => {
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
+  const lastSearch = useRef(initialSearch);
   const notifySearch = useRef(onSearchChange);
   useEffect(() => { notifySearch.current = onSearchChange; }, [onSearchChange]);
 
   // 300ms debounce
   useEffect(() => {
+    if (searchTerm === lastSearch.current) return;
     const timer = setTimeout(() => {
+      lastSearch.current = searchTerm;
       notifySearch.current(searchTerm);
     }, 300);
     return () => clearTimeout(timer);
@@ -31,9 +36,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 
   const handleClear = () => {
     setSearchTerm('');
-    if (onClearFilters) {
-      onClearFilters();
+    if (lastSearch.current !== '') {
+      lastSearch.current = '';
+      onSearchChange('');
     }
+    onClearFilters?.();
   };
 
   return (
@@ -57,7 +64,6 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         <Button
           type="text"
           onClick={handleClear}
-          icon={<X size={14} />}
           className="velica-filterbar-clear-btn"
         >
           Xóa bộ lọc

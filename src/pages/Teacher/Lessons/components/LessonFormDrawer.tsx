@@ -110,7 +110,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
         </Space>
       }
     >
-      {submitError && <Alert type="error" showIcon className="mb-3" message={submitError} />}
+      {submitError && <Alert type="error" className="mb-3" message={submitError} />}
       <Form form={form} layout="vertical" disabled={saving} onValuesChange={() => setSubmitError('')} className="velica-drawer-form">
         <Form.Item
           name="syllabusId"

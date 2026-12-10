@@ -703,7 +703,7 @@
 }
 
 .velica-notif-item-unread {
-  background-color: #FFF7ED;
+  background-color: var(--velica-brand-bg);
 }
 
 .velica-notif-icon-box {
@@ -718,23 +718,23 @@
 }
 
 .velica-notif-icon-proctor {
-  background-color: #FEE2E2;
-  color: #DC2626;
+  background-color: var(--velica-error-bg);
+  color: var(--velica-error-text);
 }
 
 .velica-notif-icon-appeal {
-  background-color: #FEF3C7;
-  color: #D97706;
+  background-color: var(--velica-warning-bg);
+  color: var(--velica-warning-text);
 }
 
 .velica-notif-icon-submission {
-  background-color: #E0E7FF;
-  color: #4F46E5;
+  background-color: var(--velica-info-bg);
+  color: var(--velica-info-text);
 }
 
 .velica-notif-icon-system {
-  background-color: #F1F5F9;
-  color: #475569;
+  background-color: var(--velica-neutral-bg);
+  color: var(--velica-neutral-text);
 }
 
 .velica-notif-content {

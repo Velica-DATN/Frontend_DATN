@@ -1,3 +1,4 @@
+import { useListViewState } from '../../../router/useListViewState';
 import { ActionMenu, type ActionMenuItem } from '../../../components/velica/ActionMenu';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { RecordTable } from '../../../components/velica/RecordTable';
@@ -20,7 +21,6 @@ import {
   Alert,
 } from 'antd';
 import {
-  Plus,
   Edit,
   Trash2,
   Lock,
@@ -60,9 +60,9 @@ const COMMON_SUSPEND_REASONS = [
 export const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string | undefined>(undefined);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | AccountStatus>('ALL');
+  const [search, setSearch] = useListViewState('search', '');
+  const [roleFilter, setRoleFilter] = useListViewState<string | undefined>('roleFilter', undefined);
+  const [statusFilter, setStatusFilter] = useListViewState<'ALL' | AccountStatus>('statusFilter', 'ALL');
 
   // Drawer for standard User Create/Edit
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -388,7 +388,7 @@ export const UserManagement: React.FC = () => {
       title: 'Email trường',
       dataIndex: 'email',
       key: 'email',
-      width: 210,
+      width: 200,
       ellipsis: true,
       render: (email: string, record: User) => (
         <div>
@@ -405,13 +405,13 @@ export const UserManagement: React.FC = () => {
       title: 'Vai trò',
       dataIndex: 'role',
       key: 'role',
-      width: 130,
+      width: 108,
       render: (role: UserRole) => ROLE_LABELS[role],
     },
     {
       title: 'Trạng thái',
       key: 'approvalStatus',
-      width: 146,
+      width: 126,
       render: (_: unknown, record: User) => <StatusBadge
         status={record.isArchived ? 'ARCHIVED' : record.approvalStatus || 'APPROVED'}
         label={!record.isArchived && record.approvalStatus === 'PENDING' ? 'Chờ duyệt' : undefined} />,
@@ -419,7 +419,7 @@ export const UserManagement: React.FC = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 100,
+      width: 96,
       align: 'right' as const,
       render: (_: unknown, record: User) => {
         if (record.role === ROLE.ADMIN) return <span className="velica-table-metadata">Được bảo vệ</span>;
@@ -467,20 +467,18 @@ export const UserManagement: React.FC = () => {
             Quản trị Tài khoản & Phê duyệt Người dùng
           </h1>
         </div>
-        <Space size={8}>
+        <Space size={8} wrap>
           <CsvImport title="Nhập giảng viên CSV" header={['fullName', 'email']}
             preview={userService.previewTeacherImport} confirm={userService.confirmTeacherImport}
             onComplete={() => void loadData()} />
           <Button
             type="primary"
-            icon={<GraduationCap size={16} />}
             onClick={handleOpenCreateTeacher}
             className="bg-teal-700 hover:bg-teal-800 text-white font-medium"
           >
             Tạo Giảng viên
           </Button>
           <Button
-            icon={<Plus size={16} />}
             onClick={handleOpenCreate}
             className="velica-btn-action"
           >
@@ -533,7 +531,7 @@ export const UserManagement: React.FC = () => {
         </div>
       </div>
 
-      <FilterBar
+      <FilterBar initialSearch={search}
         placeholder="Tìm kiếm theo họ tên hoặc email trường..."
         onSearchChange={setSearch}
         onClearFilters={() => {
@@ -555,7 +553,7 @@ export const UserManagement: React.FC = () => {
         </Select>
       </FilterBar>
 
-      <RecordTable showRowNumbers
+      <RecordTable
           dataSource={filteredUsers}
           columns={columns}
           rowKey="id"
@@ -566,7 +564,7 @@ export const UserManagement: React.FC = () => {
             pageSizeOptions: ['8', '15', '25', '50'],
             showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} tài khoản`,
           }}
-          scroll={{ x: 980 }}
+          scroll={{ x: 728 }}
         />
 
       {/* Modal: Admin creates Teacher Account */}
@@ -597,7 +595,6 @@ export const UserManagement: React.FC = () => {
       >
         <Alert
           type="info"
-          showIcon
           className="mb-4 text-xs"
           message="Quy định Quản trị Velica"
           description="Cấp tài khoản giảng viên theo email trường. Dịch vụ mô phỏng cấp mật khẩu riêng cho tài khoản."

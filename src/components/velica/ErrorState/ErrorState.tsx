@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from 'antd';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 
 interface ErrorStateProps {
   title?: string;
@@ -28,7 +28,6 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         <Button
           danger
           onClick={onRetry}
-          icon={<RefreshCw size={14} />}
           className="velica-errorstate-retry-btn"
         >
           Thử lại

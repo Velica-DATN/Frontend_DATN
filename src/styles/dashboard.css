@@ -126,7 +126,7 @@
   width: 42px;
   height: 42px;
   border-radius: var(--radius-lg);
-  background-color: #FEF3C7;
+  background-color: var(--velica-warning-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -158,8 +158,8 @@
 
 /* Alert Banner - Emerald Success Soft UI */
 .velica-alert-banner-emerald {
-  background-color: #F0FDF4;
-  border: 1px solid #BBF7D0;
+  background-color: var(--velica-success-bg);
+  border: 1px solid var(--velica-success-border);
   border-radius: var(--radius-2xl);
   padding: 24px 28px;
   box-shadow: 0 4px 20px -2px rgba(22, 163, 74, 0.1);
@@ -171,8 +171,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #DCFCE7;
-  color: #15803D;
+  background-color: var(--velica-success-bg);
+  color: var(--velica-success-text);
   padding: 3px 10px;
   border-radius: var(--radius-full);
   font-size: 12px;
@@ -407,16 +407,16 @@
   flex-shrink: 0;
 }
 .velica-task-item-icon-amber {
-  background-color: #FEF3C7;
-  color: #D97706;
+  background-color: var(--velica-warning-bg);
+  color: var(--velica-warning-text);
 }
 .velica-task-item-icon-blue {
-  background-color: #EFF6FF;
-  color: #2563EB;
+  background-color: var(--velica-info-bg);
+  color: var(--velica-info-text);
 }
 .velica-task-item-icon-emerald {
-  background-color: #ECFDF5;
-  color: #059669;
+  background-color: var(--velica-success-bg);
+  color: var(--velica-success-text);
 }
 
 .velica-task-item-title {

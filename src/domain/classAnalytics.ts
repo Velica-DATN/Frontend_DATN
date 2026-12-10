@@ -125,7 +125,7 @@ export function buildClassAnalytics(objectives: LearningObjective[], members: Cl
       return { id: assessment.id, title: assessment.title, revision: assessment.revision, publishedAt,
         sampleSize: officialCount, average: officialCount ? scored.reduce((sum, entry) => sum + entry.score, 0) / officialCount : null, items };
     });
-  const students = members.map(({ userId, fullName, email }) => {
+  const students = members.map(({ id: memberId, userId, fullName, email }) => {
     const { history, evidence } = byStudent.get(userId)!;
     const average = history.length ? history.reduce((total, exam) => total + exam.score, 0) / history.length : null;
     const tier = average === null ? 'missing' : average < tiers[1].minimum ? 'low' : average < tiers[2].minimum ? 'middle' : 'high';
@@ -135,7 +135,7 @@ export function buildClassAnalytics(objectives: LearningObjective[], members: Cl
       return { code, ...data, attainment: attainment(data) };
     });
     return {
-      id: userId, name: fullName, email, average, tier: tier as AnalyticsTier, history: [...history].reverse(), clo,
+      id: userId, memberId, name: fullName, email, average, tier: tier as AnalyticsTier, history: [...history].reverse(), clo,
       lowGrades: lastTwo.length === 2 && lastTwo.every((exam) => exam.score < lowGrade) ? lastTwo : [],
       lowClo: clo.filter((entry) => entry.attainment !== null && entry.attainment < CLO_MASTERY_THRESHOLD),
     };

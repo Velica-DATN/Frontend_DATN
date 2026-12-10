@@ -120,7 +120,6 @@ export const SecuritySettings: React.FC = () => {
             <Alert
               message="Chính sách bảo mật: Mật khẩu tối thiểu 8 ký tự (gồm chữ hoa, chữ thường và chữ số). Yêu cầu xác thực OTP gửi về email trường để bảo vệ tài khoản khảo thí."
               type="info"
-              showIcon
               icon={<ShieldCheck size={18} />}
               className="mb-4 rounded-3 text-xs"
             />

@@ -28,8 +28,8 @@ export const SyllabusDetail: React.FC = () => {
   return (
     <div className="animate-fade-in">
       {!loading && !error && syllabus ? <SyllabusView syllabus={syllabus} editable backTo={ROUTE_PATHS.TEACHER.SYLLABUS} /> : <>
-        <DetailHeading title="Chi tiết đề cương" backTo={ROUTE_PATHS.TEACHER.SYLLABUS} backLabel="Về danh sách đề cương" />
-        {error ? <Alert type="error" showIcon message={error} action={<Button onClick={() => setRetry((key) => key + 1)}>Thử lại</Button>} />
+        <DetailHeading title="Chi tiết đề cương" parent={{ to: ROUTE_PATHS.TEACHER.SYLLABUS, label: 'Đề cương' }}  />
+        {error ? <Alert type="error" message={error} action={<Button onClick={() => setRetry((key) => key + 1)}>Thử lại</Button>} />
           : loading ? <Spin aria-label="Đang tải đề cương" /> : <Empty description="Không tìm thấy đề cương." />}
       </>}
     </div>

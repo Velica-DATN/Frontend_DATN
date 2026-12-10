@@ -21,8 +21,8 @@
 }
 
 .class-analytics-filters {
-  background: #f4f7fa;
-  border: 1px solid #e4ebf0;
+  background: var(--velica-bg-subtle);
+  border: 1px solid var(--velica-border);
   border-radius: 8px;
   padding: 10px 14px;
 }
@@ -54,7 +54,7 @@
 
 .class-analytics-kpis > div,
 .class-analytics-kpis > button {
-  border: 1px solid #dfe8ee;
+  border: 1px solid var(--velica-neutral-border);
   border-radius: 8px;
   display: grid;
   gap: 4px;
@@ -63,6 +63,17 @@
   padding: 12px 14px;
   white-space: normal;
   text-align: left;
+}
+
+.class-analytics-kpis > div {
+  background: var(--velica-bg-subtle);
+  color: var(--velica-text-primary);
+}
+
+.class-analytics-kpis > .ant-btn-default:not(:disabled) {
+  background: var(--velica-warning-bg);
+  border-color: var(--velica-warning-border);
+  color: var(--velica-warning-text);
 }
 
 .class-analytics-kpis strong {
@@ -76,9 +87,144 @@
 }
 
 .class-analytics-figure figcaption {
-  margin-top: 6px;
-  color: #475569;
+  margin-block: 4px 10px;
+  color: var(--velica-text-secondary);
   font-size: var(--velica-font-xs);
+}
+
+.class-analytics-nav {
+  margin-block-end: 16px;
+}
+
+.class-analytics-distribution {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.class-analytics-tier {
+  display: grid;
+  grid-template-rows: 126px minmax(40px, auto);
+  align-items: end;
+  padding: 20px 4px 5px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--velica-text-primary);
+  text-align: center;
+}
+
+.class-analytics-tier:hover,
+.class-analytics-tier[aria-pressed='true'] {
+  border-color: var(--velica-brand-border);
+  background: var(--velica-brand-bg);
+}
+
+.class-analytics-tier:focus-visible {
+  outline: 2px solid var(--velica-border-focus);
+  outline-offset: 2px;
+}
+
+.class-analytics-tier-plot {
+  display: flex;
+  position: relative;
+  align-items: end;
+  justify-content: center;
+  height: 100%;
+  border-bottom: 1px solid var(--velica-table-row-border);
+}
+
+.class-analytics-tier-bar {
+  width: min(52px, 74%);
+  border-radius: 5px 5px 0 0;
+}
+
+.class-analytics-tier-value {
+  position: absolute;
+  inset-inline: 0;
+  margin-bottom: 3px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.class-analytics-tier-label {
+  align-self: center;
+  font-size: var(--velica-font-xs);
+  line-height: 1.35;
+}
+
+.class-analytics-exam-row,
+.class-analytics-item-cell {
+  width: 100%;
+  min-width: 0;
+}
+
+.class-analytics-related-exam {
+  width: min(280px, 100%);
+}
+
+.class-analytics-exam-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.class-analytics-exam-heading .ant-btn {
+  min-width: 0;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.class-analytics-exam-heading strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.class-analytics-exam-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--velica-neutral-bg);
+  margin-block: 4px;
+}
+
+.class-analytics-exam-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--velica-primary);
+}
+
+.class-analytics-item .ant-space-item {
+  min-width: 0;
+}
+
+.class-analytics-item-preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.class-analytics-scatter {
+  cursor: pointer;
+}
+
+.class-analytics-tooltip,
+.class-analytics-point-actions {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid var(--velica-brand-border);
+  border-radius: var(--radius-lg);
+  background: var(--velica-bg-surface);
+}
+
+.class-analytics-tooltip {
+  box-shadow: var(--velica-shadow-md);
 }
 
 .class-analytics-legend {
@@ -117,5 +263,22 @@
   .class-analytics-filters > .ant-select,
   .class-analytics-filters > .ant-input-search {
     max-width: 100%;
+  }
+
+  .class-analytics-nav .ant-segmented {
+    display: block;
+  }
+
+  .class-analytics-nav .ant-segmented-item {
+    flex: 1 1 0;
+  }
+
+  .class-analytics-nav .ant-segmented-item-label {
+    display: grid;
+    min-height: 44px;
+    place-items: center;
+    white-space: normal;
+    line-height: 1.25;
+    padding: 4px 6px;
   }
 }

@@ -18,14 +18,11 @@ import {
   Select,
 } from 'antd';
 import {
-  Plus,
   Edit,
   Trash2,
   Shield,
   ShieldCheck,
-  Users,
   Search,
-  Lock,
   Layers,
 } from 'lucide-react';
 import { ROLE } from '../../../constants/roleConstants';
@@ -232,7 +229,7 @@ export const RoleManagement: React.FC = () => {
           <div className="d-flex items-center gap-2">
             <span className="font-semibold text-base text-brand-color">{name}</span>
             {record.isSystem ? (
-              <Tag color="cyan" className="velica-tag-pill font-medium" icon={<Lock size={11} className="inline me-0.5" />}>
+              <Tag color="cyan" className="velica-tag-pill font-medium">
                 Mặc định hệ thống
               </Tag>
             ) : (
@@ -251,7 +248,7 @@ export const RoleManagement: React.FC = () => {
       title: 'Mã định danh',
       dataIndex: 'code',
       key: 'code',
-      width: 140,
+      width: 126,
       render: (code: string) => (
         <Tag color="blue" className="font-mono font-semibold px-2 py-0.5 text-xs m-0">
           {code}
@@ -260,11 +257,13 @@ export const RoleManagement: React.FC = () => {
     },
     {
       title: 'Số người dùng',
+      align: 'right' as const,
+      className: 'velica-table-number',
       dataIndex: 'userCount',
       key: 'userCount',
-      width: 140,
+      width: 112,
       render: (count: number) => (
-        <Tag color="geekblue" className="velica-tag-pill font-medium m-0" icon={<Users size={12} className="inline me-1" />}>
+        <Tag color="geekblue" className="velica-tag-pill font-medium m-0">
           {count.toLocaleString()} tài khoản
         </Tag>
       ),
@@ -273,7 +272,7 @@ export const RoleManagement: React.FC = () => {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: 130,
+      width: 118,
       render: (status: 'ACTIVE' | 'INACTIVE', record: SystemRoleItem) => (
         <Tooltip title={record.isSystem ? 'Vai trò hệ thống luôn duy trì trạng thái hoạt động' : 'Bấm để đổi trạng thái'}>
           <Tag
@@ -300,7 +299,7 @@ export const RoleManagement: React.FC = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 100,
+      width: 96,
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: SystemRoleItem) => (
@@ -363,7 +362,6 @@ export const RoleManagement: React.FC = () => {
         </div>
         <Button
           type="primary"
-          icon={<Plus size={16} />}
           onClick={handleOpenCreate}
           className="velica-btn-primary"
         >
@@ -454,12 +452,12 @@ export const RoleManagement: React.FC = () => {
           columns={columns}
           rowKey="id"
           pagination={{
-            pageSize: 8,
+            defaultPageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
             showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} vai trò`,
           }}
-          scroll={{ x: 900 }}
+          scroll={{ x: 780 }}
         />
 
       {/* Create / Edit Drawer (Opening from the side for UX consistency) */}

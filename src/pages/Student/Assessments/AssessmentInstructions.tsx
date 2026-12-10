@@ -1,6 +1,7 @@
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 import React, { useState, useEffect } from 'react';
 import { Card, Typography, Button, Space, Tag, Alert, Row, Col, Divider, Tooltip } from 'antd';
-import { ArrowLeft, Clock, ShieldAlert, CheckCircle, Play, Calendar, AlertCircle } from 'lucide-react';
+import { Clock, ShieldAlert, CheckCircle, Calendar, AlertCircle } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { assessmentService, gradingService } from '../../../api/services';
@@ -50,27 +51,12 @@ export const AssessmentInstructions: React.FC = () => {
 
   return (
     <div className="animate-fade-in max-w-720 mx-auto">
-      <Button
-        type="text"
-        icon={<ArrowLeft size={16} />}
-        onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}
-        className="velica-back-btn"
-      >
-        Quay lại danh sách bài kiểm tra
-      </Button>
+      <DetailHeading title={assessment.title} currentLabel="Hướng dẫn làm bài"
+        parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }}
+        metadata={<Tag color="cyan">{assessment.className}</Tag>} />
 
-      <Card className="velica-card p-4">
-        <div className="text-center mb-4">
-          <Tag color="indigo" className="rounded-2 font-semibold text-sm mb-2">
-            {assessment.className}
-          </Tag>
-          <h1 className="velica-page-title text-xl my-1">
-            {assessment.title}
-          </h1>
-          <Text type="secondary" className="velica-page-desc">
-            {assessment?.description}
-          </Text>
-        </div>
+      <Card className="velica-card p-4 mt-3">
+        {assessment.description && <Paragraph type="secondary">{assessment.description}</Paragraph>}
 
         {/* Time Window Status Alerts */}
         {existingSubmission && (
@@ -88,7 +74,6 @@ export const AssessmentInstructions: React.FC = () => {
               </div>
             }
             type="success"
-            showIcon
             icon={<CheckCircle size={18} />}
             className="mb-4 rounded-3"
           />
@@ -104,7 +89,6 @@ export const AssessmentInstructions: React.FC = () => {
               </div>
             }
             type="info"
-            showIcon
             icon={<Clock size={18} />}
             className="mb-4 rounded-3"
           />
@@ -120,7 +104,6 @@ export const AssessmentInstructions: React.FC = () => {
               </div>
             }
             type="error"
-            showIcon
             icon={<AlertCircle size={18} />}
             className="mb-4 rounded-3"
           />
@@ -137,7 +120,6 @@ export const AssessmentInstructions: React.FC = () => {
               </div>
             }
             type="success"
-            showIcon
             icon={<CheckCircle size={18} />}
             className="mb-4 rounded-3"
           />
@@ -191,7 +173,6 @@ export const AssessmentInstructions: React.FC = () => {
             </ul>
           }
           type="warning"
-          showIcon
           icon={<ShieldAlert size={20} />}
           className="mb-4 rounded-3 border-0 bg-subtle"
         />
@@ -209,21 +190,19 @@ export const AssessmentInstructions: React.FC = () => {
           {existingSubmission ? (
             <Button
               type="primary"
-              icon={<CheckCircle size={16} />}
               onClick={() =>
                 navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', assessment.id))
               }
-              className="velica-btn-start"
+              size="large"
             >
               Xem lại kết quả bài nộp đã hoàn thành
             </Button>
           ) : (
             <Button
               type="primary"
-              icon={<Play size={16} />}
               onClick={handleStartExam}
               disabled={!canStart}
-              className="velica-btn-start"
+              size="large"
             >
               {isBeforeStart
                 ? 'Chưa đến giờ mở đề thi'

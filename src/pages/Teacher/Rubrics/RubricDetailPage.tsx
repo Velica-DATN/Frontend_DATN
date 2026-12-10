@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Collapse, Empty, List, Popconfirm, Space, Spin, Tag, Typography, message } from 'antd';
-import { Edit3 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { questionService } from '../../../api/services';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -36,7 +35,7 @@ export const RubricDetailPage = () => {
 
   const criteria = rubric?.criteria ?? [];
   return <div className="animate-fade-in">
-    <DetailHeading title={rubric?.title ?? 'Chi tiết rubric'} backTo={backTo} backLabel="Về danh sách rubric"
+    <DetailHeading title={rubric?.title ?? 'Chi tiết rubric'} parent={{ to: backTo, label: 'Rubric' }}
       metadata={rubric && <>
         <Tag>{criteria.length} tiêu chí</Tag>
         <Typography.Text type="secondary">
@@ -44,12 +43,12 @@ export const RubricDetailPage = () => {
         </Typography.Text>
       </>}
       actions={rubric && <>
-        <Button type="primary" icon={<Edit3 size={15} />} onClick={() => navigate(ROUTE_PATHS.TEACHER.RUBRICS_EDIT.replace(':id', rubric.id))}>Chỉnh sửa</Button>
+        <Button type="primary" onClick={() => navigate(ROUTE_PATHS.TEACHER.RUBRICS_EDIT.replace(':id', rubric.id))}>Chỉnh sửa</Button>
         <Popconfirm title="Xóa rubric này?" onConfirm={remove} okText="Xóa" cancelText="Hủy" okButtonProps={{ danger: true }}>
           <Button danger>Xóa</Button>
         </Popconfirm>
       </>} />
-    {error ? <Alert type="error" showIcon message={error} action={<Button size="small" onClick={() => setRetry((key) => key + 1)}>Thử lại</Button>} />
+    {error ? <Alert type="error" message={error} action={<Button size="small" onClick={() => setRetry((key) => key + 1)}>Thử lại</Button>} />
       : rubric === undefined ? <Spin aria-label="Đang tải rubric" />
         : rubric === null ? <Empty description="Không tìm thấy rubric." /> :
           <Space direction="vertical" size="middle" className="w-100">

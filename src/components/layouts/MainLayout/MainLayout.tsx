@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { ListViewStateContext } from '../../../router/useListViewState';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   Layout,
@@ -25,18 +26,15 @@ import {
   GraduationCap,
   FileCheck2,
   Users,
-  ShieldCheck,
   FolderGit2,
   FileText,
   BarChart3,
   Settings,
-  LogOut,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
   Sparkles,
   RotateCcw,
-  UserCheck,
   Menu as MenuIcon,
   Search,
   AlertTriangle,
@@ -216,6 +214,7 @@ export const MainLayout: React.FC = () => {
   }, []);
 
   const currentUser = userService.getCurrentUser();
+  const listViewState = useMemo(() => new Map<string, unknown>(), [currentUser?.id, activeRole]);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -300,7 +299,6 @@ const getOpenKeysForPath = (p: string): string[] => {
       if (group.children && group.children.length > 0) {
         return {
           key: group.key,
-          icon: group.icon,
           label: (
             <span className="text-truncate d-block font-semibold">
               {group.title}
@@ -318,7 +316,6 @@ const getOpenKeysForPath = (p: string): string[] => {
       }
       return {
         key: group.key,
-        icon: group.icon,
         label: (
           <Link to={group.defaultPath} className="text-truncate d-block font-medium">
             {group.title}
@@ -344,19 +341,16 @@ const getOpenKeysForPath = (p: string): string[] => {
         { type: 'divider' as const },
         {
           key: 'profile',
-          icon: <UserCheck size={16} />,
           label: <Link to={ROUTE_PATHS.PROFILE.PERSONAL_INFO}>Thông tin cá nhân</Link>,
         },
         {
           key: 'security',
-          icon: <ShieldCheck size={16} />,
           label: <Link to={ROUTE_PATHS.PROFILE.SECURITY}>Bảo mật & Mật khẩu</Link>,
         },
-        { key: 'demo', icon: <FileText size={16} />, label: <Link to={ROUTE_PATHS.DEMO}>Demo use case</Link> },
+        { key: 'demo', label: <Link to={ROUTE_PATHS.DEMO}>Demo use case</Link> },
         { type: 'divider' as const },
         {
           key: 'logout',
-          icon: <LogOut size={16} className="text-danger-color" />,
           label: <span className="text-danger-color">Đăng xuất</span>,
           onClick: () => {
             userService.logout();
@@ -443,7 +437,7 @@ const getOpenKeysForPath = (p: string): string[] => {
     aria-expanded={notificationsOpen} onClick={notificationDesktop ? undefined : () => changeNotificationsOpen(true)}
     icon={<Badge count={unread} size="small"><Bell size={18} /></Badge>} />;
   const notificationList = <div className="velica-notification-list">
-    {notificationError && <Alert type="error" showIcon message={notificationError}
+    {notificationError && <Alert type="error" message={notificationError}
       action={<Button size="small" onClick={() => void loadNotifications()}>Tải lại</Button>} />}
     {unread > 0 && <Button size="small" disabled={marking || notificationLoading}
       onClick={() => void readNotifications()}>Đánh dấu tất cả đã đọc</Button>}
@@ -687,7 +681,9 @@ const getOpenKeysForPath = (p: string): string[] => {
         {/* Content canvas - Responsive padding */}
         <Content className="velica-layout-content">
           <ErrorBoundary>
-            <Outlet />
+            <ListViewStateContext.Provider value={listViewState}>
+              <Outlet />
+            </ListViewStateContext.Provider>
           </ErrorBoundary>
         </Content>
       </Layout>

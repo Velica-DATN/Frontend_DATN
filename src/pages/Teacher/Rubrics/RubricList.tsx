@@ -1,20 +1,17 @@
+import { useListViewState } from '../../../router/useListViewState';
+import { ActionMenu } from '../../../components/velica/ActionMenu';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
   Button,
-  Space,
   Typography,
   Tag,
-  Popconfirm,
+  Modal,
   message,
   Tooltip,
 } from 'antd';
 import {
-  Plus,
-  Edit,
-  Trash2,
   Award,
-  Eye,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { questionService } from '../../../api/services';
@@ -28,7 +25,7 @@ export const RubricList: React.FC = () => {
   const navigate = useNavigate();
   const [rubrics, setRubrics] = useState<Rubric[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useListViewState('search', '');
 
   const loadData = async () => {
     setLoading(true);
@@ -78,13 +75,15 @@ export const RubricList: React.FC = () => {
       title: 'Số tiêu chí đánh giá',
       dataIndex: 'criteria',
       key: 'criteria',
-      width: 160,
+      width: 116,
       render: (crit: Rubric['criteria']) => <span>{crit?.length || 0} tiêu chí</span>,
     },
     {
       title: 'Điểm tối đa',
+      align: 'right' as const,
+      className: 'velica-table-number',
       key: 'maxPoints',
-      width: 130,
+      width: 100,
       render: (_: unknown, record: Rubric) => {
         const total = record.criteria?.reduce((acc, c) => acc + (c.maxPoints || 0), 0) || 0;
         return <Tag color="geekblue" className="font-semibold">{total} điểm</Tag>;
@@ -94,46 +93,25 @@ export const RubricList: React.FC = () => {
       title: 'Ngày tạo',
       dataIndex: 'createdAt',
       key: 'createdAt',
-      width: 120,
+      width: 112,
       render: (date: string) => <span className="text-xs text-muted-color font-mono">{date.split('T')[0]}</span>,
     },
     {
       title: 'Thao tác',
       key: 'action',
-      width: 135,
+      width: 84,
       fixed: 'right' as const,
-      align: 'center' as const,
+      align: 'right' as const,
       render: (_: unknown, record: Rubric) => (
-        <Space size={4}>
-          <Tooltip title="Xem chi tiết & Bảng ma trận Rubric">
-            <Button
-              type="text"
-              size="small"
-              className="btn-action-icon"
-              icon={<Eye size={15} color="#0284c7" />}
-              onClick={() => navigate(`/teacher/rubrics/${record.id}`)}
-            />
-          </Tooltip>
-          <Tooltip title="Chỉnh sửa thang Rubric & Mức điểm">
-            <Button
-              type="text"
-              size="small"
-              className="btn-action-icon"
-              icon={<Edit size={15} color="#475569" />}
-              onClick={() => navigate(`/teacher/rubrics/${record.id}/edit`)}
-            />
-          </Tooltip>
-          <Popconfirm
-            title="Xác nhận xóa Rubric này?"
-            description="Lưu ý: Không thể hoàn tác sau khi xóa."
-            onConfirm={() => handleDelete(record.id)}
-            okText="Xóa"
-            cancelText="Hủy"
-            okButtonProps={{ danger: true }}
-          >
-            <Button type="text" size="small" className="btn-action-icon" danger icon={<Trash2 size={15} />} />
-          </Popconfirm>
-        </Space>
+        <ActionMenu compact label={'Thao tác rubric ' + record.title} items={[
+          { key: 'view', label: 'Xem chi tiết', onClick: () => navigate(ROUTE_PATHS.TEACHER.RUBRICS_DETAIL.replace(':id', record.id)) },
+          { key: 'edit', label: 'Chỉnh sửa', onClick: () => navigate(ROUTE_PATHS.TEACHER.RUBRICS_EDIT.replace(':id', record.id)) },
+          { key: 'delete', label: 'Xóa rubric', danger: true, onClick: () => Modal.confirm({
+            title: 'Xóa rubric?', content: 'Không thể hoàn tác sau khi xóa.',
+            okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true },
+            onOk: () => handleDelete(record.id),
+          }) },
+        ]} />
       ),
     },
   ];
@@ -148,7 +126,6 @@ export const RubricList: React.FC = () => {
         </div>
         <Button
           type="primary"
-          icon={<Plus size={16} />}
           onClick={() => navigate(ROUTE_PATHS.TEACHER.RUBRICS_CREATE)}
           className="velica-btn-primary"
         >
@@ -156,7 +133,7 @@ export const RubricList: React.FC = () => {
         </Button>
       </div>
 
-      <FilterBar
+      <FilterBar initialSearch={search}
         placeholder="Tìm kiếm theo tên hoặc mô tả Rubric..."
         onSearchChange={setSearch}
       />
@@ -167,12 +144,12 @@ export const RubricList: React.FC = () => {
           rowKey="id"
           loading={loading}
           pagination={{
-            pageSize: 8,
+            defaultPageSize: 8,
             showSizeChanger: true,
             pageSizeOptions: ['8', '15', '25'],
             showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} rubric`,
           }}
-          scroll={{ x: 800 }}
+          scroll={{ x: 690 }}
         />
     </div>
   );

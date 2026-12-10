@@ -1,8 +1,9 @@
+import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { ManualGrading } from './ManualGrading';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Descriptions, Form, Input, InputNumber, Segmented, Select, Space, Typography, message } from 'antd';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { APPEAL_STATUS } from '../../../constants/assessmentConstants';
@@ -15,11 +16,12 @@ type Decision = typeof APPEAL_STATUS.APPROVED | typeof APPEAL_STATUS.REJECTED;
 
 export const GradeAppeals = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [exams, setExams] = useState<Assessment[]>([]);
   const [entries, setEntries] = useState<GradeAppeal[]>([]);
-  const [examId, setExamId] = useState(id);
-  const [filter, setFilter] = useState<Filter>('ALL');
+  const [examId, setExamId] = useListViewState('examId', id);
+  const [filter, setFilter] = useListViewState<Filter>('filter', 'ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [decisionError, setDecisionError] = useState('');
@@ -43,7 +45,7 @@ export const GradeAppeals = () => {
     }
   };
 
-  useEffect(() => { setExamId(id); void refresh(id); }, [id]);
+  useEffect(() => { void refresh(examId); }, [id]);
   useEffect(() => {
     let active = true;
     setBlock(undefined);
@@ -80,7 +82,9 @@ export const GradeAppeals = () => {
 
   if (selected) return <section className="velica-workspace">
     <DetailHeading title={'Phúc khảo · ' + selected.studentName}
-      actions={<Button disabled={busy} onClick={() => setParams({})}>Về danh sách phúc khảo</Button>} />
+      parent={{ to: id ? ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', id) : ROUTE_PATHS.TEACHER.GRADE_APPEALS, label: 'Phúc khảo' }}
+      ancestor={id ? { to: ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id), label: 'Kết quả bài thi' } : undefined}
+      currentLabel="Chi tiết đơn" onParentClick={(to) => { if (!busy) navigate(to); }} />
     <div className="velica-appeal-workspace">
     <Card size="small" title="Đơn phúc khảo" className="velica-score-panel">
       <Space direction="vertical" size="middle" className="w-100">
@@ -94,8 +98,8 @@ export const GradeAppeals = () => {
             <h3>Yêu cầu của sinh viên</h3>
             <Typography.Paragraph className="mb-0">{selected.reason}</Typography.Paragraph>
           </section>
-          {block && <Alert type="info" showIcon message={block} />}
-          {decisionError && <Alert type="error" showIcon message={decisionError} />}
+          {block && <Alert type="info" message={block} />}
+          {decisionError && <Alert type="error" message={decisionError} />}
           {canDecide ? <Form form={form} layout="vertical">
             <Form.Item name="score" label={`Điểm sau quyết định / ${selected.maxPoints}`} extra="Giữ nguyên nếu quyết định không làm đổi điểm."
               rules={[{ required: true }, { type: 'number', min: 0, max: selected.maxPoints }]}>
@@ -124,8 +128,8 @@ export const GradeAppeals = () => {
 
   return (
     <Space direction="vertical" size="large" className="w-100">
-      <DetailHeading title="Phúc khảo" backTo={id ? ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id) : undefined}
-        backLabel="Về kết quả bài thi" />
+      <DetailHeading title="Phúc khảo" parent={id ? { to: ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id), label: 'Kết quả bài thi' } : undefined}
+         />
       <Card size="small">
         <Space wrap>
           <Segmented<Filter> value={filter} onChange={setFilter} options={[
@@ -138,14 +142,14 @@ export const GradeAppeals = () => {
             onChange={(value) => { setExamId(value); void refresh(value); }} />}
         </Space>
       </Card>
-      {error && <Alert type="error" showIcon message={error} action={<Button onClick={() => void refresh(examId)}>Thử lại</Button>} />}
-      <RecordTable<GradeAppeal> rowKey="id" dataSource={rows} loading={loading} scroll={{ x: 700 }}
+      {error && <Alert type="error" message={error} action={<Button onClick={() => void refresh(examId)}>Thử lại</Button>} />}
+      <RecordTable<GradeAppeal> primaryColumn="Bài thi" rowKey="id" dataSource={rows} loading={loading} scroll={{ x: 720 }}
         locale={{ emptyText: 'Chưa có đơn phù hợp.' }} columns={[
-          { title: 'Sinh viên', dataIndex: 'studentName' },
+          { title: 'Sinh viên', width: 166, dataIndex: 'studentName' },
           { title: 'Bài thi', dataIndex: 'assessmentTitle' },
-          { title: 'Ngày gửi', render: (_, entry) => new Date(entry.createdAt).toLocaleDateString('vi-VN') },
-          { title: 'Trạng thái', render: (_, entry) => <StatusBadge status={entry.status} /> },
-          { title: 'Thao tác', width: 150, render: (_, entry) => <Button type={entry.status === APPEAL_STATUS.PENDING ? 'primary' : 'default'}
+          { title: 'Ngày gửi', width: 106, render: (_, entry) => new Date(entry.createdAt).toLocaleDateString('vi-VN') },
+          { title: 'Trạng thái', width: 116, render: (_, entry) => <StatusBadge status={entry.status} /> },
+          { title: 'Thao tác', width: 134, render: (_, entry) => <Button type={entry.status === APPEAL_STATUS.PENDING ? 'primary' : 'default'}
             onClick={() => setParams({ appealId: entry.id })}>{entry.status === APPEAL_STATUS.PENDING ? 'Mở đơn' : 'Xem quyết định'}</Button> },
         ]} />
     </Space>

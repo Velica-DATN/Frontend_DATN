@@ -1,8 +1,8 @@
+import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Alert,
-  Table,
   Button,
   Space,
   Typography,
@@ -20,8 +20,6 @@ import {
 } from 'antd';
 import {
   Award,
-  Edit,
-  Eye,
   AlertTriangle,
   History,
 } from 'lucide-react';
@@ -44,9 +42,9 @@ export const AssessmentResults: React.FC = () => {
   const [appeals, setAppeals] = useState<GradeAppeal[]>([]);
   const [assessmentAudits, setAssessmentAudits] = useState<GradeAuditLog[]>([]);
   const [auditDrawerOpen, setAuditDrawerOpen] = useState(false);
-  const [auditTypeFilter, setAuditTypeFilter] = useState<'ALL' | 'MANUAL' | 'APPEAL'>('ALL');
+  const [auditTypeFilter, setAuditTypeFilter] = useListViewState<'ALL' | 'MANUAL' | 'APPEAL'>('auditTypeFilter', 'ALL');
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useListViewState('search', '');
   const [overrideDrawerOpen, setOverrideDrawerOpen] = useState(false);
   const [selectedSub, setSelectedSub] = useState<Submission | null>(null);
   const [viewSubDrawerOpen, setViewSubDrawerOpen] = useState(false);
@@ -147,10 +145,10 @@ export const AssessmentResults: React.FC = () => {
           (a) => a.submissionId === record.id || a.studentName === record.studentName
         );
         return (
-          <div style={{ maxWidth: 260 }}>
+          <div>
             <div className="d-flex items-center gap-1.5 flex-wrap">
               <Tooltip title={name}>
-                <Text strong className="velica-cell-title" style={{ maxWidth: 180 }}>
+                <Text strong className="velica-cell-title">
                   {name}
                 </Text>
               </Tooltip>
@@ -179,6 +177,7 @@ export const AssessmentResults: React.FC = () => {
     },
     {
       title: 'Tình trạng nộp',
+      width: 150,
       dataIndex: 'isLate',
       key: 'isLate',
       render: (isLate: boolean) =>
@@ -186,6 +185,7 @@ export const AssessmentResults: React.FC = () => {
     },
     {
       title: 'Vi phạm phòng thi',
+      width: 98,
       dataIndex: 'violationCount',
       key: 'violationCount',
       render: (v: number) =>
@@ -201,6 +201,7 @@ export const AssessmentResults: React.FC = () => {
     },
     {
       title: 'Điểm chính thức',
+      width: 146,
       align: 'right' as const,
       className: 'velica-table-number',
       dataIndex: 'score',
@@ -208,13 +209,13 @@ export const AssessmentResults: React.FC = () => {
       render: (score: number | null, record: Submission) => {
         const hasOverride = record.isOverridden || assessmentAudits.some((a) => a.submissionId === record.id);
         return (
-          <div className="d-flex items-center gap-1.5 flex-wrap">
+          <div className="d-flex justify-content-end items-center gap-1.5 flex-wrap">
             <span className={score !== null ? 'font-bold text-base text-success-color' : 'font-bold text-base text-warning-color'}>
               {score !== null ? `${score} / ${record.maxScore}` : 'Chưa có điểm'}
             </span>
             {hasOverride && (
               <Tooltip title="Điểm số đã từng được điều chỉnh bởi Giảng viên">
-                <Tag color="purple" icon={<History size={11} className="inline me-0.5" />} className="m-0 text-2xs cursor-pointer" onClick={() => setAuditDrawerOpen(true)}>
+                <Tag color="purple" className="m-0 text-2xs cursor-pointer" onClick={() => setAuditDrawerOpen(true)}>
                   Đã điều chỉnh
                 </Tag>
               </Tooltip>
@@ -226,7 +227,7 @@ export const AssessmentResults: React.FC = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 245,
+      width: 214,
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: Submission) => {
@@ -234,10 +235,10 @@ export const AssessmentResults: React.FC = () => {
           (a) => a.submissionId === record.id || a.studentName === record.studentName
         );
         return (
-          <Space size={6}>
+          <Space size={[4, 4]} wrap className="velica-table-actions">
             <Button
               type="text"
-              icon={<Eye size={15} className="text-brand-color" />}
+              size="small"
               onClick={() => {
                 navigate(
                   `/teacher/submissions/${record.id}/grading${studentAppeal ? `?appealId=${studentAppeal.id}` : ''}`
@@ -250,7 +251,7 @@ export const AssessmentResults: React.FC = () => {
             {studentAppeal ? (
               <Button
                 type="text"
-                icon={<Award size={15} className="text-amber-600" />}
+                size="small"
                 onClick={() => {
                   navigate(
                     `/teacher/submissions/${record.id}/grading?appealId=${studentAppeal.id}`
@@ -263,7 +264,7 @@ export const AssessmentResults: React.FC = () => {
             ) : (
               <Button
                 type="text"
-                icon={<Edit size={15} className="text-secondary-color" />}
+                size="small"
                 onClick={() => handleOpenOverride(record)}
                 className="text-secondary-color font-medium"
               >
@@ -301,7 +302,7 @@ export const AssessmentResults: React.FC = () => {
   return (
     <div className="animate-fade-in">
       <DetailHeading title={assessment ? assessment.title : "Kết quả đề thi"}
-        backTo={ROUTE_PATHS.TEACHER.ASSESSMENTS} backLabel="Về danh sách đề"
+        parent={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
         metadata={<Tag color={assessment?.gradesPublishedAt ? "success" : "default"}>
           {assessment?.gradesPublishedAt ? 'Đã công bố điểm' : 'Chưa công bố điểm'}
         </Tag>}
@@ -318,7 +319,7 @@ export const AssessmentResults: React.FC = () => {
             <Button type="primary" onClick={handleConfirmOfficial}>Công bố điểm</Button>}
         </>} />
       {readiness && !assessment?.gradesPublishedAt && (readiness.open || readiness.locked || readiness.draft || readiness.ungraded > 0) && (
-        <Alert className="mb-3" showIcon type="warning" message="Chưa thể công bố điểm"
+        <Alert className="mb-3" type="warning" message="Chưa thể công bố điểm"
           description={<ul className="mb-0">
             {readiness.draft && <li>Đề thi chưa được xuất bản.</li>}
             {readiness.open && <li>Ca thi chưa kết thúc.</li>}
@@ -356,12 +357,12 @@ export const AssessmentResults: React.FC = () => {
         </Col>
       </Row>
 
-      <FilterBar
+      <FilterBar initialSearch={search}
         placeholder="Tìm kiếm theo tên sinh viên..."
         onSearchChange={setSearch}
       />
 
-      <RecordTable showRowNumbers
+      <RecordTable
           dataSource={filteredSubmissions}
           columns={columns}
           rowKey="id"
@@ -372,7 +373,7 @@ export const AssessmentResults: React.FC = () => {
             pageSizeOptions: ['8', '15', '25', '50'],
             showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} bài nộp`,
           }}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: 860 }}
         />
 
       {/* Override Grade Drawer (Domain 3 Item 13) */}
@@ -448,7 +449,6 @@ export const AssessmentResults: React.FC = () => {
             {selectedViewSub && (
               <Button
                 type="primary"
-                icon={<Edit size={14} />}
                 onClick={() => {
                   handleOpenOverride(selectedViewSub);
                 }}
@@ -583,8 +583,8 @@ export const AssessmentResults: React.FC = () => {
           />
         </div>
 
-        <Table
-          dataSource={assessmentAudits.filter((log) => {
+        <RecordTable embedded primaryColumn="Giảng viên & Lý do điều chỉnh"
+          scroll={{ x: 740 }} dataSource={assessmentAudits.filter((log) => {
             if (auditTypeFilter !== 'ALL') {
               const currentType = log.type || 'MANUAL';
               if (currentType !== auditTypeFilter) {
@@ -594,13 +594,13 @@ export const AssessmentResults: React.FC = () => {
             return true;
           })}
           rowKey="id"
-          pagination={{ pageSize: 8, showSizeChanger: true }}
+          pagination={{ defaultPageSize: 8, showSizeChanger: true }}
           columns={[
             {
               title: 'Thời gian',
               dataIndex: 'timestamp',
               key: 'timestamp',
-              width: 130,
+              width: 122,
               render: (ts: string) => (
                 <div className="text-xs">
                   <div className="font-semibold text-dark">{new Date(ts).toLocaleDateString('vi-VN')}</div>
@@ -611,7 +611,7 @@ export const AssessmentResults: React.FC = () => {
             {
               title: 'Hình thức',
               key: 'type',
-              width: 125,
+              width: 110,
               render: (_: unknown, r: GradeAuditLog) => (
                 <div>
                   {r.type === 'APPEAL' ? (
@@ -636,7 +636,6 @@ export const AssessmentResults: React.FC = () => {
             {
               title: 'Sinh viên',
               key: 'student',
-              width: 170,
               render: (_: unknown, r: GradeAuditLog) => (
                 <div>
                   <div className="font-semibold text-xs text-dark">{r.studentName}</div>
@@ -646,7 +645,7 @@ export const AssessmentResults: React.FC = () => {
             {
               title: 'Biến động điểm',
               key: 'scores',
-              width: 130,
+              width: 118,
               align: 'center' as const,
               render: (_: unknown, r: GradeAuditLog) => (
                 <div className="text-xs">

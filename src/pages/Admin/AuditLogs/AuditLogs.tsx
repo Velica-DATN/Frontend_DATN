@@ -1,3 +1,4 @@
+import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -24,8 +25,6 @@ import {
   Clock,
   User,
   GraduationCap,
-  Eye,
-  RefreshCw,
   Layers,
   Activity,
   History,
@@ -47,7 +46,7 @@ export const AuditLogs: React.FC = () => {
 
   // Top Active Tab: 'grade_audit' (primary) | 'system_logs'
   const initialTab = searchParams.get('tab') === 'system' ? 'system_logs' : 'grade_audit';
-  const [activeTab, setActiveTab] = useState<'grade_audit' | 'system_logs'>(initialTab);
+  const [activeTab, setActiveTab] = useListViewState<'grade_audit' | 'system_logs'>('activeTab', initialTab);
 
   // Grade Audit State
   const [gradeLogs, setGradeLogs] = useState<GradeAuditLog[]>([]);
@@ -57,10 +56,10 @@ export const AuditLogs: React.FC = () => {
 
   // Grade Audit Filters
   const initialType = (searchParams.get('type') as 'ALL' | 'MANUAL' | 'APPEAL') || 'ALL';
-  const [typeFilter, setTypeFilter] = useState<'ALL' | 'MANUAL' | 'APPEAL'>(initialType);
-  const [classFilter, setClassFilter] = useState<string>('all');
-  const [teacherFilter, setTeacherFilter] = useState<string>('all');
-  const [gradeSearch, setGradeSearch] = useState<string>('');
+  const [typeFilter, setTypeFilter] = useListViewState<'ALL' | 'MANUAL' | 'APPEAL'>('typeFilter', initialType);
+  const [classFilter, setClassFilter] = useListViewState<string>('classFilter', 'all');
+  const [teacherFilter, setTeacherFilter] = useListViewState<string>('teacherFilter', 'all');
+  const [gradeSearch, setGradeSearch] = useListViewState<string>('gradeSearch', '');
 
   // Selected Grade Audit for Detail Drawer
   const [selectedAudit, setSelectedAudit] = useState<GradeAuditLog | null>(null);
@@ -69,7 +68,7 @@ export const AuditLogs: React.FC = () => {
   // System Audit Logs State
   const [systemLogs, setSystemLogs] = useState<AuditLogItem[]>([]);
   const [loadingSystem, setLoadingSystem] = useState(true);
-  const [systemSearch, setSystemSearch] = useState('');
+  const [systemSearch, setSystemSearch] = useListViewState('systemSearch', '');
 
   // Fetch Grade Audit Data
   const loadGradeAuditData = async () => {
@@ -212,7 +211,7 @@ export const AuditLogs: React.FC = () => {
     {
       title: 'Thời điểm / Người thực hiện',
       key: 'event',
-      width: 182,
+      width: 174,
       render: (_: unknown, record: GradeAuditLog) => <>
         <span className="velica-cell-title" title={record.changedBy}>{record.changedBy}</span>
         <span className="velica-table-metadata">{new Date(record.timestamp).toLocaleString('vi-VN')}</span>
@@ -223,7 +222,7 @@ export const AuditLogs: React.FC = () => {
     {
       title: 'Đối tượng',
       key: 'subject',
-      width: 220,
+      width: 198,
       render: (_: unknown, record: GradeAuditLog) => <>
         <span className="velica-cell-title" title={record.studentName}>{record.studentName}</span>
         <span className="velica-table-metadata">{record.className ?? '—'}</span>
@@ -233,7 +232,7 @@ export const AuditLogs: React.FC = () => {
     {
       title: 'Điểm trước → sau',
       key: 'scoreDiff',
-      width: 146,
+      width: 124,
       align: 'right' as const,
       className: 'velica-table-number velica-table-group-end',
       render: (_: unknown, record: GradeAuditLog) => <>
@@ -260,7 +259,7 @@ export const AuditLogs: React.FC = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 115,
+      width: 94,
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: GradeAuditLog) => (
@@ -269,7 +268,6 @@ export const AuditLogs: React.FC = () => {
             type="primary"
             ghost
             size="small"
-            icon={<Eye size={12} />}
             onClick={() => handleViewDetail(record)}
             className="velica-btn-action text-2xs px-2"
           >
@@ -286,14 +284,14 @@ export const AuditLogs: React.FC = () => {
       title: 'Thời gian',
       dataIndex: 'timestamp',
       key: 'timestamp',
-      width: 165,
+      width: 144,
       render: (ts: string) => <span className="font-mono text-xs text-muted-color">{ts}</span>,
     },
     {
       title: 'Tài khoản',
       dataIndex: 'userName',
       key: 'userName',
-      width: 180,
+      width: 170,
       render: (name: string, record: AuditLogItem) => (
         <div>
           <span className="font-semibold text-xs text-brand-color">{name}</span>
@@ -307,27 +305,27 @@ export const AuditLogs: React.FC = () => {
       title: 'Hành động',
       dataIndex: 'action',
       key: 'action',
-      width: 170,
+      width: 144,
       render: (act: string) => <Tag color="blue" className="velica-tag-pill text-xs font-mono">{act}</Tag>,
     },
     {
       title: 'Loại thực thể',
       dataIndex: 'entityType',
       key: 'entityType',
-      width: 140,
+      width: 116,
       render: (type: string) => <Tag color="default" className="velica-tag-pill text-xs">{type}</Tag>,
     },
     {
       title: 'Chi tiết thay đổi',
       dataIndex: 'details',
       key: 'details',
-      render: (details: string) => <span className="text-xs text-secondary-color">{details}</span>,
+      render: (details: string) => <span className="velica-table-cell-ellipsis" title={details}>{details}</span>,
     },
     {
       title: 'Địa chỉ IP',
       dataIndex: 'ipAddress',
       key: 'ipAddress',
-      width: 120,
+      width: 128,
       render: (ip: string) => <span className="font-mono text-2xs px-2 py-0.5 rounded bg-muted text-muted-color">{ip}</span>,
     },
   ];
@@ -345,7 +343,6 @@ export const AuditLogs: React.FC = () => {
 
         <Space>
           <Button
-            icon={<RefreshCw size={15} />}
             onClick={() => {
               loadGradeAuditData();
               loadSystemData();
@@ -513,10 +510,10 @@ export const AuditLogs: React.FC = () => {
           </Card>
 
           {/* Grade Audits Table */}
-          <RecordTable showRowNumbers
+          <RecordTable
               className="velica-audit-table"
               dataSource={filteredGradeLogs}
-              columns={gradeColumns}
+              primaryColumn="Đối tượng" columns={gradeColumns}
               rowKey="id"
               loading={loadingGrades}
               pagination={{
@@ -525,7 +522,7 @@ export const AuditLogs: React.FC = () => {
                 pageSizeOptions: ['10', '20', '50'],
                 showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} biên bản`,
               }}
-              scroll={{ x: 800 }}
+              scroll={{ x: 790 }}
             />
         </>
       )}
@@ -553,9 +550,9 @@ export const AuditLogs: React.FC = () => {
             </Row>
           </Card>
 
-          <RecordTable showRowNumbers
+          <RecordTable
               dataSource={filteredSystemLogs}
-              columns={systemColumns}
+              primaryColumn="Tài khoản" columns={systemColumns}
               rowKey="id"
               loading={loadingSystem}
               pagination={{
@@ -564,7 +561,7 @@ export const AuditLogs: React.FC = () => {
                 pageSizeOptions: ['10', '20', '50'],
                 showTotal: (total, range) => `Hiển thị ${range[0]}-${range[1]} / ${total} sự kiện`,
               }}
-              scroll={{ x: 1060 }}
+              scroll={{ x: 960 }}
             />
         </>
       )}
@@ -591,7 +588,6 @@ export const AuditLogs: React.FC = () => {
             {/* Header Alert */}
             <Alert
               type={selectedAudit.type === 'APPEAL' ? 'info' : 'success'}
-              showIcon
               message={
                 selectedAudit.type === 'APPEAL'
                   ? 'Biên bản ghi nhận cập nhật điểm số sau khi thẩm định đơn phúc khảo của sinh viên'

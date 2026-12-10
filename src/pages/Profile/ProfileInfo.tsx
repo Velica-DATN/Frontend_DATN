@@ -15,7 +15,7 @@ import {
   Space,
   Spin,
 } from 'antd';
-import { Camera, Trash2, UploadCloud } from 'lucide-react';
+import { Camera, UploadCloud } from 'lucide-react';
 import { userService } from '../../api/services';
 import { IMAGE_ACCEPT, IMAGE_FILE_HINT } from '../../domain/imageFiles';
 import { ROLE } from '../../constants/roleConstants';
@@ -250,7 +250,6 @@ export const ProfileInfo: React.FC = () => {
               <div className="d-flex items-center gap-2 mt-2">
                 <Button
                   size="small"
-                  icon={<Camera size={13} />}
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={avatarLoading}
                   className="text-xs"
@@ -262,7 +261,6 @@ export const ProfileInfo: React.FC = () => {
                     size="small"
                     danger
                     type="text"
-                    icon={<Trash2 size={13} />}
                     disabled={avatarLoading}
                     onClick={() => void saveAvatar(null)}
                     className="text-xs p-0 h-auto"

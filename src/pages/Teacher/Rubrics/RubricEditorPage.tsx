@@ -20,10 +20,6 @@ import {
   Alert,
 } from 'antd';
 import {
-  Save,
-  Plus,
-  Trash2,
-  Wand2,
   Eye,
   Sliders,
   CheckCircle2,
@@ -265,20 +261,23 @@ export const RubricEditorPage: React.FC = () => {
     <div className="animate-fade-in" style={{ maxWidth: 1200, margin: '0 auto', paddingBottom: 60 }}>
       <div className="mb-4">
         <DetailHeading title={isEditMode ? 'Sửa rubric' : 'Tạo rubric'}
+          parent={{ to: returnUrl ?? (isEditMode && id ? ROUTE_PATHS.TEACHER.RUBRICS_DETAIL.replace(':id', id) : ROUTE_PATHS.TEACHER.RUBRICS), label: returnUrl ? 'Trình soạn đề' : isEditMode && id ? 'Chi tiết rubric' : 'Rubric' }}
+          ancestor={!returnUrl && isEditMode && id ? { to: ROUTE_PATHS.TEACHER.RUBRICS, label: 'Rubric' } : undefined}
+          onParentClick={(to) => {
+            if (saving) return;
+            const exit = returnUrl ? handleCancelBack : () => navigate(to);
+            if (dirty) Modal.confirm({
+              title: 'Hủy các thay đổi chưa lưu?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: exit,
+            });
+            else exit();
+          }}
           metadata={'Điểm tối đa: ' + totalMaxPoints}
           actions={<>
-            <Button disabled={saving} onClick={() => {
-              const exit = handleCancelBack;
-              if (dirty) Modal.confirm({
-                title: 'Hủy các thay đổi chưa lưu?', okText: 'Hủy thay đổi', cancelText: 'Tiếp tục sửa', onOk: exit,
-              });
-              else exit();
-            }}>Hủy</Button>
-            <Button type="primary" icon={<Save size={16} />} loading={saving} onClick={handleSave}>Lưu rubric</Button>
+            <Button type="primary" loading={saving} onClick={handleSave}>Lưu rubric</Button>
           </>} />
       </div>
 
-      {isFromAssessment && <Alert type="info" showIcon className="mb-3"
+      {isFromAssessment && <Alert type="info" className="mb-3"
         message="Rubric sẽ được gắn vào câu tự luận trong đề sau khi lưu." />}
 
       {/* Tabs: Editor vs Live Matrix Preview */}
@@ -372,7 +371,6 @@ export const RubricEditorPage: React.FC = () => {
                                 <Tooltip title="Tự động tính và điền 4 mức điểm 100%, 75%, 50%, 25% dựa trên điểm tối đa">
                                   <Button
                                     size="small"
-                                    icon={<Wand2 size={14} className="text-brand-color" />}
                                     onClick={() => handleQuickFillStandardLevels(cName)}
                                   >
                                     Điền nhanh 4 mức chuẩn
@@ -386,7 +384,7 @@ export const RubricEditorPage: React.FC = () => {
                                     cancelText="Hủy"
                                     okButtonProps={{ danger: true }}
                                   >
-                                    <Button size="small" type="text" danger icon={<Trash2 size={14} />}>
+                                    <Button size="small" type="text" danger>
                                       Xóa tiêu chí
                                     </Button>
                                   </Popconfirm>
@@ -464,7 +462,6 @@ export const RubricEditorPage: React.FC = () => {
                                             type="text"
                                             danger
                                             size="small"
-                                            icon={<Trash2 size={14} />}
                                             onClick={() => removeLevel(lName)}
                                           >
                                             Xóa mức
@@ -490,7 +487,6 @@ export const RubricEditorPage: React.FC = () => {
 
                                 <Button
                                   type="dashed"
-                                  icon={<Plus size={14} />}
                                   onClick={() =>
                                     addLevel({
                                       id: `lvl-${Date.now()}`,
@@ -512,7 +508,6 @@ export const RubricEditorPage: React.FC = () => {
                       <Button
                         type="dashed"
                         size="large"
-                        icon={<Plus size={16} />}
                         onClick={() =>
                           addCriterion({
                             id: `crit-${Date.now()}`,
@@ -558,18 +553,20 @@ export const RubricEditorPage: React.FC = () => {
                   </Tag>
                 </div>
 
-                <div className="table-responsive">
-                  <table className="table table-bordered align-middle text-xs">
-                    <thead className="table-light">
+                <div className="velica-native-table-scroll">
+                  <table className="velica-native-table velica-matrix-table" aria-label="Ma trận tiêu chí rubric">
+                    <thead>
                       <tr>
-                        <th style={{ width: '22%', minWidth: 200 }}>Tiêu chí đánh giá</th>
-                        <th style={{ width: '10%', minWidth: 90 }}>Điểm tối đa</th>
-                        <th style={{ minWidth: 450 }}>Các mức độ đánh giá chi tiết (Performance Levels)</th>
+                        <th scope="col" className="velica-row-number">STT</th>
+                        <th scope="col" style={{ width: '22%', minWidth: 200 }}>Tiêu chí đánh giá</th>
+                        <th scope="col" style={{ width: '10%', minWidth: 90 }}>Điểm tối đa</th>
+                        <th scope="col" style={{ minWidth: 450 }}>Các mức độ đánh giá chi tiết (Performance Levels)</th>
                       </tr>
                     </thead>
                     <tbody>
                       {currentCriteria.map((crit: RubricCriteria, idx: number) => (
                         <tr key={idx}>
+                          <td className="velica-row-number">{idx + 1}</td>
                           <td className="font-bold text-primary-color">
                             {crit?.title || `Tiêu chí #${idx + 1}`}
                           </td>

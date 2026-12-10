@@ -1,6 +1,6 @@
+import { useListViewState } from '../../../router/useListViewState';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Form, Input, Modal, Typography, message } from 'antd';
-import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { classService } from '../../../api/services';
 import { ActionMenu } from '../../../components/velica/ActionMenu';
@@ -15,7 +15,7 @@ export const StudentClasses = () => {
   const [classes, setClasses] = useState<ClassRoom[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useListViewState('search', '');
   const [joinOpen, setJoinOpen] = useState(false);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState('');
@@ -53,23 +53,23 @@ export const StudentClasses = () => {
     <header className="velica-page-header">
       <div className="velica-page-header-start"><h1 className="velica-page-title">Lớp học của tôi</h1></div>
       <div className="velica-page-header-end">
-        <Button type="primary" icon={<Plus size={16} />} onClick={() => {
+        <Button type="primary" onClick={() => {
           form.resetFields();
           setJoinError('');
           setJoinOpen(true);
         }}>Tham gia bằng mã</Button>
       </div>
     </header>
-    <FilterBar placeholder="Tìm theo tên lớp, mã lớp hoặc giảng viên" onSearchChange={setSearch} />
-    {loadError && <Alert type="error" showIcon className="mb-3" message="Không thể tải danh sách lớp."
+    <FilterBar initialSearch={search} placeholder="Tìm theo tên lớp, mã lớp hoặc giảng viên" onSearchChange={setSearch} />
+    {loadError && <Alert type="error" className="mb-3" message="Không thể tải danh sách lớp."
       action={<Button size="small" onClick={() => void load()}>Thử lại</Button>} />}
-    <RecordTable<ClassRoom> loading={loading} dataSource={visible} scroll={{ x: 680 }} columns={[
+    <RecordTable<ClassRoom> loading={loading} dataSource={visible} scroll={{ x: 640 }} columns={[
       { title: 'Lớp học', key: 'name', render: (_, item) => <>
         <Link className="velica-cell-title" to={classPath(item.id)}>{item.name}</Link>
         <Typography.Text type="secondary" className="d-block">{item.code}</Typography.Text>
       </> },
-      { title: 'Giảng viên', dataIndex: 'teacherName', width: 160 },
-      { title: 'Đề cương', dataIndex: 'syllabusName', width: 190 },
+      { title: 'Giảng viên', dataIndex: 'teacherName', width: 150 },
+      { title: 'Đề cương', dataIndex: 'syllabusName', width: 172 },
       { title: 'Thao tác', key: 'actions', width: 96, align: 'right', render: (_, item) =>
         <ActionMenu compact label={'Thao tác lớp ' + item.code} items={[
           { key: 'assessments', label: 'Bài kiểm tra', onClick: () => navigate(classPath(item.id) + '?tab=assessments') },

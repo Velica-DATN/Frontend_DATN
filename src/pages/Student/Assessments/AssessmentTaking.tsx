@@ -193,7 +193,7 @@ export const AssessmentTaking = () => {
       <label htmlFor="exam-entry-pin" className="d-block mb-2">Mã do giảng viên cung cấp</label>
       <Input.Password id="exam-entry-pin" value={pin} inputMode="numeric" maxLength={6} autoComplete="off"
         onChange={(event) => { setPin(event.target.value); setError(''); }} />
-      {error && <Alert showIcon type="error" className="mt-3" message={error} />}
+      {error && <Alert type="error" className="mt-3" message={error} />}
       <Space wrap className="mt-3">
         <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}>Quay lại</Button>
         <Button type="primary" htmlType="submit">Vào thi</Button>
@@ -227,8 +227,8 @@ export const AssessmentTaking = () => {
             </Button>
           </Space>
         </div>
-        {!online && <Alert type="warning" showIcon message="Mất kết nối. Giữ màn làm bài mở để đồng bộ khi có mạng." />}
-        {error && <Alert type="error" showIcon message={error} />}
+        {!online && <Alert type="warning" message="Mất kết nối. Giữ màn làm bài mở để đồng bộ khi có mạng." />}
+        {error && <Alert type="error" message={error} />}
         <Typography.Text type="secondary" role="status">{saveMessage}</Typography.Text>
         {question && <Row gutter={[16, 16]}>
           <Col xs={24} md={17}>

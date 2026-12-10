@@ -1,3 +1,4 @@
+import { useListViewState } from '../../../router/useListViewState';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
@@ -9,9 +10,6 @@ import {
   Input,
   Tooltip,
 } from 'antd';
-import {
-  Eye,
-} from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { Assessment, Submission } from '../../../interfaces/velica.interfaces';
@@ -28,10 +26,10 @@ export const StudentAssessments: React.FC = () => {
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filterTab, setFilterTab] = useState<string>('ALL');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
+  const [search, setSearch] = useListViewState('search', '');
+  const [filterTab, setFilterTab] = useListViewState<string>('filterTab', 'ALL');
+  const [page, setPage] = useListViewState('page', 1);
+  const [pageSize, setPageSize] = useListViewState('pageSize', 8);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -92,7 +90,6 @@ export const StudentAssessments: React.FC = () => {
       title: 'Bài đánh giá',
       dataIndex: 'title',
       key: 'title',
-      width: 280,
       ellipsis: true,
       render: (title: string, record: Assessment) => (
         <div className="overflow-hidden min-w-0" style={{ maxWidth: 260 }}>
@@ -109,7 +106,7 @@ export const StudentAssessments: React.FC = () => {
       title: 'Hình thức',
       dataIndex: 'type',
       key: 'type',
-      width: 130,
+      width: 110,
       render: (type: string) => {
         if (type === 'HOMEWORK') return <span>Bài tập về nhà</span>;
         if (type === 'QUIZ') return <span>Trắc nghiệm</span>;
@@ -122,13 +119,13 @@ export const StudentAssessments: React.FC = () => {
     {
       title: 'Lịch',
       key: 'schedule',
-      width: 205,
+      width: 174,
       render: (_: unknown, record: Assessment) => <AssessmentScheduleCell {...record} showDuration />,
     },
     {
       title: 'Điểm số & Tình trạng',
       key: 'scoreStatus',
-      width: 180,
+      width: 146,
       render: (_: unknown, record: Assessment) => {
         const sub = submissions.find((s) => s.assessmentId === record.id);
         if (sub) {
@@ -147,7 +144,7 @@ export const StudentAssessments: React.FC = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 150,
+      width: 126,
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: Assessment) => {
@@ -157,7 +154,6 @@ export const StudentAssessments: React.FC = () => {
           return (
             <Button
               size="small"
-              icon={<Eye size={14} />}
               onClick={() => handleOpenReview(sub)}
               className="velica-btn-action"
             >
@@ -192,7 +188,7 @@ export const StudentAssessments: React.FC = () => {
       {/* 2. Filter Toolbar */}
       <div className="velica-filter-toolbar">
         <div className="velica-filter-search">
-          <FilterBar
+          <FilterBar initialSearch={search}
             placeholder="Tìm kiếm bài thi theo tên hoặc lớp học phần..."
             onSearchChange={(val) => {
               setSearch(val);
@@ -233,7 +229,7 @@ export const StudentAssessments: React.FC = () => {
             },
           }}
           size="middle"
-          scroll={{ x: 1080 }}
+          scroll={{ x: 722 }}
         />
 
     </div>

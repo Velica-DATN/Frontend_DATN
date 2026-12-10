@@ -42,17 +42,6 @@
   flex-basis: min(280px, 100%);
 }
 
-.velica-compact-action.ant-btn {
-  min-width: 36px;
-}
-
-@media (pointer: coarse) {
-  .velica-compact-action.ant-btn {
-    min-width: 44px;
-    min-height: 44px;
-  }
-}
-
 .velica-page-title {
   margin: 0 !important;
   color: var(--velica-text-primary) !important;
@@ -70,31 +59,57 @@
   line-height: 1.5;
 }
 
-.velica-back-nav-bar {
-  margin-bottom: 10px;
+.velica-breadcrumb {
+  margin-block-end: 10px;
+  font-size: var(--velica-font-xs);
+}
+
+.velica-breadcrumb ol {
   display: flex;
   align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.velica-back-btn {
-  padding: 0 !important;
-  height: auto !important;
-  color: var(--velica-text-muted) !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  margin-bottom: 0 !important;
-  border: none !important;
-  background: transparent !important;
-  transition: all 140ms ease !important;
+.velica-breadcrumb li {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.velica-back-btn:hover {
-  color: var(--velica-primary) !important;
-  background-color: transparent !important;
-  transform: translateX(-2px);
+.velica-breadcrumb li + li::before {
+  content: '';
+  flex: 0 0 5px;
+  height: 5px;
+  border-right: 1px solid var(--velica-text-muted);
+  border-top: 1px solid var(--velica-text-muted);
+  transform: rotate(45deg);
+}
+
+.velica-breadcrumb a,
+.velica-breadcrumb [aria-current] span {
+  display: block;
+  min-width: 0;
+  max-width: 32ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.velica-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.velica-breadcrumb [aria-current] {
+  color: var(--velica-text-primary);
+  font-weight: 600;
+}
+
+.velica-detail-heading + :is(.velica-filterbar-container, .velica-table-container) {
+  margin-top: 16px;
 }
 
 /* ==========================================================================
@@ -307,39 +322,65 @@ a.velica-cell-title:hover {
 /* ==========================================================================
    Action Buttons
    ========================================================================== */
-.velica-btn-primary {
-  background-color: var(--velica-primary) !important;
-  border-color: var(--velica-primary) !important;
-  border-radius: 8px !important;
-  font-weight: 600 !important;
-  height: 36px !important;
-  padding: 0 16px !important;
-  font-size: 13.5px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  box-shadow: var(--velica-shadow-xs) !important;
-  transition: all 150ms ease !important;
-}
-.velica-btn-primary:hover {
-  background-color: var(--velica-primary-hover) !important;
-  border-color: var(--velica-primary-hover) !important;
-  transform: translateY(-1px);
+/* Buttons use the Ant Design size and variant tokens from App. */
+.ant-btn {
+  max-inline-size: 100%;
 }
 
-.velica-btn-action {
-  border-radius: 8px !important;
-  font-weight: 500 !important;
-  height: 36px !important;
+.ant-btn:focus-visible {
+  outline: 2px solid var(--velica-primary);
+  outline-offset: 2px;
 }
 
-.velica-btn-publish {
-  background-color: var(--velica-success) !important;
-  border-color: var(--velica-success) !important;
-  color: #FFFFFF !important;
-  border-radius: var(--radius-sm) !important;
-  font-weight: 600 !important;
+/* Long labels can wrap within a panel without clipping at narrow widths. */
+:is(.velica-page-header-end, .ant-drawer-extra, .ant-drawer-footer, .ant-modal-footer) .ant-btn:not(.ant-btn-icon-only) {
+  block-size: auto;
+  min-block-size: 36px;
+  padding-block: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:is(.velica-page-header-end, .ant-drawer-extra, .ant-drawer-footer, .ant-modal-footer) .ant-btn-sm:not(.ant-btn-icon-only) {
+  min-block-size: 32px;
+}
+
+:is(.velica-page-header-end, .ant-drawer-extra, .ant-drawer-footer, .ant-modal-footer) .ant-btn-lg:not(.ant-btn-icon-only) {
+  min-block-size: 44px;
+}
+
+.ant-modal .ant-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ant-modal .ant-modal-footer > .ant-btn + .ant-btn {
+  margin-inline-start: 0;
+}
+
+.ant-drawer .ant-drawer-extra {
+  min-inline-size: 0;
+}
+
+.ant-btn-icon-only.btn-action-icon,
+.ant-btn-icon-only.velica-compact-action {
+  inline-size: 32px;
+  min-inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+  .ant-btn-icon-only.btn-action-icon,
+  .ant-btn-icon-only.velica-compact-action,
+  .velica-top-header .ant-btn-icon-only {
+    inline-size: 40px;
+    min-inline-size: 40px;
+    block-size: 40px;
+  }
 }
 
 /* ==========================================================================
@@ -367,9 +408,9 @@ a.velica-cell-title:hover {
 
 .velica-badge-indigo,
 .velica-badge-brand {
-  background-color: var(--velica-primary-light);
-  color: var(--velica-primary);
-  border: 1px solid var(--velica-primary-light-hover);
+  background-color: var(--velica-brand-bg);
+  color: var(--velica-brand-text);
+  border: 1px solid var(--velica-brand-border);
 }
 
 .velica-badge-success {
@@ -391,14 +432,71 @@ a.velica-cell-title:hover {
 }
 
 .velica-badge-gray {
-  background-color: var(--velica-bg-muted);
-  color: var(--velica-text-secondary);
-  border: 1px solid var(--velica-border);
+  background-color: var(--velica-neutral-bg);
+  color: var(--velica-neutral-text);
+  border: 1px solid var(--velica-neutral-border);
+}
+
+/* Ant Design tags and alerts share the status badge palette. */
+.ant-tag.ant-tag-success,
+.ant-tag.ant-tag-green,
+.ant-alert.ant-alert-success {
+  --velica-tone-bg: var(--velica-success-bg);
+  --velica-tone-text: var(--velica-success-text);
+  --velica-tone-border: var(--velica-success-border);
+}
+
+.ant-tag:is(.ant-tag-warning, .ant-tag-gold, .ant-tag-orange),
+.ant-alert.ant-alert-warning {
+  --velica-tone-bg: var(--velica-warning-bg);
+  --velica-tone-text: var(--velica-warning-text);
+  --velica-tone-border: var(--velica-warning-border);
+}
+
+.ant-tag:is(.ant-tag-error, .ant-tag-red, .ant-tag-volcano),
+.ant-alert.ant-alert-error {
+  --velica-tone-bg: var(--velica-error-bg);
+  --velica-tone-text: var(--velica-error-text);
+  --velica-tone-border: var(--velica-error-border);
+}
+
+.ant-tag:is(.ant-tag-blue, .ant-tag-geekblue, .ant-tag-indigo, .ant-tag-processing),
+.ant-alert.ant-alert-info {
+  --velica-tone-bg: var(--velica-info-bg);
+  --velica-tone-text: var(--velica-info-text);
+  --velica-tone-border: var(--velica-info-border);
+}
+
+.ant-tag.ant-tag-cyan {
+  --velica-tone-bg: var(--velica-brand-bg);
+  --velica-tone-text: var(--velica-brand-text);
+  --velica-tone-border: var(--velica-brand-border);
+}
+
+.ant-tag:is(.ant-tag-default, .ant-tag-purple) {
+  --velica-tone-bg: var(--velica-neutral-bg);
+  --velica-tone-text: var(--velica-neutral-text);
+  --velica-tone-border: var(--velica-neutral-border);
+}
+
+.ant-tag.ant-tag {
+  background-color: var(--velica-tone-bg, var(--velica-neutral-bg));
+  border-color: var(--velica-tone-border, var(--velica-neutral-border));
+  color: var(--velica-tone-text, var(--velica-neutral-text));
+}
+
+.ant-alert.ant-alert {
+  background-color: var(--velica-tone-bg);
+  border-color: var(--velica-tone-border);
+}
+
+.ant-alert.ant-alert :is(.ant-alert-message, .ant-alert-icon) {
+  color: var(--velica-tone-text);
 }
 
 .velica-badge-live {
-  background-color: #DCFCE7;
-  color: #15803D;
+  background-color: var(--velica-success-bg);
+  color: var(--velica-success-text);
   padding: 4px 12px;
   border-radius: 9999px;
   font-size: 12px;
@@ -406,7 +504,7 @@ a.velica-cell-title:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid #BBF7D0;
+  border: 1px solid var(--velica-success-border);
 }
 
 .velica-live-dot {
@@ -540,12 +638,77 @@ a.velica-cell-title:hover {
 }
 
 .velica-table-container {
-  padding: 8px;
+  container-type: inline-size;
+  padding: 0;
   overflow: hidden;
   background: var(--velica-bg-surface);
   border-radius: var(--radius-xl);
   border: 1px solid var(--velica-border);
   box-shadow: var(--velica-shadow-card);
+}
+
+.velica-table-container--embedded {
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.velica-table-container .ant-table-pagination.ant-pagination {
+  margin: 0;
+  padding: 10px 12px;
+  border-block-start: 1px solid var(--velica-border);
+}
+
+.velica-table-total {
+  background: var(--velica-bg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.velica-native-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--velica-border);
+  border-radius: var(--radius-md);
+}
+
+.velica-native-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  background: var(--velica-bg-surface);
+  color: var(--velica-text-primary);
+  font-size: var(--velica-font-base);
+}
+
+.velica-native-table :is(th, td) {
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--velica-table-row-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.velica-native-table th {
+  background: var(--velica-table-header-bg);
+  color: var(--velica-table-header-text);
+  border-bottom-color: var(--velica-table-header-border);
+  font-size: var(--velica-font-xs);
+  font-weight: 600;
+}
+
+.velica-native-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.velica-reference-table {
+  min-width: 442px;
+}
+
+.velica-matrix-table {
+  min-width: 792px;
+}
+
+.velica-matrix-table tr > :nth-child(3) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
@@ -563,24 +726,6 @@ a.velica-cell-title:hover {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-
-/* Compact, non-clipped action icon button */
-.btn-action-icon {
-  width: 28px !important;
-  height: 28px !important;
-  min-width: 28px !important;
-  padding: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: var(--radius-md, 6px) !important;
-  flex-shrink: 0 !important;
-}
-.btn-action-icon:hover {
-  background-color: rgba(15, 23, 42, 0.06) !important;
-}
-
-
 
 .velica-workspace > * + * {
   margin-block-start: 16px;
@@ -763,4 +908,91 @@ a.velica-cell-title:hover {
   height: auto;
   text-align: start;
   white-space: normal;
+}
+
+.velica-table-errors {
+  margin: 0;
+  padding-inline-start: 1rem;
+  color: var(--velica-text-primary);
+}
+
+.velica-table-errors li + li {
+  margin-block-start: 2px;
+}
+
+.velica-native-table tr > .velica-row-number {
+  width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.velica-native-table td.velica-row-number {
+  color: var(--velica-text-muted);
+}
+
+.velica-table-actions {
+  justify-content: flex-end;
+  max-inline-size: 100%;
+}
+
+.velica-table-actions .ant-space-item {
+  min-inline-size: 0;
+}
+
+.velica-table-actions .ant-btn:not(.ant-btn-icon-only) {
+  min-block-size: 32px;
+  block-size: auto;
+  padding-block: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.velica-row-details-btn.ant-btn {
+  max-width: 100%;
+  padding-inline: 0;
+  white-space: normal;
+}
+
+.velica-table-record-details {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.velica-table-record-details > div {
+  min-width: 0;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--velica-table-row-border);
+}
+
+.velica-table-record-details dt {
+  color: var(--velica-text-muted);
+  font-size: var(--velica-font-xs);
+}
+
+.velica-table-record-details dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.velica-table-record-details :is(.velica-cell-title, .velica-cell-desc, .velica-cell-desc-single, .velica-table-cell-ellipsis, .velica-table-cell-clamp2, .text-truncate) {
+  display: block !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  -webkit-line-clamp: unset !important;
+}
+
+@container (max-width: 500px) {
+  .velica-row-details-btn.ant-btn {
+    min-block-size: 44px;
+  }
+
+  .velica-table-container .ant-table-cell {
+    padding-inline: 8px;
+  }
+
+  .velica-table-container .velica-badge-pill {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

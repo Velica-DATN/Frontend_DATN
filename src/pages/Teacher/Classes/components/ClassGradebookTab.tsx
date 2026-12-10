@@ -1,6 +1,7 @@
+import { RecordTable } from '../../../../components/velica/RecordTable';
 import { ActionMenu } from '../../../../components/velica/ActionMenu';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag, message } from 'antd';
+import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Switch, Tag, message } from 'antd';
 import { classService } from '../../../../api/services';
 import { ClassGradebookChange, ClassGradebookRow, ClassRoom } from '../../../../interfaces/velica.interfaces';
 
@@ -110,12 +111,13 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
         <Button onClick={exportCsv}>Xuất sổ điểm</Button>
         <Button onClick={() => void openAudit()}>Lịch sử sổ điểm</Button>
       </Space>
-      <Table<ClassGradebookRow> rowKey="studentId" dataSource={rows} scroll={{ x: 'max-content' }}
+      <RecordTable<ClassGradebookRow> embedded rowKey="studentId" dataSource={rows} scroll={{ x: 'max-content' }}
         locale={{ emptyText: 'Chưa có sinh viên trong sổ điểm.' }}
         columns={[
-          { title: 'Sinh viên', dataIndex: 'studentName', fixed: 'left' },
+          { title: 'Sinh viên', width: 220, dataIndex: 'studentName', fixed: 'left' },
           ...gradeItems.map((item) => ({
             key: item.no,
+            width: 164,
             align: 'right' as const,
             className: 'velica-table-number',
             title: <div className="velica-grade-column-head">
@@ -134,14 +136,14 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
               ? showMark(row.marks[item.no])
               : <Button type="link" onClick={() => open({ type: 'MARK', item: item.no, student: row })}>{showMark(row.marks[item.no])}</Button>,
           })),
-          { title: `Tổng kết / ${book.scale}`, dataIndex: 'total', align: 'right', className: 'velica-table-group-end velica-table-number', render: showMark },
+          { title: `Tổng kết / ${book.scale}`, width: 126, dataIndex: 'total', align: 'right', className: 'velica-table-group-end velica-table-number', render: showMark },
         ]} />
       <Modal title="Lịch sử sổ điểm" open={Boolean(audit)} footer={null} width={720} onCancel={() => setAudit(undefined)}>
-        <Table size="small" rowKey="id" dataSource={audit ?? []}
+        <RecordTable embedded primaryColumn="Thay đổi" size="small" rowKey="id" dataSource={audit ?? []} scroll={{ x: 620 }}
           locale={{ emptyText: 'Chưa có thay đổi sổ điểm.' }} columns={[
-            { title: 'Thời điểm', dataIndex: 'timestamp', render: (time: string) => new Date(time).toLocaleString('vi-VN') },
-            { title: 'Thao tác', dataIndex: 'action' },
-            { title: 'Người thực hiện', dataIndex: 'userName' },
+            { title: 'Thời điểm', width: 156, dataIndex: 'timestamp', render: (time: string) => new Date(time).toLocaleString('vi-VN') },
+            { title: 'Thao tác', width: 112, dataIndex: 'action' },
+            { title: 'Người thực hiện', width: 144, dataIndex: 'userName' },
             { title: 'Thay đổi', dataIndex: 'details', render: (value: string) => <details><summary>Xem thay đổi</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{value}</pre></details> },
           ]} />
       </Modal>

@@ -165,7 +165,7 @@ function ExamMonitor({ id }: { id: string }) {
       actions={<Button onClick={() => { setSelectedId(undefined); setDetailTab('observations'); }}>Về giám sát phòng thi</Button>} />
     <Card size="small">
       {paperError
-              ? <Alert type="error" showIcon message={paperError} action={<Button onClick={() => setPaperRetry((key) => key + 1)}>Thử lại</Button>} />
+              ? <Alert type="error" message={paperError} action={<Button onClick={() => setPaperRetry((key) => key + 1)}>Thử lại</Button>} />
               : <List loading={!paper && detailTab === 'paper'} dataSource={paper ?? []} renderItem={(answer, index) => <List.Item>
                 <List.Item.Meta title={<><MathRenderer content={`Câu ${index + 1} · ${answer.questionContent}`} />
                   {answer.imageUrl && <img className="d-block" src={answer.imageUrl} alt={answer.imageAlt || 'Ảnh đính kèm câu hỏi'}
@@ -177,12 +177,12 @@ function ExamMonitor({ id }: { id: string }) {
 
   return (
     <Space direction="vertical" size="large" className="w-100">
-      <DetailHeading title={snapshot?.exam.title ?? 'Giám sát phòng thi'} backTo={ROUTE_PATHS.TEACHER.ASSESSMENTS} backLabel="Về danh sách đề thi"
+      <DetailHeading title={snapshot?.exam.title ?? 'Giám sát phòng thi'} parent={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
         metadata={snapshot && <>{sessionState && <Tag color={sessionState.color}>{sessionState.label}</Tag>}
           <Typography.Text type="secondary">{snapshot.className} · {formatTime(snapshot.exam.startTime)} – {formatTime(snapshot.exam.endTime)}</Typography.Text></>}
         actions={snapshot && <Button disabled={!participants.length && !snapshot.notes.length}
           onClick={() => void exportOperations()}>Xuất báo cáo</Button>} />
-      {error && <Alert type={snapshot ? 'warning' : 'error'} showIcon message={error}
+      {error && <Alert type={snapshot ? 'warning' : 'error'} message={error}
         description={snapshot ? 'Danh sách đang hiển thị dữ liệu từ lần tải thành công gần nhất.' : undefined}
         action={<Button size="small" onClick={refresh}>Thử lại</Button>} />}
       {(snapshot || !error) && <>
@@ -202,24 +202,24 @@ function ExamMonitor({ id }: { id: string }) {
               </Space>
               {snapshot && <Typography.Text type="secondary">{visible.length}/{participants.length} lượt · Cập nhật {shortTime(snapshot.updatedAt)}</Typography.Text>}
             </div>
-            {queue === 'attention' && <Alert className="mb-3" type="info" showIcon
+            {queue === 'attention' && <Alert className="mb-3" type="info"
               message="Gồm lượt có tín hiệu giám sát hoặc đang làm bài nhưng thiếu tín hiệu kết nối mới." />}
             <RecordTable<ExamOperationParticipant> rowKey="studentId" loading={loading && !snapshot}
-              dataSource={visible} scroll={{ x: 760 }}
+              dataSource={visible} scroll={{ x: 650 }}
               locale={{ emptyText: participants.length ? 'Không có lượt thi khớp bộ lọc.' : 'Chưa có sinh viên trong ca thi.' }}
               columns={[
                 { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="p-0" onClick={() => openParticipant(entry.studentId)}>{entry.studentName}</Button> },
-                { title: 'Trạng thái', render: (_, entry) => <StatusBadge status={entry.status} label={statuses[entry.status].label} /> },
-                { title: 'Tiến độ', render: (_, entry) => entry.status === 'NOT_STARTED' ? '—' : <div style={{ minWidth: 85 }}>
+                { title: 'Trạng thái', width: 130, render: (_, entry) => <StatusBadge status={entry.status} label={statuses[entry.status].label} /> },
+                { title: 'Tiến độ', width: 108, render: (_, entry) => entry.status === 'NOT_STARTED' ? '—' : <div style={{ minWidth: 85 }}>
                   <Typography.Text>{entry.answeredCount}/{snapshot?.totalQuestions} câu</Typography.Text>
                   <Progress size="small" showInfo={false} percent={snapshot?.totalQuestions ? entry.answeredCount / snapshot.totalQuestions * 100 : 0} />
                 </div> },
-                { title: 'Kết nối / hoạt động', render: (_, entry) => <div className="velica-status-stack">
+                { title: 'Kết nối / hoạt động', width: 154, render: (_, entry) => <div className="velica-status-stack">
                   {entry.status === 'IN_PROGRESS' && <StatusBadge status={connections[entry.connection].status} label={connections[entry.connection].label} />}
                   <Typography.Text type="secondary" className="velica-table-metadata">{entry.submittedAt ? 'Nộp ' + shortTime(entry.submittedAt) :
                     entry.acceptedAt ? 'Lưu ' + shortTime(entry.acceptedAt) : '—'}</Typography.Text>
                 </div> },
-                { title: 'Thao tác', width: 126, render: (_, entry) => entry.status === 'SUBMITTED' && !entry.observations.length
+                { title: 'Thao tác', width: 112, render: (_, entry) => entry.status === 'SUBMITTED' && !entry.observations.length
                   ? <Button size="small" onClick={() => openParticipant(entry.studentId, 'paper')}>Xem bài</Button>
                   : <Button size="small" type="default" onClick={() => openParticipant(entry.studentId)}>
                     {entry.observations.length ? `${entry.observations.length} tín hiệu` : needsAttention(entry) ? 'Kiểm tra' : 'Chi tiết'}
@@ -262,7 +262,7 @@ function ExamMonitor({ id }: { id: string }) {
             {selected.status === 'SUBMITTED' && <Button onClick={() => setDetailTab('paper')}>Xem bài đã chốt</Button>}
           </Space>
         </>}
-        {!selected && <Alert type="warning" showIcon message="Lượt thi không còn trong danh sách ca này." />}
+        {!selected && <Alert type="warning" message="Lượt thi không còn trong danh sách ca này." />}
       </RecordDrawer>
       <Modal title={noteDraft?.id ? 'Sửa ghi chú ca thi' : 'Thêm ghi chú ca thi'} open={Boolean(noteDraft)}
         onCancel={() => setNoteDraft(undefined)} onOk={() => void saveNote()} confirmLoading={noteBusy}
@@ -285,5 +285,5 @@ function ExamMonitor({ id }: { id: string }) {
 
 export const AssessmentMonitor = () => {
   const { id } = useParams();
-  return id ? <ExamMonitor key={id} id={id} /> : <Alert type="error" showIcon message="Không tìm thấy mã ca thi." />;
+  return id ? <ExamMonitor key={id} id={id} /> : <Alert type="error" message="Không tìm thấy mã ca thi." />;
 };

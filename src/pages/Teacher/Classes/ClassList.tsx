@@ -1,3 +1,4 @@
+import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
@@ -14,7 +15,6 @@ import {
   Modal,
 } from 'antd';
 import {
-  Plus,
   Edit,
   AlertTriangle,
 } from 'lucide-react';
@@ -32,11 +32,11 @@ export const ClassList: React.FC = () => {
   const [classes, setClasses] = useState<ClassRoom[]>([]);
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useListViewState('search', '');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassRoom | null>(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
+  const [page, setPage] = useListViewState('page', 1);
+  const [pageSize, setPageSize] = useListViewState('pageSize', 8);
 
   const [form] = Form.useForm();
 
@@ -101,7 +101,7 @@ export const ClassList: React.FC = () => {
     }
   };
 
-  const [activeTab, setActiveTab] = useState<'active' | 'archived'>('active');
+  const [activeTab, setActiveTab] = useListViewState<'active' | 'archived'>('activeTab', 'active');
 
   const handleDelete = async (cls: ClassRoom) => {
     Modal.confirm({
@@ -139,7 +139,7 @@ export const ClassList: React.FC = () => {
       title: 'Mã lớp',
       dataIndex: 'code',
       key: 'code',
-      width: 120,
+      width: 104,
       render: (code: string, record: ClassRoom) => (
         <Space>
           <Tag color="geekblue" className="font-semibold">{code}</Tag>
@@ -166,7 +166,7 @@ export const ClassList: React.FC = () => {
       title: 'Đề cương môn học',
       dataIndex: 'syllabusName',
       key: 'syllabusName',
-      width: 240,
+      width: 190,
       ellipsis: true,
       render: (name: string, record: ClassRoom) => name && record.syllabusId ? <Button type="link" className="velica-cell-title p-0" title={name}
         onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', record.syllabusId))}>{name}</Button>
@@ -176,12 +176,12 @@ export const ClassList: React.FC = () => {
       title: 'Số sinh viên',
       dataIndex: 'memberCount',
       key: 'memberCount',
-      width: 120,
+      width: 98,
       align: 'center' as const,
       render: (count: number) => <span>{count} sinh viên</span>,
     },
     {
-      title: 'Thao tác', key: 'action', width: 125, align: 'right' as const,
+      title: 'Thao tác', key: 'action', width: 108, align: 'right' as const,
       render: (_: unknown, record: ClassRoom) => record.isDeleted
         ? <Button size="small" onClick={() => void handleRestore(record)}>Khôi phục</Button>
         : <ActionMenu compact label={`Thao tác cho lớp ${record.code}`} items={[
@@ -205,7 +205,6 @@ export const ClassList: React.FC = () => {
         <div className="velica-page-header-end">
           <Button
             type="primary"
-            icon={<Plus size={16} />}
             onClick={handleOpenCreate}
             className="velica-btn-primary"
           >
@@ -217,7 +216,7 @@ export const ClassList: React.FC = () => {
       {/* Filter and View Mode Switcher */}
       <div className="velica-filter-toolbar">
         <div className="velica-filter-search">
-          <FilterBar
+          <FilterBar initialSearch={search}
             placeholder="Tìm theo tên lớp hoặc mã lớp..."
             onSearchChange={(value) => { setSearch(value); setPage(1); }}
           />
@@ -252,7 +251,7 @@ export const ClassList: React.FC = () => {
                 setPageSize(ps);
               },
             }}
-            tableLayout="fixed" scroll={{ x: 680 }}
+            primaryColumn="name" tableLayout="fixed" scroll={{ x: 680 }}
           />
 
       {/* Drawer Create/Edit Class */}

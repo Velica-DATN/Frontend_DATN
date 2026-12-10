@@ -4,8 +4,6 @@ import {
   Lock,
   User,
   Mail,
-  ArrowRight,
-  ShieldCheck,
   Clock,
   KeyRound,
   RefreshCw,
@@ -172,7 +170,6 @@ export const SignUpPage: React.FC = () => {
         {currentStep === 0 && (
           <Alert
             type="info"
-            showIcon
             className="mb-4 text-xs"
             message="Chính sách cấp tài khoản Velica"
             description="Cổng này chỉ dành cho Sinh viên đăng ký và xác minh email. Tài khoản Giảng viên và Quản trị viên do Nhà trường / Quản trị viên trực tiếp khởi tạo."
@@ -298,8 +295,6 @@ export const SignUpPage: React.FC = () => {
                   block
                   size="large"
                   loading={loading}
-                  icon={<ArrowRight size={17} />}
-                  className="velica-auth-cta-btn"
                 >
                   Tiếp tục: Xác minh Email
                 </Button>
@@ -368,9 +363,7 @@ export const SignUpPage: React.FC = () => {
                 block
                 size="large"
                 loading={loading}
-                icon={<ShieldCheck size={18} />}
                 onClick={handleVerifyOtp}
-                className="velica-auth-cta-btn"
               >
                 Xác thực Email & Đăng ký
               </Button>
@@ -411,7 +404,6 @@ export const SignUpPage: React.FC = () => {
                 block
                 size="large"
                 onClick={() => navigate(ROUTE_PATHS.AUTH.LOGIN)}
-                className="velica-auth-cta-btn"
               >
                 Quay lại trang Đăng nhập
               </Button>

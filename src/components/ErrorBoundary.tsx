@@ -1,6 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Result, Button, Typography, Collapse } from 'antd';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 
 const { Text, Paragraph } = Typography;
 
@@ -66,7 +66,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 <Button
                   key="retry"
                   type="primary"
-                  icon={<RefreshCw size={15} />}
                   onClick={this.handleReset}
                   className="velica-btn-primary"
                 >
@@ -75,7 +74,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 <Button key="reload" onClick={this.handleReload}>
                   Tải lại trang
                 </Button>,
-                <Button key="home" icon={<Home size={15} />} onClick={this.handleGoHome}>
+                <Button key="home" onClick={this.handleGoHome}>
                   Về trang chủ
                 </Button>,
               ]}

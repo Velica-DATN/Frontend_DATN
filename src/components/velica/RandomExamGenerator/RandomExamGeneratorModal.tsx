@@ -1,5 +1,6 @@
+import { RecordTable } from '../RecordTable';
 import { useState } from 'react';
-import { Alert, Button, Card, Col, InputNumber, Modal, Radio, Row, Select, Space, Table, Typography } from 'antd';
+import { Alert, Button, Card, Col, InputNumber, Modal, Radio, Row, Select, Space, Typography } from 'antd';
 import type { Question } from '../../../interfaces/velica.interfaces';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import { matchesExamQuota, type ExamGenerationPreview, type ExamQuestionScope, type QuestionQuota } from '../../../domain/examBlueprint';
@@ -74,16 +75,16 @@ function Generator({ scope, suggestion, existing, targetMaxScore, onApply, onClo
 
   return (
     <Space direction="vertical" size="middle" className="w-100">
-      {syllabus && <Alert type="info" showIcon message={`${syllabus.code} · ${syllabus.name} (v${syllabus.revision ?? 1})`}
+      {syllabus && <Alert type="info" message={`${syllabus.code} · ${syllabus.name} (v${syllabus.revision ?? 1})`}
         description={`${classroom.code} · ${pool.length} câu có thể lấy cho phương án này`} />}
       <Radio.Group aria-label="Cách áp dụng câu hỏi" value={mode} disabled={generating} onChange={(event) => { setMode(event.target.value); setPreview(undefined); setError(''); }}>
         <Radio.Button value="append">Giữ {existing.questions.length} câu và thêm</Radio.Button>
         <Radio.Button value="replace">Thay toàn bộ đề</Radio.Button>
       </Radio.Group>
       {mode === 'replace' && existing.questions.length > 0 &&
-        <Alert type="warning" showIcon message={`Áp dụng sẽ thay ${existing.questions.length} câu và phân bổ lại điểm.`} />}
-      {remaining <= 0 && <Alert type="warning" showIcon message="Hãy giảm điểm các câu đã chọn trước khi thêm câu." />}
-      {suggestion ? <Alert type="info" showIcon
+        <Alert type="warning" message={`Áp dụng sẽ thay ${existing.questions.length} câu và phân bổ lại điểm.`} />}
+      {remaining <= 0 && <Alert type="warning" message="Hãy giảm điểm các câu đã chọn trước khi thêm câu." />}
+      {suggestion ? <Alert type="info"
         message={`Kết quả chính thức của lớp · ${suggestion.examTitle} (${suggestion.sample} bài)`}
         description={suggestion.levels.map((item) => `${levels.find((level) => level.levelKey === item.level)?.name ?? item.level}: ${Math.round(item.attainment * 100)}%`).join(' · ')}
         action={<Button size="small" disabled={generating} onClick={() => {
@@ -137,19 +138,19 @@ function Generator({ scope, suggestion, existing, targetMaxScore, onApply, onClo
           {mode === 'replace' ? 'Xác nhận thay đề' : 'Thêm câu vào đề'}
         </Button>
       </Space>
-      {error && <Alert type="error" showIcon message={error} />}
-      {count > 200 && <Alert type="warning" showIcon message="Tổng số câu trong ma trận tối đa là 200." />}
-      {!pool.length && <Alert showIcon type="info" message="Chưa có câu hỏi khả dụng trong phạm vi này." />}
+      {error && <Alert type="error" message={error} />}
+      {count > 200 && <Alert type="warning" message="Tổng số câu trong ma trận tối đa là 200." />}
+      {!pool.length && <Alert type="info" message="Chưa có câu hỏi khả dụng trong phạm vi này." />}
       {preview && (
         <>
           <Typography.Text strong>{preview.questions.length}/{count} câu · Điểm phân bổ: {remaining.toFixed(2)}</Typography.Text>
-          <Table<Question> size="small" rowKey="id" dataSource={preview.questions} pagination={{ pageSize: 8 }} columns={[
+          <RecordTable<Question> embedded size="small" rowKey="id" scroll={{ x: 520 }} dataSource={preview.questions} pagination={{ defaultPageSize: 8 }} columns={[
             { title: 'Câu hỏi', render: (_, question) => <MathRenderer content={question.content} /> },
             { title: 'Bài học / CLO', render: (_, question) => {
               const placement = placements[question.id];
               return [lessons.find((lesson) => lesson.id === placement?.lessonId)?.title, placement?.clo].filter(Boolean).join(' · ') || '—';
             } },
-            { title: 'Điểm', render: (_, question) => scores?.[question.id] ?? '—' },
+            { title: 'Điểm', width: 74, align: 'right', className: 'velica-table-number', render: (_, question) => scores?.[question.id] ?? '—' },
           ]} />
         </>
       )}

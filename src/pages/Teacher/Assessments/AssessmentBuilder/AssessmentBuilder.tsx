@@ -1,5 +1,7 @@
+import { TableValidationCell } from '../../../../components/velica/TableValidationCell';
+import { RecordTable } from '../../../../components/velica/RecordTable';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, InputNumber, Modal, Segmented, Select, Space, Spin, Steps, Table, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, InputNumber, Modal, Segmented, Select, Space, Spin, Steps, Tag, Typography, message } from 'antd';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService, classService, questionService, userService } from '../../../../api/services';
 import { ASSESSMENT_STATUS, ASSESSMENT_TYPE, QUESTION_TYPE } from '../../../../constants/assessmentConstants';
@@ -253,7 +255,7 @@ export const AssessmentBuilder = () => {
         {previewQuestion ? <>
           <Typography.Title level={4}>Câu {previewIndex + 1} / {questions.length} · {points[previewQuestion.id] ?? 0} điểm</Typography.Title>
           <QuestionView question={previewQuestion} />
-        </> : <Alert type="info" showIcon message="Đề chưa có câu hỏi." />}
+        </> : <Alert type="info" message="Đề chưa có câu hỏi." />}
       </Card>
     </section>;
 
@@ -262,13 +264,13 @@ export const AssessmentBuilder = () => {
     <div hidden={preview}>
     <Space direction="vertical" size="large" className="w-100">
       <DetailHeading title={locked ? 'Chi tiết đề thi' : id ? 'Sửa đề nháp' : 'Tạo đề thi'}
-        backTo={params.get('from') === 'class' && classId
+        parent={{ to: params.get('from') === 'class' && classId
           ? ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', encodeURIComponent(classId))
-          : ROUTE_PATHS.TEACHER.ASSESSMENTS}
-        backLabel={params.get('from') === 'class' && classId ? 'Về lớp học' : 'Về danh sách đề'} />
+          : ROUTE_PATHS.TEACHER.ASSESSMENTS, label: params.get('from') === 'class' && classId ? 'Lớp học' : 'Đề thi' }}
+         />
       {initializing && <Spin aria-label="Đang tải trình soạn đề" />}
-      {loadError && <Alert type="error" showIcon message={loadError} />}
-      {error && <Alert type="error" showIcon message={error} />}
+      {loadError && <Alert type="error" message={loadError} />}
+      {error && <Alert type="error" message={error} />}
       {!initializing && !loadError && (locked
         ? <Segmented<number> aria-label="Nội dung chi tiết đề" value={step} onChange={setStep}
           options={[{ label: 'Tóm tắt', value: 2 }, { label: 'Câu hỏi', value: 1 }, { label: 'Cấu hình', value: 0 }]} />
@@ -309,13 +311,13 @@ export const AssessmentBuilder = () => {
       </Form>
       {step === 1 && !initializing && !loadError && <Card title={`${questions.length} câu · ${total.toFixed(2)} / ${maxScore} điểm`}>
         <div className="mb-3">
-          {!classId ? <Alert showIcon type="info" message="Chọn lớp để lấy đề cương và ngân hàng câu hỏi."
+          {!classId ? <Alert type="info" message="Chọn lớp để lấy đề cương và ngân hàng câu hỏi."
             action={<Button size="small" onClick={() => setStep(0)}>Chọn lớp</Button>} /> :
-            scopeError ? <Alert showIcon type="error" message={scopeError} action={<Button size="small" onClick={() => setScopeRetry((value) => value + 1)}>Tải lại</Button>} /> :
+            scopeError ? <Alert type="error" message={scopeError} action={<Button size="small" onClick={() => setScopeRetry((value) => value + 1)}>Tải lại</Button>} /> :
               !scope ? <Spin aria-label="Đang tải phạm vi đề cương" /> :
-                !syllabus ? <Alert showIcon type="warning" message={`Lớp ${scope.classroom.code} chưa được gán đề cương.`}
+                !syllabus ? <Alert type="warning" message={`Lớp ${scope.classroom.code} chưa được gán đề cương.`}
                   action={<Button size="small" onClick={() => setStep(0)}>Thông tin lớp</Button>} /> :
-                  <Alert showIcon type={bank.length ? 'info' : 'warning'}
+                  <Alert type={bank.length ? 'info' : 'warning'}
                     message={`${syllabus.code} · ${syllabus.name} (phiên bản ${syllabus.revision ?? 1})`}
                     description={`${scope.classroom.code} · ${scope.lessons.length} bài học · ${bank.length} câu khả dụng${bank.length ? '' : '. Hãy bổ sung câu hỏi gắn với bài học thuộc đề cương này.'}`} />}
         </div>
@@ -334,22 +336,22 @@ export const AssessmentBuilder = () => {
             if (allocation) setPoints(allocation);
           }}>Chia đều điểm</Button>}
         </Space>}
-        <Table<Question> rowKey="id" dataSource={questions} pagination={false} scroll={{ x: 740 }}
+        <RecordTable<Question> embedded keepHorizontal rowKey="id" dataSource={questions} pagination={false} scroll={{ x: 720 }}
           locale={{ emptyText: 'Chưa chọn câu hỏi cho đề.' }} columns={[
             { title: 'Câu', render: (_, item) => <MathRenderer content={item.content} /> },
-            { title: 'Phân loại', render: (_, item) => <Space wrap><Tag>{typeNames[item.type]}</Tag>{getClo(item) && <Tag>{getClo(item)}</Tag>}</Space> },
-            { title: 'Điểm', width: 100, render: (_, item) => locked ? points[item.id] : (
+            { title: 'Phân loại', width: 116, render: (_, item) => <Space wrap><Tag>{typeNames[item.type]}</Tag>{getClo(item) && <Tag>{getClo(item)}</Tag>}</Space> },
+            { title: 'Điểm', align: 'right', className: 'velica-table-number', width: 92, render: (_, item) => locked ? points[item.id] : (
               <InputNumber aria-label={`Điểm câu ${item.id}`} min={0} max={maxScore} precision={2} value={points[item.id] ?? 0}
                 onChange={(value) => setPoints((current) => ({ ...current, [item.id]: value ?? 0 }))} />
             ) },
-            { title: 'Rubric', width: 190, render: (_, item) => item.type === QUESTION_TYPE.ESSAY &&
+            { title: 'Rubric', width: 160, render: (_, item) => item.type === QUESTION_TYPE.ESSAY &&
               <Select aria-label={`Rubric câu ${item.id}`} placeholder="Chọn rubric" disabled={locked}
                 value={item.gradingConfig?.rubricId ?? item.rubricId} style={{ width: '100%' }}
                 options={rubrics.map((rubric) => ({ value: rubric.id, label: rubric.title }))}
                 onChange={(rubricId) => setQuestions((current) => current.map((question) => question.id === item.id
                   ? { ...question, rubricId, gradingConfig: { evaluationType: 'RUBRIC', rubricId } } : question))} /> },
             ...(!locked ? [{
-              title: 'Thao tác', width: 100, render: (_: unknown, item: Question, index: number) =>
+              title: 'Thao tác', width: 92, render: (_: unknown, item: Question, index: number) =>
                 <ActionMenu compact label={'Thao tác câu ' + (index + 1)} items={[
                   { key: 'up', label: 'Đưa lên', disabled: index === 0, onClick: () => move(index, -1) },
                   { key: 'down', label: 'Đưa xuống', disabled: index === questions.length - 1, onClick: () => move(index, 1) },
@@ -368,7 +370,7 @@ export const AssessmentBuilder = () => {
           { key: 'points', label: 'Số câu và điểm', children: `${questions.length} câu · ${total.toFixed(2)} / ${maxScore}` },
           { key: 'schedule', label: 'Lịch thi', children: `${formatSchedule(form.getFieldValue('opens'))} – ${formatSchedule(form.getFieldValue('closes'))}` },
         ]} />
-        {!locked && blockers.length > 0 && <Alert type="warning" showIcon message="Cần kiểm tra trước khi xuất bản"
+        {!locked && blockers.length > 0 && <Alert type="warning" message="Cần kiểm tra trước khi xuất bản"
           description={<ul className="mb-0">{blockers.map((item) => <li key={item}>{item}</li>)}</ul>} />}
         <Button className="mt-3" disabled={!questions.length} onClick={() => { setPreviewIndex(0); setPreview(true); }}>Xem thử bài thi</Button>
       </Card>}
@@ -392,11 +394,11 @@ export const AssessmentBuilder = () => {
           <Select aria-label="Loại câu" placeholder="Loại câu" allowClear disabled={Boolean(swap)} options={Object.entries(typeNames).map(([value, label]) => ({ value, label }))}
             value={typeFilter} onChange={setTypeFilter} style={{ width: 130 }} />
         </Space>
-        <Table<Question> rowKey="id" dataSource={filtered} pagination={{ pageSize: 7 }}
+        <RecordTable<Question> embedded rowKey="id" dataSource={filtered} scroll={{ x: 565 }} pagination={{ defaultPageSize: 7 }}
           rowSelection={{ type: swap ? 'radio' : 'checkbox', preserveSelectedRowKeys: true, selectedRowKeys: selected, onChange: (keys) => setSelected(keys.map(String)) }}
           locale={{ emptyText: 'Không tìm thấy câu phù hợp trong phạm vi lớp.' }} columns={[
             { title: 'Câu hỏi', render: (_, item) => <MathRenderer content={item.content} /> },
-            { title: 'Loại', render: (_, item) => typeNames[item.type] }, { title: 'CLO', render: (_, item) => getClo(item) || '—' },
+            { title: 'Loại', width: 120, render: (_, item) => typeNames[item.type] }, { title: 'CLO', width: 104, render: (_, item) => getClo(item) || '—' },
           ]} />
       </Modal>
       {scope?.syllabus && <RandomExamGeneratorModal key={scope.syllabus.id} open={generator} onClose={() => setGenerator(false)} scope={scope}
@@ -408,11 +410,11 @@ export const AssessmentBuilder = () => {
       <Modal title="Xem trước CSV" open={Boolean(csv)} onCancel={() => setCsv(undefined)} onOk={() => void confirmCsv()}
         confirmLoading={busy} okText="Thêm vào đề" cancelText="Hủy"
         okButtonProps={{ disabled: !csv?.rows.length || csv.rows.some((row) => Boolean(row.error)) }}>
-        <Table rowKey="line" size="small" dataSource={csv?.rows ?? []} pagination={false} columns={[
-          { title: 'Dòng', dataIndex: 'line' }, { title: 'Mã câu', dataIndex: 'questionId' }, { title: 'Điểm', dataIndex: 'points' },
-          { title: 'Kiểm tra', dataIndex: 'error', render: (value?: string) => value ?? 'Hợp lệ' },
+        <RecordTable embedded primaryColumn="Mã câu" rowKey="line" size="small" scroll={{ x: 535 }} dataSource={csv?.rows ?? []} pagination={false} columns={[
+          { title: 'Dòng', width: 64, dataIndex: 'line', align: 'center' }, { title: 'Mã câu', width: 116, dataIndex: 'questionId' }, { title: 'Điểm', width: 92, align: 'right', className: 'velica-table-number', dataIndex: 'points' },
+          { title: 'Kiểm tra', dataIndex: 'error', render: (value?: string) => <TableValidationCell errors={value ? [value] : []} /> },
         ]} />
-        {error && <Alert type="error" showIcon message={error} />}
+        {error && <Alert type="error" message={error} />}
       </Modal>
     </Space>
     </div>

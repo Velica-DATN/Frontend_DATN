@@ -299,43 +299,24 @@
   font-size: var(--velica-font-xs);
 }
 
-.velica-badge-dot-element {
-  border-radius: 50%;
-  display: inline-block;
-  flex-shrink: 0;
-}
 
-.velica-badge-dot-sm {
-  width: 6px;
-  height: 6px;
-}
 
-.velica-badge-dot-md {
-  width: 8px;
-  height: 8px;
-}
 
-/* Status Variations - Exact match with reference image */
+/* Status colors reflect the action required by each state. */
 .velica-badge-draft,
-.velica-badge-open {
-  background-color: #F2F4F7;
-  color: #344054;
-  border: 1px solid #EAECF0;
-}
-.velica-badge-draft .velica-badge-dot-element,
-.velica-badge-open .velica-badge-dot-element {
-  background-color: #667085;
+.velica-badge-open,
+.velica-badge-inactive,
+.velica-badge-closed {
+  background: var(--velica-neutral-bg);
+  color: var(--velica-neutral-text);
+  border: 1px solid var(--velica-neutral-border);
 }
 
 .velica-badge-scheduled,
-.velica-badge-renovation {
-  background-color: #FFFAEB;
-  color: #B54708;
-  border: 1px solid #FEDF89;
-}
-.velica-badge-scheduled .velica-badge-dot-element,
-.velica-badge-renovation .velica-badge-dot-element {
-  background-color: #F79009;
+.velica-badge-in_progress {
+  background: var(--velica-info-bg);
+  color: var(--velica-info-text);
+  border: 1px solid var(--velica-info-border);
 }
 
 .velica-badge-published,
@@ -343,62 +324,26 @@
 .velica-badge-approved,
 .velica-badge-graded,
 .velica-badge-auto_graded,
-.velica-badge-healthy {
-  background-color: #ECFDF3;
-  color: #027A48;
-  border: 1px solid #ABEFC6;
-}
-.velica-badge-published .velica-badge-dot-element,
-.velica-badge-active .velica-badge-dot-element,
-.velica-badge-approved .velica-badge-dot-element,
-.velica-badge-graded .velica-badge-dot-element,
-.velica-badge-auto_graded .velica-badge-dot-element,
-.velica-badge-healthy .velica-badge-dot-element {
-  background-color: #12B76A;
-}
-
-.velica-badge-in_progress {
-  background-color: #EFF8FF;
-  color: #175CD3;
-  border: 1px solid #B2DDFF;
-}
-.velica-badge-in_progress .velica-badge-dot-element {
-  background-color: #2E90FA;
-}
-
+.velica-badge-healthy,
 .velica-badge-completed {
-  background-color: #ECFDF3;
-  color: #027A48;
-  border: 1px solid #ABEFC6;
-}
-.velica-badge-completed .velica-badge-dot-element {
-  background-color: #12B76A;
+  background: var(--velica-success-bg);
+  color: var(--velica-success-text);
+  border: 1px solid var(--velica-success-border);
 }
 
 .velica-badge-pending,
-.velica-badge-pending_manual {
-  background-color: #FFF6ED;
-  color: #C4320A;
-  border: 1px solid #FDDCB9;
-}
-.velica-badge-pending .velica-badge-dot-element,
-.velica-badge-pending_manual .velica-badge-dot-element {
-  background-color: #F79009;
+.velica-badge-pending_manual,
+.velica-badge-renovation {
+  background: var(--velica-warning-bg);
+  color: var(--velica-warning-text);
+  border: 1px solid var(--velica-warning-border);
 }
 
 .velica-badge-rejected,
-.velica-badge-inactive,
-.velica-badge-closed,
 .velica-badge-at_risk {
-  background-color: #FEF3F2;
-  color: #B42318;
-  border: 1px solid #FECDCA;
-}
-.velica-badge-rejected .velica-badge-dot-element,
-.velica-badge-inactive .velica-badge-dot-element,
-.velica-badge-closed .velica-badge-dot-element,
-.velica-badge-at_risk .velica-badge-dot-element {
-  background-color: #F04438;
+  background: var(--velica-error-bg);
+  color: var(--velica-error-text);
+  border: 1px solid var(--velica-error-border);
 }
 
 /* ==========================================================================

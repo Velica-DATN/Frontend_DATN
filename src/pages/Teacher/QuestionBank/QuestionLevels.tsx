@@ -1,3 +1,5 @@
+import { DetailHeading } from '../../../components/velica/DetailHeading';
+import { ActionMenu } from '../../../components/velica/ActionMenu';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
@@ -14,8 +16,7 @@ import {
   Popconfirm,
   Tag,
 } from 'antd';
-import { Plus, ArrowLeft, Edit, Trash2, AlertCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { AlertCircle } from 'lucide-react';
 import { questionService } from '../../../api/services';
 import { QuestionLevel } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -24,7 +25,6 @@ import { QUESTION_DIFFICULTY } from '../../../constants/assessmentConstants';
 const { Title, Text } = Typography;
 
 export const QuestionLevels: React.FC = () => {
-  const navigate = useNavigate();
   const [levels, setLevels] = useState<QuestionLevel[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -113,18 +113,23 @@ export const QuestionLevels: React.FC = () => {
     },
     {
       title: 'Mã định danh',
+      width: 112,
       dataIndex: 'levelKey',
       key: 'levelKey',
       render: (key: string) => <Tag color="blue">{key}</Tag>,
     },
     {
       title: 'Hệ số trọng số',
+      width: 100,
       dataIndex: 'weight',
       key: 'weight',
       render: (weight: number) => <span className="velica-cell-weight">x{weight}</span>,
     },
     {
       title: 'Số câu hỏi đang dùng',
+      width: 124,
+      align: 'right' as const,
+      className: 'velica-table-number',
       dataIndex: 'inUseCount',
       key: 'inUseCount',
       render: (count: number) => (
@@ -134,60 +139,24 @@ export const QuestionLevels: React.FC = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 120,
+      width: 84,
       align: 'right' as const,
       render: (_: unknown, record: QuestionLevel) => (
-        <Space size={4}>
-          <Button
-            type="text"
-            size="small"
-            className="btn-action-icon"
-            icon={<Edit size={16} color="#475569" />}
-            onClick={() => handleOpenEdit(record)}
-          />
-          <Button
-            type="text"
-            size="small"
-            className="btn-action-icon"
-            danger
-            icon={<Trash2 size={16} />}
-            onClick={() => handleDelete(record)}
-          />
-        </Space>
+        <ActionMenu compact label={'Thao tác mức Bloom ' + record.name} items={[
+          { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(record) },
+          { key: 'delete', label: 'Xóa mức Bloom', danger: true, onClick: () => void handleDelete(record) },
+        ]} />
       ),
     },
   ];
 
   return (
     <div className="animate-fade-in">
-      <div className="velica-back-nav-bar">
-        <Button
-          type="text"
-          icon={<ArrowLeft size={14} />}
-          onClick={() => navigate(ROUTE_PATHS.TEACHER.QUESTION_BANK)}
-          className="velica-back-btn"
-        >
-          Quay lại Ngân hàng câu hỏi
-        </Button>
-      </div>
+      <DetailHeading title="Quản lý mức độ câu hỏi" currentLabel="Mức độ câu hỏi"
+        parent={{ to: ROUTE_PATHS.TEACHER.QUESTION_BANK, label: 'Ngân hàng câu hỏi' }}
+        actions={<Button type="primary" onClick={handleOpenCreate}>Thêm mức độ</Button>} />
 
-      <div className="velica-page-header">
-        <div>
-          <h1 className="velica-page-title">
-            Quản lý Mức độ Câu hỏi
-          </h1>
-        </div>
-        <Button
-          type="primary"
-          icon={<Plus size={16} />}
-          onClick={handleOpenCreate}
-          className="velica-btn-primary"
-        >
-          Thêm mức độ mới
-        </Button>
-      </div>
-
-      <RecordTable dataSource={levels} columns={columns} loading={loading} scroll={{ x: 680 }} />
+      <RecordTable dataSource={levels} columns={columns} loading={loading} scroll={{ x: 665 }} />
 
       {/* Create / Edit Drawer */}
       <Drawer

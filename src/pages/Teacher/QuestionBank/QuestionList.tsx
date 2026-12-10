@@ -1,9 +1,10 @@
+import { useListViewState } from '../../../router/useListViewState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { RecordDrawer } from '../../../components/velica/RecordDrawer';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Col, Collapse, Descriptions, Form, Grid, Input, Modal, Radio, Row, Segmented, Select, Space, Tag, Typography, message } from 'antd';
-import { Edit3, Eye, Plus, Trash2 } from 'lucide-react';
+import { Eye, Trash2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { classService, questionService } from '../../../api/services';
 import { QUESTION_TYPE, QuestionType } from '../../../constants/assessmentConstants';
@@ -43,12 +44,12 @@ export const QuestionList = () => {
   const [rubrics, setRubrics] = useState<Rubric[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [query, setQuery] = useState(() => params.get('q') ?? '');
-  const [typeFilter, setTypeFilter] = useState<string>();
-  const [levelFilter, setLevelFilter] = useState<string>();
-  const [syllabusFilter, setSyllabusFilter] = useState<string>();
+  const [query, setQuery] = useListViewState('query', params.get('q') ?? '');
+  const [typeFilter, setTypeFilter] = useListViewState<string | undefined>('typeFilter', undefined);
+  const [levelFilter, setLevelFilter] = useListViewState<string | undefined>('levelFilter', undefined);
+  const [syllabusFilter, setSyllabusFilter] = useListViewState<string | undefined>('syllabusFilter', undefined);
   const [classScope, setClassScope] = useState<Awaited<ReturnType<typeof questionService.getExamScope>>>();
-  const [cloFilter, setCloFilter] = useState<string>();
+  const [cloFilter, setCloFilter] = useListViewState<string | undefined>('cloFilter', undefined);
   const [editor, setEditor] = useState<Question | 'new'>();
   const [imageFile, setImageFile] = useState<File | null>();
   const [editorPane, setEditorPane] = useState<'edit' | 'preview'>('edit');
@@ -104,7 +105,8 @@ export const QuestionList = () => {
     }
   };
   useEffect(() => { void load(); }, [classId]);
-  useEffect(() => { setQuery(params.get('q') ?? ''); }, [params.get('q')]);
+  const routeQuery = params.get('q');
+  useEffect(() => { if (routeQuery !== null) setQuery(routeQuery); }, [routeQuery]);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -218,11 +220,11 @@ export const QuestionList = () => {
               ['Mã', 'Nội dung', 'Loại', 'Bloom', 'CLO'], ...visible.map((item) => [item.id, item.content, labels[item.type], item.difficulty, displayClo(item)]),
             ]) },
           ]} />} />
-        <Button type="primary" className="velica-btn-primary" icon={<Plus size={16} />} disabled={loading || Boolean(loadError)}
+        <Button type="primary" className="velica-btn-primary" disabled={loading || Boolean(loadError)}
           onClick={() => openEditor('new')}>Tạo câu hỏi</Button>
       </Space>
     </div>
-    {loadError && <Alert className="mb-3" type="error" showIcon message={loadError} action={<Button onClick={() => void load()}>Thử lại</Button>} />}
+    {loadError && <Alert className="mb-3" type="error" message={loadError} action={<Button onClick={() => void load()}>Thử lại</Button>} />}
     {classScope?.syllabus && <Collapse className="mb-3" size="small" items={[{ key: 'scope',
       label: [classScope.classroom.code, classScope.syllabus.name, 'v' + (classScope.syllabus.revision ?? 1)].join(' · '),
       children: classScope.lessons.length ? <Space direction="vertical">
@@ -249,8 +251,8 @@ export const QuestionList = () => {
         <Select aria-label="CLO" placeholder="CLO" allowClear value={cloFilter} style={{ minWidth: 90 }} options={currentCloOptions} onChange={setCloFilter} />
       </Space>
     </div>
-    <RecordTable<Question> showRowNumbers key={[query, typeFilter, levelFilter, syllabusFilter, cloFilter, linkedLessonId].join('|')}
-        dataSource={visible} rowKey="id" loading={loading} tableLayout="fixed" scroll={{ x: 660 }}
+    <RecordTable<Question> key={[query, typeFilter, levelFilter, syllabusFilter, cloFilter, linkedLessonId].join('|')}
+        dataSource={visible} rowKey="id" loading={loading} tableLayout="fixed" scroll={{ x: 565 }}
         pagination={{ defaultPageSize: 8, showSizeChanger: true, pageSizeOptions: [8, 15, 25],
           showTotal: (total, range) => range[0] + '–' + range[1] + ' / ' + total + ' câu hỏi' }}
         locale={{ emptyText: 'Không có câu hỏi phù hợp.' }} columns={[
@@ -260,12 +262,12 @@ export const QuestionList = () => {
               <span>{item.id}</span>{item.imageUrl && <span> · Có ảnh</span>}
             </div>
           </div> },
-          { title: 'Loại câu', width: 126, render: (_, item) => labels[item.type] },
-          { title: 'Bloom / CLO', width: 170, render: (_, item) => <>
+          { title: 'Loại câu', width: 112, render: (_, item) => labels[item.type] },
+          { title: 'Bloom / CLO', width: 132, render: (_, item) => <>
             {levels.find((level) => level.levelKey === item.difficulty)?.name ?? item.difficulty}
             {displayClo(item) && <span className="velica-table-metadata">{displayClo(item)}</span>}
           </> },
-          { title: 'Thao tác', width: 92, align: 'right', render: (_, item) =>
+          { title: 'Thao tác', width: 88, align: 'right', render: (_, item) =>
             <ActionMenu compact label={'Thao tác câu hỏi ' + item.id} items={[
               { key: 'edit', label: 'Sửa câu hỏi', onClick: () => openEditor(item) },
               { key: 'delete', label: 'Xóa câu hỏi', danger: true, onClick: () => Modal.confirm({
@@ -277,9 +279,9 @@ export const QuestionList = () => {
         ]} />
 
     <RecordDrawer title="Chi tiết câu hỏi" open={Boolean(detailId)} onClose={() => setDetail()}
-      extra={preview && <Button type="primary" icon={<Edit3 size={15} />} onClick={() => { setDetail(); openEditor(preview); }}>Chỉnh sửa</Button>}>
+      extra={preview && <Button type="primary" onClick={() => { setDetail(); openEditor(preview); }}>Chỉnh sửa</Button>}>
       {detailId && loading && <Typography.Text>Đang tải câu hỏi…</Typography.Text>}
-      {detailId && !loading && !preview && <Alert type="warning" showIcon message="Câu hỏi không còn khả dụng." />}
+      {detailId && !loading && !preview && <Alert type="warning" message="Câu hỏi không còn khả dụng." />}
       {preview && <Space direction="vertical" size="large" className="w-100">
         <QuestionView question={preview} showAnswers rubricName={rubricName(preview.gradingConfig?.rubricId ?? preview.rubricId)} />
         <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[
@@ -299,7 +301,7 @@ export const QuestionList = () => {
           <Button disabled={saving} onClick={closeEditor}>Về ngân hàng câu hỏi</Button>
           <Button type="primary" loading={saving} onClick={() => void save()}>Lưu câu hỏi</Button>
         </>} />}
-      {error && <Alert className="mb-3" showIcon type="error" message={error} />}
+      {error && <Alert className="mb-3" type="error" message={error} />}
       {!wide && <Segmented className="mb-3" value={editorPane} onChange={setEditorPane}
         options={[{ label: 'Chỉnh sửa', value: 'edit' }, { label: 'Xem trước', value: 'preview' }]} />}
       <div className="question-editor-grid">
@@ -358,7 +360,7 @@ export const QuestionList = () => {
                         disabled={fields.length <= (type === QUESTION_TYPE.FILL_BLANK ? 1 : 2)} onClick={() => removeOption(field.name)} />}
                     </div>;
                   })}
-                  {type !== QUESTION_TYPE.TRUE_FALSE && <Button icon={<Plus size={15} />} onClick={() => add(makeOption('', type === QUESTION_TYPE.FILL_BLANK))}>
+                  {type !== QUESTION_TYPE.TRUE_FALSE && <Button onClick={() => add(makeOption('', type === QUESTION_TYPE.FILL_BLANK))}>
                     {type === QUESTION_TYPE.FILL_BLANK ? 'Thêm đáp án' : 'Thêm phương án'}
                   </Button>}
                 </>}</Form.List>

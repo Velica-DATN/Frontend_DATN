@@ -1,6 +1,6 @@
+import { useListViewState } from '../../../router/useListViewState';
 import React, { useState, useEffect } from 'react';
 import { Alert, Button, Modal, Tag, Typography, message } from 'antd';
-import { Plus } from 'lucide-react';
 import { ActionMenu } from '../../../components/velica/ActionMenu';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { Link } from 'react-router-dom';
@@ -16,7 +16,7 @@ export const SyllabusList: React.FC = () => {
   const navigate = useNavigate();
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useListViewState('search', '');
   const [loadError, setLoadError] = useState(false);
 
   const loadData = async () => {
@@ -68,24 +68,24 @@ export const SyllabusList: React.FC = () => {
           <h1 className="velica-page-title">Đề cương học phần</h1>
         </div>
         <div className="velica-page-header-end">
-          <Button type="primary" icon={<Plus size={16} />} onClick={handleOpenCreate}>Tạo đề cương</Button>
+          <Button type="primary" onClick={handleOpenCreate}>Tạo đề cương</Button>
         </div>
       </header>
-      <FilterBar placeholder="Tìm theo mã hoặc tên đề cương" onSearchChange={setSearch} />
-      {loadError && <Alert className="mb-3" type="error" showIcon message="Không thể tải đề cương."
+      <FilterBar initialSearch={search} placeholder="Tìm theo mã hoặc tên đề cương" onSearchChange={setSearch} />
+      {loadError && <Alert className="mb-3" type="error" message="Không thể tải đề cương."
         action={<Button size="small" onClick={() => void loadData()}>Thử lại</Button>} />}
-      <RecordTable<Syllabus> loading={loading} dataSource={filteredSyllabi} scroll={{ x: 700 }}
+      <RecordTable<Syllabus> loading={loading} dataSource={filteredSyllabi} scroll={{ x: 610 }}
         columns={[
           { title: 'Đề cương', key: 'name', render: (_, item) => <>
             <Link className="velica-cell-title" to={detailPath(item.id)}>{item.name}</Link>
             <Text type="secondary" className="d-block">{item.code}</Text>
           </> },
-          { title: 'Chủ đề', width: 100, dataIndex: 'lessonCount' },
-          { title: 'Chuẩn đầu ra', width: 225, key: 'clo', render: (_, item) =>
+          { title: 'Chủ đề', width: 84, dataIndex: 'lessonCount' },
+          { title: 'Chuẩn đầu ra', width: 172, key: 'clo', render: (_, item) =>
             item.learningObjectives?.length ? <div className="d-flex flex-wrap gap-1">
               {item.learningObjectives.map((clo) => <Tag className="m-0" key={clo.id || clo.code}>{clo.code}</Tag>)}
             </div> : '—' },
-          { title: 'Thao tác', key: 'actions', width: 96, align: 'right', render: (_, item) =>
+          { title: 'Thao tác', key: 'actions', width: 88, align: 'right', render: (_, item) =>
             <ActionMenu compact label={`Thao tác đề cương ${item.code}`} items={[
               { key: 'edit', label: 'Chỉnh sửa', onClick: () => handleOpenEdit(item) },
               { key: 'delete', label: 'Xóa đề cương', danger: true, onClick: () => Modal.confirm({

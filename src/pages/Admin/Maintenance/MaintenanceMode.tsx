@@ -66,7 +66,6 @@ export const MaintenanceMode: React.FC = () => {
             message="Hệ thống đang trong chế độ bảo trì"
             description="Tất cả các phiên làm bài thi và truy cập từ sinh viên/giảng viên sẽ bị tạm hoãn cho đến khi tắt chế độ này."
             type="error"
-            showIcon
             icon={<ShieldAlert size={20} />}
             className="mb-4 rounded-3"
           />
@@ -75,7 +74,6 @@ export const MaintenanceMode: React.FC = () => {
             message="Hệ thống hoạt động bình thường"
             description="Tất cả dịch vụ khảo thí, chấm bài và phòng thi trực tuyến đang sẵn sàng phục vụ."
             type="success"
-            showIcon
             icon={<CheckCircle2 size={20} />}
             className="mb-4 rounded-3"
           />

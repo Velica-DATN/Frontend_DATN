@@ -21,7 +21,6 @@ import {
   Award,
   Clock,
   BookOpen,
-  ShieldAlert,
   ChevronRight,
   FileText,
   Lightbulb,
@@ -86,7 +85,6 @@ export const AssessmentSubmissionReview: React.FC = () => {
   if (submission && !assessment?.gradesPublishedAt) {
     return (
       <Alert
-        showIcon
         type="info"
         message="Điểm bài thi chưa được công bố"
         action={<Button onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENT_SUBMISSION.replace(':id', submission.assessmentId))}>Xem biên nhận</Button>}
@@ -96,20 +94,14 @@ export const AssessmentSubmissionReview: React.FC = () => {
 
   if (!submission) {
     return (
-      <div className="animate-fade-in p-4 text-center">
-        <Card className="velica-card max-w-560 mx-auto py-5">
+      <div className="animate-fade-in">
+        <DetailHeading title="Xem bài làm" parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }} />
+        <Card className="velica-card max-w-560 mx-auto py-5 mt-3 text-center">
           <FileText size={48} className="text-muted-color mx-auto mb-3 opacity-50" />
           <Title level={4}>Không tìm thấy bài làm</Title>
           <Paragraph type="secondary">
             Bài kiểm tra chưa có bài nộp hoặc bạn chưa hoàn thành bài thi này.
           </Paragraph>
-          <Button
-            type="primary"
-            onClick={() => navigate(ROUTE_PATHS.STUDENT.ASSESSMENTS)}
-            className="velica-btn-primary"
-          >
-            Quay lại danh sách bài thi
-          </Button>
         </Card>
       </div>
     );
@@ -123,8 +115,8 @@ export const AssessmentSubmissionReview: React.FC = () => {
   return (
     <div className="animate-fade-in">
       <div className="mb-3">
-        <DetailHeading title={submission.assessmentTitle} backTo={ROUTE_PATHS.STUDENT.ASSESSMENTS}
-          backLabel="Về danh sách bài đánh giá"
+        <DetailHeading title={submission.assessmentTitle} currentLabel="Xem bài làm" parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }}
+
           metadata={<>
             {submission.className && <Tag>{submission.className}</Tag>}
             {submission.submittedAt && <Typography.Text type="secondary">
@@ -134,7 +126,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
           actions={appealState?.existingId
             ? <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.GRADE_REVIEWS)}>Theo dõi đơn</Button>
             : !appealState?.reason && appealState
-              ? <Button type="primary" icon={<ShieldAlert size={14} />} onClick={() => setAppealModalOpen(true)}>Gửi phúc khảo</Button>
+              ? <Button type="primary" onClick={() => setAppealModalOpen(true)}>Gửi phúc khảo</Button>
               : undefined} />
       </div>
       <Card size="small" className="mb-3 velica-score-panel" title="Điểm chính thức">
@@ -144,7 +136,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
           {correctCount} câu trắc nghiệm đúng · {totalQuestions} câu trong bài
         </Typography.Paragraph>
       </Card>
-      {appealState?.reason && !appealState.existingId ? <Alert className="mb-3" type="info" showIcon message={appealState.reason} />
+      {appealState?.reason && !appealState.existingId ? <Alert className="mb-3" type="info" message={appealState.reason} />
         : appealState?.deadline && !appealState.existingId && <Typography.Paragraph type="secondary">
           Hạn gửi phúc khảo: {new Date(appealState.deadline).toLocaleString('vi-VN')}
         </Typography.Paragraph>}
@@ -153,7 +145,6 @@ export const AssessmentSubmissionReview: React.FC = () => {
       {(submission.isOverridden || submission.overrideReason) && (
         <Alert
           type="info"
-          showIcon
           icon={<ShieldCheck size={20} className={submission.overrideType === 'APPEAL' ? 'text-purple' : 'text-brand-color'} />}
           className={submission.overrideType === 'APPEAL' ? 'mb-4 border-purple' : 'mb-4 border-brand'}
           message={
