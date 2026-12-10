@@ -171,6 +171,7 @@ export interface RubricCriterionLevel {
   id?: string;
   label: string;       // VD: Tốt, Khá, Trung bình, Yếu
   score: number;       // VD: 10, 7.5, 5, 0
+  minScore?: number;   // Inclusive lower bound. Omit for a fixed score.
   description: string;
 }
 
@@ -416,6 +417,7 @@ export interface RubricLevel {
   id: string;
   label: string;
   score: number;
+  minScore?: number;
   description: string;
 }
 

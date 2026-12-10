@@ -53,7 +53,7 @@ import {
   APPEAL_STATUS,
   QUESTION_TYPE,
 } from '../../constants/assessmentConstants';
-import { normalizeCode, rubricQuestionScore, validateQuestion, validateRubric, validateSyllabus } from '../../domain/assessmentRules';
+import { normalizeCode, rubricLevelIndex, rubricQuestionScore, validateQuestion, validateRubric, validateSyllabus } from '../../domain/assessmentRules';
 import { mockDelay } from './_mockDelay';
 import { mockImageFile } from './mockImageFile';
 import { buildClassAnalytics } from '../../domain/classAnalytics';
@@ -120,6 +120,7 @@ export const toRubricPreset = (rubric: Rubric): RubricPreset => {
           id: lvl.id,
           label: lvl.label,
           score: lvl.score,
+          minScore: lvl.minScore ?? undefined,
           description: lvl.description,
         })),
       };
@@ -2150,7 +2151,8 @@ export const mockService = {
     if (assessment.gradesPublishedAt) throw new DemoServiceError('Điểm đã công bố. Hãy dùng luồng điều chỉnh điểm hoặc phúc khảo.');
 
     const complete = options.complete ?? true;
-    const questions = getAssessmentQuestions(assessment);
+    const attempt = getAttempts()[getAttemptKey(assessment.id, sub.studentId)];
+    const questions = attempt ? attemptQuestions(assessment, attempt) : getAssessmentQuestions(assessment);
     const answers = sub.answers.map((answer) => {
       if (answer.questionType !== QUESTION_TYPE.ESSAY) return answer;
       const submitted = grades.find((entry) => entry.questionId === answer.questionId);
@@ -2167,6 +2169,10 @@ export const mockService = {
             levels: (criterion.levels ?? []).map((level, index) => ({ ...level, id: level.id ?? String(index) })),
           }))
         : rubricsStore.find((entry) => entry.id === rubricId)?.criteria ?? [];
+      if (Object.entries(selections).some(([criterionId, points]) => {
+        const criterion = criteria.find((entry) => entry.id === criterionId);
+        return !criterion || rubricLevelIndex(criterion, points) < 0;
+      })) throw new ApiError('RUBRIC_SCORE_OUT_OF_RANGE');
       const awarded = rubricQuestionScore(criteria, selections, answer.maxPoints);
       if (complete && awarded === null) throw new DemoServiceError('Hãy chọn đầy đủ mức của rubric cho từng câu tự luận trước khi hoàn tất.');
       return {

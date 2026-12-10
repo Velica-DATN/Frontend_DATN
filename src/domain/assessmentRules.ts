@@ -48,8 +48,17 @@ export function validateRubric(criteria: readonly RubricCriteria[]) {
       !Number.isFinite(criterion.maxPoints) || criterion.maxPoints <= 0 ||
       (criterion.levels?.length ?? 0) < 2 ||
       criterion.levels.some((level) => !level.label?.trim() ||
-        !Number.isFinite(level.score) || level.score < 0 || level.score > criterion.maxPoints))) {
+        !Number.isFinite(level.score) || level.score < 0 || level.score > criterion.maxPoints ||
+        !Number.isFinite(level.minScore ?? level.score) || (level.minScore ?? level.score) < 0 ||
+        (level.minScore ?? level.score) > level.score))) {
     throw new Error('Mỗi tiêu chí cần tên, điểm tối đa dương và ít nhất hai mức trong thang điểm.');
+  }
+  for (const { levels } of criteria) {
+    if (!levels.some((level) => level.minScore != null && level.minScore < level.score)) continue;
+    const ordered = [...levels].sort((a, b) => (a.minScore ?? a.score) - (b.minScore ?? b.score));
+    if (ordered.some((level, index) => index > 0 && (level.minScore ?? level.score) <= ordered[index - 1].score)) {
+      throw new Error('Các khoảng điểm trong cùng một tiêu chí không được trùng nhau.');
+    }
   }
   const weights = criteria.filter((criterion) => criterion.weightPercent !== undefined);
   if (weights.length && (weights.length !== criteria.length || weights.some((criterion) => !(criterion.weightPercent! > 0)) ||
@@ -58,12 +67,17 @@ export function validateRubric(criteria: readonly RubricCriteria[]) {
   }
 }
 
+export function rubricLevelIndex(criterion: RubricCriteria, points: number | undefined) {
+  if (points === undefined || !Number.isFinite(points) || points < 0 || points > criterion.maxPoints) return -1;
+  return (criterion.levels ?? []).findIndex((level) => level && points >= (level.minScore ?? level.score) && points <= level.score);
+}
+
 export function rubricQuestionScore(
   criteria: readonly RubricCriteria[],
   selections: Readonly<Record<string, number>>,
   questionMax: number,
 ) {
-  if (!criteria.length) return null;
+  if (!criteria.length || !Number.isFinite(questionMax) || questionMax < 0) return null;
   const base = criteria.reduce((sum, criterion) => sum + criterion.maxPoints, 0);
   if (base <= 0) return null;
   let fraction = 0;
@@ -72,11 +86,11 @@ export function rubricQuestionScore(
     const value = selections[criterion.id];
     const weight = criterion.weightPercent ?? criterion.maxPoints / base * 100;
     if (criterion.maxPoints <= 0 || !Number.isFinite(weight) || weight < 0 ||
-        !criterion.levels.some((level) => level.score === value) || value < 0 || value > criterion.maxPoints) return null;
+        rubricLevelIndex(criterion, value) < 0) return null;
     fraction += value / criterion.maxPoints * weight;
     totalWeight += weight;
   }
-  return totalWeight > 0 ? Math.round(fraction / totalWeight * questionMax * 100) / 100 : null;
+  return totalWeight > 0 ? Math.min(questionMax, Math.round(fraction / totalWeight * questionMax * 100) / 100) : null;
 }
 
 export function allocateQuestionPoints(ids: readonly string[], points: number) {

@@ -1,7 +1,8 @@
 import { useI18n } from "../../i18n/I18n";
-import { Empty } from 'antd';
+import { Empty, InputNumber } from 'antd';
 import { useId } from 'react';
 import type { RubricCriteria } from '../../interfaces/velica.interfaces';
+import { rubricLevelIndex } from '../../domain/assessmentRules';
 import './rubricMatrix.css';
 
 type RubricMatrixProps = {
@@ -31,7 +32,9 @@ export function RubricMatrix({ criteria, scores, onSelect, disabled }: RubricMat
           const title = criterion?.title || criterion?.name || `Tiêu chí ${index + 1}`;
           const levels = criterion?.levels ?? [];
           const score = criterion && scores?.[criterion.id];
-          const selectedIndex = score == null ? -1 : levels.findIndex((level) => score === level?.score);
+          const selectedIndex = criterion ? rubricLevelIndex(criterion, score) : -1;
+          const selectedLevel = levels[selectedIndex];
+          const lower = selectedLevel?.minScore ?? selectedLevel?.score;
           return <tr key={criterion?.id ?? index} role="row">
             <td role="cell" className="velica-row-number">{index + 1}</td>
             <th role="rowheader" scope="row" className="velica-rubric-criterion">
@@ -44,13 +47,16 @@ export function RubricMatrix({ criteria, scores, onSelect, disabled }: RubricMat
                 <legend className="visually-hidden">{title}</legend>
                 {levels.map((level, levelIndex) => {
                   const selected = selectedIndex === levelIndex;
+                  const bounds = level.minScore != null && level.minScore < level.score ? `${level.minScore}–${level.score}` : level.score;
                   const content = <>
                     <span className="velica-rubric-level-heading">
                       <strong>{level?.label || `Mức ${levelIndex + 1}`}</strong>
-                      <span className="velica-rubric-level-score">{level?.score ?? 0}{" " + translateUI("điểm")}</span>
+                      <span className="velica-rubric-level-score">{bounds}{" " + translateUI("điểm")}</span>
                     </span>
                     {level?.description && <span className="velica-rubric-level-description">{level.description}</span>}
-                    {selected && !onSelect && <span className="velica-rubric-level-description">{translateUI("Mức đã chấm")}</span>}
+                    {selected && !onSelect && score != null && <span className="velica-rubric-level-description">
+                      {translateUI('Điểm đã chấm: {score}', { score })}
+                    </span>}
                   </>;
                   return onSelect
                     ? <label key={level?.id ?? levelIndex} className="velica-rubric-level" data-selected={selected || undefined}>
@@ -61,6 +67,13 @@ export function RubricMatrix({ criteria, scores, onSelect, disabled }: RubricMat
                     : <div key={level?.id ?? levelIndex} className="velica-rubric-level" data-selected={selected || undefined}>{content}</div>;
                 })}
               </fieldset> : <span className="velica-rubric-level-description">{translateUI("Chưa có mức điểm.")}</span>}
+              {onSelect && criterion && selectedLevel && lower != null && lower < selectedLevel.score && <div className="velica-rubric-range-editor">
+                <label htmlFor={`${id}-points-${index}`}>{translateUI('Điểm trong khoảng {min}–{max}', { min: lower, max: selectedLevel.score })}</label>
+                <InputNumber id={`${id}-points-${index}`} value={score} min={lower} max={selectedLevel.score}
+                  disabled={disabled} step={0.01} onChange={(points) => {
+                    if (points != null && rubricLevelIndex(criterion, points) === selectedIndex) onSelect(criterion.id, points);
+                  }} />
+              </div>}
             </td>
           </tr>;
         })}

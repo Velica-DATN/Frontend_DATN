@@ -1,4 +1,5 @@
 const errors: ReadonlyMap<string, { vi: string; en: string }> = new Map(Object.entries({
+  RUBRIC_SCORE_OUT_OF_RANGE: { vi: 'Điểm tiêu chí phải nằm trong khoảng đã cấu hình của rubric.', en: 'The criterion score must fall within a configured rubric range.' },
   VALIDATION_FAILED: { vi: 'Hãy kiểm tra lại các trường đã nhập.', en: 'Review the information you entered.' },
   AUTH_REQUIRED: { vi: 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.', en: 'Your session has expired. Sign in again.' },
   FORBIDDEN: { vi: 'Bạn không có quyền thực hiện thao tác này.', en: 'You do not have permission to perform this action.' },

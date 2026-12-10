@@ -1,0 +1,111 @@
+.velica-grading-workspace {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+}
+
+.velica-grading-workspace > * {
+  min-width: 0;
+}
+
+.velica-grading-nav {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--velica-border);
+  border-radius: var(--radius-lg);
+  background: var(--velica-bg-surface);
+}
+
+@media (min-width: 992px) and (min-height: 650px) {
+  .velica-grading-nav--sticky {
+    position: sticky;
+    top: 56px;
+    z-index: 5;
+  }
+}
+
+.velica-grading-nav-header,
+.velica-grading-nav-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.velica-grading-nav-header {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.velica-grading-question-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-height: 108px;
+  padding: 3px;
+  overflow-y: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.velica-grading-nav [data-status='auto'] {
+  --grading-tone: var(--velica-info-text);
+  --grading-bg: var(--velica-info-bg);
+}
+
+.velica-grading-nav [data-status='ready'] {
+  --grading-tone: var(--velica-success-text);
+  --grading-bg: var(--velica-success-bg);
+}
+
+.velica-grading-nav [data-status='pending'] {
+  --grading-tone: var(--velica-warning-text);
+  --grading-bg: var(--velica-warning-bg);
+}
+
+.velica-grading-question-grid button {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 1px solid var(--velica-border);
+  border-radius: var(--radius-md);
+  background: var(--grading-bg);
+  color: var(--grading-tone);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.velica-grading-question-grid button:hover,
+.velica-grading-question-grid button[aria-current] {
+  border-color: var(--velica-border-focus);
+}
+
+.velica-grading-question-grid button[aria-current] {
+  box-shadow: inset 0 0 0 1px var(--velica-border-focus);
+}
+
+.velica-grading-question-grid button:focus-visible {
+  outline: 2px solid var(--velica-border-focus);
+  outline-offset: 1px;
+}
+
+.velica-grading-nav-legend {
+  color: var(--velica-text-secondary);
+  font-size: var(--velica-font-xs);
+}
+
+.velica-grading-nav-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.velica-grading-nav-legend span::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--grading-tone);
+  content: '';
+}

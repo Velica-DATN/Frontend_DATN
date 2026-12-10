@@ -2006,3 +2006,20 @@ Sổ điểm đang khóa.|The gradebook is locked.
 Điểm đã công bố.|Grades have been released.
 Gán bài đánh giá vào cột điểm thành phần tại sổ điểm.|Map assessments to grade components in the gradebook.
 Cột điểm lấy kết quả chính thức của các bài đã gán. Quyền xem cột điểm và điểm tổng kết được thiết lập riêng tại đây.|Components use official grades from mapped assessments. Set visibility for components and final grades separately in the gradebook.
+Từ điểm|Minimum score
+Đến điểm|Maximum score
+Để trống nếu mức này dùng một điểm cố định. Các khoảng không được trùng nhau.|Leave blank for a fixed score. Score ranges must not overlap.
+Điểm trong khoảng {min}–{max}|Score between {min} and {max}
+Điểm đã chấm: {score}|Awarded score: {score}
+Chọn mức theo mô tả, sau đó nhập điểm trong khoảng của mức đó.|Select a performance level based on its description, then enter a score within its range.
+Các khoảng điểm trong cùng một tiêu chí không được trùng nhau.|Score ranges within the same criterion must not overlap.
+Mỗi tiêu chí cần tên, điểm tối đa dương và ít nhất hai mức trong thang điểm.|Each criterion needs a name, a positive maximum score, and at least two levels with valid score bounds.
+Điểm chấm tự động: {score}/{max}|Automatically scored: {score}/{max}
+Tổng điểm tạm: {score}/{max}|Provisional total: {score}/{max}
+Điểm tạm chưa đủ tiêu chí|Provisional total pending rubric scores
+Điều hướng câu hỏi|Question navigation
+Câu {number}/{total}|Question {number}/{total}
+Cần chấm|Needs grading
+Đã đủ tiêu chí|Rubric complete
+Cần chấm ({count})|Needs grading ({count})
+Không còn câu tự luận cần chấm.|No written responses left to grade.

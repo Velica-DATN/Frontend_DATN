@@ -436,7 +436,7 @@ export const RubricEditorPage: React.FC = () => {
                                     className="p-3 bg-light rounded-2 border d-flex flex-col gap-2"
                                   >
                                     <Row gutter={[12, 8]} align="bottom">
-                                      <Col xs={24} sm={10}>
+                                      <Col xs={24} sm={9}>
                                         <Form.Item
                                           {...restLField}
                                           name={[lName, 'label']}
@@ -447,18 +447,29 @@ export const RubricEditorPage: React.FC = () => {
                                           <Input placeholder={translateUI("Ví dụ: Xuất sắc (100%), Đạt (75%),...")} />
                                         </Form.Item>
                                       </Col>
-                                      <Col xs={24} sm={6}>
+                                      <Col xs={12} sm={5}>
+                                        <Form.Item
+                                          {...restLField}
+                                          name={[lName, 'minScore']}
+                                          label={translateUI('Từ điểm')}
+                                          tooltip={translateUI('Để trống nếu mức này dùng một điểm cố định. Các khoảng không được trùng nhau.')}
+                                          className="mb-0"
+                                        >
+                                          <InputNumber min={0} step={0.01} className="w-100" />
+                                        </Form.Item>
+                                      </Col>
+                                      <Col xs={12} sm={5}>
                                         <Form.Item
                                           {...restLField}
                                           name={[lName, 'score']}
-                                          label={translateUI("Điểm đạt")}
+                                          label={translateUI('Đến điểm')}
                                           rules={[{ required: true, message: translateUI("Nhập điểm") }]}
                                           className="mb-0"
                                         >
-                                          <InputNumber min={0} max={100} step={0.25} className="w-100" />
+                                          <InputNumber min={0} step={0.01} className="w-100" />
                                         </Form.Item>
                                       </Col>
-                                      <Col xs={24} sm={8} className="d-flex justify-end">
+                                      <Col xs={24} sm={5} className="d-flex justify-end">
                                         {levelFields.length > 1 && (
                                           <Button
                                             danger
