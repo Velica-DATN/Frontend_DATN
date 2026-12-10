@@ -8,6 +8,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { assessmentService, gradingService } from '../../../api/services';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { Submission } from '../../../interfaces/velica.interfaces';
+import { AssessmentBackFooter } from './AssessmentBackFooter';
+import { studentAssessmentTypeLabel } from './StudentAssessmentRow';
 import './studentAssessment.css';
 
 export const AssessmentSubmission = () => {
@@ -18,8 +20,9 @@ export const AssessmentSubmission = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [released, setReleased] = useState(false);
-  const [summary, setSummary] = useState<Awaited<ReturnType<typeof assessmentService.getMyProctoringSummary>>>(null);
+  const [assessment, setAssessment] = useState<Awaited<ReturnType<typeof assessmentService.getStudentDetails>> | null>(null);
+  const released = Boolean(assessment?.gradesPublishedAt);
+  const [summary, setSummary] = useState<Awaited<ReturnType<typeof assessmentService.getMyProctoringSummary>> | undefined>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,8 +33,8 @@ export const AssessmentSubmission = () => {
       .then(([entries, observations, assessment]) => {
         if (cancelled) return;
         setSubmission(entries.find((entry) => entry.assessmentId === id) ?? null);
-        setSummary(observations ?? null);
-        setReleased(Boolean(assessment?.gradesPublishedAt));
+        setSummary(observations);
+        setAssessment(assessment);
       })
       .catch(() => { if (!cancelled) setError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -41,7 +44,7 @@ export const AssessmentSubmission = () => {
   if (loading) return <LoadingState label={translateUI("Đang tải biên nhận")} variant="page" />;
 
   return (
-    <section className="velica-workspace">
+    <section className="velica-workspace velica-student-receipt">
       <DetailHeading title={submission?.assessmentTitle ?? translateUI('Biên nhận bài nộp')} currentLabel={translateUI('Biên nhận bài nộp')}
         parent={{ to: ROUTE_PATHS.STUDENT.ASSESSMENTS, label: 'Bài thi & kiểm tra' }}
         metadata={submission && !error && <StatusBadge status="SUBMITTED" />}
@@ -54,6 +57,9 @@ export const AssessmentSubmission = () => {
         : <div className="velica-exam-summary-grid">
           <Card size="small" className="velica-reading-panel" title={<h2>{translateUI('Đã nhận bài nộp')}</h2>}>
             <Descriptions column={{ xs: 1, md: 2 }} layout="vertical" size="small" items={[
+              { key: 'candidate', label: translateUI('Họ và tên sinh viên'), children: submission.studentName },
+              { key: 'type', label: translateUI('Loại bài thi'), children: assessment
+                ? translateUI(studentAssessmentTypeLabel(assessment.type)) : '—' },
               { key: 'date', label: translateUI('Thời điểm nộp'), children: new Date(submission.submittedAt).toLocaleString(uiLocale) },
               { key: 'score', label: translateUI('Điểm'), children: released && submission.score != null
                 ? <strong>{submission.score} / {submission.maxScore}</strong> : <StatusBadge status="UNPUBLISHED" /> },
@@ -63,11 +69,21 @@ export const AssessmentSubmission = () => {
             {!released && <Alert className="mt-3" type="info" message={translateUI('Điểm sẽ hiển thị sau khi giảng viên công bố.')} />}
           </Card>
           <Card size="small" className="velica-reading-panel" title={<h2>{translateUI('Tóm tắt giám sát')}</h2>}>
-            {summary === null ? translateUI('Tóm tắt sẽ có sau khi ca thi kết thúc.') : summary.length
-              ? <ul className="mb-0">{summary.map((item) => <li key={item.id}>{new Date(item.observedAt).toLocaleString(uiLocale)} · {translateUI(item.label)}</li>)}</ul>
-              : translateUI('Không có quan sát được công bố cho lượt thi này.')}
+            {assessment?.enableProctoring === false ? translateUI('Ca thi này không bật giám sát.')
+              : summary === undefined ? translateUI('Không thể tải tóm tắt giám sát.')
+              : summary === null ? translateUI('Tóm tắt sẽ có sau khi ca thi kết thúc.')
+              : <>
+                <div className="velica-exam-observation-count">
+                  <strong>{summary.length.toLocaleString(uiLocale)}</strong>
+                  <span>{translateUI('Tín hiệu giám sát đã công bố')}</span>
+                </div>
+                {summary.length > 0 && <ul className="mt-3 mb-0">{summary.map((item) =>
+                  <li key={item.id}>{new Date(item.observedAt).toLocaleString(uiLocale)} · {translateUI(item.label)}</li>
+                )}</ul>}
+              </>}
           </Card>
         </div>}
+      <AssessmentBackFooter />
     </section>
   );
 };

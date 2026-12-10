@@ -5,12 +5,13 @@ import { Bookmark, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Col, Input, Modal, Progress, Radio, Result, Row, Space, Typography } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
-import { assessmentService, gradingService } from '../../../api/services';
+import { assessmentService, gradingService, userService } from '../../../api/services';
 import { Assessment, ExamAttempt, Question } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { TimerDisplay } from '../../../components/velica/TimerDisplay/TimerDisplay';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import { answerSelection, QuestionOptionLabel, QuestionPrompt } from '../../../components/velica/QuestionView/QuestionView';
+import { studentAssessmentTypeLabel } from './StudentAssessmentRow';
 import logoImg from '../../../assets/logo.png';
 import './studentAssessment.css';
 
@@ -272,12 +273,23 @@ export const AssessmentTaking = () => {
     label: <QuestionOptionLabel type={question.type} index={index} text={option.text} />, value: option.id,
   })) ?? [];
 
+  const candidate = userService.getSessionUser()?.fullName;
+  const examType = translateUI(studentAssessmentTypeLabel(assessment.type));
+
   return (
     <>
       <header className="velica-exam-toolbar">
         <div className="velica-exam-toolbar-inner">
           <img className="velica-exam-logo" src={logoImg} alt="Velica" width={36} height={36} />
-          <SystemTooltip title={assessment.title}><h1 className="velica-exam-title">{assessment.title}</h1></SystemTooltip>
+          <div className="velica-exam-identity">
+            <SystemTooltip title={assessment.title}><h1 className="velica-exam-title">{assessment.title}</h1></SystemTooltip>
+            <div className="velica-exam-identity-meta">
+              <span>{examType}</span>
+              {candidate && <SystemTooltip title={candidate}>
+                <span className="velica-exam-candidate">{candidate}</span>
+              </SystemTooltip>}
+            </div>
+          </div>
           <div className="velica-exam-toolbar-actions">
             {questions.length > 0 && <Button className="velica-exam-nav-link" href="#exam-question-navigation">{translateUI('Câu hỏi')}</Button>}
             <TimerDisplay totalSeconds={remaining} size="md" />

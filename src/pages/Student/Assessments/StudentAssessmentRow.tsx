@@ -14,9 +14,11 @@ const assessmentTypes: Record<string, string> = {
   FINAL: 'Cuối kỳ', ASSIGNMENT: 'Bài tập lớn', PRACTICE: 'Luyện tập',
 };
 
+export const studentAssessmentTypeLabel = (type: Assessment['type']) => assessmentTypes[type] ?? type;
+
 export function StudentAssessmentName({ assessment, showClass }: { assessment: Assessment; showClass?: boolean }) {
   const { t } = useI18n();
-  const type = t(assessmentTypes[assessment.type] ?? assessment.type);
+  const type = t(studentAssessmentTypeLabel(assessment.type));
   const className = showClass ? assessment.className : undefined;
   return <SystemTooltip title={<div>
     <strong>{assessment.title}</strong>

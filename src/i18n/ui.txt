@@ -2045,3 +2045,7 @@ Hệ thống sẽ đồng bộ câu trả lời trước khi nộp.|Answers will
 Đang lưu|Saving
 Đã lưu lúc {time}|Saved at {time}
 Lưu ngay|Save now
+Loại bài thi|Assessment type
+Ca thi này không bật giám sát.|Monitoring was disabled for this exam.
+Không thể tải tóm tắt giám sát.|Unable to load the monitoring summary.
+Tín hiệu giám sát đã công bố|Disclosed monitoring signals

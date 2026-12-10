@@ -35,6 +35,7 @@ import { Submission, Assessment, Question } from '../../../interfaces/velica.int
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { QUESTION_TYPE } from '../../../constants/assessmentConstants';
 import { SubmittedPaper } from '../../../components/velica/QuestionView/SubmittedQuestion';
+import { AssessmentBackFooter } from './AssessmentBackFooter';
 import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/GradeAppealModal';
 
 const { Title, Text, Paragraph } = Typography;
@@ -93,6 +94,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
           <Typography.Paragraph>{translateUI('Điểm sẽ hiển thị sau khi giảng viên công bố.')}</Typography.Paragraph>
           <Typography.Text type="secondary">{translateUI('Nộp lúc')} {new Date(submission.submittedAt).toLocaleString(uiLocale)}</Typography.Text>
         </Card>
+        <AssessmentBackFooter />
       </section>
     );
   }
@@ -200,6 +202,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
           showAnswers={Boolean(assessment?.showCorrectAnswers)} responseLabel={translateUI("Câu trả lời của bạn")} />}
 
       {/* Grade Appeal Request Modal */}
+      <AssessmentBackFooter receiptAssessmentId={fromReceipt ? submission.assessmentId : undefined} />
       <GradeAppealModal
         open={appealModalOpen}
         onClose={() => setAppealModalOpen(false)}

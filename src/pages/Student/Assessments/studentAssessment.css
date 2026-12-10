@@ -32,14 +32,65 @@
   object-fit: contain;
 }
 
-.velica-exam-title {
+.velica-exam-identity {
+  min-width: 0;
+}
+
+.velica-exam-toolbar .velica-exam-title {
   margin: 0;
   overflow: hidden;
   color: var(--velica-text-primary);
-  font-size: var(--velica-font-base);
+  font-size: var(--velica-font-md) !important;
+  line-height: 1.4;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.velica-exam-identity-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 2px;
+  color: var(--velica-text-secondary);
+  font-size: var(--velica-font-xs);
+  line-height: 1.4;
+}
+
+.velica-exam-identity-meta > :first-child {
+  flex-shrink: 0;
+}
+
+.velica-exam-candidate {
+  min-width: 0;
+  overflow: hidden;
+  border-inline-start: 1px solid var(--velica-border);
+  padding-inline-start: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.velica-assessment-back-footer {
+  display: flex;
+  align-items: center;
+  margin-block-start: 16px;
+}
+
+.velica-student-receipt .velica-reading-panel > .ant-card-head h2 {
+  margin: 0;
+  font-size: var(--velica-font-md) !important;
+  line-height: 1.4;
+}
+
+.velica-exam-observation-count {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.velica-exam-observation-count strong {
+  font-size: var(--velica-font-lg);
+  font-variant-numeric: tabular-nums;
 }
 
 .velica-exam-toolbar-actions {

@@ -1,3 +1,4 @@
+import { AssessmentBackFooter } from './AssessmentBackFooter';
 import { useI18n } from "../../../i18n/I18n";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -215,6 +216,7 @@ export const AssessmentInstructions: React.FC = () => {
           )}
         </div>
       </Card>
+      <AssessmentBackFooter />
     </div>
   );
 };
