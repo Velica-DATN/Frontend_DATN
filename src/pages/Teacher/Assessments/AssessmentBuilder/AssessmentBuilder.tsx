@@ -299,9 +299,9 @@ export const AssessmentBuilder = () => {
         ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', encodeURIComponent(classId)) + '?tab=syllabus',
       )}>{translateUI("Mở lớp học")}</Button>} />
     : <div className="velica-exam-source">
-      <Typography.Text type="secondary">Nguồn câu hỏi của {scope.classroom.code}</Typography.Text>
+      <Typography.Text type="secondary">{translateUI("Nguồn câu hỏi của")} {scope.classroom.code}</Typography.Text>
       <Typography.Text strong>{syllabus.code} · {syllabus.name}</Typography.Text>
-      <Typography.Text type="secondary">Phiên bản {syllabus.revision ?? 1} · {scope.lessons.length} bài học · {bank.length} câu khả dụng</Typography.Text>
+      <Typography.Text type="secondary">{translateUI("Phiên bản")} {syllabus.revision ?? 1} · {scope.lessons.length} {translateUI("bài học ·")} {bank.length} {translateUI("câu khả dụng")}</Typography.Text>
     </div>;
   const showPreview = () => {
     setPreviewIndex(0);
@@ -394,21 +394,24 @@ export const AssessmentBuilder = () => {
                 ['allowBackNavigation', 'Cho phép quay lại câu trước'],
                 ['enableProctoring', 'Ghi nhận tín hiệu chuyển tab'],
               ] as const).map(([field, label]) => <Form.Item key={field} name={field} valuePropName="checked" className="mb-2">
-                <Checkbox>{label}</Checkbox>
+                <Checkbox>{translateUI(label)}</Checkbox>
               </Form.Item>)}
-              <Typography.Text type="secondary">Tín hiệu chuyển tab dùng để giảng viên đối chiếu và không tự trừ điểm.</Typography.Text>
+              <Typography.Text type="secondary">{translateUI("Tín hiệu chuyển tab dùng để giảng viên đối chiếu và không tự trừ điểm.")}</Typography.Text>
             </section>
             <section>
-              <Typography.Title level={5}>{translateUI("Sau khi công bố điểm")}</Typography.Title>
+              <Typography.Title level={5}>{translateUI("Kết quả và quyền xem")}</Typography.Title>
+              <Typography.Paragraph type="secondary">
+                {translateUI('Sau khi ca thi đóng và chấm xong, giảng viên công bố điểm thủ công từ trang Kết quả.')}
+              </Typography.Paragraph>
               <Form.Item name="resultAccess" label={translateUI("Sinh viên được xem")}
-                extra="Đáp án và lời giải chỉ mở khi kết quả đã công bố và các ca dùng chung phiên bản đề đã đóng.">
+                extra={translateUI('Đáp án và lời giải chỉ mở khi kết quả đã công bố và các ca dùng chung phiên bản đề đã đóng.')}>
                 <Select options={resultOptions.map((option) => ({ ...option, label: translateUI(option.label) }))} />
               </Form.Item>
             </section>
           </Space>
         </Card>
       </Form>
-      {step === 1 && !initializing && !loadError && <Card title={`${questions.length} câu · ${total.toFixed(2)} / ${maxScore} điểm`}>
+      {step === 1 && !initializing && !loadError && <Card title={translateUI("{count} câu · {points} / {maximum} điểm", { count: questions.length, points: total.toFixed(2), maximum: maxScore })}>
         {!locked && <div className="mb-3">{sourceSummary ??
           <Alert type="info" message={translateUI("Chọn lớp để xác định ngân hàng câu hỏi.")}
             action={<Button size="small" onClick={() => setStep(0)}>{translateUI("Chọn lớp")}</Button>} />}</div>}
@@ -428,18 +431,18 @@ export const AssessmentBuilder = () => {
           }}>{translateUI("Chia đều điểm")}</Button>}
         </Space>}
         {!locked && questions.length > 0 && Math.abs(total - maxScore) > 0.0001 &&
-          <Alert className="mb-3" type="warning" message={`Đã phân ${total.toFixed(2)}/${maxScore} điểm`}
+          <Alert className="mb-3" type="warning" message={translateUI("Đã phân {points}/{maximum} điểm", { points: total.toFixed(2), maximum: maxScore })}
             description={translateUI("Chỉnh điểm từng câu hoặc dùng Chia đều điểm để khớp thang điểm của đề.")} />}
         <RecordTable<Question> embedded keepHorizontal rowKey="id" dataSource={questions} pagination={false} scroll={{ x: 720 }}
           locale={{ emptyText: translateUI("Chưa chọn câu hỏi cho đề.") }} columns={[
             { title: 'Câu', render: (_, item) => <MathRenderer content={item.content} /> },
             { title: 'Phân loại', width: 116, render: (_, item) => <Space wrap><Tag>{typeNames[item.type]}</Tag>{getClo(item) && <Tag>{getClo(item)}</Tag>}</Space> },
             { title: 'Điểm', align: 'right', className: 'velica-table-number', width: 92, render: (_, item) => locked ? points[item.id] : (
-              <InputNumber aria-label={`Điểm câu ${item.id}`} min={0} max={maxScore} precision={2} value={points[item.id] ?? 0}
+              <InputNumber aria-label={translateUI("Điểm câu {number}", { number: item.id })} min={0} max={maxScore} precision={2} value={points[item.id] ?? 0}
                 onChange={(value) => setPoints((current) => ({ ...current, [item.id]: value ?? 0 }))} />
             ) },
             { title: 'Rubric', width: 160, render: (_, item) => item.type === QUESTION_TYPE.ESSAY &&
-              <Select aria-label={`Rubric câu ${item.id}`} placeholder={translateUI("Chọn rubric")} disabled={locked}
+              <Select aria-label={translateUI("Rubric câu {number}", { number: item.id })} placeholder={translateUI("Chọn rubric")} disabled={locked}
                 value={item.gradingConfig?.rubricId ?? item.rubricId} style={{ width: '100%' }}
                 options={rubrics.map((rubric) => ({ value: rubric.id, label: rubric.title }))}
                 onChange={(rubricId) => setQuestions((current) => current.map((question) => question.id === item.id
@@ -461,7 +464,7 @@ export const AssessmentBuilder = () => {
           { key: 'class', label: translateUI("Lớp"), children: classroom?.name ?? 'Chưa chọn lớp' },
           { key: 'syllabus', label: translateUI("Đề cương"), children: syllabus ? `${syllabus.code} · ${syllabus.name} (v${syllabus.revision ?? 1})` : '—' },
           { key: 'exam', label: translateUI("Tên đề"), children: title || 'Chưa đặt tên' },
-          { key: 'points', label: translateUI("Số câu và điểm"), children: `${questions.length} câu · ${total.toFixed(2)} / ${maxScore}` },
+          { key: 'points', label: translateUI("Số câu và điểm"), children: translateUI("{count} câu · {points} / {maximum}", { count: questions.length, points: total.toFixed(2), maximum: maxScore }) },
           { key: 'schedule', label: translateUI('Lịch thi'), children: translateUI('{start} – {end} · {minutes} phút', {
             start: formatSchedule(opens), end: formatSchedule(closes), minutes: duration,
           }) },
@@ -484,7 +487,7 @@ export const AssessmentBuilder = () => {
         <Space wrap className="mt-3">
           <Button type={!locked && reviewedVersion !== reviewVersion ? 'primary' : 'default'} disabled={!questions.length} onClick={showPreview}>{translateUI("Xem thử bài thi")}</Button>
           {!locked && questions.length > 0 && reviewedVersion !== reviewVersion &&
-            <Typography.Text type="secondary">Xem thử đề hiện tại trước khi xuất bản.</Typography.Text>}
+            <Typography.Text type="secondary">{translateUI("Xem thử đề hiện tại trước khi xuất bản.")}</Typography.Text>}
         </Space>
       </Card>}
       {!initializing && !loadError && !locked && <Space wrap>
@@ -497,7 +500,7 @@ export const AssessmentBuilder = () => {
         })}>{translateUI("Xuất bản")}</Button>}
       </Space>}
       <Modal title={swap ? translateUI("Đổi câu cùng tiêu chí") : translateUI("Chọn câu hỏi từ ngân hàng")} open={picker} width={850}
-        onCancel={() => setPicker(false)} onOk={applySelection} okText={swap ? 'Đổi câu' : `Thêm ${selected.length} câu`}
+        onCancel={() => setPicker(false)} onOk={applySelection} okText={swap ? translateUI("Đổi câu") : `Thêm ${selected.length} câu`}
         cancelText={translateUI("Hủy")} okButtonProps={{ disabled: !selected.length }}>
         <Space wrap className="mb-3">
           <Input.Search aria-label={translateUI("Tìm câu hỏi")} placeholder={translateUI("Tìm mã hoặc nội dung")} value={query} onChange={(event) => setQuery(event.target.value)} />

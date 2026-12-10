@@ -47,7 +47,7 @@ export const GradeReviews: React.FC = () => {
             {title}
           </Text>
           <span className="velica-cell-desc d-block text-truncate">
-            Thời gian nộp đơn: {record.createdAt.replace('T', ' ').slice(0, 16)}
+            {translateUI("Thời gian nộp đơn:")} {record.createdAt.replace('T', ' ').slice(0, 16)}
           </span>
         </div>
       ),
@@ -107,14 +107,14 @@ export const GradeReviews: React.FC = () => {
       width: 176,
       ellipsis: true,
       render: (resp?: string, record?: GradeAppeal) => (
-        <Tooltip title={resp || 'Đang chờ giảng viên xem lại bài thi và chấm điểm...'} placement="topLeft">
+        <Tooltip title={resp || translateUI("Đang chờ giảng viên xem lại bài thi và chấm điểm...")} placement="topLeft">
           <span
             className={`cursor-pointer text-truncate d-block ${
               resp ? 'velica-score-high font-semibold' : 'velica-cell-desc'
             }`}
             onClick={() => record && handleOpenDetail(record)}
           >
-            {resp || 'Chờ giảng viên chấm lại...'}
+            {resp || translateUI("Chờ giảng viên chấm lại...")}
           </span>
         </Tooltip>
       ),
@@ -159,7 +159,7 @@ export const GradeReviews: React.FC = () => {
         title={
           <div className="d-flex items-center gap-2">
             <ShieldCheck size={18} className="text-brand-color" />
-            <span className="font-bold">Chi tiết Đơn đề nghị Phúc khảo</span>
+            <span className="font-bold">{translateUI("Chi tiết Đơn đề nghị Phúc khảo")}</span>
           </div>
         }
         open={drawerOpen}
@@ -176,24 +176,24 @@ export const GradeReviews: React.FC = () => {
                     {selectedAppeal.assessmentTitle}
                   </span>
                   <div className="text-xs text-muted-color">
-                    Thời gian gửi đơn: {selectedAppeal.createdAt.replace('T', ' ').slice(0, 16)}
+                    {translateUI("Thời gian gửi đơn:")} {selectedAppeal.createdAt.replace('T', ' ').slice(0, 16)}
                   </div>
                 </div>
                 <StatusBadge status={selectedAppeal.status} size="sm" />
               </div>
 
               <div className="d-flex items-center justify-between pt-2 border-top text-xs">
-                <span>Điểm bài thi ban đầu:</span>
+                <span>{translateUI("Điểm bài thi ban đầu:")}</span>
                 <strong className="text-primary-color fs-14">
-                  {selectedAppeal.currentScore} / {selectedAppeal.maxPoints} đ
+                  {selectedAppeal.currentScore} / {selectedAppeal.maxPoints} {translateUI("đ")}
                 </strong>
               </div>
 
               {selectedAppeal.updatedScore !== undefined && (
                 <div className="d-flex items-center justify-between pt-1.5 text-xs text-success-color font-bold">
-                  <span>Điểm số sau chấm lại:</span>
+                  <span>{translateUI("Điểm số sau chấm lại:")}</span>
                   <span className="fs-15 text-success">
-                    {selectedAppeal.updatedScore} / {selectedAppeal.maxPoints} đ
+                    {selectedAppeal.updatedScore} / {selectedAppeal.maxPoints} {translateUI("đ")}
                   </span>
                 </div>
               )}
@@ -203,7 +203,7 @@ export const GradeReviews: React.FC = () => {
               <div className="p-2.5 bg-brand-light border border-brand-subtle rounded-2 text-2xs text-brand-color d-flex items-center gap-2">
                 <ShieldCheck size={16} className="flex-shrink-0" />
                 <span>
-                  Điểm số sau phúc khảo đã được tự động đồng bộ vào <strong>Bảng điểm học phần</strong> và lưu vết lịch sử kiểm toán dạng <strong>[Phúc khảo]</strong> minh bạch.
+                  {translateUI('Điểm sau phúc khảo đã được cập nhật vào bảng điểm học phần và lưu trong nhật ký kiểm toán.')}
                 </span>
               </div>
             )}
@@ -212,7 +212,7 @@ export const GradeReviews: React.FC = () => {
             <div className="p-3 bg-white border rounded-3">
               <div className="d-flex items-center gap-2 text-xs font-bold text-secondary-color text-uppercase mb-1.5">
                 <MessageSquare size={14} className="text-warning-color" />
-                <span>Lý do đề nghị phúc khảo của Bạn:</span>
+                <span>{translateUI("Lý do đề nghị phúc khảo của Bạn:")}</span>
               </div>
               <div className="text-xs text-primary-color p-2.5 bg-light rounded-2 border lh-base">
                 {selectedAppeal.reason}
@@ -245,14 +245,14 @@ export const GradeReviews: React.FC = () => {
                       : 'text-primary-color'
                   }
                 >
-                  Kết quả chấm lại & Nhận xét từ Giảng viên:
+                  {translateUI("Kết quả chấm lại & Nhận xét từ Giảng viên:")}
                 </span>
               </div>
 
               <div className="text-xs text-primary-color p-2 bg-white rounded-2 border lh-base mt-2">
                 {selectedAppeal.teacherResponse || (
                   <span className="text-muted-color italic">
-                    Giảng viên đang tiếp nhận đơn và sẽ xem lại bài thi của bạn để chấm lại điểm số nếu cần thiết.
+                    {translateUI("Giảng viên đang tiếp nhận đơn và sẽ xem lại bài thi của bạn để chấm lại điểm số nếu cần thiết.")}
                   </span>
                 )}
               </div>

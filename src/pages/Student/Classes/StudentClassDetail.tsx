@@ -157,7 +157,7 @@ export const StudentClassDetail: React.FC = () => {
             <span className="velica-cell-title">{title}</span>
           </Tooltip>
           <span className="velica-cell-desc-single text-xs">
-            Trọng số: <strong>{record.weight}%</strong> • {record.totalQuestions} {translateUI("câu hỏi")}
+            {translateUI("Trọng số:")} <strong>{record.weight}%</strong> • {record.totalQuestions} {translateUI("câu hỏi")}
           </span>
         </div>
       ),
@@ -235,7 +235,7 @@ export const StudentClassDetail: React.FC = () => {
           );
         }
 
-        return <span className="text-xs text-muted-color">Chưa mở</span>;
+        return <span className="text-xs text-muted-color">{translateUI("Chưa mở")}</span>;
       },
     },
   ];
@@ -291,13 +291,13 @@ export const StudentClassDetail: React.FC = () => {
   return (
     <div className="animate-fade-in">
       {/* 1. Back button row */}
-      <DetailHeading title={currentClass?.name ?? 'Chi tiết lớp'}
+      <DetailHeading title={currentClass?.name ?? translateUI("Chi tiết lớp")}
         parent={{ to: ROUTE_PATHS.STUDENT.CLASSES, label: 'Lớp học' }}
         metadata={currentClass && <><Tag>{currentClass.code}</Tag><Text type="secondary">{currentClass.teacherName}</Text></>} />
       {loadErrors.length > 0 && <Alert type="error" className="mb-3"
-        message={'Không thể tải ' + loadErrors.join(', ') + '.'}
+        message={translateUI('Không thể tải {section}', { section: loadErrors.map((item) => translateUI(item)).join(', ') })}
         action={<Button size="small" onClick={() => setLoadAttempt((value) => value + 1)}>{translateUI("Thử lại")}</Button>} />}
-      {!currentClass && !loading && !loadErrors.length && <Typography.Paragraph>Không tìm thấy lớp trong danh sách của bạn.</Typography.Paragraph>}
+      {!currentClass && !loading && !loadErrors.length && <Typography.Paragraph>{translateUI("Không tìm thấy lớp trong danh sách của bạn.")}</Typography.Paragraph>}
 
       {/* 3. Class Tabs */}
       {loading ? <LoadingState label={translateUI("Đang tải dữ liệu lớp học")} /> : currentClass && <Tabs
@@ -337,11 +337,11 @@ export const StudentClassDetail: React.FC = () => {
             label: (
               <span className="d-flex items-center gap-2">
                 <Award size={16} />
-                <span>Bảng điểm môn học</span>
+                <span>{translateUI("Bảng điểm môn học")}</span>
               </span>
             ),
             children: (
-              <Card title={book?.total != null ? `Điểm tổng kết: ${book.total.toFixed(2)} / ${book.scale}` : 'Điểm tổng kết chưa công bố'}>
+              <Card title={book?.total != null ? translateUI("Điểm tổng kết: {score} / {maximum}", { score: book.total.toFixed(2), maximum: book.scale }) : translateUI('Điểm tổng kết chưa công bố')}>
                 <RecordTable embedded rowKey="no" scroll={{ x: 365 }} dataSource={book?.marks ?? []} pagination={false}
                   locale={{ emptyText: 'Chưa có cột điểm công khai.' }}
                   columns={[
@@ -352,7 +352,7 @@ export const StudentClassDetail: React.FC = () => {
                 <Typography.Title level={5} className="mt-4">{translateUI("Tiến độ chuẩn đầu ra")}</Typography.Title>
                 <List dataSource={book?.clo ?? []} locale={{ emptyText: 'Chưa có chuẩn đầu ra để theo dõi.' }}
                   renderItem={(clo) => <List.Item>
-                    <List.Item.Meta title={clo.code} description={clo.count ? `${clo.count} lượt câu có điểm chính thức` : undefined} />
+                    <List.Item.Meta title={clo.code} description={clo.count ? translateUI("{count} lượt câu có điểm chính thức", { count: clo.count }) : undefined} />
                     <Tag color={clo.attainment === null ? 'default' : clo.attainment >= CLO_MASTERY_THRESHOLD ? 'success' : 'warning'}>
                       {clo.attainment === null ? translateUI("Chưa có dữ liệu") : `${(clo.attainment * 100).toFixed(1)}%`}
                     </Tag>
@@ -365,7 +365,7 @@ export const StudentClassDetail: React.FC = () => {
             label: (
               <span className="d-flex items-center gap-2">
                 <Users size={16} />
-                <span>Thành viên lớp ({activeClassMembers.length})</span>
+                <span>{translateUI('Thành viên lớp ({count})', { count: activeClassMembers.length })}</span>
               </span>
             ),
             children: (
@@ -382,7 +382,7 @@ export const StudentClassDetail: React.FC = () => {
                     />
                   </div>
                   <div className="text-xs text-secondary-color">
-                    Giảng viên phụ trách: <strong>{currentClass?.teacherName}</strong> • Tổng số: <strong>{activeClassMembers.length} thành viên</strong>
+                    {translateUI("Giảng viên phụ trách:")} <strong>{currentClass?.teacherName}</strong> {translateUI("• Tổng số:")} <strong>{activeClassMembers.length} {translateUI("thành viên")}</strong>
                   </div>
                 </div>
                 <RecordTable embedded
@@ -405,9 +405,9 @@ export const StudentClassDetail: React.FC = () => {
           <div className="d-flex items-center gap-2">
             <History size={18} className="text-purple" />
             <div>
-              <div className="velica-drawer-title">Minh Bạch Lịch Sử Chỉnh Sửa Điểm Của Bạn</div>
+              <div className="velica-drawer-title">{translateUI("Minh Bạch Lịch Sử Chỉnh Sửa Điểm Của Bạn")}</div>
               <div className="velica-drawer-subtitle">
-                Mọi điều chỉnh điểm số thành phần của bạn đều được lưu vết minh bạch kèm lý do từ Giảng viên.
+                {translateUI("Mọi điều chỉnh điểm số thành phần của bạn đều được lưu vết minh bạch kèm lý do từ Giảng viên.")}
               </div>
             </div>
           </div>
@@ -418,7 +418,7 @@ export const StudentClassDetail: React.FC = () => {
       >
         {gradeAudits.length === 0 ? (
           <div className="py-5 text-center text-muted-color">
-            Chưa có lần điều chỉnh điểm nào từ giảng viên cho môn học này.
+            {translateUI("Chưa có lần điều chỉnh điểm nào từ giảng viên cho môn học này.")}
           </div>
         ) : (
           <RecordTable embedded
@@ -475,9 +475,9 @@ export const StudentClassDetail: React.FC = () => {
                 render: (_: unknown, r: GradeAuditLog) => (
                   <div className="text-xs">
                     <del className="text-muted-color">{r.oldScore !== null ? `${r.oldScore}đ` : '—'}</del>
-                    <span className="visually-hidden"> thành </span>
+                    <span className="visually-hidden"> {translateUI("thành")} </span>
                   <ArrowRight size={13} className="mx-1 text-muted-color" aria-hidden />
-                    <strong className="text-brand-color">{r.newScore}đ</strong>
+                    <strong className="text-brand-color">{r.newScore}{translateUI("đ")}</strong>
                   </div>
                 ),
               },
@@ -487,7 +487,7 @@ export const StudentClassDetail: React.FC = () => {
                 render: (_: unknown, r: GradeAuditLog) => (
                   <div className="text-xs">
                     <div className="text-2xs text-muted-color mb-0.5">
-                      Giảng viên: <strong className="text-dark">{r.changedBy}</strong>
+                      {translateUI("Giảng viên:")} <strong className="text-dark">{r.changedBy}</strong>
                     </div>
                     <div className="text-secondary-color">
                       <em>"{r.reason}"</em>

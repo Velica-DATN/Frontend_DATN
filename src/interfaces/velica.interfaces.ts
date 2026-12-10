@@ -340,6 +340,7 @@ export interface ExamOperationParticipant {
   attemptId?: string;
   status: 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED';
   startedAt?: string;
+  cutoffAt?: string;
   acceptedAt?: string;
   submittedAt?: string;
   lastSeenAt?: string;

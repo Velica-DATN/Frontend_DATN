@@ -80,10 +80,10 @@ export const LessonList: React.FC = () => {
       };
       if (editingLesson) {
         await classService.updateLesson(editingLesson.id, payload);
-        message.success('Cập nhật chủ đề theo đề cương thành công!');
+        message.success(translateUI("Cập nhật chủ đề theo đề cương thành công!"));
       } else {
         await classService.createLesson(payload);
-        message.success('Tạo chủ đề mới cho đề cương thành công!');
+        message.success(translateUI("Tạo chủ đề mới cho đề cương thành công!"));
       }
       setIsModalOpen(false);
       loadData();
@@ -94,7 +94,7 @@ export const LessonList: React.FC = () => {
   const handleDelete = useCallback(
     async (id: string) => {
       await classService.deleteLesson(id);
-      message.success('Đã xóa chủ đề khỏi đề cương.');
+      message.success(translateUI("Đã xóa chủ đề khỏi đề cương."));
       loadData();
     },
     [loadData]
@@ -136,7 +136,7 @@ export const LessonList: React.FC = () => {
               className="velica-cell-title text-left bg-transparent border-0 p-0 cursor-pointer hover:text-brand-color transition-colors font-semibold w-full"
               onClick={() => navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id), { state: { syllabusId: selectedSyllabus } })}
               title={title}
-              aria-label={`Xem chi tiết chủ đề: ${title}`}
+              aria-label={translateUI("Xem chi tiết chủ đề: {name}", { name: title })}
             >
               {title}
             </button>
@@ -161,11 +161,11 @@ export const LessonList: React.FC = () => {
             onClick={() =>
               navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', record.syllabusId))
             }
-            title="Bấm để xem chi tiết Đề cương học phần này"
-            aria-label={`Mở đề cương môn học ${name || 'liên kết'}`}
+            title={translateUI("Bấm để xem chi tiết Đề cương học phần này")}
+            aria-label={translateUI("Mở đề cương môn học {name}", { name: name || 'liên kết' })}
           >
             <BookOpen size={14} className="flex-shrink-0" aria-hidden="true" />
-            <span className="truncate">{name || 'Xem đề cương'}</span>
+            <span className="truncate">{name || translateUI("Xem đề cương")}</span>
             <ExternalLink size={12} className="flex-shrink-0 text-muted-color" aria-hidden="true" />
           </button>
         ),
@@ -244,7 +244,7 @@ export const LessonList: React.FC = () => {
       {/* Prominent Syllabus Context Banner if selected */}
       {activeSyllabus && (
         <section
-          aria-label="Thông tin đề cương đang lọc"
+          aria-label={translateUI('Thông tin đề cương đang lọc')}
           className="velica-card mb-3 p-3 bg-white border rounded-3 shadow-xs d-flex justify-between items-center flex-wrap gap-3"
         >
           <div className="d-flex items-center gap-3">
@@ -263,8 +263,8 @@ export const LessonList: React.FC = () => {
                 <span className="font-bold text-primary-color fs-15">{activeSyllabus.name}</span>
               </div>
               <div className="text-xs text-secondary-color mt-0.5">
-                Đang hiển thị {filteredLessons.length} chủ đề bài giảng thuộc đề cương này •{' '}
-                {activeSyllabus.learningObjectives?.length || 0} chuẩn đầu ra CLO • Thang điểm{' '}
+                {translateUI("Đang hiển thị")} {filteredLessons.length} {translateUI("chủ đề bài giảng thuộc đề cương này •")}{' '}
+                {activeSyllabus.learningObjectives?.length || 0} {translateUI("chuẩn đầu ra CLO • Thang điểm")}{' '}
                 {activeSyllabus.scoringScale || 10}
               </div>
             </div>
@@ -275,7 +275,7 @@ export const LessonList: React.FC = () => {
                 navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', activeSyllabus.id))
               }
               className="velica-btn-action text-xs"
-              aria-label={`Xem chi tiết đề cương ${activeSyllabus.name}`}
+              aria-label={translateUI("Xem chi tiết đề cương {name}", { name: activeSyllabus.name })}
             >
               {translateUI("Xem chi tiết Đề cương này ↗")}
             </Button>
@@ -285,18 +285,18 @@ export const LessonList: React.FC = () => {
 
       {/* Search & Filter Toolbar */}
       <FilterBar initialSearch={search}
-        placeholder="Tìm kiếm theo tiêu đề chủ đề hoặc mô tả..."
+        placeholder={translateUI("Tìm kiếm theo tiêu đề chủ đề hoặc mô tả...")}
         onSearchChange={setSearch}
         onClearFilters={() => handleSyllabusFilterChange(undefined)}
         hasActiveFilters={Boolean(selectedSyllabus)}
       >
         <Select
           allowClear
-          placeholder="Lọc theo Đề cương môn học"
+          placeholder={translateUI("Lọc theo Đề cương môn học")}
           className="velica-form-col-fixed-lg"
           value={selectedSyllabus}
           onChange={handleSyllabusFilterChange}
-          aria-label="Lọc theo đề cương môn học"
+          aria-label={translateUI('Lọc theo đề cương môn học')}
         >
           {syllabi.map((s) => (
             <Select.Option key={s.id} value={s.id}>

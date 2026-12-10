@@ -370,7 +370,7 @@ export const AuditLogs: React.FC = () => {
                 <div className="d-flex items-center gap-2 px-3 py-1">
                   <FileSpreadsheet size={16} className="text-brand-color" />
                   <span className="font-semibold text-sm">
-                    Thanh Tra Sửa Điểm & Đơn Phúc Khảo ({gradeLogs.length})
+                    {translateUI('Thanh Tra Sửa Điểm & Đơn Phúc Khảo ({count})', { count: gradeLogs.length })}
                   </span>
                 </div>
               ),
@@ -381,7 +381,7 @@ export const AuditLogs: React.FC = () => {
                 <div className="d-flex items-center gap-2 px-3 py-1">
                   <Activity size={16} />
                   <span className="font-semibold text-sm">
-                    Nhật Ký Hoạt Động Toàn Hệ Thống ({systemLogs.length})
+                    {translateUI('Nhật Ký Hoạt Động Toàn Hệ Thống ({count})', { count: systemLogs.length })}
                   </span>
                 </div>
               ),
@@ -418,11 +418,11 @@ export const AuditLogs: React.FC = () => {
             </Col>
             <Col xs={12} sm={6}>
               <Card size="small" className="velica-stat-card py-1 px-2">
-                <div className="text-secondary-color text-xs font-medium">Lớp học phần biến động</div>
+                <div className="text-secondary-color text-xs font-medium">{translateUI("Lớp học phần biến động")}</div>
                 <div className="text-xl font-bold text-cyan mt-0.5">
                   {new Set(gradeLogs.map((l) => l.classId)).size}
                 </div>
-                <div className="text-2xs text-muted-color mt-0.5">Được lưu vết toàn vẹn</div>
+                <div className="text-2xs text-muted-color mt-0.5">{translateUI("Được lưu vết toàn vẹn")}</div>
               </Card>
             </Col>
           </Row>
@@ -590,8 +590,8 @@ export const AuditLogs: React.FC = () => {
               type={selectedAudit.type === 'APPEAL' ? 'info' : 'success'}
               message={
                 selectedAudit.type === 'APPEAL'
-                  ? 'Biên bản ghi nhận cập nhật điểm số sau khi thẩm định đơn phúc khảo của sinh viên'
-                  : 'Biên bản ghi nhận điều chỉnh điểm trực tiếp (Grade Override) do giảng viên thực hiện'
+                  ? translateUI("Biên bản ghi nhận cập nhật điểm số sau khi thẩm định đơn phúc khảo của sinh viên")
+                  : translateUI("Biên bản ghi nhận điều chỉnh điểm trực tiếp (Grade Override) do giảng viên thực hiện")
               }
               description={`Mọi thông tin trước và sau khi sửa đều được mã hóa đối soát, đảm bảo chuẩn minh bạch khảo thí.`}
               className="mb-4"
@@ -647,7 +647,7 @@ export const AuditLogs: React.FC = () => {
                 <strong className="text-brand-color">{selectedAudit.studentName}</strong>
               </Descriptions.Item>
               <Descriptions.Item label={translateUI("Lớp học phần")}>
-                <span>{selectedAudit.className || 'Lớp học phần chính quy'}</span>
+                <span>{selectedAudit.className || translateUI("Lớp học phần chính quy")}</span>
               </Descriptions.Item>
               <Descriptions.Item label={translateUI("Bài kiểm tra / Cột điểm")}>
                 <div>

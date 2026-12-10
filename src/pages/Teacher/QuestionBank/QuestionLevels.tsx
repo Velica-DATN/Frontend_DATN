@@ -68,10 +68,10 @@ export const QuestionLevels: React.FC = () => {
       const values = await form.validateFields();
       if (editingLevel) {
         await questionService.updateQuestionLevel(editingLevel.id, values);
-        message.success('Cập nhật mức độ câu hỏi thành công!');
+        message.success(translateUI("Cập nhật mức độ câu hỏi thành công!"));
       } else {
         await questionService.createQuestionLevel(values);
-        message.success('Tạo mức độ câu hỏi mới thành công!');
+        message.success(translateUI("Tạo mức độ câu hỏi mới thành công!"));
       }
       setIsModalOpen(false);
       loadData();
@@ -86,7 +86,7 @@ export const QuestionLevels: React.FC = () => {
       Modal.error({
         title: translateUI("Không thể xóa mức độ câu hỏi!"),
         icon: <AlertCircle size={22} className="text-danger-color" aria-hidden />,
-        content: `Mức độ "${lvl.name}" hiện đang được sử dụng trong ${lvl.inUseCount} câu hỏi trong ngân hàng. Bạn cần điều chỉnh các câu hỏi này sang mức độ khác trước khi xóa.`,
+        content: translateUI("Mức độ \"{name}\" hiện đang được sử dụng trong {count} câu hỏi trong ngân hàng. Bạn cần điều chỉnh các câu hỏi này sang mức độ khác trước khi xóa.", { name: lvl.name, count: lvl.inUseCount }),
         okText: translateUI("Đã hiểu"),
       });
       return;
@@ -94,7 +94,7 @@ export const QuestionLevels: React.FC = () => {
 
     try {
       await questionService.deleteQuestionLevel(lvl.id);
-      message.success('Đã xóa mức độ câu hỏi thành công.');
+      message.success(translateUI("Đã xóa mức độ câu hỏi thành công."));
       loadData();
     } catch (err: unknown) {
       message.error((err as Error).message);
@@ -165,10 +165,10 @@ export const QuestionLevels: React.FC = () => {
         title={
           <div>
             <div className="velica-drawer-title">
-              {editingLevel ? 'Chỉnh sửa mức độ câu hỏi' : 'Thêm mức độ câu hỏi mới'}
+              {editingLevel ? translateUI("Chỉnh sửa mức độ câu hỏi") : translateUI("Thêm mức độ câu hỏi mới")}
             </div>
             <div className="velica-drawer-subtitle">
-              Phân loại cấp độ Bloom và xác định hệ số trọng số tương ứng.
+              {translateUI("Phân loại cấp độ Bloom và xác định hệ số trọng số tương ứng.")}
             </div>
           </div>
         }
@@ -184,7 +184,7 @@ export const QuestionLevels: React.FC = () => {
               onClick={handleFormSubmit}
               className="velica-btn-primary"
             >
-              {editingLevel ? translateUI("Lưu thay đổi") : 'Tạo mức độ'}
+              {editingLevel ? translateUI("Lưu thay đổi") : translateUI("Tạo mức độ")}
             </Button>
           </Space>
         }
@@ -192,16 +192,16 @@ export const QuestionLevels: React.FC = () => {
         <Form form={form} layout="vertical" className="velica-drawer-form">
           <Form.Item
             name="name"
-            label="Tên mức độ hiển thị"
-            rules={[{ required: true, message: 'Nhập tên mức độ' }]}
+            label={translateUI("Tên mức độ hiển thị")}
+            rules={[{ required: true, message: translateUI("Nhập tên mức độ") }]}
           >
-            <Input placeholder="Vd: Vận dụng" />
+            <Input placeholder={translateUI("Vd: Vận dụng")} />
           </Form.Item>
 
           <div className="velica-form-row">
             <Form.Item
               name="levelKey"
-              label="Mã phân loại"
+              label={translateUI("Mã phân loại")}
               rules={[{ required: true }]}
               className="velica-form-col-flex"
             >
@@ -223,8 +223,8 @@ export const QuestionLevels: React.FC = () => {
             </Form.Item>
           </div>
 
-          <Form.Item name="description" label="Mô tả tiêu chuẩn mức độ">
-            <Input.TextArea rows={3} placeholder="Mô tả đặc điểm câu hỏi thuộc mức độ này..." />
+          <Form.Item name="description" label={translateUI("Mô tả tiêu chuẩn mức độ")}>
+            <Input.TextArea rows={3} placeholder={translateUI("Mô tả đặc điểm câu hỏi thuộc mức độ này...")} />
           </Form.Item>
         </Form>
       </Drawer>

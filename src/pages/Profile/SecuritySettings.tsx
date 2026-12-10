@@ -53,9 +53,9 @@ export const SecuritySettings: React.FC = () => {
       setOtpLoading(false);
       setOtpSent(true);
       setCountdown(60);
-      message.success(`Mã OTP xác thực bảo mật đã được gửi đến email ${currentUser.email}`);
+      message.success(translateUI("Mã OTP xác thực bảo mật đã được gửi đến email {email}", { email: currentUser.email }));
       message.info({
-        content: `[Email Bảo Mật] Mã xác thực đổi mật khẩu của bạn là: ${res.otpCode} (Hiệu lực: 5 phút)`,
+        content: translateUI("[Email Bảo Mật] Mã xác thực đổi mật khẩu của bạn là: {code} (Hiệu lực: 5 phút)", { code: res.otpCode }),
         duration: 8,
       });
     } catch (err: any) {
@@ -120,7 +120,7 @@ export const SecuritySettings: React.FC = () => {
             </div>
 
             <Alert
-              message="Chính sách bảo mật: Mật khẩu tối thiểu 8 ký tự (gồm chữ hoa, chữ thường và chữ số). Yêu cầu xác thực OTP gửi về email trường để bảo vệ tài khoản khảo thí."
+              message={translateUI("Chính sách bảo mật: Mật khẩu tối thiểu 8 ký tự (gồm chữ hoa, chữ thường và chữ số). Yêu cầu xác thực OTP gửi về email trường để bảo vệ tài khoản khảo thí.")}
               type="info"
               icon={<ShieldCheck size={18} />}
               className="mb-4 rounded-3 text-xs"
@@ -134,7 +134,7 @@ export const SecuritySettings: React.FC = () => {
                 rules={[{ required: true, message: translateUI("Vui lòng nhập mật khẩu hiện tại") }]}
               >
                 <Input.Password
-                  placeholder="Nhập mật khẩu cũ của bạn..."
+                  placeholder={translateUI("Nhập mật khẩu cũ của bạn...")}
                   className="velica-profile-input"
                   prefix={<Lock size={15} className="text-muted-color me-1" />}
                 />
@@ -154,7 +154,7 @@ export const SecuritySettings: React.FC = () => {
                 ]}
               >
                 <Input.Password
-                  placeholder="Nhập mật khẩu mới (tối thiểu 8 ký tự)..."
+                  placeholder={translateUI("Nhập mật khẩu mới (tối thiểu 8 ký tự)...")}
                   className="velica-profile-input"
                   prefix={<Lock size={15} className="text-muted-color me-1" />}
                 />
@@ -178,7 +178,7 @@ export const SecuritySettings: React.FC = () => {
                 ]}
               >
                 <Input.Password
-                  placeholder="Nhập lại mật khẩu mới để xác nhận..."
+                  placeholder={translateUI("Nhập lại mật khẩu mới để xác nhận...")}
                   className="velica-profile-input"
                   prefix={<Lock size={15} className="text-muted-color me-1" />}
                 />
@@ -187,7 +187,7 @@ export const SecuritySettings: React.FC = () => {
               {/* Hàng 4: Mã xác thực OTP */}
               <Form.Item
                 name="otp"
-                label="Mã xác thực OTP qua Email trường"
+                label={translateUI("Mã xác thực OTP qua Email trường")}
                 extra={
                   <div className="text-xs text-muted-color mt-1">
                     {translateUI("Mã xác nhận gồm 6 chữ số sẽ được gửi về:")} <span className="font-mono text-dark fw-semibold">{currentUser.email}</span>
@@ -201,7 +201,7 @@ export const SecuritySettings: React.FC = () => {
                 <Row gutter={10}>
                   <Col flex="1">
                     <Input
-                      placeholder="Nhập 6 chữ số OTP từ email..."
+                      placeholder={translateUI("Nhập 6 chữ số OTP từ email...")}
                       maxLength={6}
                       className="velica-profile-input font-mono fw-semibold"
                       style={{ letterSpacing: '1px' }}
@@ -217,7 +217,7 @@ export const SecuritySettings: React.FC = () => {
                       className={!otpSent ? 'velica-btn-primary' : ''}
                       style={{ minWidth: '130px', height: '36px' }}
                     >
-                      {countdown > 0 ? `Gửi lại sau (${countdown}s)` : otpSent ? 'Gửi lại mã' : 'Nhận mã OTP'}
+                      {countdown > 0 ? `Gửi lại sau (${countdown}s)` : otpSent ? translateUI("Gửi lại mã") : translateUI("Nhận mã OTP")}
                     </Button>
                   </Col>
                 </Row>

@@ -98,7 +98,7 @@ export const StudentAssessments: React.FC = () => {
             <span className="velica-cell-title font-semibold">{title}</span>
           </Tooltip>
           <span className="velica-cell-desc-single text-xs text-muted-color d-block truncate">
-            {record.className ?? translateUI("Chưa có tên lớp")} • Trọng số: <strong>{record.weight}%</strong> • {record.totalQuestions} {translateUI("câu hỏi")}
+            {record.className ?? translateUI("Chưa có tên lớp")} {translateUI("• Trọng số:")} <strong>{record.weight}%</strong> • {record.totalQuestions} {translateUI("câu hỏi")}
           </span>
         </div>
       ),
@@ -167,7 +167,7 @@ export const StudentAssessments: React.FC = () => {
         }
 
         return <Button size="small" onClick={() => navigate(instructions)}>
-          {record.startTime && Date.parse(record.startTime) > Date.now() ? 'Xem lịch thi' : 'Mở bài thi'}
+          {record.startTime && Date.parse(record.startTime) > Date.now() ? translateUI("Xem lịch thi") : translateUI("Mở bài thi")}
         </Button>;
       },
     },

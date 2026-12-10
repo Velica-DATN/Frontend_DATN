@@ -438,7 +438,7 @@ const getOpenKeysForPath = (p: string): string[] => {
     aria-expanded={notificationsOpen} onClick={notificationDesktop ? undefined : () => changeNotificationsOpen(true)}
     icon={<Badge count={unread} size="small"><Bell size={18} /></Badge>} />;
   const notificationList = <div className="velica-notification-list">
-    {notificationError && <Alert type="error" message={notificationError}
+    {notificationError && <Alert type="error" message={translateUI(notificationError)}
       action={<Button size="small" onClick={() => void loadNotifications()}>{translateUI("Tải lại")}</Button>} />}
     {unread > 0 && <Button size="small" disabled={marking || notificationLoading}
       onClick={() => void readNotifications()}>{translateUI("Đánh dấu tất cả đã đọc")}</Button>}
@@ -659,7 +659,7 @@ const getOpenKeysForPath = (p: string): string[] => {
               <div
                 role="button"
                 tabIndex={0}
-                aria-label={`Tài khoản: ${currentUser.fullName}`}
+                aria-label={translateUI("Tài khoản: {name}", { name: currentUser.fullName })}
                 className="velica-header-user-btn"
                 title={currentUser.fullName}
                 onKeyDown={(e) => {

@@ -40,7 +40,7 @@ export const StudentClasses = () => {
       const classroom = await classService.joinByCode(code.trim());
       setClasses((current) => current.some((item) => item.id === classroom.id) ? current : [...current, classroom]);
       setJoinOpen(false);
-      message.success('Đã tham gia lớp học.');
+      message.success(translateUI("Đã tham gia lớp học."));
       await load();
     } catch (error) {
       setJoinError(error, "Không thể tham gia lớp.");

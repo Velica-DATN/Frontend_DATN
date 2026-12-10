@@ -571,6 +571,15 @@ function previewTeachers(fields: string[][]) {
   });
 }
 
+function closeExpiredAttempts(assessment: Assessment, now = Date.now()) {
+  if (assessment.status !== ASSESSMENT_STATUS.PUBLISHED || assessment.gradesPublishedAt) return;
+  for (const attempt of Object.values(getAttempts())) {
+    if (attempt.assessmentId !== assessment.id || !(Date.parse(attempt.cutoffAt) <= now)) continue;
+    const student = usersStore.find((entry) => entry.id === attempt.studentId);
+    if (student) finalizeAttempt(assessment, attempt, student.fullName);
+  }
+}
+
 export const mockService = {
   // Authentication & Session Simulation
   login: async ({ usernameOrEmail, password }: { usernameOrEmail: string; password?: string }) => {
@@ -1581,8 +1590,13 @@ export const mockService = {
     const published = Boolean(assessment.gradesPublishedAt);
     const open = !assessment.endTime || Date.parse(assessment.endTime) > Date.now();
     const locked = getGradebookSettings(assessment.classId).locked;
-    const ungraded = submissionsStore.filter((paper) => paper.assessmentId === id && paper.gradingStatus !== GRADING_STATUS.GRADED).length;
-    return { published, open, locked, ungraded, draft: assessment.status !== ASSESSMENT_STATUS.PUBLISHED };
+    closeExpiredAttempts(assessment);
+    const papers = submissionsStore.filter((paper) => paper.assessmentId === id);
+    const ungraded = papers.filter((paper) => paper.gradingStatus !== GRADING_STATUS.GRADED).length;
+    const withoutSubmission = open || assessment.status !== ASSESSMENT_STATUS.PUBLISHED ? undefined : published ? assessment.absentStudentIds?.length : membersStore
+      .filter((member) => member.classId === assessment.classId && member.role === ROLE.STUDENT && !member.isDeleted &&
+        !papers.some((paper) => paper.studentId === member.userId)).length;
+    return { published, open, locked, ungraded, withoutSubmission, draft: assessment.status !== ASSESSMENT_STATUS.PUBLISHED };
   },
   publishGrades: async (id: string) => {
     await mockDelay();
@@ -1600,7 +1614,7 @@ export const mockService = {
     if (submissionsStore.some((entry) => entry.assessmentId === id && entry.gradingStatus !== GRADING_STATUS.GRADED)) {
       throw new DemoServiceError('Cần chấm xong các bài nộp trước khi công bố điểm.');
     }
-    const absentStudentIds = membersStore.filter((member) => member.classId === assessment.classId && !member.isDeleted &&
+    const absentStudentIds = membersStore.filter((member) => member.classId === assessment.classId && member.role === ROLE.STUDENT && !member.isDeleted &&
       !submissionsStore.some((paper) => paper.assessmentId === assessment.id && paper.studentId === member.userId))
       .map((member) => member.userId);
     const published = { ...assessment, gradesPublishedAt: new Date().toISOString(), absentStudentIds };
@@ -1824,6 +1838,10 @@ export const mockService = {
   getSubmissions: async (assessmentId?: string): Promise<Submission[]> => {
     await mockDelay();
     const user = mockService.getCurrentUser();
+    if (user.role === ROLE.TEACHER) {
+      assessmentsStore.filter((assessment) => (!assessmentId || assessment.id === assessmentId) && teacherCanManage(assessment))
+        .forEach((assessment) => closeExpiredAttempts(assessment));
+    }
     const permitted = user.role === ROLE.STUDENT ? await mockService.getMySubmissions()
       : submissionsStore.filter((entry) => user.role === ROLE.ADMIN ||
         assessmentsStore.some((assessment) => assessment.id === entry.assessmentId && teacherCanManage(assessment)));
@@ -2069,10 +2087,7 @@ export const mockService = {
     const classroom = teacherClass(assessment.classId);
     const now = Date.now();
     const attempts = Object.values(getAttempts()).filter((entry) => entry.assessmentId === assessmentId);
-    for (const attempt of attempts) {
-      const user = usersStore.find((entry) => entry.id === attempt.studentId);
-      if (user && now >= Date.parse(attempt.cutoffAt)) finalizeAttempt(assessment, attempt, user.fullName);
-    }
+    closeExpiredAttempts(assessment, now);
     const participants: ExamOperationsSnapshot['participants'] = membersStore
       .filter((member) => member.classId === assessment.classId && member.role === 'STUDENT' && !member.isDeleted)
       .map((member) => {
@@ -2086,7 +2101,7 @@ export const mockService = {
           connection: submission || !lastSeenAt ? 'UNKNOWN' :
             now - Date.parse(lastSeenAt) > ATTEMPT_HEARTBEAT_MS * 2 ? 'STALE' : 'RECENT',
           lastSeenAt,
-          startedAt: attempt?.startedAt, acceptedAt: attempt?.acceptedAt, submittedAt: submission?.submittedAt,
+          startedAt: attempt?.startedAt, cutoffAt: attempt?.cutoffAt, acceptedAt: attempt?.acceptedAt, submittedAt: submission?.submittedAt,
           observations: examObservations.get(key) ?? [],
           answeredCount: submission ? submission.answers.filter((answer) => answer.studentAnswer.trim()).length
             : Object.values(attempt?.answers ?? {}).filter((answer) => answer.trim()).length,

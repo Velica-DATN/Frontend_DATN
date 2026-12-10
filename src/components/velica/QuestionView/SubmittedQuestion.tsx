@@ -40,7 +40,7 @@ export function SubmittedQuestion({ answer, question, number, showAnswers = fals
         <Typography.Title level={5}>{responseLabel}</Typography.Title>
         {empty ? <Typography.Text type="secondary">{translateUI("Chưa trả lời")}</Typography.Text>
           : written ? <MathRenderer content={answer.studentAnswer} />
-          : <Typography.Text type="secondary">{selected.length ? 'Một số phương án' : 'Phương án đã chọn'} không đối chiếu được với bản đề.</Typography.Text>}
+          : <Typography.Text type="secondary">{selected.length ? translateUI("Một số phương án") : translateUI("Phương án đã chọn")} {translateUI("không đối chiếu được với bản đề.")}</Typography.Text>}
       </section>}
       {showScore && answer.feedback && <section className="question-response question-response--feedback">
         <Typography.Title level={5}>{translateUI("Nhận xét của giảng viên")}</Typography.Title>
@@ -57,12 +57,12 @@ export function SubmittedPaper({ entries, showAnswers = false, showScore = true,
   responseLabel?: string;
 }) {
   const { t: translateUI } = useI18n();
-  if (!entries.length) return <Typography.Text type="secondary">Bản nộp chưa có dữ liệu câu hỏi.</Typography.Text>;
+  if (!entries.length) return <Typography.Text type="secondary">{translateUI("Bản nộp chưa có dữ liệu câu hỏi.")}</Typography.Text>;
   return <div className="submitted-paper">
     <nav aria-label={translateUI("Đi tới câu hỏi")} className="submitted-paper-index">
       <Typography.Text strong>{translateUI("Câu hỏi")}</Typography.Text>
       {entries.map(({ answer }, index) => <a key={answer.questionId} href={`#paper-question-${index + 1}`}
-        aria-label={`Đến câu ${index + 1}`}>{index + 1}</a>)}
+        aria-label={translateUI("Đến câu {number}", { number: index + 1 })}>{index + 1}</a>)}
     </nav>
     {entries.map(({ answer, question }, index) => <SubmittedQuestion key={answer.questionId}
       answer={answer} question={question} number={index + 1} showAnswers={showAnswers} showScore={showScore} responseLabel={responseLabel} />)}

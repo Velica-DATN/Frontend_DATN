@@ -6,6 +6,16 @@ import { getErrorTemplate } from './errorMessages';
 
 export type Language = 'vi' | 'en';
 type MessageValues = Record<string, string | number>;
+const languageStorageKey = 'velica.language';
+
+function getInitialLanguage(): Language {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(languageStorageKey) === 'en' ? 'en' : 'vi';
+  } catch {
+    return 'vi';
+  }
+}
+
 const english = new Map(catalog.replace(/^\uFEFF/, '').trim().split(/\r?\n/).map((line) => {
   const split = line.indexOf('|');
   return [line.slice(0, split), line.slice(split + 1)] as const;
@@ -48,11 +58,19 @@ export function translateError(language: Language, cause: unknown, fallback = un
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>('vi');
+  const [language, updateLanguage] = useState<Language>(getInitialLanguage);
+  const setLanguage = useCallback((next: Language) => {
+    updateLanguage(next);
+    try {
+      window.localStorage.setItem(languageStorageKey, next);
+    } catch {
+      // Keep the selection in memory if browser storage is unavailable.
+    }
+  }, []);
   const t = useCallback((text: string, values?: MessageValues) => translate(language, text, values), [language]);
   const locale = language === 'en' ? 'en-US' : 'vi-VN';
   useEffect(() => { document.documentElement.lang = language; }, [language]);
-  const value = useMemo(() => ({ language, setLanguage, locale, t }), [language, locale, t]);
+  const value = useMemo(() => ({ language, setLanguage, locale, t }), [language, setLanguage, locale, t]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

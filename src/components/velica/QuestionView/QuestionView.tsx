@@ -75,7 +75,7 @@ export function QuestionView({ question, showAnswers = false, rubricName, select
     <QuestionPrompt content={question.content} imageUrl={question.imageUrl} imageAlt={question.imageAlt} />
     {showOptions && <section className="question-view-section">
       <Typography.Title level={5}>{blank ? translateUI("Đáp án được chấp nhận") : translateUI("Phương án trả lời")}</Typography.Title>
-      {blank && <Typography.Text type="secondary">{question.fillBlankMatch === 'EXACT' ? 'Phân biệt chữ hoa và chữ thường' : 'Bỏ qua chữ hoa và chữ thường'}</Typography.Text>}
+      {blank && <Typography.Text type="secondary">{question.fillBlankMatch === 'EXACT' ? translateUI("Phân biệt chữ hoa và chữ thường") : translateUI("Bỏ qua chữ hoa và chữ thường")}</Typography.Text>}
       {options?.length ? <ul className="question-options">
         {options.map((option, index) => {
           const correct = showAnswers && option.isCorrect;

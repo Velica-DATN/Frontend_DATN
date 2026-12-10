@@ -42,7 +42,7 @@ export const RubricList: React.FC = () => {
 
   const handleDelete = async (id: string) => {
     await questionService.deleteRubric(id);
-    message.success('Đã xóa Rubric thành công.');
+    message.success(translateUI("Đã xóa Rubric thành công."));
     loadData();
   };
 

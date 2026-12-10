@@ -169,7 +169,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
                 label: (
                   <div className="d-flex items-center justify-between">
                     <span className="font-medium">{sub.assessmentTitle}</span>
-                    <span className="text-xs text-muted-color">({sub.score ?? '—'}/{sub.maxScore}đ)</span>
+                    <span className="text-xs text-muted-color">({translateUI('{value} điểm', { value: `${sub.score ?? '—'}/${sub.maxScore}` })})</span>
                   </div>
                 ),
               }))}
@@ -190,7 +190,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
                 <div>
                   <span className="text-muted-color">{translateUI("Điểm bài thi:")} </span>
                   <strong className="text-brand-color fs-15">
-                    {activeSubmission.score ?? 0} / {activeSubmission.maxScore} đ
+                    {activeSubmission.score ?? 0} / {activeSubmission.maxScore} {translateUI("đ")}
                   </strong>
                 </div>
                 {activeSubmission.submittedAt && (
@@ -205,7 +205,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
           {/* 2. Nội dung đơn phúc khảo */}
           <Form.Item
             name="reason"
-            label={<span className="font-semibold text-xs">Nội dung đơn phúc khảo:</span>}
+            label={<span className="font-semibold text-xs">{translateUI("Nội dung đơn phúc khảo:")}</span>}
             rules={[
               { required: true, message: translateUI("Vui lòng nhập nội dung đơn phúc khảo") },
               { min: 10, message: translateUI("Nội dung phải từ 10 ký tự trở lên") },

@@ -147,7 +147,7 @@ export const RubricEditorPage: React.FC = () => {
         criteria: normalizedCriteria,
       });
     } else {
-      message.error('Không tìm thấy Rubric!');
+      message.error(translateUI("Không tìm thấy Rubric!"));
       navigate(ROUTE_PATHS.TEACHER.RUBRICS);
     }
     setLoading(false);
@@ -187,7 +187,7 @@ export const RubricEditorPage: React.FC = () => {
 
     form.setFieldValue(['criteria', cIdx, 'levels'], standardLevels);
     setDirty(true);
-    message.success(`Đã tự động tính và điền 4 mức điểm chuẩn cho Tiêu chí #${cIdx + 1}!`);
+    message.success(translateUI("Đã tự động tính và điền 4 mức điểm chuẩn cho Tiêu chí #{number}!", { number: cIdx + 1 }));
   };
 
   const [searchParams] = useSearchParams();
@@ -209,14 +209,14 @@ export const RubricEditorPage: React.FC = () => {
       const values = await form.validateFields();
 
       if (!values.criteria || values.criteria.length === 0) {
-        message.error('Thang Rubric phải có ít nhất 1 tiêu chí đánh giá!');
+        message.error(translateUI("Thang Rubric phải có ít nhất 1 tiêu chí đánh giá!"));
         return;
       }
 
       for (let i = 0; i < values.criteria.length; i++) {
         const crit = values.criteria[i];
         if (!crit.levels || crit.levels.length < 2) {
-          message.error(`Tiêu chí #${i + 1} ("${crit.name || crit.title || translateUI("Tiêu chí")}") phải có ít nhất 2 mức đánh giá!`);
+          message.error(translateUI("Tiêu chí #{number} (\"{name}\") phải có ít nhất 2 mức đánh giá!", { number: i + 1, name: crit.name || crit.title || translateUI("Tiêu chí") }));
           return;
         }
       }
@@ -225,7 +225,7 @@ export const RubricEditorPage: React.FC = () => {
 
       if (isEditMode && id) {
         await questionService.updateRubric(id, values);
-        message.success('Cập nhật Rubric thành công!');
+        message.success(translateUI("Cập nhật Rubric thành công!"));
         if (returnUrl) {
           const sep = returnUrl.includes('?') ? '&' : '?';
           navigate(`${returnUrl}${sep}appliedRubricId=${id}`, { replace: true });
@@ -234,10 +234,10 @@ export const RubricEditorPage: React.FC = () => {
         }
       } else {
         const created = await questionService.createRubric(values);
-        message.success('Tạo Rubric mới thành công!');
+        message.success(translateUI("Tạo Rubric mới thành công!"));
         if (returnUrl) {
           message.loading({
-            content: 'Đang tự động quay lại đề thi và gắn Rubric vừa tạo...',
+            content: translateUI("Đang tự động quay lại đề thi và gắn Rubric vừa tạo..."),
             key: 'rubric_return',
             duration: 1.5,
           });
@@ -264,7 +264,7 @@ export const RubricEditorPage: React.FC = () => {
   return (
     <div className="animate-fade-in" style={{ maxWidth: 1200, margin: '0 auto', paddingBottom: 60 }}>
       <div className="mb-4">
-        <DetailHeading title={isEditMode ? 'Sửa rubric' : 'Tạo rubric'}
+        <DetailHeading title={isEditMode ? translateUI("Sửa rubric") : translateUI("Tạo rubric")}
           parent={{ to: returnUrl ?? (isEditMode && id ? ROUTE_PATHS.TEACHER.RUBRICS_DETAIL.replace(':id', id) : ROUTE_PATHS.TEACHER.RUBRICS), label: returnUrl ? 'Trình soạn đề' : isEditMode && id ? 'Chi tiết rubric' : 'Rubric' }}
           ancestor={!returnUrl && isEditMode && id ? { to: ROUTE_PATHS.TEACHER.RUBRICS, label: 'Rubric' } : undefined}
           onParentClick={(to) => {
@@ -297,7 +297,7 @@ export const RubricEditorPage: React.FC = () => {
             label: (
               <span className="d-flex items-center gap-1.5">
                 <Sliders size={15} />
-                <span>Thiết lập Tiêu chí (Editor)</span>
+                <span>{translateUI("Thiết lập Tiêu chí (Editor)")}</span>
               </span>
             ),
             children: (
@@ -312,7 +312,7 @@ export const RubricEditorPage: React.FC = () => {
                         rules={[{ required: true, message: translateUI("Vui lòng nhập tên Rubric") }]}
                       >
                         <Input
-                          placeholder="Ví dụ: Rubric Chấm Đồ Án Cuối Kỳ - Kiến Trúc Microservices"
+                          placeholder={translateUI("Ví dụ: Rubric Chấm Đồ Án Cuối Kỳ - Kiến Trúc Microservices")}
                           size="large"
                           className="font-semibold"
                         />
@@ -320,10 +320,10 @@ export const RubricEditorPage: React.FC = () => {
                     </Col>
                     <Col xs={24} md={8}>
                       <div className="bg-light p-3 rounded-2 border h-100 d-flex flex-col justify-center">
-                        <div className="text-xs text-muted-color mb-1">Số lượng tiêu chí hiện có</div>
+                        <div className="text-xs text-muted-color mb-1">{translateUI("Số lượng tiêu chí hiện có")}</div>
                         <div className="d-flex items-baseline gap-2">
                           <span className="fs-4 font-bold text-primary-color">{currentCriteria.length}</span>
-                          <span className="text-xs text-muted-color">tiêu chí đánh giá</span>
+                          <span className="text-xs text-muted-color">{translateUI("tiêu chí đánh giá")}</span>
                         </div>
                       </div>
                     </Col>
@@ -349,7 +349,7 @@ export const RubricEditorPage: React.FC = () => {
                       {translateUI("2. Danh sách Tiêu chí Đánh giá & Các Mức độ Thành thạo (Performance Levels)")}
                     </Title>
                     <Text className="text-muted-color text-xs">
-                      Mỗi tiêu chí có thể thiết lập nhiều mức điểm từ Xuất sắc đến Cần cố gắng kèm mô tả hành vi chi tiết.
+                      {translateUI("Mỗi tiêu chí có thể thiết lập nhiều mức điểm từ Xuất sắc đến Cần cố gắng kèm mô tả hành vi chi tiết.")}
                     </Text>
                   </div>
                 </div>
@@ -365,10 +365,10 @@ export const RubricEditorPage: React.FC = () => {
                             <div className="d-flex items-center justify-between flex-wrap gap-2 py-1">
                               <Space size="middle">
                                 <span className="badge bg-primary text-white text-xs">
-                                  Tiêu chí #{cIdx + 1}
+                                  {translateUI("Tiêu chí #")}{cIdx + 1}
                                 </span>
                                 <span className="font-bold text-sm text-primary-color">
-                                  {form.getFieldValue(['criteria', cName, 'title']) || `Tiêu chí số ${cIdx + 1}`}
+                                  {form.getFieldValue(['criteria', cName, 'title']) || translateUI("Tiêu chí số {number}", { number: cIdx + 1 })}
                                 </span>
                               </Space>
 
@@ -403,7 +403,7 @@ export const RubricEditorPage: React.FC = () => {
                                 label={translateUI("Tên tiêu chí đánh giá")}
                                 rules={[{ required: true, message: translateUI("Nhập tên tiêu chí") }]}
                               >
-                                <Input placeholder="Ví dụ: Thiết kế cơ sở dữ liệu & Tối ưu hóa truy vấn" />
+                                <Input placeholder={translateUI("Ví dụ: Thiết kế cơ sở dữ liệu & Tối ưu hóa truy vấn")} />
                               </Form.Item>
                             </Col>
                             <Col xs={24} md={6}>
@@ -423,7 +423,7 @@ export const RubricEditorPage: React.FC = () => {
                           {/* Nested Levels List for this Criterion */}
                           <div className="mb-2 d-flex items-center justify-between">
                             <Text strong className="text-xs text-primary-color">
-                              Các mức điểm đạt được (Levels):
+                              {translateUI("Các mức điểm đạt được (Levels):")}
                             </Text>
                           </div>
 
@@ -440,11 +440,11 @@ export const RubricEditorPage: React.FC = () => {
                                         <Form.Item
                                           {...restLField}
                                           name={[lName, 'label']}
-                                          label={`Mức #${lIdx + 1} - Nhãn`}
+                                          label={translateUI("Mức #{number} - Nhãn", { number: lIdx + 1 })}
                                           rules={[{ required: true, message: translateUI("Nhập nhãn mức điểm") }]}
                                           className="mb-0"
                                         >
-                                          <Input placeholder="Ví dụ: Xuất sắc (100%), Đạt (75%),..." />
+                                          <Input placeholder={translateUI("Ví dụ: Xuất sắc (100%), Đạt (75%),...")} />
                                         </Form.Item>
                                       </Col>
                                       <Col xs={24} sm={6}>
@@ -478,7 +478,7 @@ export const RubricEditorPage: React.FC = () => {
                                     >
                                       <Input.TextArea
                                         rows={2}
-                                        placeholder="Mô tả hành vi, chuẩn sản phẩm hoặc biểu hiện của sinh viên để nhận mức điểm này..."
+                                        placeholder={translateUI("Mô tả hành vi, chuẩn sản phẩm hoặc biểu hiện của sinh viên để nhận mức điểm này...")}
                                       />
                                     </Form.Item>
                                   </div>
@@ -531,17 +531,17 @@ export const RubricEditorPage: React.FC = () => {
             label: (
               <span className="d-flex items-center gap-1.5">
                 <Eye size={15} />
-                <span>Xem trước Ma trận (Matrix Preview)</span>
+                <span>{translateUI("Xem trước Ma trận (Matrix Preview)")}</span>
               </span>
             ),
             children: (
               <Card className="velica-card-spec">
                 <div className="mb-4">
                   <Title level={4} className="text-primary-color mb-1">
-                    {watchedValues?.title || 'Tiêu đề Rubric chưa nhập'}
+                    {watchedValues?.title || translateUI("Tiêu đề Rubric chưa nhập")}
                   </Title>
                   <Paragraph className="text-muted-color text-xs mb-3">
-                    {watchedValues?.description || 'Chưa có mô tả cho Rubric.'}
+                    {watchedValues?.description || translateUI("Chưa có mô tả cho Rubric.")}
                   </Paragraph>
                   <Tag color="geekblue" className="font-semibold">
                     {translateUI("Tổng điểm:")} {totalMaxPoints}{" " + translateUI("điểm")}</Tag>

@@ -99,7 +99,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
       message.success(translateUI("Đã gửi mã xác thực đặt lại mật khẩu đến \"{email}\".", { email: inputEmail }));
       if (res.otpCode) message.info({
-        content: `[Hộp thư mô phỏng] Mã OTP đặt lại mật khẩu của bạn là: ${res.otpCode} (Hiệu lực: 5 phút)`,
+        content: translateUI("[Hộp thư mô phỏng] Mã OTP đặt lại mật khẩu của bạn là: {code} (Hiệu lực: 5 phút)", { code: res.otpCode }),
         duration: 8,
       });
     } catch (err: any) {
@@ -117,7 +117,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
     if (resendCount >= MAX_RESEND_ATTEMPTS) {
       message.error(
-        `Bạn đã sử dụng hết ${MAX_RESEND_ATTEMPTS}/${MAX_RESEND_ATTEMPTS} lần gửi trong phiên này. Vui lòng thử lại sau 15 phút.`
+        translateUI('Bạn đã sử dụng hết {count} lần gửi trong phiên này. Vui lòng thử lại sau 15 phút.', { count: MAX_RESEND_ATTEMPTS })
       );
       return;
     }
@@ -138,7 +138,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
       message.success(translateUI("Đã gửi lại mã xác thực mới ({current}/{maximum}).", { current: nextCount, maximum: MAX_RESEND_ATTEMPTS }));
       if (res.otpCode) message.info({
-        content: `[Hộp thư mô phỏng] Mã xác thực mới của bạn là: ${res.otpCode}`,
+        content: translateUI("[Hộp thư mô phỏng] Mã xác thực mới của bạn là: {code}", { code: res.otpCode }),
         duration: 8,
       });
     } catch (err: any) {
@@ -204,7 +204,7 @@ export const ForgotPasswordPage: React.FC = () => {
       {/* Left Pane: Consistent Hero Presentation with Big Logo */}
       <AuthHeroPane
         headline="Khôi phục Mật khẩu Tài khoản"
-        description="Gửi liên kết đặt lại mật khẩu an toàn qua email đã xác minh trong hệ thống để bảo vệ danh tính học thuật và dữ liệu khảo thí."
+        description={translateUI("Gửi liên kết đặt lại mật khẩu an toàn qua email đã xác minh trong hệ thống để bảo vệ danh tính học thuật và dữ liệu khảo thí.")}
       />
 
       {/* Right Pane: Multi-Step Flow */}
@@ -337,7 +337,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 type="error"
                 icon={<ShieldAlert size={18} />}
                 message={translateUI("Mã xác thực đã bị vô hiệu hóa")}
-                description={`Bạn đã nhập sai ${MAX_FAILED_ATTEMPTS} lần liên tiếp. Vui lòng bấm "Gửi lại" để nhận mã mới.`}
+                description={translateUI('Bạn đã nhập sai {count} lần liên tiếp. Vui lòng bấm "Gửi lại" để nhận mã mới.', { count: MAX_FAILED_ATTEMPTS })}
                 className="mb-3"
               />
             )}
@@ -355,8 +355,8 @@ export const ForgotPasswordPage: React.FC = () => {
             {!isLockedByBruteforce && failedAttempts > 0 && otpExpiresIn > 0 && (
               <Alert
                 type="warning"
-                message={`Nhập sai ${failedAttempts}/${MAX_FAILED_ATTEMPTS} lần`}
-                description={`Còn ${MAX_FAILED_ATTEMPTS - failedAttempts} lần thử trước khi mã bị khóa bảo mật.`}
+                message={translateUI("Nhập sai {current}/{maximum} lần", { current: failedAttempts, maximum: MAX_FAILED_ATTEMPTS })}
+                description={translateUI("Còn {count} lần thử trước khi mã bị khóa bảo mật.", { count: MAX_FAILED_ATTEMPTS - failedAttempts })}
                 className="mb-3"
               />
             )}
@@ -390,7 +390,7 @@ export const ForgotPasswordPage: React.FC = () => {
                   className="d-flex items-center gap-1 font-semibold text-teal-700 hover:underline bg-transparent border-0 p-0 cursor-pointer"
                 >
                   <RefreshCw size={13} />
-                  <span>Gửi lại email ({resendCount}/{MAX_RESEND_ATTEMPTS})</span>
+                  <span>{translateUI('Gửi lại email ({count}/{limit})', { count: resendCount, limit: MAX_RESEND_ATTEMPTS })}</span>
                 </button>
               )}
 
@@ -500,7 +500,7 @@ export const ForgotPasswordPage: React.FC = () => {
               {translateUI("Đổi mật khẩu thành công!")}
             </Title>
             <Paragraph className="velica-auth-main-subheading mb-4 max-w-sm mx-auto">
-              Mật khẩu tài khoản của bạn đã được cập nhật thành công trên hệ thống Velica. Bạn có thể đăng nhập ngay với mật khẩu mới.
+              {translateUI("Mật khẩu tài khoản của bạn đã được cập nhật thành công trên hệ thống Velica. Bạn có thể đăng nhập ngay với mật khẩu mới.")}
             </Paragraph>
 
             <Button
@@ -516,7 +516,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
         {/* Bottom Switch Link */}
         <div className="velica-auth-signup-footer mt-4">
-          <span className="text-slate-500">Nhớ mật khẩu của bạn? </span>
+          <span className="text-slate-500">{translateUI("Nhớ mật khẩu của bạn?")} </span>
           <Link to={ROUTE_PATHS.AUTH.LOGIN} className="velica-auth-switch-link">{translateUI("Đăng nhập")}</Link>
         </div>
       </div>

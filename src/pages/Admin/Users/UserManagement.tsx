@@ -132,7 +132,7 @@ export const UserManagement: React.FC = () => {
       const trimmedEmail = values.email?.trim().toLowerCase();
 
       if (userService.checkEmailExists(trimmedEmail)) {
-        message.error(`Email "${trimmedEmail}" đã tồn tại trên hệ thống! Vui lòng chọn email khác.`);
+        message.error(translateUI("Email \"{email}\" đã tồn tại trên hệ thống! Vui lòng chọn email khác.", { email: trimmedEmail }));
         return;
       }
 
@@ -146,7 +146,7 @@ export const UserManagement: React.FC = () => {
       });
       setTeacherSubmitting(false);
       setIsTeacherModalOpen(false);
-      Modal.info({ icon: null, title: `Đã cấp tài khoản cho ${result.account.fullName}`, content: <code>{result.temporaryPassword}</code> });
+      Modal.info({ icon: null, title: translateUI("Đã cấp tài khoản cho {name}", { name: result.account.fullName }), content: <code>{result.temporaryPassword}</code> });
       loadData();
     } catch {
       // form error
@@ -176,13 +176,13 @@ export const UserManagement: React.FC = () => {
 
       const trimmedName = values.fullName?.trim();
       if (!trimmedName) {
-        message.error('Họ và tên người dùng không được để trống!');
+        message.error(translateUI("Họ và tên người dùng không được để trống!"));
         return;
       }
 
       const trimmedUsername = values.username?.trim();
       if (!trimmedUsername || !/^[a-zA-Z0-9_.-]{3,30}$/.test(trimmedUsername)) {
-        message.error('Tên đăng nhập phải từ 3 đến 30 ký tự, chỉ chứa chữ cái, số, gạch dưới, gạch ngang hoặc dấu chấm!');
+        message.error(translateUI("Tên đăng nhập phải từ 3 đến 30 ký tự, chỉ chứa chữ cái, số, gạch dưới, gạch ngang hoặc dấu chấm!"));
         return;
       }
 
@@ -190,7 +190,7 @@ export const UserManagement: React.FC = () => {
 
       // Check email uniqueness
       if (userService.checkEmailExists(trimmedEmail, editingUser?.id)) {
-        message.error(`Email "${trimmedEmail}" đã tồn tại trên hệ thống! Vui lòng chọn email khác.`);
+        message.error(translateUI("Email \"{email}\" đã tồn tại trên hệ thống! Vui lòng chọn email khác.", { email: trimmedEmail }));
         return;
       }
 
@@ -199,14 +199,14 @@ export const UserManagement: React.FC = () => {
         (u) => u.username.toLowerCase() === trimmedUsername.toLowerCase() && u.id !== editingUser?.id
       );
       if (duplicateUsername) {
-        message.error(`Tên đăng nhập "${trimmedUsername}" đã tồn tại! Vui lòng chọn tên khác.`);
+        message.error(translateUI("Tên đăng nhập \"{username}\" đã tồn tại! Vui lòng chọn tên khác.", { username: trimmedUsername }));
         return;
       }
 
       if (values.phoneNumber && values.phoneNumber.trim()) {
         const phone = values.phoneNumber.trim();
         if (!/^(0|84)(3|5|7|8|9)[0-9]{8}$/.test(phone)) {
-          message.error('Số điện thoại liên lạc không hợp lệ theo định dạng viễn thông Việt Nam!');
+          message.error(translateUI("Số điện thoại liên lạc không hợp lệ theo định dạng viễn thông Việt Nam!"));
           return;
         }
       }
@@ -223,7 +223,7 @@ export const UserManagement: React.FC = () => {
 
       if (editingUser) {
         await userService.updateUser(editingUser.id, payload);
-        message.success('Cập nhật tài khoản người dùng thành công!');
+        message.success(translateUI("Cập nhật tài khoản người dùng thành công!"));
       } else {
         await userService.createUser({
           ...payload,
@@ -231,7 +231,7 @@ export const UserManagement: React.FC = () => {
           approvalStatus: 'APPROVED',
           isEmailVerified: true,
         });
-        message.success('Tạo tài khoản mới thành công!');
+        message.success(translateUI("Tạo tài khoản mới thành công!"));
       }
       setIsDrawerOpen(false);
       loadData();
@@ -243,7 +243,7 @@ export const UserManagement: React.FC = () => {
   // Quick Approve PENDING User
   const handleApprove = async (user: User) => {
     await userService.approveUser(user.id);
-    message.success(`Đã phê duyệt tài khoản sinh viên: ${user.fullName}!`);
+    message.success(translateUI("Đã phê duyệt tài khoản sinh viên: {name}!", { name: user.fullName }));
     loadData();
   };
 
@@ -257,7 +257,7 @@ export const UserManagement: React.FC = () => {
   const handleConfirmReject = async () => {
     if (!userToReject) return;
     if (!rejectionReasonText.trim()) {
-      message.error('Vui lòng nhập lý do từ chối để sinh viên biết cách khắc phục!');
+      message.error(translateUI("Vui lòng nhập lý do từ chối để sinh viên biết cách khắc phục!"));
       return;
     }
 
@@ -265,7 +265,7 @@ export const UserManagement: React.FC = () => {
     await userService.rejectUser(userToReject.id, rejectionReasonText.trim());
     setRejecting(false);
     setRejectModalOpen(false);
-    message.success(`Đã từ chối duyệt tài khoản cho ${userToReject.fullName} với lý do cụ thể.`);
+    message.success(translateUI("Đã từ chối duyệt tài khoản cho {name} với lý do cụ thể.", { name: userToReject.fullName }));
     loadData();
   };
 
@@ -279,7 +279,7 @@ export const UserManagement: React.FC = () => {
   const handleConfirmSuspend = async () => {
     if (!userToSuspend) return;
     if (!suspendReasonText.trim()) {
-      message.error('Vui lòng nhập lý do tạm khóa tài khoản!');
+      message.error(translateUI("Vui lòng nhập lý do tạm khóa tài khoản!"));
       return;
     }
 
@@ -287,7 +287,7 @@ export const UserManagement: React.FC = () => {
     await userService.suspendUser(userToSuspend.id, suspendReasonText.trim());
     setSuspending(false);
     setSuspendModalOpen(false);
-    message.success(`Đã tạm khóa tài khoản của ${userToSuspend.fullName}.`);
+    message.success(translateUI("Đã tạm khóa tài khoản của {name}.", { name: userToSuspend.fullName }));
     loadData();
   };
 
@@ -300,12 +300,12 @@ export const UserManagement: React.FC = () => {
   const handleResetPassword = (user: User) => {
     Modal.confirm({
       icon: null,
-      title: `Cấp lại mật khẩu cho ${user.fullName}?`,
+      title: translateUI("Cấp lại mật khẩu cho {name}?", { name: user.fullName }),
       okText: translateUI("Cấp lại mật khẩu"), cancelText: translateUI("Hủy"),
       onOk: async () => {
         try {
           const result = await userService.resetCredentials(user.id);
-          Modal.info({ icon: null, title: translateUI("Đã tiếp nhận yêu cầu khôi phục"), content: `Kênh email mô phỏng: ${result.email}.` });
+          Modal.info({ icon: null, title: translateUI("Đã tiếp nhận yêu cầu khôi phục"), content: translateUI("Kênh email mô phỏng: {email}.", { email: result.email }) });
         } catch (cause) {
           message.error(tError(cause, "Không thể cấp lại mật khẩu."));
           throw cause;
@@ -318,7 +318,7 @@ export const UserManagement: React.FC = () => {
     let reason = '';
     Modal.confirm({
       icon: null,
-      title: `Xóa vĩnh viễn tài khoản ${user.fullName}?`,
+      title: translateUI("Xóa vĩnh viễn tài khoản {name}?", { name: user.fullName }),
       content: <Input.TextArea aria-label={translateUI("Lý do xóa tài khoản")} placeholder={translateUI("Nhập lý do xóa")} onChange={(event) => { reason = event.target.value; }} />,
       okText: translateUI("Xóa vĩnh viễn"),
       cancelText: translateUI("Hủy"),
@@ -327,7 +327,7 @@ export const UserManagement: React.FC = () => {
         try {
           if (!reason.trim()) throw new Error('Cần nhập lý do xóa.');
           await userService.deleteUnactivated(user.id, reason);
-          message.success('Đã xóa tài khoản chưa từng kích hoạt.');
+          message.success(translateUI("Đã xóa tài khoản chưa từng kích hoạt."));
           await loadData();
         } catch (cause) {
           message.error(tError(cause, "Không thể xóa tài khoản."));
@@ -342,7 +342,7 @@ export const UserManagement: React.FC = () => {
     if (!user) return;
     try {
       await userService.setArchived(id, !user.isArchived);
-      message.success(user.isArchived ? 'Đã khôi phục tài khoản.' : 'Đã lưu trữ tài khoản.');
+      message.success(user.isArchived ? translateUI("Đã khôi phục tài khoản.") : translateUI("Đã lưu trữ tài khoản."));
       loadData();
     } catch (cause) {
       message.error(tError(cause, "Không thể thay đổi trạng thái tài khoản."));
@@ -399,7 +399,7 @@ export const UserManagement: React.FC = () => {
             {email}
           </span>
           <span className="text-2xs text-teal-600">
-            {record.isEmailVerified ? 'Đã xác minh email' : 'Chưa xác minh'}
+            {record.isEmailVerified ? translateUI("Đã xác minh email") : translateUI("Chưa xác minh")}
           </span>
         </div>
       ),
@@ -425,7 +425,7 @@ export const UserManagement: React.FC = () => {
       width: 96,
       align: 'right' as const,
       render: (_: unknown, record: User) => {
-        if (record.role === ROLE.ADMIN) return <span className="velica-table-metadata">Được bảo vệ</span>;
+        if (record.role === ROLE.ADMIN) return <span className="velica-table-metadata">{translateUI("Được bảo vệ")}</span>;
         const status = record.approvalStatus || 'APPROVED';
         const archive: ActionMenuItem = { key: 'archive', label: 'Lưu trữ', danger: true, onClick: () => {
           if (status === 'PENDING') { void handleDelete(record.id); return; }
@@ -494,7 +494,7 @@ export const UserManagement: React.FC = () => {
       <div className="mb-3.5 bg-white p-2.5 rounded-lg border border-slate-200 shadow-xs">
         <div className="d-flex items-center justify-between flex-wrap gap-2">
           <div className="d-flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-semibold text-slate-500 me-2">Bộ lọc phê duyệt:</span>
+            <span className="text-xs font-semibold text-slate-500 me-2">{translateUI("Bộ lọc phê duyệt:")}</span>
             <Radio.Group
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -502,7 +502,7 @@ export const UserManagement: React.FC = () => {
               size="middle"
             >
               <Radio.Button value="ALL">
-                Tất cả ({users.length})
+                {translateUI('Tất cả ({count})', { count: users.length })}
               </Radio.Button>
               <Radio.Button value="PENDING">
                 <Badge count={pendingCount} offset={[8, -2]} size="small">
@@ -510,13 +510,13 @@ export const UserManagement: React.FC = () => {
                 </Badge>
               </Radio.Button>
               <Radio.Button value="APPROVED">
-                Đã duyệt ({approvedCount})
+                {translateUI('Đã duyệt ({count})', { count: approvedCount })}
               </Radio.Button>
               <Radio.Button value="REJECTED">
-                Bị từ chối ({rejectedCount})
+                {translateUI('Bị từ chối ({count})', { count: rejectedCount })}
               </Radio.Button>
               <Radio.Button value="SUSPENDED">
-                Tạm khóa ({suspendedCount})
+                {translateUI('Tạm khóa ({count})', { count: suspendedCount })}
               </Radio.Button>
             </Radio.Group>
           </div>
@@ -535,7 +535,7 @@ export const UserManagement: React.FC = () => {
       </div>
 
       <FilterBar initialSearch={search}
-        placeholder="Tìm kiếm theo họ tên hoặc email trường..."
+        placeholder={translateUI("Tìm kiếm theo họ tên hoặc email trường...")}
         onSearchChange={setSearch}
         onClearFilters={() => {
           setRoleFilter(undefined);
@@ -575,7 +575,7 @@ export const UserManagement: React.FC = () => {
         title={
           <div className="d-flex items-center gap-2">
             <GraduationCap className="text-teal-700" size={20} />
-            <span className="font-bold text-slate-800">Cấp Tài khoản Giảng viên Mới</span>
+            <span className="font-bold text-slate-800">{translateUI("Cấp Tài khoản Giảng viên Mới")}</span>
           </div>
         }
         open={isTeacherModalOpen} forceRender
@@ -598,7 +598,7 @@ export const UserManagement: React.FC = () => {
           type="info"
           className="mb-4 text-xs"
           message={translateUI("Quy định Quản trị Velica")}
-          description="Cấp tài khoản giảng viên theo email trường. Dịch vụ mô phỏng cấp mật khẩu riêng cho tài khoản."
+          description={translateUI("Cấp tài khoản giảng viên theo email trường. Dịch vụ mô phỏng cấp mật khẩu riêng cho tài khoản.")}
         />
 
         <Form form={teacherForm} layout="vertical">
@@ -607,12 +607,12 @@ export const UserManagement: React.FC = () => {
             label={translateUI("Họ và tên Giảng viên")}
             rules={[{ required: true, message: translateUI("Vui lòng nhập họ và tên") }]}
           >
-            <Input placeholder="Vd: TS. Nguyễn Văn An" className="velica-form-input" />
+            <Input placeholder={translateUI("Vd: TS. Nguyễn Văn An")} className="velica-form-input" />
           </Form.Item>
 
           <Form.Item
             name="email"
-            label="Email trường chính thức (@velica.edu.vn)"
+            label={translateUI("Email trường chính thức (@velica.edu.vn)")}
             rules={[
               { required: true, message: translateUI("Vui lòng nhập email trường") },
               { type: 'email', message: translateUI("Email không hợp lệ") },
@@ -623,13 +623,13 @@ export const UserManagement: React.FC = () => {
 
           <div className="row g-2">
             <div className="col-sm-6">
-              <Form.Item name="academicTitle" label="Học vị / Học hàm">
+              <Form.Item name="academicTitle" label={translateUI("Học vị / Học hàm")}>
                 <Select className="velica-form-input">
-                  <Select.Option value="Cử nhân">Cử nhân</Select.Option>
-                  <Select.Option value="Thạc sĩ">Thạc sĩ (ThS.)</Select.Option>
-                  <Select.Option value="Tiến sĩ">Tiến sĩ (TS.)</Select.Option>
-                  <Select.Option value="Phó Giáo sư">Phó Giáo sư (PGS.TS)</Select.Option>
-                  <Select.Option value="Giáo sư">Giáo sư (GS.TS)</Select.Option>
+                  <Select.Option value="Cử nhân">{translateUI("Cử nhân")}</Select.Option>
+                  <Select.Option value="Thạc sĩ">{translateUI("Thạc sĩ (ThS.)")}</Select.Option>
+                  <Select.Option value="Tiến sĩ">{translateUI("Tiến sĩ (TS.)")}</Select.Option>
+                  <Select.Option value="Phó Giáo sư">{translateUI("Phó Giáo sư (PGS.TS)")}</Select.Option>
+                  <Select.Option value="Giáo sư">{translateUI("Giáo sư (GS.TS)")}</Select.Option>
                 </Select>
               </Form.Item>
             </div>
@@ -640,8 +640,8 @@ export const UserManagement: React.FC = () => {
             </div>
           </div>
 
-          <Form.Item name="department" label="Khoa / Viện / Bộ môn trực thuộc">
-            <Input placeholder="Vd: Khoa Công Nghệ Phần Mềm • Bộ môn KTPM" className="velica-form-input" />
+          <Form.Item name="department" label={translateUI("Khoa / Viện / Bộ môn trực thuộc")}>
+            <Input placeholder={translateUI("Vd: Khoa Công Nghệ Phần Mềm • Bộ môn KTPM")} className="velica-form-input" />
           </Form.Item>
         </Form>
       </Modal>
@@ -651,7 +651,7 @@ export const UserManagement: React.FC = () => {
         title={
           <div className="d-flex items-center gap-2 text-rose-600">
             <XCircle size={20} />
-            <span className="font-bold text-slate-800">Từ chối Phê duyệt Tài khoản Sinh viên</span>
+            <span className="font-bold text-slate-800">{translateUI("Từ chối Phê duyệt Tài khoản Sinh viên")}</span>
           </div>
         }
         open={rejectModalOpen}
@@ -673,7 +673,7 @@ export const UserManagement: React.FC = () => {
         {userToReject && (
           <div className="mb-3 p-3 bg-slate-50 rounded border border-slate-200 text-xs">
             <div>
-              <strong>Sinh viên:</strong> {userToReject.fullName}
+              <strong>{translateUI("Sinh viên:")}</strong> {userToReject.fullName}
             </div>
             <div>
               <strong>Email:</strong> {userToReject.email}
@@ -682,7 +682,7 @@ export const UserManagement: React.FC = () => {
         )}
 
         <Paragraph className="text-xs text-slate-600 mb-2">
-          Vui lòng nhập lý do từ chối cụ thể. Lý do này sẽ được hiển thị cho sinh viên khi họ cố gắng đăng nhập, giúp họ nắm rõ nguyên nhân và cách liên hệ khắc phục:
+          {translateUI("Vui lòng nhập lý do từ chối cụ thể. Lý do này sẽ được hiển thị cho sinh viên khi họ cố gắng đăng nhập, giúp họ nắm rõ nguyên nhân và cách liên hệ khắc phục:")}
         </Paragraph>
 
         {/* Quick Reason Chips */}
@@ -703,7 +703,7 @@ export const UserManagement: React.FC = () => {
           rows={4}
           value={rejectionReasonText}
           onChange={(e) => setRejectionReasonText(e.target.value)}
-          placeholder="Nhập lý do từ chối chi tiết..."
+          placeholder={translateUI("Nhập lý do từ chối chi tiết...")}
           className="velica-form-input"
         />
       </Modal>
@@ -713,7 +713,7 @@ export const UserManagement: React.FC = () => {
         title={
           <div className="d-flex items-center gap-2 text-amber-600">
             <AlertTriangle size={20} />
-            <span className="font-bold text-slate-800">Tạm khóa Tài khoản Người dùng</span>
+            <span className="font-bold text-slate-800">{translateUI("Tạm khóa Tài khoản Người dùng")}</span>
           </div>
         }
         open={suspendModalOpen}
@@ -744,7 +744,7 @@ export const UserManagement: React.FC = () => {
         )}
 
         <Paragraph className="text-xs text-slate-600 mb-2">
-          Nhập lý do tạm khóa để thông báo tới người dùng và lưu vào nhật ký kiểm toán hệ thống:
+          {translateUI("Nhập lý do tạm khóa để thông báo tới người dùng và lưu vào nhật ký kiểm toán hệ thống:")}
         </Paragraph>
 
         <div className="mb-2 d-flex flex-wrap gap-1">
@@ -764,7 +764,7 @@ export const UserManagement: React.FC = () => {
           rows={3}
           value={suspendReasonText}
           onChange={(e) => setSuspendReasonText(e.target.value)}
-          placeholder="Nhập lý do tạm khóa..."
+          placeholder={translateUI("Nhập lý do tạm khóa...")}
           className="velica-form-input"
         />
       </Modal>
@@ -774,7 +774,7 @@ export const UserManagement: React.FC = () => {
         title={
           <div className="d-flex items-center gap-2">
             <Info className="text-teal-700" size={20} />
-            <span className="font-bold text-slate-800">Chi tiết Trạng thái Tài khoản</span>
+            <span className="font-bold text-slate-800">{translateUI("Chi tiết Trạng thái Tài khoản")}</span>
           </div>
         }
         open={viewReasonModalOpen}
@@ -803,7 +803,7 @@ export const UserManagement: React.FC = () => {
           <div className="space-y-3">
             <div className="p-3 bg-slate-50 rounded border border-slate-200 text-xs">
               <div className="mb-1">
-                <strong>Họ và tên:</strong> {selectedUserForReason.fullName}
+                <strong>{translateUI("Họ và tên:")}</strong> {selectedUserForReason.fullName}
               </div>
               <div className="mb-1">
                 <strong>Email:</strong> {selectedUserForReason.email}
@@ -812,7 +812,7 @@ export const UserManagement: React.FC = () => {
                 <strong>{translateUI('Vai trò')}:</strong> {translateUI(ROLE_LABELS[selectedUserForReason.role])}
               </div>
               <div>
-                <strong>Trạng thái:</strong>{' '}
+                <strong>{translateUI("Trạng thái:")}</strong>{' '}
                 <StatusBadge status={selectedUserForReason.approvalStatus ?? 'APPROVED'}
                   label={selectedUserForReason.approvalStatus === 'PENDING' ? translateUI("Chờ duyệt") : undefined} />
               </div>
@@ -820,10 +820,10 @@ export const UserManagement: React.FC = () => {
 
             <div className="p-3 bg-amber-50 rounded border border-amber-200">
               <div className="text-xs font-semibold text-amber-900 mb-1">
-                Lý do từ chối / Tạm khóa đã thông báo:
+                {translateUI("Lý do từ chối / Tạm khóa đã thông báo:")}
               </div>
               <p className="text-xs text-amber-800 mb-0 font-medium leading-relaxed">
-                {selectedUserForReason.rejectionReason || 'Chưa cập nhật lý do cụ thể.'}
+                {selectedUserForReason.rejectionReason || translateUI("Chưa cập nhật lý do cụ thể.")}
               </p>
             </div>
           </div>
@@ -832,7 +832,7 @@ export const UserManagement: React.FC = () => {
 
       {/* Standard Create / Edit User Drawer */}
       <Drawer
-        title={editingUser ? 'Chỉnh sửa tài khoản người dùng' : 'Tạo tài khoản người dùng mới'}
+        title={editingUser ? translateUI("Chỉnh sửa tài khoản người dùng") : translateUI("Tạo tài khoản người dùng mới")}
         open={isDrawerOpen} forceRender
         onClose={() => setIsDrawerOpen(false)}
         width={500}
@@ -844,7 +844,7 @@ export const UserManagement: React.FC = () => {
               onClick={handleFormSubmit}
               className="velica-btn-primary"
             >
-              {editingUser ? translateUI("Lưu thay đổi") : 'Tạo tài khoản'}
+              {editingUser ? translateUI("Lưu thay đổi") : translateUI("Tạo tài khoản")}
             </Button>
           </Space>
         }
@@ -853,15 +853,15 @@ export const UserManagement: React.FC = () => {
           <Form.Item
             name="fullName"
             label={translateUI("Họ và tên")}
-            rules={[{ required: true, message: 'Nhập họ và tên' }]}
+            rules={[{ required: true, message: translateUI("Nhập họ và tên") }]}
           >
-            <Input placeholder="Vd: Nguyễn Văn A" className="velica-form-input" />
+            <Input placeholder={translateUI("Vd: Nguyễn Văn A")} className="velica-form-input" />
           </Form.Item>
 
           <Form.Item
             name="username"
             label={translateUI("Tên đăng nhập")}
-            rules={[{ required: true, message: 'Nhập username' }]}
+            rules={[{ required: true, message: translateUI("Nhập username") }]}
           >
             <Input placeholder="Vd: gv_nguyen" className="velica-form-input" />
           </Form.Item>
@@ -870,7 +870,7 @@ export const UserManagement: React.FC = () => {
             name="email"
             label={translateUI("Email trường")}
             rules={[
-              { required: true, message: 'Nhập email' },
+              { required: true, message: translateUI("Nhập email") },
               { type: 'email', message: translateUI("Email không hợp lệ") },
             ]}
           >
@@ -901,16 +901,16 @@ export const UserManagement: React.FC = () => {
             </Select>
           </Form.Item>
 
-          <Form.Item name="department" label="Khoa / Viện / Bộ môn">
-            <Input placeholder="Vd: Khoa Công Nghệ Phần Mềm" className="velica-form-input" />
+          <Form.Item name="department" label={translateUI("Khoa / Viện / Bộ môn")}>
+            <Input placeholder={translateUI("Vd: Khoa Công Nghệ Phần Mềm")} className="velica-form-input" />
           </Form.Item>
 
           <Form.Item name="phoneNumber" label={translateUI("Số điện thoại liên lạc")}>
             <Input placeholder="Vd: 0912345678" className="velica-form-input" />
           </Form.Item>
 
-          <Form.Item name="rejectionReason" label="Ghi chú lý do (nếu từ chối hoặc tạm khóa)">
-            <TextArea rows={2} placeholder="Lý do hiển thị cho người dùng..." className="velica-form-input" />
+          <Form.Item name="rejectionReason" label={translateUI("Ghi chú lý do (nếu từ chối hoặc tạm khóa)")}>
+            <TextArea rows={2} placeholder={translateUI("Lý do hiển thị cho người dùng...")} className="velica-form-input" />
           </Form.Item>
         </Form>
       </Drawer>

@@ -97,7 +97,7 @@ export const GradingQueue: React.FC = () => {
               <span className="velica-cell-title">{name}</span>
             </Tooltip>
             <span className="velica-cell-desc-single text-xs">
-              Nộp: {timeFormatted}
+              {translateUI("Nộp:")} {timeFormatted}
             </span>
           </div>
         );
@@ -153,13 +153,13 @@ export const GradingQueue: React.FC = () => {
       ),
     },
     {
-      title: 'Vi phạm',
+      title: 'Tín hiệu giám sát',
       dataIndex: 'violationCount',
       key: 'violationCount',
       width: 86,
       align: 'center' as const,
       render: (count: number) =>
-        count > 0 ? <Tag color="error" className="m-0">{count} {translateUI("vi phạm")}</Tag> : <span className="velica-table-metadata">0</span>,
+        count > 0 ? <Tag color="warning" className="m-0">{translateUI('{count} tín hiệu', { count })}</Tag> : <span className="velica-table-metadata">0</span>,
     },
     {
       title: 'Thao tác chính',
@@ -194,7 +194,7 @@ export const GradingQueue: React.FC = () => {
                     key: 'violation',
                     danger: true,
                     icon: <ShieldAlert size={14} />,
-                    label: translateUI("Xem {count} biên bản vi phạm", { count: record.violationCount }),
+                    label: translateUI("Xem {count} tín hiệu giám sát", { count: record.violationCount }),
                     onClick: () => navigate(`/teacher/submissions/${record.id}/grading`, { state: { gradingSource } }),
                   },
                 ]
@@ -218,7 +218,7 @@ export const GradingQueue: React.FC = () => {
             </Button>
 
             <Dropdown menu={moreItems} trigger={['click']}>
-              <Button size="small" className="velica-compact-action" aria-label="Thêm thao tác"
+              <Button size="small" className="velica-compact-action" aria-label={translateUI('Thêm thao tác')}
                 icon={<MoreVertical size={16} aria-hidden />} />
             </Dropdown>
           </Space>
@@ -243,7 +243,7 @@ export const GradingQueue: React.FC = () => {
       >
         <Select
           allowClear
-          placeholder="Lọc theo Lớp học"
+          placeholder={translateUI("Lọc theo Lớp học")}
           className="w-220"
           value={classFilter}
           onChange={(val) => {
@@ -260,7 +260,7 @@ export const GradingQueue: React.FC = () => {
 
         <Select
           allowClear
-          placeholder="Lọc theo Đề thi / Môn học"
+          placeholder={translateUI("Lọc theo Đề thi / Môn học")}
           className="w-240"
           value={assessmentFilter}
           onChange={(val) => {

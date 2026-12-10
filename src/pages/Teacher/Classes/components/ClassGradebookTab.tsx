@@ -105,10 +105,12 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
 
   return (
     <Space direction="vertical" size="large" className="w-100">
+      <Alert type="info" message={translateUI('Gán bài đánh giá vào cột điểm thành phần tại sổ điểm.')}
+        description={translateUI('Cột điểm lấy kết quả chính thức của các bài đã gán. Quyền xem cột điểm và điểm tổng kết được thiết lập riêng tại đây.')} />
       <Space wrap>
         <StatusBadge status={settings.locked ? 'LOCKED' : 'OPEN'} />
         <Button onClick={() => open({ type: settings.locked ? 'REOPEN' : 'LOCK' })}>
-          {settings.locked ? 'Mở lại sổ' : 'Khóa sổ'}
+          {settings.locked ? translateUI("Mở lại sổ") : translateUI("Khóa sổ")}
         </Button>
         <Switch checked={settings.publicTotal} disabled={!settings.locked || pending}
           aria-label={translateUI("Công khai tổng kết")} onChange={(visible) => void commit({ type: 'VISIBILITY', visible })} />
@@ -128,7 +130,7 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
             title: <div className="velica-grade-column-head">
               <div>
                 <span>{item.category}</span>
-                <span className="velica-table-metadata">{item.weight}% · {settings.publicItems.includes(item.no) ? 'Công khai' : 'Riêng tư'}</span>
+                <span className="velica-table-metadata">{item.weight}% · {settings.publicItems.includes(item.no) ? translateUI("Công khai") : translateUI("Riêng tư")}</span>
               </div>
               <ActionMenu compact label={translateUI("Thao tác hạng mục {name}", { name: item.category })} items={[
                 { key: 'map', label: translateUI("Gán bài đánh giá"), disabled: settings.locked || pending,
@@ -155,7 +157,7 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
       <Modal open={Boolean(edit)} forceRender title={title} confirmLoading={pending} onOk={() => void confirm()}
         onCancel={() => setEdit(undefined)} okText={translateUI("Xác nhận")} cancelText={translateUI("Hủy")}>
         <Form form={form} layout="vertical">
-          {edit?.type === 'MARK' && <Form.Item name="score" label={`Điểm / ${book.scale}`}>
+          {edit?.type === 'MARK' && <Form.Item name="score" label={translateUI("Điểm / {maximum}", { maximum: book.scale })}>
             <InputNumber min={0} max={book.scale} precision={2} />
           </Form.Item>}
           {edit?.type === 'MAP' && <>
@@ -169,7 +171,7 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
             </Form.Item>
           </>}
           {edit?.type === 'LOCK' && <Form.Item name="acknowledge" valuePropName="checked">
-            <Checkbox>Tôi đã kiểm tra và xác nhận khóa sổ nếu còn thời hạn phúc khảo.</Checkbox>
+            <Checkbox>{translateUI("Tôi đã kiểm tra và xác nhận khóa sổ nếu còn thời hạn phúc khảo.")}</Checkbox>
           </Form.Item>}
           {edit?.type === 'REOPEN' && <Form.Item name="reason" label={translateUI("Lý do mở lại sổ")}
             rules={[{ required: true, whitespace: true }]}>

@@ -44,7 +44,7 @@ export const LessonDetail = () => {
   const unlink = async (questionId: string) => {
     try {
       await questionService.update(questionId, { lessonId: undefined, lessonTitle: undefined, cloId: undefined });
-      message.success('Đã gỡ câu hỏi khỏi bài giảng.');
+      message.success(translateUI("Đã gỡ câu hỏi khỏi bài giảng."));
       await load();
     } catch (cause) { message.error(tError(cause, "Không thể gỡ câu hỏi.")); }
   };
@@ -71,7 +71,7 @@ export const LessonDetail = () => {
           {lesson.content && lesson.content !== lesson.description && <Card size="small" title={translateUI("Nội dung bài giảng")}>
             <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><MathRenderer content={lesson.content} /></div>
           </Card>}
-          <Card size="small" title={'Câu hỏi liên kết · ' + questions.length}>
+          <Card size="small" title={translateUI('Câu hỏi liên kết · {count}', { count: questions.length })}>
             <RecordTable<Question> rowKey="id" dataSource={questions} loading={loading} scroll={{ x: 560 }} pagination={{ defaultPageSize: 8 }}
                 locale={{ emptyText: 'Bài giảng chưa có câu hỏi liên kết.' }} columns={[
                   { title: 'Câu hỏi', render: (_, question) => <Button type="link" className="p-0 text-start"

@@ -32,7 +32,7 @@ export const RubricDetailPage = () => {
     if (!rubric) return;
     try {
       await questionService.deleteRubric(rubric.id);
-      message.success('Đã xóa rubric.');
+      message.success(translateUI("Đã xóa rubric."));
       navigate(backTo);
     } catch (cause) { message.error(tError(cause, "Không thể xóa rubric.")); }
   };
@@ -43,7 +43,7 @@ export const RubricDetailPage = () => {
       metadata={rubric && <>
         <Tag>{criteria.length} {translateUI("tiêu chí")}</Tag>
         <Typography.Text type="secondary">
-          {rubric.totalMaxScore ?? criteria.reduce((sum, entry) => sum + entry.maxPoints, 0)} điểm tối đa
+          {rubric.totalMaxScore ?? criteria.reduce((sum, entry) => sum + entry.maxPoints, 0)} {translateUI("điểm tối đa")}
         </Typography.Text>
       </>}
       actions={rubric && <>

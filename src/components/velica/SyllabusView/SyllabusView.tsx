@@ -73,7 +73,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   if (!currentSyllabus) {
     return (
       <Card className="velica-card text-center py-5">
-        <Text type="secondary">Chưa tìm thấy dữ liệu đề cương chi tiết cho học phần này.</Text>
+        <Text type="secondary">{translateUI("Chưa tìm thấy dữ liệu đề cương chi tiết cho học phần này.")}</Text>
       </Card>
     );
   }
@@ -352,12 +352,12 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
 
 
           <Descriptions.Item label={translateUI("Thang điểm đánh giá")}>
-            <span>{currentSyllabus.scoringScale == null ? translateUI("Chưa cập nhật") : currentSyllabus.scoringScale + ' điểm'}</span>
+            <span>{currentSyllabus.scoringScale == null ? translateUI("Chưa cập nhật") : translateUI('{value} điểm', { value: currentSyllabus.scoringScale })}</span>
           </Descriptions.Item>
 
           <Descriptions.Item label={translateUI("Chuẩn điểm đạt tối thiểu (Min Pass Mark)")}>
             <span className="font-semibold text-success-color">
-              {currentSyllabus.minAvgMarkToPass == null ? translateUI("Chưa cập nhật") : 'Từ ' + currentSyllabus.minAvgMarkToPass + ' điểm'}
+              {currentSyllabus.minAvgMarkToPass == null ? translateUI("Chưa cập nhật") : translateUI('Từ {value} điểm', { value: currentSyllabus.minAvgMarkToPass })}
             </span>
           </Descriptions.Item>
 

@@ -305,7 +305,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               <div className="font-semibold text-sm">{translateUI("Không tìm thấy kết quả phù hợp")}</div>
               <div className="text-xs text-muted-color mt-1">
                 {recordStatus === 'error'
-                  ? 'Không tải được dữ liệu. Hãy mở lại ô tìm kiếm.' : 'Thử tên lớp, đề thi, câu hỏi hoặc rubric.'}
+                  ? translateUI("Không tải được dữ liệu. Hãy mở lại ô tìm kiếm.") : translateUI("Thử tên lớp, đề thi, câu hỏi hoặc rubric.")}
               </div>
             </div>
           ) : (

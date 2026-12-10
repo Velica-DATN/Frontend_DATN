@@ -1,6 +1,7 @@
 import React from 'react';
 import { Zap, ShieldCheck, Target } from 'lucide-react';
 import logoFullImg from '../../../assets/velica_logo_full.png';
+import { useI18n } from '../../../i18n/I18n';
 
 interface AuthHeroPaneProps {
   headline?: string;
@@ -11,6 +12,7 @@ export const AuthHeroPane: React.FC<AuthHeroPaneProps> = ({
   headline = 'Hệ thống Khảo thí Học thuật',
   description = 'Nền tảng tích hợp ma trận Bloom - CLO, giám sát trực tuyến an toàn và đánh giá năng lực học thuật chuẩn hóa tại Velica.',
 }) => {
+  const { t: translateUI } = useI18n();
   return (
     <div className="velica-auth-hero-pane">
       {/* Full-bleed background image covering the entire left pane */}
@@ -26,7 +28,7 @@ export const AuthHeroPane: React.FC<AuthHeroPaneProps> = ({
       {/* Top Header: Clean Brand Portal Title */}
       <div className="velica-auth-hero-topbar">
         <span className="velica-auth-hero-portal-title">
-          CỔNG THÔNG TIN KHẢO THÍ & ĐÁNH GIÁ HỌC THUẬT VELICA
+          {translateUI("CỔNG THÔNG TIN KHẢO THÍ & ĐÁNH GIÁ HỌC THUẬT VELICA")}
         </span>
       </div>
 
@@ -37,11 +39,11 @@ export const AuthHeroPane: React.FC<AuthHeroPaneProps> = ({
       <div className="velica-auth-hero-bottom-wrap">
         <div className="velica-auth-hero-text-block">
           <h1 className="velica-auth-hero-main-title">
-            Chào mừng bạn đến với<br />
-            <span className="velica-auth-gradient-text">{headline}</span>
+            {translateUI("Chào mừng bạn đến với")}<br />
+            <span className="velica-auth-gradient-text">{translateUI(headline)}</span>
           </h1>
           <p className="velica-auth-hero-main-desc">
-            {description}
+            {translateUI(description)}
           </p>
         </div>
 
@@ -52,8 +54,8 @@ export const AuthHeroPane: React.FC<AuthHeroPaneProps> = ({
               <Zap size={18} className="text-amber-400" />
             </div>
             <div className="velica-auth-bottom-feature-text">
-              <div className="velica-auth-bottom-feature-title">Hiệu năng cao</div>
-              <div className="velica-auth-bottom-feature-sub">Truy cập dữ liệu thời gian thực</div>
+              <div className="velica-auth-bottom-feature-title">{translateUI("Hiệu năng cao")}</div>
+              <div className="velica-auth-bottom-feature-sub">{translateUI("Truy cập dữ liệu thời gian thực")}</div>
             </div>
           </div>
 
@@ -62,8 +64,8 @@ export const AuthHeroPane: React.FC<AuthHeroPaneProps> = ({
               <ShieldCheck size={18} className="text-emerald-400" />
             </div>
             <div className="velica-auth-bottom-feature-text">
-              <div className="velica-auth-bottom-feature-title">Bảo mật tuyệt đối</div>
-              <div className="velica-auth-bottom-feature-sub">Giám sát trực tuyến & chống gian lận</div>
+              <div className="velica-auth-bottom-feature-title">{translateUI("Bảo mật tuyệt đối")}</div>
+              <div className="velica-auth-bottom-feature-sub">{translateUI("Giám sát trực tuyến & chống gian lận")}</div>
             </div>
           </div>
 
@@ -72,8 +74,8 @@ export const AuthHeroPane: React.FC<AuthHeroPaneProps> = ({
               <Target size={18} className="text-cyan-400" />
             </div>
             <div className="velica-auth-bottom-feature-text">
-              <div className="velica-auth-bottom-feature-title">Chuẩn hóa CLO</div>
-              <div className="velica-auth-bottom-feature-sub">Ma trận đề thi theo thang Bloom</div>
+              <div className="velica-auth-bottom-feature-title">{translateUI("Chuẩn hóa CLO")}</div>
+              <div className="velica-auth-bottom-feature-sub">{translateUI("Ma trận đề thi theo thang Bloom")}</div>
             </div>
           </div>
         </div>

@@ -147,7 +147,7 @@ export const AssessmentList: React.FC = () => {
       ellipsis: true,
       render: (title: string, record: Assessment) => (
         <div className="overflow-hidden min-w-0">
-          <Tooltip title={`${title} (Bấm để xem chi tiết cấu hình và câu hỏi đề thi)`} placement="topLeft">
+          <Tooltip title={translateUI("{name} (Bấm để xem chi tiết cấu hình và câu hỏi đề thi)", { name: title })} placement="topLeft">
             <span
               onClick={() => navigate(assessmentDetailPath(record))}
               className="velica-cell-title cursor-pointer hover:text-brand-color font-semibold"
@@ -156,7 +156,7 @@ export const AssessmentList: React.FC = () => {
             </span>
           </Tooltip>
           <span className="velica-cell-desc-single text-xs text-muted-color d-block truncate">
-            {record.totalQuestions} câu hỏi • {record.timeLimitMinutes > 0 ? `${record.timeLimitMinutes} phút` : translateUI("Tự do")}
+            {record.totalQuestions} {translateUI("câu hỏi •")} {record.timeLimitMinutes > 0 ? translateUI("{minutes} phút", { minutes: record.timeLimitMinutes }) : translateUI("Tự do")}
           </span>
         </div>
       ),
@@ -168,7 +168,7 @@ export const AssessmentList: React.FC = () => {
       width: 134,
       ellipsis: true,
       render: (clsName: string, record: Assessment) => (
-        <Tooltip title={`Bấm để mở Lớp ${clsName ?? translateUI("Chưa có tên lớp")}`} placement="topLeft">
+        <Tooltip title={translateUI("Bấm để mở Lớp {name}", { name: clsName ?? translateUI("Chưa có tên lớp") })} placement="topLeft">
           <Tag
             color="blue"
             className="cursor-pointer font-semibold text-xs m-0 velica-table-cell-ellipsis hover:opacity-80"
@@ -261,7 +261,7 @@ export const AssessmentList: React.FC = () => {
       >
         <Select
           allowClear
-          placeholder="Lọc theo Lớp học phần"
+          placeholder={translateUI("Lọc theo Lớp học phần")}
           className="w-240"
           value={classFilter}
           onChange={(val) => {

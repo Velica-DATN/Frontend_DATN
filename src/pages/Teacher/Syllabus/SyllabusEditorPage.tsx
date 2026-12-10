@@ -738,7 +738,7 @@ export const SyllabusEditorPage: React.FC = () => {
                                 return (
                                   <Tooltip
                                     key={clo.code}
-                                    title={clo.description || 'Chưa có mô tả'}
+                                    title={clo.description || translateUI("Chưa có mô tả")}
                                     placement="top"
                                   >
                                     <Tag

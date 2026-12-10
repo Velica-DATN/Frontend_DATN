@@ -109,7 +109,7 @@ export const ProfileInfo: React.FC = () => {
     setAvatarLoading(true);
     try {
       setCurrentUser(await userService.updateAvatar(currentUser.id, file));
-      message.success(file ? 'Đã cập nhật ảnh đại diện.' : 'Đã gỡ ảnh đại diện.');
+      message.success(file ? translateUI("Đã cập nhật ảnh đại diện.") : translateUI("Đã gỡ ảnh đại diện."));
     } catch (cause) {
       message.error(tError(cause, "Không thể cập nhật ảnh đại diện."));
     } finally {
@@ -235,7 +235,7 @@ export const ProfileInfo: React.FC = () => {
             </div>
 
             <Text type="secondary" className="text-xs">
-              {currentUser.bio || 'Hồ sơ người dùng cá nhân trên hệ thống khảo thí Velica'}
+              {currentUser.bio || translateUI("Hồ sơ người dùng cá nhân trên hệ thống khảo thí Velica")}
             </Text>
 
             {isEditing && (
@@ -273,24 +273,24 @@ export const ProfileInfo: React.FC = () => {
             <div>
               <span className="fw-bold text-dark fs-6">{translateUI("Thông Tin Cá Nhân & Liên Hệ")}</span>
               <div className="text-xs text-muted-color">
-                {isEditing ? 'Đang trong chế độ chỉnh sửa thông tin' : 'Nhấn nút "Chỉnh sửa" phía trên để cập nhật'}
+                {isEditing ? translateUI("Đang trong chế độ chỉnh sửa thông tin") : translateUI("Nhấn nút \"Chỉnh sửa\" phía trên để cập nhật")}
               </div>
             </div>
             <Tag color={isEditing ? 'processing' : 'default'} className="text-xs">
-              {isEditing ? 'Đang chỉnh sửa' : translateUI("Chỉ xem")}
+              {isEditing ? translateUI("Đang chỉnh sửa") : translateUI("Chỉ xem")}
             </Tag>
           </div>
 
           <Row gutter={24}>
             {/* Tên đăng nhập & Email hệ thống (Read-only) */}
             <Col xs={24} sm={12}>
-              <Form.Item label="Tên đăng nhập (Username)" name="username">
+              <Form.Item label={translateUI("Tên đăng nhập (Username)")} name="username">
                 <Input disabled className="velica-profile-input velica-profile-input-readonly font-mono" />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12}>
-              <Form.Item label="Email tài khoản hệ thống" name="email">
+              <Form.Item label={translateUI("Email tài khoản hệ thống")} name="email">
                 <Input disabled className="velica-profile-input velica-profile-input-readonly font-mono" />
               </Form.Item>
             </Col>
@@ -305,7 +305,7 @@ export const ProfileInfo: React.FC = () => {
                 <Input
                   disabled={!isEditing}
                   className={`velica-profile-input ${!isEditing ? 'velica-profile-input-readonly' : ''}`}
-                  placeholder="Nhập họ và tên đầy đủ..."
+                  placeholder={translateUI("Nhập họ và tên đầy đủ...")}
                 />
               </Form.Item>
             </Col>
@@ -313,10 +313,10 @@ export const ProfileInfo: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="phoneNumber"
-                label="Số điện thoại di động"
+                label={translateUI("Số điện thoại di động")}
                 rules={[
-                  { required: true, message: 'Vui lòng nhập số điện thoại' },
-                  { pattern: /^(0|84)(3|5|7|8|9)[0-9]{8}$/, message: 'Số điện thoại Việt Nam không hợp lệ (ví dụ: 0912345678)' },
+                  { required: true, message: translateUI("Vui lòng nhập số điện thoại") },
+                  { pattern: /^(0|84)(3|5|7|8|9)[0-9]{8}$/, message: translateUI("Số điện thoại Việt Nam không hợp lệ (ví dụ: 0912345678)") },
                 ]}
               >
                 <Input
@@ -330,8 +330,8 @@ export const ProfileInfo: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="personalEmail"
-                label="Email cá nhân / dự phòng"
-                rules={[{ type: 'email', message: 'Địa chỉ email không hợp lệ' }]}
+                label={translateUI("Email cá nhân / dự phòng")}
+                rules={[{ type: 'email', message: translateUI("Địa chỉ email không hợp lệ") }]}
               >
                 <Input
                   disabled={!isEditing}
@@ -368,13 +368,13 @@ export const ProfileInfo: React.FC = () => {
             <Col xs={24}>
               <Form.Item
                 name="bio"
-                label="Giới thiệu bản thân / Tiểu sử"
+                label={translateUI("Giới thiệu bản thân / Tiểu sử")}
               >
                 <TextArea
                   rows={3}
                   disabled={!isEditing}
                   className={`velica-profile-input ${!isEditing ? 'velica-profile-input-readonly' : ''}`}
-                  placeholder="Giới thiệu ngắn về sở thích, định hướng cá nhân và kỹ năng..."
+                  placeholder={translateUI("Giới thiệu ngắn về sở thích, định hướng cá nhân và kỹ năng...")}
                 />
               </Form.Item>
             </Col>

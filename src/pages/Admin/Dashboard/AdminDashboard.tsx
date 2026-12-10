@@ -423,12 +423,12 @@ export const AdminDashboard: React.FC = () => {
 
       <Space wrap className="mb-3">
         <DatePicker.RangePicker aria-label={translateUI("Khoảng thời gian thống kê")} format="DD/MM/YYYY"
-          placeholder={['Từ ngày', 'Đến ngày']} value={period}
+          placeholder={[translateUI('Từ ngày'), translateUI('Đến ngày')]} value={period}
           onChange={(dates) => setPeriod(dates?.[0] && dates[1] ? [dates[0], dates[1]] : null)} />
         {loadedAt && <Text type="secondary">{translateUI("Cập nhật") + " "}{loadedAt.toLocaleString(uiLocale)}</Text>}
       </Space>
       {loadError && <Alert type="error" className="mb-3" message={translateUI("Không thể tải thống kê vận hành.")}
-        description={loadedAt ? 'Đang hiển thị bản dữ liệu tải thành công gần nhất.' : undefined} />}
+        description={loadedAt ? translateUI("Đang hiển thị bản dữ liệu tải thành công gần nhất.") : undefined} />}
       {!loading && !loadError && !hasData && <Empty description={translateUI("Không có dữ liệu trong khoảng đã chọn.")} />}
 
       {isMaintenance && (
@@ -489,7 +489,7 @@ export const AdminDashboard: React.FC = () => {
                       {translateUI("Cơ Cấu Ngân Hàng Câu Hỏi Theo Thang Đo Bloom")}
                     </span>
                     <div className="text-2xs text-muted-color font-normal">
-                      Thống kê độ khó câu hỏi phục vụ tự động hóa sinh đề thi
+                      {translateUI("Thống kê độ khó câu hỏi phục vụ tự động hóa sinh đề thi")}
                     </div>
                   </div>
                 </div>
@@ -513,10 +513,10 @@ export const AdminDashboard: React.FC = () => {
                           <div className="velica-chart-tooltip bg-white p-2.5 border rounded shadow-sm text-xs">
                             <div className="font-bold text-dark">{data.level}</div>
                             <div className="text-muted-color mt-1">
-                              Số lượng: <strong>{data.count}{" " + translateUI("câu")}</strong>
+                              {translateUI("Số lượng:")} <strong>{data.count}{" " + translateUI("câu")}</strong>
                             </div>
                             <div className="text-brand-color">
-                              Tỷ trọng: <strong>{data.percentage}%</strong> ngân hàng
+                              {translateUI("Tỷ trọng:")} <strong>{data.percentage}%</strong> {translateUI("ngân hàng")}
                             </div>
                           </div>
                         );
@@ -534,10 +534,10 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             <div className="velica-chart-meta-row mt-2 pt-2 border-top d-flex justify-between flex-wrap text-2xs text-secondary-color">
-              <span>Nhận biết (Easy): <strong>{bloomDifficultyData[0]?.count || 0}{" " + translateUI("câu")}</strong></span>
-              <span>Thông hiểu (Medium): <strong>{bloomDifficultyData[1]?.count || 0}{" " + translateUI("câu")}</strong></span>
-              <span>Vận dụng (Hard): <strong>{bloomDifficultyData[2]?.count || 0}{" " + translateUI("câu")}</strong></span>
-              <span>Vận dụng cao (Very Hard): <strong>{bloomDifficultyData[3]?.count || 0}{" " + translateUI("câu")}</strong></span>
+              <span>{translateUI("Nhận biết (Easy):")} <strong>{bloomDifficultyData[0]?.count || 0}{" " + translateUI("câu")}</strong></span>
+              <span>{translateUI("Thông hiểu (Medium):")} <strong>{bloomDifficultyData[1]?.count || 0}{" " + translateUI("câu")}</strong></span>
+              <span>{translateUI("Vận dụng (Hard):")} <strong>{bloomDifficultyData[2]?.count || 0}{" " + translateUI("câu")}</strong></span>
+              <span>{translateUI("Vận dụng cao (Very Hard):")} <strong>{bloomDifficultyData[3]?.count || 0}{" " + translateUI("câu")}</strong></span>
             </div>
           </Card>
         </Col>
@@ -551,10 +551,10 @@ export const AdminDashboard: React.FC = () => {
                   <PieIcon size={18} className="text-cyan" />
                   <div>
                     <span className="font-bold text-sm text-primary-color">
-                      Phân Bổ Theo Dạng Câu Hỏi
+                      {translateUI("Phân Bổ Theo Dạng Câu Hỏi")}
                     </span>
                     <div className="text-2xs text-muted-color font-normal">
-                      Tỷ lệ các hình thức trắc nghiệm và tự luận
+                      {translateUI("Tỷ lệ các hình thức trắc nghiệm và tự luận")}
                     </div>
                   </div>
                 </div>
@@ -585,8 +585,8 @@ export const AdminDashboard: React.FC = () => {
                         return (
                           <div className="velica-chart-tooltip bg-white p-2 border rounded shadow-sm text-xs">
                             <div className="font-bold" style={{ color: data.color }}>{data.name}</div>
-                            <div>Số lượng: <strong>{data.value}{" " + translateUI("câu")}</strong></div>
-                            <div>Tỷ trọng: <strong>{data.percentage}%</strong></div>
+                            <div>{translateUI("Số lượng:")} <strong>{data.value}{" " + translateUI("câu")}</strong></div>
+                            <div>{translateUI("Tỷ trọng:")} <strong>{data.percentage}%</strong></div>
                           </div>
                         );
                       }
@@ -627,10 +627,10 @@ export const AdminDashboard: React.FC = () => {
                   <BarChart3 size={18} className="text-brand-color" />
                   <div>
                     <span className="font-bold text-sm text-primary-color">
-                      Cơ Cấu Đề Thi Theo Hình Thức & Trạng Thái
+                      {translateUI("Cơ Cấu Đề Thi Theo Hình Thức & Trạng Thái")}
                     </span>
                     <div className="text-2xs text-muted-color font-normal">
-                      Phân bổ bài thi định kỳ, giữa kỳ, cuối kỳ và bài tập lớn
+                      {translateUI("Phân bổ bài thi định kỳ, giữa kỳ, cuối kỳ và bài tập lớn")}
                     </div>
                   </div>
                 </div>
@@ -653,10 +653,10 @@ export const AdminDashboard: React.FC = () => {
                         return (
                           <div className="velica-chart-tooltip bg-white p-2.5 border rounded shadow-sm text-xs">
                             <div className="font-bold text-dark">{data.name}</div>
-                            <div className="text-muted-color mb-1">Tổng cộng: {data.total} bài</div>
-                            <div className="text-success">● Đã công bố: <strong>{data.published}</strong></div>
-                            <div className="text-secondary-color">● Bản nháp: <strong>{data.draft}</strong></div>
-                            <div className="text-muted-color">● Đã đóng: <strong>{data.closed}</strong></div>
+                            <div className="text-muted-color mb-1">{translateUI("Tổng cộng:")} {data.total} {translateUI("bài")}</div>
+                            <div className="text-success">{translateUI("● Đã công bố:")} <strong>{data.published}</strong></div>
+                            <div className="text-secondary-color">{translateUI("● Bản nháp:")} <strong>{data.draft}</strong></div>
+                            <div className="text-muted-color">{translateUI("● Đã đóng:")} <strong>{data.closed}</strong></div>
                           </div>
                         );
                       }
@@ -672,9 +672,9 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             <div className="velica-chart-meta-row mt-2 pt-2 border-top d-flex justify-between flex-wrap text-2xs text-secondary-color">
-              <span>Đang mở thi: <strong className="text-success">{activeExams} bài</strong></span>
-              <span>Đang soạn thảo: <strong>{assessments.filter((a) => a.status === 'DRAFT').length} bài</strong></span>
-              <span>Hình thức phổ biến nhất: <strong className="text-brand-color">Kiểm tra giữa kỳ & Quizzes</strong></span>
+              <span>{translateUI("Đang mở thi:")} <strong className="text-success">{activeExams} {translateUI("bài")}</strong></span>
+              <span>{translateUI("Đang soạn thảo:")} <strong>{assessments.filter((a) => a.status === 'DRAFT').length} {translateUI("bài")}</strong></span>
+              <span>{translateUI("Hình thức phổ biến nhất:")} <strong className="text-brand-color">{translateUI("Kiểm tra giữa kỳ & Quizzes")}</strong></span>
             </div>
           </Card>
         </Col>
@@ -688,10 +688,10 @@ export const AdminDashboard: React.FC = () => {
                   <CheckCircle2 size={18} className="text-success" />
                   <div>
                     <span className="font-bold text-sm text-primary-color">
-                      Tiến Độ Chấm Điểm & Nộp Bài
+                      {translateUI("Tiến Độ Chấm Điểm & Nộp Bài")}
                     </span>
                     <div className="text-2xs text-muted-color font-normal">
-                      Tỷ lệ hoàn tất chấm bài và tuân thủ thời hạn
+                      {translateUI("Tỷ lệ hoàn tất chấm bài và tuân thủ thời hạn")}
                     </div>
                   </div>
                 </div>
@@ -704,7 +704,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="d-flex flex-col gap-3 py-2">
               <div>
                 <div className="d-flex justify-between text-xs mb-1">
-                  <span className="text-secondary-color">Tỷ lệ bài thi đã chấm hoàn tất:</span>
+                  <span className="text-secondary-color">{translateUI("Tỷ lệ bài thi đã chấm hoàn tất:")}</span>
                   <strong className="text-success">{submissionStatus.gradedPercent}% ({submissionStatus.graded}/{submissionStatus.total})</strong>
                 </div>
                 <Progress percent={submissionStatus.gradedPercent} strokeColor="#10B981" size="small" />
@@ -712,7 +712,7 @@ export const AdminDashboard: React.FC = () => {
 
               <div>
                 <div className="d-flex justify-between text-xs mb-1">
-                  <span className="text-secondary-color">Tỷ lệ nộp bài đúng thời hạn:</span>
+                  <span className="text-secondary-color">{translateUI("Tỷ lệ nộp bài đúng thời hạn:")}</span>
                   <strong className="text-brand-color">{submissionStatus.onTimePercent}% ({submissionStatus.onTime}/{submissionStatus.total})</strong>
                 </div>
                 <Progress percent={submissionStatus.onTimePercent} strokeColor="#4F46E5" size="small" />
@@ -720,21 +720,21 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="p-2.5 bg-light rounded-2 border d-flex flex-col gap-1.5 text-xs mt-1">
                 <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Bài thi tự luận chờ chấm:</span>
+                  <span className="text-secondary-color">{translateUI("• Bài thi tự luận chờ chấm:")}</span>
                   <strong className={submissionStatus.pendingManual > 0 ? 'text-warning' : 'text-dark'}>
-                    {submissionStatus.pendingManual} bài
+                    {submissionStatus.pendingManual} {translateUI("bài")}
                   </strong>
                 </div>
                 <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Số bài nộp muộn (sau hạn nộp):</span>
+                  <span className="text-secondary-color">{translateUI("• Số bài nộp muộn (sau hạn nộp):")}</span>
                   <strong className={submissionStatus.late > 0 ? 'text-danger' : 'text-dark'}>
-                    {submissionStatus.late} bài
+                    {submissionStatus.late} {translateUI("bài")}
                   </strong>
                 </div>
                 <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Bài thi có ghi nhận cảnh báo vi phạm:</span>
+                  <span className="text-secondary-color">{translateUI("• Bài thi có ghi nhận cảnh báo vi phạm:")}</span>
                   <strong className={submissionStatus.violations > 0 ? 'text-warning' : 'text-dark'}>
-                    {submissionStatus.violations} bài
+                    {submissionStatus.violations} {translateUI("bài")}
                   </strong>
                 </div>
               </div>
@@ -753,7 +753,7 @@ export const AdminDashboard: React.FC = () => {
                 <div className="d-flex items-center gap-2">
                   <ShieldCheck size={18} className="text-purple" />
                   <span className="font-bold text-sm text-primary-color">
-                    Giám Sát Sửa Điểm & Phúc Khảo Bài Thi
+                    {translateUI("Giám Sát Sửa Điểm & Phúc Khảo Bài Thi")}
                   </span>
                 </div>
                 <Tag color="purple" className="m-0 text-2xs">Audit Trail</Tag>
@@ -764,37 +764,37 @@ export const AdminDashboard: React.FC = () => {
             <div className="d-flex flex-col gap-3">
               <div className="p-3 bg-light rounded-2 border">
                 <div className="d-flex justify-between items-center text-xs mb-1">
-                  <span className="text-secondary-color">Tổng số lần điều chỉnh điểm số:</span>
-                  <strong className="text-dark fs-15">{governanceStats.totalAudits} lượt</strong>
+                  <span className="text-secondary-color">{translateUI("Tổng số lần điều chỉnh điểm số:")}</span>
+                  <strong className="text-dark fs-15">{governanceStats.totalAudits} {translateUI("lượt")}</strong>
                 </div>
                 <div className="d-flex justify-between text-2xs text-muted-color">
-                  <span>Sửa trực tiếp (`MANUAL`): <strong>{governanceStats.manualAudits}</strong></span>
-                  <span>Chấm lại phúc khảo (`APPEAL`): <strong>{governanceStats.appealAudits}</strong></span>
+                  <span>{translateUI("Sửa trực tiếp (`MANUAL`):")} <strong>{governanceStats.manualAudits}</strong></span>
+                  <span>{translateUI("Chấm lại phúc khảo (`APPEAL`):")} <strong>{governanceStats.appealAudits}</strong></span>
                 </div>
               </div>
 
               <div className="d-flex flex-col gap-2 text-xs">
                 <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Tổng số đơn đề nghị phúc khảo:</span>
-                  <strong className="text-dark">{governanceStats.totalAppeals} đơn</strong>
+                  <span className="text-secondary-color">{translateUI("• Tổng số đơn đề nghị phúc khảo:")}</span>
+                  <strong className="text-dark">{governanceStats.totalAppeals} {translateUI("đơn")}</strong>
                 </div>
                 <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Đơn đã chấp thuận và sửa điểm mới:</span>
-                  <strong className="text-success">{governanceStats.approvedAppeals} đơn</strong>
+                  <span className="text-secondary-color">{translateUI("• Đơn đã chấp thuận và sửa điểm mới:")}</span>
+                  <strong className="text-success">{governanceStats.approvedAppeals} {translateUI("đơn")}</strong>
                 </div>
                 <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Đơn giữ nguyên điểm ban đầu:</span>
-                  <strong className="text-secondary-color">{governanceStats.rejectedAppeals} đơn</strong>
+                  <span className="text-secondary-color">{translateUI("• Đơn giữ nguyên điểm ban đầu:")}</span>
+                  <strong className="text-secondary-color">{governanceStats.rejectedAppeals} {translateUI("đơn")}</strong>
                 </div>
                 <div className="d-flex justify-between">
-                  <span className="text-secondary-color">• Đơn đang chờ giảng viên thẩm định:</span>
-                  <strong className="text-warning">{governanceStats.pendingAppeals} đơn</strong>
+                  <span className="text-secondary-color">{translateUI("• Đơn đang chờ giảng viên thẩm định:")}</span>
+                  <strong className="text-warning">{governanceStats.pendingAppeals} {translateUI("đơn")}</strong>
                 </div>
               </div>
 
               <div className="mt-1 pt-2 border-top d-flex items-center justify-between">
                 <span className="text-2xs text-muted-color">
-                  Mọi lần sửa điểm và phúc khảo đều được lưu vết minh bạch.
+                  {translateUI("Mọi lần sửa điểm và phúc khảo đều được lưu vết minh bạch.")}
                 </span>
                 <Button
                   size="small"
@@ -817,7 +817,7 @@ export const AdminDashboard: React.FC = () => {
                 <div className="d-flex items-center gap-2">
                   <Users size={18} className="text-brand-color" />
                   <span className="font-bold text-sm text-primary-color">
-                    Cơ Cấu Tài Khoản & Vai Trò
+                    {translateUI("Cơ Cấu Tài Khoản & Vai Trò")}
                   </span>
                 </div>
                 <Tag color="cyan" className="m-0 text-2xs">
@@ -830,7 +830,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="d-flex flex-col gap-3">
               <div className="p-3 bg-light rounded-2 border">
                 <div className="d-flex justify-between items-center text-xs mb-1">
-                  <span className="text-secondary-color">Tài khoản đang kích hoạt:</span>
+                  <span className="text-secondary-color">{translateUI("Tài khoản đang kích hoạt:")}</span>
                   <strong className="text-success fs-15">{userRoleData.activeCount} / {userRoleData.total} {translateUI("tài khoản")}</strong>
                 </div>
                 <Progress percent={userRoleData.activePercent} strokeColor="#06B6D4" size="small" showInfo={false} />
@@ -853,7 +853,7 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="mt-1 pt-2 border-top d-flex items-center justify-between">
                 <span className="text-2xs text-muted-color">
-                  Phân quyền vai trò nghiêm ngặt theo chuẩn bảo mật.
+                  {translateUI("Phân quyền vai trò nghiêm ngặt theo chuẩn bảo mật.")}
                 </span>
                 <Button
                   size="small"
@@ -881,7 +881,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
             <div className="flex-1">
               <span className="velica-cell-title">{translateUI("Quản lý người dùng")}</span>
-              <span className="velica-cell-desc">Cấp tài khoản, quản lý trạng thái truy cập</span>
+              <span className="velica-cell-desc">{translateUI("Cấp tài khoản, quản lý trạng thái truy cập")}</span>
             </div>
             <ArrowRight size={14} className="text-muted-color" />
           </div>
@@ -896,8 +896,8 @@ export const AdminDashboard: React.FC = () => {
               <FileText size={18} />
             </div>
             <div className="flex-1">
-              <span className="velica-cell-title">Nhật ký Hệ thống (Audit Trail)</span>
-              <span className="velica-cell-desc">Theo dõi kiểm toán an toàn dữ liệu khảo thí</span>
+              <span className="velica-cell-title">{translateUI("Nhật ký Hệ thống (Audit Trail)")}</span>
+              <span className="velica-cell-desc">{translateUI("Theo dõi kiểm toán an toàn dữ liệu khảo thí")}</span>
             </div>
             <ArrowRight size={14} className="text-muted-color" />
           </div>
@@ -910,7 +910,7 @@ export const AdminDashboard: React.FC = () => {
         title={
           <div className="d-flex items-center justify-between">
             <span className="font-semibold text-primary-color">
-              Nhật Ký Vận Hành Gần Nhất (System Audit Trail)
+              {translateUI("Nhật Ký Vận Hành Gần Nhất (System Audit Trail)")}
             </span>
             <Button
               type="link"

@@ -110,9 +110,9 @@ function OutcomeChart({ outcomes, size }: { outcomes: { code: string; mastered: 
         <XAxis type="number" domain={[0, Math.max(size, 1)]} allowDecimals={false} tickLine={false} axisLine={false} tick={axisText} />
         <YAxis type="category" dataKey="code" width={54} tickLine={false} axisLine={false} tick={axisText} />
         <Tooltip />
-        <Bar dataKey="mastered" name="Đạt" stackId="clo" fill={plot.green} maxBarSize={24} isAnimationActive={false}><LabelList dataKey="mastered" position="center" fill="#fff" formatter={(value) => Number(value) > 0 ? value : ''} /></Bar>
-        <Bar dataKey="below" name="Chưa đạt" stackId="clo" fill={plot.amber} maxBarSize={24} isAnimationActive={false}><LabelList dataKey="below" position="center" fill="#fff" formatter={(value) => Number(value) > 0 ? value : ''} /></Bar>
-        <Bar dataKey="missing" name="Chưa có dữ liệu" stackId="clo" fill={plot.gray} maxBarSize={24} isAnimationActive={false}><LabelList dataKey="missing" position="center" fill="var(--velica-text-primary)" formatter={(value) => Number(value) > 0 ? value : ''} /></Bar>
+        <Bar dataKey="mastered" name={translateUI('Đạt')} stackId="clo" fill={plot.green} maxBarSize={24} isAnimationActive={false}><LabelList dataKey="mastered" position="center" fill="#fff" formatter={(value) => Number(value) > 0 ? value : ''} /></Bar>
+        <Bar dataKey="below" name={translateUI('Chưa đạt')} stackId="clo" fill={plot.amber} maxBarSize={24} isAnimationActive={false}><LabelList dataKey="below" position="center" fill="#fff" formatter={(value) => Number(value) > 0 ? value : ''} /></Bar>
+        <Bar dataKey="missing" name={translateUI('Chưa có dữ liệu')} stackId="clo" fill={plot.gray} maxBarSize={24} isAnimationActive={false}><LabelList dataKey="missing" position="center" fill="var(--velica-text-primary)" formatter={(value) => Number(value) > 0 ? value : ''} /></Bar>
       </BarChart>
     </ResponsiveContainer>
     <figcaption className="class-analytics-legend">
@@ -184,38 +184,38 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
     const scopedDistribution = distribution.filter((entry) => !tier || entry.id === tier);
     try {
       downloadWorkbook(classCode + '-phan-tich-hoc-tap.xml', [
-        { name: 'Tổng quan', rows: [
-          ['Lớp', classCode], ['Nhóm điểm', scopeLabel], ['Sinh viên trong phạm vi', cohort.length],
-          ['Sinh viên có điểm chính thức', measured.length], ['Sinh viên có cảnh báo', alerts.length],
-          ['Điểm trung bình nhóm / 10', cohortAverage ?? 'Chưa có dữ liệu'],
-          ['Bài đánh giá', 'Phiên bản đề', 'Có điểm chính thức', 'Điểm trung bình / 10'],
+        { name: translateUI('Tổng quan'), rows: [
+          [translateUI('Lớp'), classCode], [translateUI('Nhóm điểm'), translateUI(scopeLabel)], [translateUI('Sinh viên trong phạm vi'), cohort.length],
+          [translateUI('Sinh viên có điểm chính thức'), measured.length], [translateUI('Sinh viên có cảnh báo'), alerts.length],
+          [translateUI('Điểm trung bình nhóm / 10'), cohortAverage ?? translateUI('Chưa có dữ liệu')],
+          ['Bài đánh giá', 'Phiên bản đề', 'Có điểm chính thức', 'Điểm trung bình / 10'].map((label) => translateUI(label)),
           ...(examSummaries.length ? examSummaries.map((exam) =>
-            [exam.title, exam.revision ?? 'Chưa xác định', exam.count + '/' + cohort.length, exam.cohortAverage ?? 'Chưa có dữ liệu'])
-            : [['Chưa công bố điểm bài đánh giá nào.']]),
+            [exam.title, exam.revision ?? translateUI('Chưa xác định'), exam.count + '/' + cohort.length, exam.cohortAverage ?? translateUI('Chưa có dữ liệu')])
+            : [[translateUI('Chưa công bố điểm bài đánh giá nào.')]]),
         ] },
-        { name: 'Phổ điểm', rows: [['Nhóm', 'Số sinh viên'], ...scopedDistribution.map((entry) => [entry.label, entry.count])] },
-        { name: 'Chuẩn đầu ra', rows: [
-          ['Ngưỡng đạt', activeThreshold], ['CLO', 'Mô tả', 'Mức đạt', 'Có minh chứng', 'Đạt', 'Chưa đạt', 'Thiếu minh chứng'],
+        { name: translateUI('Phổ điểm'), rows: [[translateUI('Nhóm'), translateUI('Số sinh viên')], ...scopedDistribution.map((entry) => [translateUI(entry.label), entry.count])] },
+        { name: translateUI('Chuẩn đầu ra'), rows: [
+          [translateUI('Ngưỡng đạt'), activeThreshold], ['CLO', 'Mô tả', 'Mức đạt', 'Có minh chứng', 'Đạt', 'Chưa đạt', 'Thiếu minh chứng'].map((label) => translateUI(label)),
           ...(outcomes.length ? outcomes.map((entry) =>
-            [entry.code, entry.description, percent(entry.attainment), entry.measured, entry.mastered, entry.below, entry.missing])
-            : [['Lớp chưa có chuẩn đầu ra.']]),
+            [entry.code, entry.description, translateUI(percent(entry.attainment)), entry.measured, entry.mastered, entry.below, entry.missing])
+            : [[translateUI('Lớp chưa có chuẩn đầu ra.')]]),
         ] },
-        { name: 'Cảnh báo', rows: [
-          ['Sinh viên', 'Email', 'Điểm trung bình / 10', 'Bằng chứng'],
+        { name: translateUI('Cảnh báo'), rows: [
+          ['Sinh viên', 'Email', 'Điểm trung bình / 10', 'Bằng chứng'].map((label) => translateUI(label)),
           ...(alerts.length ? alerts.map((student) => [student.name, student.email, student.average, riskEvidence(student).join(' · ')])
-            : [[measured.length ? 'Không có cảnh báo trong nhóm.' : 'Chưa có điểm chính thức để đánh giá cảnh báo.']]),
+            : [[translateUI(measured.length ? 'Không có cảnh báo trong nhóm.' : 'Chưa có điểm chính thức để đánh giá cảnh báo.')]]),
         ] },
       ]);
       setExportOpen(false);
-    } catch { message.error('Không thể tạo báo cáo phân tích.'); }
+    } catch { message.error(translateUI("Không thể tạo báo cáo phân tích.")); }
   };
 
   return <div className="class-analytics">
     <div className="class-analytics-heading">
       <div>
         <Typography.Text type="secondary">{outcomeView
-          ? 'Mức đạt tính từ điểm từng câu đã công bố, theo trọng số gán cho CLO.'
-          : 'Phổ điểm dùng điểm trung bình các bài đã công bố, quy về thang 10.'}</Typography.Text>
+          ? translateUI("Mức đạt tính từ điểm từng câu đã công bố, theo trọng số gán cho CLO.")
+          : translateUI("Phổ điểm dùng điểm trung bình các bài đã công bố, quy về thang 10.")}</Typography.Text>
       </div>
       <Button onClick={() => setExportOpen(true)}>{translateUI("Xuất Excel")}</Button>
     </div>
@@ -235,14 +235,14 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
         <Card size="small" className="velica-reading-panel" title={<h3>{translateUI("Mức đạt theo chuẩn đầu ra")}</h3>}>
           {outcomes.length ? <>
             <OutcomeChart outcomes={selectedOutcome ? [selectedOutcome] : outcomes} size={cohort.length} />
-            <Typography.Text type="secondary">Đạt từ {activeThreshold}. Số liệu trong biểu đồ theo nhóm điểm đang chọn.</Typography.Text>
+            <Typography.Text type="secondary">{translateUI("Đạt từ")} {activeThreshold}{translateUI(". Số liệu trong biểu đồ theo nhóm điểm đang chọn.")}</Typography.Text>
           </> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translateUI("Đề cương chưa có chuẩn đầu ra.")} />}
         </Card>
         <Card size="small" className="velica-reading-panel" title={<h3>{selectedOutcome?.code ?? translateUI('CLO cần ôn tập')}</h3>}>
           {selectedOutcome ? <Space direction="vertical" size="small">
             <Typography.Text>{selectedOutcome.description}</Typography.Text>
-            <Typography.Text strong>Mức đạt của nhóm · {percent(selectedOutcome.attainment)}</Typography.Text>
-            <Typography.Text type="secondary">{selectedOutcome.mastered}/{selectedOutcome.measured} sinh viên có dữ liệu đạt ngưỡng</Typography.Text>
+            <Typography.Text strong>{translateUI("Mức đạt của nhóm ·")} {percent(selectedOutcome.attainment)}</Typography.Text>
+            <Typography.Text type="secondary">{selectedOutcome.mastered}/{selectedOutcome.measured} {translateUI("sinh viên có dữ liệu đạt ngưỡng")}</Typography.Text>
             {!!relatedExams.length && <Select aria-label={translateUI("Bài có câu hỏi gắn chuẩn đầu ra")} placeholder={translateUI("Xem câu hỏi theo bài")}
               options={relatedExams.map((exam) => ({ value: exam.id, label: exam.title }))}
               onChange={(examId) => openItems(examId, selectedOutcome.code)} className="class-analytics-related-exam" />}
@@ -250,7 +250,7 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
             <Typography.Text strong>{weakest.code} · {percent(weakest.attainment)}</Typography.Text>
             <Typography.Text>{weakest.description}</Typography.Text>
             <Button onClick={() => update('clo', weakest.code)}>{translateUI("Xem mức đạt của từng sinh viên")}</Button>
-          </Space> : <Typography.Text type="secondary">Chưa có CLO đo được dưới ngưỡng trong nhóm này.</Typography.Text>}
+          </Space> : <Typography.Text type="secondary">{translateUI("Chưa có CLO đo được dưới ngưỡng trong nhóm này.")}</Typography.Text>}
         </Card>
       </div>
       <RecordTable embedded size="small" rowKey="code" dataSource={selectedOutcome ? [selectedOutcome] : outcomes}
@@ -264,10 +264,10 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
         ]} />
     </> : <>
       <div className="class-analytics-kpis">
-        <div><strong>{measured.length}/{cohort.length}</strong><span>Có điểm chính thức</span></div>
-        <div><strong>{cohortAverage === null ? '—' : cohortAverage.toFixed(2) + '/10'}</strong><span>Điểm trung bình nhóm</span></div>
+        <div><strong>{measured.length}/{cohort.length}</strong><span>{translateUI("Có điểm chính thức")}</span></div>
+        <div><strong>{cohortAverage === null ? '—' : cohortAverage.toFixed(2) + '/10'}</strong><span>{translateUI("Điểm trung bình nhóm")}</span></div>
         <Button type={riskOnly ? 'primary' : 'default'} onClick={() => setRiskOnly((value) => !value)} aria-pressed={riskOnly}
-          disabled={!alerts.length && !riskOnly}><strong>{alerts.length}</strong><span>{riskOnly ? translateUI("Bỏ lọc cần hỗ trợ") : 'Sinh viên cần hỗ trợ'}</span></Button>
+          disabled={!alerts.length && !riskOnly}><strong>{alerts.length}</strong><span>{riskOnly ? translateUI("Bỏ lọc cần hỗ trợ") : translateUI("Sinh viên cần hỗ trợ")}</span></Button>
       </div>
       <div className="class-analytics-grid class-analytics-grid--balanced">
         <Card size="small" className="velica-reading-panel" title={<h3>{translateUI("Phổ điểm toàn lớp")}</h3>}>
@@ -308,9 +308,9 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
     <Modal open={exportOpen} title={translateUI("Xuất báo cáo phân tích lớp")} okText={translateUI("Tải báo cáo")} cancelText={translateUI("Đóng")}
       onCancel={() => setExportOpen(false)} onOk={exportReport}>
       <Space direction="vertical">
-        <Typography.Text><strong>{classCode}</strong> · {scopeLabel} · {cohort.length} sinh viên</Typography.Text>
-        <Typography.Text>File Excel XML gồm bốn sheet: Tổng quan, Phổ điểm, Chuẩn đầu ra và Cảnh báo.</Typography.Text>
-        <Typography.Text type="secondary">Báo cáo lấy toàn bộ sinh viên và chuẩn đầu ra thuộc nhóm điểm trên.</Typography.Text>
+        <Typography.Text><strong>{classCode}</strong> · {scopeLabel} · {cohort.length} {translateUI("sinh viên")}</Typography.Text>
+        <Typography.Text>{translateUI("File Excel XML gồm bốn sheet: Tổng quan, Phổ điểm, Chuẩn đầu ra và Cảnh báo.")}</Typography.Text>
+        <Typography.Text type="secondary">{translateUI("Báo cáo lấy toàn bộ sinh viên và chuẩn đầu ra thuộc nhóm điểm trên.")}</Typography.Text>
       </Space>
     </Modal>
     <Drawer width="min(620px, 100vw)" open={Boolean(learner)} onClose={() => setLearner(undefined)} title={learner?.name}>
@@ -320,6 +320,7 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
 }
 
 function ClassLearnerDetails({ memberId, outcomeView }: { memberId: string; outcomeView: boolean }) {
+  const { t } = useI18n();
   const [details, setDetails] = useState<Awaited<ReturnType<typeof classService.getMemberStudentStats>>>();
   const [error, setError] = useLocalizedError();
   useEffect(() => {
@@ -330,7 +331,7 @@ function ClassLearnerDetails({ memberId, outcomeView }: { memberId: string; outc
     return () => { active = false; };
   }, [memberId]);
   if (error) return <Alert type="error" message={error} />;
-  if (!details) return <LoadingState label="Đang tải tiến độ sinh viên" />;
+  if (!details) return <LoadingState label={t('Đang tải tiến độ sinh viên')} />;
   return <LearnerProgress learner={details.progress} threshold={details.cloThreshold} initialTab={outcomeView ? 'clo' : 'history'} />;
 }
 
@@ -345,13 +346,15 @@ export function LearnerProgress({ learner, threshold, initialTab = 'history' }: 
       <List dataSource={learner.history}
       locale={{ emptyText: 'Sinh viên chưa có điểm chính thức trong lớp.' }} renderItem={(exam) => <List.Item>
         <List.Item.Meta title={exam.title} description={<>
-          {new Date(exam.publishedAt).toLocaleDateString(uiLocale)}{exam.absent && <div>Vắng hoặc không nộp đã xác nhận</div>}
+          {new Date(exam.publishedAt).toLocaleDateString(uiLocale)}{exam.absent && <div>{translateUI("Vắng hoặc không nộp đã xác nhận")}</div>}
           {exam.feedback && <div>{exam.feedback}</div>}</>} />
         <Typography.Text strong>{exam.rawScore} / {exam.maxScore}</Typography.Text>
       </List.Item>} /></> },
     { key: 'clo', label: translateUI("Tiến độ CLO"), children: <List dataSource={learner.clo} locale={{ emptyText: 'Chưa có chuẩn đầu ra.' }}
       renderItem={(clo) => <List.Item>
-        <List.Item.Meta title={clo.code} description={clo.count ? clo.count + ' lượt câu đã chấm · ' + clo.earned.toFixed(2) + '/' + clo.available.toFixed(2) + ' điểm quy đổi' : undefined} />
+        <List.Item.Meta title={clo.code} description={clo.count ? translateUI('{count} lượt câu đã chấm · {earned}/{available} điểm quy đổi', {
+          count: clo.count, earned: clo.earned.toFixed(2), available: clo.available.toFixed(2),
+        }) : undefined} />
         <Tag color={clo.attainment === null ? 'default' : clo.attainment < threshold ? 'warning' : 'success'}>{percent(clo.attainment)}</Tag>
       </List.Item>} /> },
     ]} />
@@ -359,10 +362,11 @@ export function LearnerProgress({ learner, threshold, initialTab = 'history' }: 
 }
 
 function LearnerScoreChart({ history }: { history: Learner['history'] }) {
+  const { t: translateUI } = useI18n();
   const chronological = [...history].reverse();
   const data = chronological.map((exam, index) => ({ ...exam, order: index + 1 }));
-  return <figure className="class-analytics-figure" aria-label="Biểu đồ tiến độ điểm của sinh viên">
-    <figcaption>Điểm chính thức theo thứ tự công bố · thang 10</figcaption>
+  return <figure className="class-analytics-figure" aria-label={translateUI('Biểu đồ tiến độ điểm của sinh viên')}>
+    <figcaption>{translateUI("Điểm chính thức theo thứ tự công bố · thang 10")}</figcaption>
     <ResponsiveContainer width="100%" height={190}>
       <LineChart data={data} margin={{ top: 12, right: 18, bottom: 4, left: 0 }}>
         <CartesianGrid vertical={false} stroke={gridStroke} />
@@ -396,14 +400,13 @@ function ItemQualityChart({ items, onSelect }: { items: AnalyzedItem[]; onSelect
   const points = [...groups.values()];
   return <Card size="small" className="velica-reading-panel" title={<h3>{translateUI("Độ khó và độ phân biệt của câu hỏi")}</h3>}>
     {points.length ? <figure className="class-analytics-figure" aria-label={translateUI("Biểu đồ phân tán P và D theo câu hỏi")}>
-      <figcaption><strong>P</strong> cao nghĩa là câu dễ hơn. <strong>D</strong> âm là dấu hiệu nên rà soát câu.
-        Một điểm có thể đại diện cho nhiều câu cùng chỉ số.</figcaption>
+      <figcaption><strong>P</strong> {translateUI("cao nghĩa là câu dễ hơn.")} <strong>D</strong> {translateUI("âm là dấu hiệu nên rà soát câu. Một điểm có thể đại diện cho nhiều câu cùng chỉ số.")}</figcaption>
       <ResponsiveContainer width="100%" height={300}>
         <ScatterChart margin={{ top: 16, right: 25, bottom: 24, left: 8 }}>
           <CartesianGrid stroke={gridStroke} />
-          <XAxis type="number" dataKey="p" name="Độ khó (P)" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]}
+          <XAxis type="number" dataKey="p" name={translateUI('Độ khó (P)')} domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]}
             tick={axisText} label={{ value: translateUI("Độ khó (P)"), position: 'bottom', fill: axisText.fill }} />
-          <YAxis type="number" dataKey="d" name="Độ phân biệt (D)" domain={[-1, 1]} ticks={[-1, -0.5, 0, 0.5, 1]}
+          <YAxis type="number" dataKey="d" name={translateUI('Độ phân biệt (D)')} domain={[-1, 1]} ticks={[-1, -0.5, 0, 0.5, 1]}
             width={56} tick={axisText} label={{ value: translateUI("Độ phân biệt (D)"), angle: -90, position: 'insideLeft', fill: axisText.fill }} />
           <ZAxis dataKey="count" range={[86, 200]} />
           <ReferenceLine y={0} stroke="var(--velica-text-muted)" strokeDasharray="5 4" />
@@ -415,7 +418,7 @@ function ItemQualityChart({ items, onSelect }: { items: AnalyzedItem[]; onSelect
               <span>{point.items[0].sampleSize} {translateUI("bài đủ điều kiện")}</span>
             </div> : null;
           }} />
-          <Scatter data={points} name="Câu hỏi" isAnimationActive={false} onClick={(point) => onSelect(point.payload as ItemPoint)}
+          <Scatter data={points} name={translateUI('Câu hỏi')} isAnimationActive={false} onClick={(point) => onSelect(point.payload as ItemPoint)}
             className="class-analytics-scatter">
             {points.map((point) => <Cell key={point.p + ':' + point.d} fill={point.d < 0 ? plot.red : plot.blue}
               stroke="var(--velica-bg-surface)" strokeWidth={1.5} />)}
@@ -423,11 +426,11 @@ function ItemQualityChart({ items, onSelect }: { items: AnalyzedItem[]; onSelect
         </ScatterChart>
       </ResponsiveContainer>
       <div className="class-analytics-legend">
-        <span style={{ borderColor: plot.blue }}>D từ 0 trở lên</span>
-        <span style={{ borderColor: plot.red }}>D âm · cần rà soát</span>
+        <span style={{ borderColor: plot.blue }}>{translateUI("D từ 0 trở lên")}</span>
+        <span style={{ borderColor: plot.red }}>{translateUI("D âm · cần rà soát")}</span>
       </div>
     </figure> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
-      description={items.length ? 'Các câu trong phạm vi này chưa có đủ mẫu để vẽ P và D.' : 'Không có câu hỏi khớp bộ lọc.'} />}
+      description={items.length ? translateUI("Các câu trong phạm vi này chưa có đủ mẫu để vẽ P và D.") : translateUI("Không có câu hỏi khớp bộ lọc.")} />}
   </Card>;
 }
 
@@ -464,20 +467,20 @@ function ItemAnalysis({ report, classCode }: { report: ClassAnalyticsReport; cla
         const next = new URLSearchParams(current); next.delete('itemClo'); return next;
       }, { replace: true })}>{translateUI("Bỏ lọc")} {clo}</Button>}
     </Space>
-    {!selected ? <Empty description={requested ? 'Bài này chưa có điểm chính thức hoặc nằm ngoài lớp.' : translateUI("Chưa có bài đánh giá được công bố điểm.")} /> : <>
-      <Alert type="info" message={`${classCode} · Công bố ngày ${new Date(selected.publishedAt).toLocaleDateString(uiLocale)}${selected.revision === undefined ? '' : ` · Phiên bản đề ${selected.revision}`}`}
-        description={`P và D dùng toàn bộ bài chấm đủ điều kiện của lớp cho đề đã chọn, tối thiểu ${report.policy.minimumItemSample} bài. P là tỷ lệ đúng cho câu chấm đúng/sai hoặc điểm chuẩn hóa trung bình cho câu chấm theo mức điểm.`} />
+    {!selected ? <Empty description={requested ? translateUI("Bài này chưa có điểm chính thức hoặc nằm ngoài lớp.") : translateUI("Chưa có bài đánh giá được công bố điểm.")} /> : <>
+      <Alert type="info" message={translateUI("{name} · Công bố ngày {date}{version}", { name: classCode, date: new Date(selected.publishedAt).toLocaleDateString(uiLocale), version: selected.revision === undefined ? '' : translateUI(' · Phiên bản đề {version}', { version: selected.revision }) })}
+        description={translateUI("P và D dùng toàn bộ bài chấm đủ điều kiện của lớp cho đề đã chọn, tối thiểu {count} bài. P là tỷ lệ đúng cho câu chấm đúng/sai hoặc điểm chuẩn hóa trung bình cho câu chấm theo mức điểm.", { count: report.policy.minimumItemSample })} />
       <div className="class-analytics-kpis">
-        <div><strong>{items.length - missing}/{items.length}</strong><span>Có chỉ số P và D</span></div>
-        <div><strong>{negative}</strong><span>Câu có độ phân biệt âm</span></div>
-        <div><strong>{missing}</strong><span>Câu thiếu mẫu</span></div>
+        <div><strong>{items.length - missing}/{items.length}</strong><span>{translateUI("Có chỉ số P và D")}</span></div>
+        <div><strong>{negative}</strong><span>{translateUI("Câu có độ phân biệt âm")}</span></div>
+        <div><strong>{missing}</strong><span>{translateUI("Câu thiếu mẫu")}</span></div>
       </div>
       <ItemQualityChart items={items} onSelect={(selectedPoint) => {
         if (selectedPoint.items.length === 1) { setPoint(undefined); setItem(selectedPoint.items[0]); }
         else setPoint(selectedPoint);
       }} />
       {pointItems.length > 1 && <div className="class-analytics-point-actions">
-        <Typography.Text strong>Các câu tại P {point?.p.toFixed(2)} · D {point?.d.toFixed(2)}</Typography.Text>
+        <Typography.Text strong>{translateUI("Các câu tại P")} {point?.p.toFixed(2)} · D {point?.d.toFixed(2)}</Typography.Text>
         <Space wrap>{pointItems.map((row) => <Button size="small" key={row.id} onClick={() => setItem(row)}>{translateUI("Câu") + " "}{row.number}</Button>)}
           <Button type="text" size="small" onClick={() => setPoint(undefined)}>{translateUI("Đóng nhóm câu")}</Button>
         </Space>
@@ -495,13 +498,13 @@ function ItemAnalysis({ report, classCode }: { report: ClassAnalyticsReport; cla
             <Tag color={row.discrimination < 0 ? 'warning' : 'default'}>{row.discrimination.toFixed(2)}</Tag> },
         ]} />
     </>}
-    <Drawer open={Boolean(item)} onClose={() => setItem(undefined)} width="min(650px, 100vw)" title={`Câu ${item?.number ?? ''}`}>
+    <Drawer open={Boolean(item)} onClose={() => setItem(undefined)} width="min(650px, 100vw)" title={translateUI("Câu {number}", { number: item?.number ?? '' })}>
       {item && <Space direction="vertical" className="w-100">
         <MathRenderer content={item.content} />
         {item.imageUrl && <img src={item.imageUrl} alt="Ảnh minh họa câu hỏi" style={{ maxWidth: '100%', maxHeight: 360, objectFit: 'contain' }} />}
         <Space wrap>
           <Tag>{item.sampleSize} {translateUI("bài đủ điều kiện")}</Tag>
-          <Tag>{item.cloCodes.join(', ') || 'Chưa gắn CLO'}</Tag>
+          <Tag>{item.cloCodes.join(', ') || translateUI("Chưa gắn CLO")}</Tag>
           <Tag>P {item.difficulty?.toFixed(2) ?? translateUI('Thiếu mẫu')}</Tag>
           <Tag color={item.discrimination !== null && item.discrimination < 0 ? 'warning' : 'default'}>D {item.discrimination?.toFixed(2) ?? translateUI('Thiếu mẫu')}</Tag>
         </Space>
@@ -522,10 +525,10 @@ function ItemAnalysis({ report, classCode }: { report: ClassAnalyticsReport; cla
             </ResponsiveContainer>
           </figure>
           <List header="Tỷ lệ chọn phương án" dataSource={item.choices} renderItem={(choice, index) => <List.Item>
-            <List.Item.Meta title={<MathRenderer content={String.fromCharCode(65 + index) + '. ' + choice.text} />} description={choice.correct ? translateUI("Đáp án đúng") : 'Phương án nhiễu'} />
+            <List.Item.Meta title={<MathRenderer content={String.fromCharCode(65 + index) + '. ' + choice.text} />} description={choice.correct ? translateUI("Đáp án đúng") : translateUI("Phương án nhiễu")} />
             <Typography.Text>{choice.count}/{item.sampleSize} · {percent(choice.count / item.sampleSize)}</Typography.Text>
           </List.Item>} />
-          <Typography.Text type="secondary">Không chọn hoặc không xác định · {item.unansweredCount}/{item.sampleSize}</Typography.Text>
+          <Typography.Text type="secondary">{translateUI("Không chọn hoặc không xác định ·")} {item.unansweredCount}/{item.sampleSize}</Typography.Text>
         </>}
       </Space>}
     </Drawer>

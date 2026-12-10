@@ -152,7 +152,7 @@ export const AssessmentInstructions: React.FC = () => {
             <div className="velica-spec-box">
               <Text type="secondary" className="velica-spec-label">{translateUI("Thang điểm")}</Text>
               <div className="velica-spec-val">
-                {assessment?.maxScore} / {assessment?.scoreScale} đ
+                {assessment?.maxScore} / {assessment?.scoreScale} {translateUI("đ")}
               </div>
             </div>
           </Col>

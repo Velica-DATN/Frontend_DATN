@@ -48,7 +48,7 @@ export const SyllabusList: React.FC = () => {
   const handleDelete = async (id: string) => {
     try {
       await classService.deleteSyllabus(id);
-      message.success('Đã xóa đề cương.');
+      message.success(translateUI("Đã xóa đề cương."));
       await loadData();
     } catch (cause) {
       message.error(tError(cause, "Không thể xóa đề cương."));
@@ -92,7 +92,7 @@ export const SyllabusList: React.FC = () => {
               { key: 'edit', label: translateUI("Chỉnh sửa"), onClick: () => handleOpenEdit(item) },
               { key: 'delete', label: translateUI("Xóa đề cương"), danger: true, onClick: () => Modal.confirm({
                 icon: null,
-                title: `Xóa đề cương ${item.code}?`,
+                title: translateUI("Xóa đề cương {code}?", { code: item.code }),
                 content: translateUI("Đề cương đang được sử dụng có thể không đủ điều kiện xóa."),
                 okText: translateUI("Xóa"), cancelText: translateUI("Hủy"), okButtonProps: { danger: true },
                 onOk: () => handleDelete(item.id),

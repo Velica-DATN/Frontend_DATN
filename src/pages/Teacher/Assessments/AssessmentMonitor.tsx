@@ -3,8 +3,8 @@ import { LoadingState } from '../../../components/velica/LoadingState';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { RecordDrawer } from '../../../components/velica/RecordDrawer';
-﻿import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Collapse, Descriptions, Form, Input, List, Modal, Popconfirm, Progress, Select, Space, Tabs, Typography, message } from 'antd';
+import { useEffect, useState } from 'react';
+import { Alert, Button, Card, Collapse, Descriptions, Form, Input, List, Modal, Popconfirm, Progress, Space, Tabs, Typography, message } from 'antd';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { assessmentService } from '../../../api/services';
 import { downloadCsv } from '../../../components/velica/downloadCsv';
@@ -12,6 +12,7 @@ import { SubmittedPaper } from '../../../components/velica/QuestionView/Submitte
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import type { ExamOperationParticipant, ExamOperationsSnapshot } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
+import { getExamPace } from '../../../domain/examPace';
 
 const statuses = {
   NOT_STARTED: { label: 'Chưa vào thi' },
@@ -35,6 +36,9 @@ function ExamMonitor({ id }: { id: string }) {
   const formatTime = (time?: string | null) => time ? new Date(time).toLocaleString(locale) : '—';
   const shortTime = (time?: string | null) => time
     ? new Date(time).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+  const formatDuration = (seconds: number) => translateUI('{minutes} phút {seconds} giây', {
+    minutes: Math.floor(seconds / 60), seconds: seconds % 60,
+  });
   const [snapshot, setSnapshot] = useState<ExamOperationsSnapshot>();
   const [refreshKey, setRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -174,7 +178,7 @@ function ExamMonitor({ id }: { id: string }) {
       ? { label: 'Chưa mở ca', status: 'NOT_STARTED' } : { label: 'Đang mở ca', status: 'IN_PROGRESS' };
 
   if (paperStudent) return <section className="velica-workspace submitted-paper-page">
-    <DetailHeading title={paperOwner ? 'Bài làm của ' + paperOwner.studentName : translateUI("Bài đã chốt")} currentLabel={translateUI("Bài đã chốt")}
+    <DetailHeading title={paperOwner ? translateUI('Bài làm của {name}', { name: paperOwner.studentName }) : translateUI("Bài đã chốt")} currentLabel={translateUI("Bài đã chốt")}
       ancestor={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
       parent={{ to: monitorPath, label: 'Giám sát phòng thi' }}
       metadata={snapshot?.exam.title} />
@@ -191,7 +195,7 @@ function ExamMonitor({ id }: { id: string }) {
         actions={snapshot && <Button disabled={!participants.length && !snapshot.notes.length}
           onClick={() => void exportOperations()}>{translateUI("Xuất báo cáo")}</Button>} />
       {error && <Alert type={snapshot ? 'warning' : 'error'} message={error}
-        description={snapshot ? 'Danh sách đang hiển thị dữ liệu từ lần tải thành công gần nhất.' : undefined}
+        description={snapshot ? translateUI("Danh sách đang hiển thị dữ liệu từ lần tải thành công gần nhất.") : undefined}
         action={<Button size="small" onClick={refresh}>{translateUI("Thử lại")}</Button>} />}
       {loading && !snapshot && !error && <LoadingState variant="table" label={translateUI("Đang tải dữ liệu giám sát")} />}
       {snapshot && <>
@@ -202,12 +206,6 @@ function ExamMonitor({ id }: { id: string }) {
               <Space wrap>
                 <Input.Search aria-label={translateUI("Tìm sinh viên")} placeholder={translateUI("Tìm theo tên sinh viên")} allowClear value={query}
                   onChange={(event) => setQuery(event.target.value)} />
-                <Select<Queue | 'all'> aria-label={translateUI("Lọc lượt thi")} value={queue ?? 'all'}
-                  onChange={(value) => setQueue(value === 'all' ? undefined : value)} options={[
-                    { value: 'all', label: translateUI("Tất cả lượt") },
-                    { value: 'attention', label: 'Cần kiểm tra (' + attentionCount + ')' },
-                    ...queues.map((entry) => ({ value: entry.key, label: entry.label + ' (' + entry.count + ')' })),
-                  ]} />
               </Space>
               {snapshot && <Typography.Text type="secondary">{translateUI('{visible}/{total} lượt · Cập nhật {time}', {
                 visible: visible.length, total: participants.length, time: shortTime(snapshot.updatedAt),
@@ -215,8 +213,21 @@ function ExamMonitor({ id }: { id: string }) {
             </div>
             {queue === 'attention' && <Alert className="mb-3" type="info"
               message={translateUI("Gồm lượt có tín hiệu giám sát hoặc đang làm bài nhưng thiếu tín hiệu kết nối mới.")} />}
+            <Space wrap className="mb-3">
+              <Button size="small" type={!queue ? 'primary' : 'default'} aria-pressed={!queue} onClick={() => setQueue(undefined)}>
+                {translateUI('Tất cả lượt')} ({participants.length})
+              </Button>
+              {queues.map(({ key, label, count }) => <Button key={key} size="small" type={queue === key ? 'primary' : 'default'}
+                aria-pressed={queue === key} onClick={() => setQueue(queue === key ? undefined : key)}>
+                {translateUI(label)} ({count})
+              </Button>)}
+              <Button size="small" type={queue === 'attention' ? 'primary' : 'default'} aria-pressed={queue === 'attention'}
+                onClick={() => setQueue(queue === 'attention' ? undefined : 'attention')}>
+                {translateUI('Cần kiểm tra')} ({attentionCount})
+              </Button>
+            </Space>
             <RecordTable<ExamOperationParticipant> rowKey="studentId"
-              dataSource={visible} scroll={{ x: 650 }}
+              dataSource={visible} scroll={{ x: 745 }}
               locale={{ emptyText: participants.length ? 'Không có lượt thi khớp bộ lọc.' : 'Chưa có sinh viên trong ca thi.' }}
               columns={[
                 { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="velica-inline-nav p-0" onClick={() => openParticipant(entry.studentId)}>{entry.studentName}</Button> },
@@ -225,17 +236,25 @@ function ExamMonitor({ id }: { id: string }) {
                   <Typography.Text>{entry.answeredCount}/{snapshot?.totalQuestions}{" " + translateUI("câu")}</Typography.Text>
                   <Progress size="small" showInfo={false} percent={snapshot?.totalQuestions ? entry.answeredCount / snapshot.totalQuestions * 100 : 0} />
                 </div> },
+                { title: 'Nhịp làm bài', width: 155, render: (_, entry) => {
+                  const pace = getExamPace(entry, snapshot.updatedAt, snapshot.totalQuestions);
+                  return pace ? <div className="velica-status-stack">
+                    <Typography.Text>{pace.secondsPerAnswer == null ? '—' : translateUI('{seconds} giây/câu', { seconds: pace.secondsPerAnswer })}</Typography.Text>
+                    <Typography.Text type="secondary" className="velica-table-metadata">
+                      {pace.usedPercent == null ? formatDuration(pace.elapsedSeconds) : translateUI('Đã dùng {percent}% thời gian', { percent: pace.usedPercent })}
+                    </Typography.Text>
+                  </div> : '—';
+                } },
                 { title: 'Kết nối / hoạt động', width: 154, render: (_, entry) => <div className="velica-status-stack">
                   {entry.status === 'IN_PROGRESS' && <StatusBadge status={connections[entry.connection].status} label={connections[entry.connection].label} />}
                   <Typography.Text type="secondary" className="velica-table-metadata">{entry.submittedAt
                     ? translateUI('Nộp {time}', { time: shortTime(entry.submittedAt) })
                     : entry.acceptedAt ? translateUI('Lưu {time}', { time: shortTime(entry.acceptedAt) }) : '—'}</Typography.Text>
                 </div> },
-                { title: 'Thao tác', width: 112, render: (_, entry) => entry.status === 'SUBMITTED' && !entry.observations.length
-                  ? <Button size="small" onClick={() => openPaper(entry.studentId)}>{translateUI("Xem bài")}</Button>
-                  : <Button size="small" type="default" onClick={() => openParticipant(entry.studentId)}>
-                    {entry.observations.length ? `${entry.observations.length} tín hiệu` : needsAttention(entry) ? translateUI("Kiểm tra") : translateUI("Chi tiết")}
-                  </Button> },
+                { title: 'Tín hiệu giám sát', width: 124, render: (_, entry) => entry.observations.length
+                  ? <Button size="small" onClick={() => openParticipant(entry.studentId)}>
+                    {translateUI('{count} tín hiệu', { count: entry.observations.length })}
+                  </Button> : snapshot.exam.enableProctoring ? '0' : '—' },
               ]} />
           </> },
           { key: 'notes', label: translateUI("Ghi chú ({count})", { count: snapshot?.notes.length ?? 0 }), children: <>
@@ -252,7 +271,7 @@ function ExamMonitor({ id }: { id: string }) {
         ]} />
         </Card>
       </>}
-      <RecordDrawer open={Boolean(selectedId)} title={selected?.studentName ?? 'Chi tiết lượt thi'}
+      <RecordDrawer open={Boolean(selectedId)} title={selected?.studentName ?? translateUI("Chi tiết lượt thi")}
         onClose={() => setSelectedId(undefined)}
         extra={selected?.status === 'IN_PROGRESS' && <Button danger disabled={Boolean(error)}
           onClick={() => { form.resetFields(); setTarget(selected); }}>{translateUI("Chốt hộ")}</Button>}>
@@ -260,29 +279,31 @@ function ExamMonitor({ id }: { id: string }) {
           <StatusBadge status={selected.status} label={statuses[selected.status].label} />
           <Descriptions column={1} size="small" className="mt-3 mb-3" items={[
             { key: 'start', label: translateUI("Bắt đầu"), children: formatTime(selected.startedAt) },
+            { key: 'cutoff', label: translateUI('Hết giờ của lượt thi'), children: formatTime(selected.cutoffAt) },
             { key: 'save', label: translateUI('Lưu bài gần nhất'), children: formatTime(selected.acceptedAt) },
             { key: 'seen', label: translateUI('Tín hiệu kết nối gần nhất'), children: formatTime(selected.lastSeenAt) },
             { key: 'submit', label: translateUI("Nộp bài"), children: formatTime(selected.submittedAt) },
           ]} />
           <Space direction="vertical" size="middle" className="w-100">
-            <Typography.Text strong>Tín hiệu giám sát ({selected.observations.length})</Typography.Text>
+            <Typography.Text type="secondary">{translateUI('Nhịp làm bài là thời gian đã qua chia cho số câu đã trả lời. Tín hiệu giám sát chỉ dùng để đối chiếu, không tự trừ điểm hoặc chốt bài.')}</Typography.Text>
+            <Typography.Text strong>{translateUI('Tín hiệu giám sát ({count})', { count: selected.observations.length })}</Typography.Text>
             {selected.observations.length ? <Collapse items={[...selected.observations].reverse().map((event) => ({
               key: event.id, label: translateUI(event.label) + ' · ' + formatTime(event.observedAt),
               children: event.detail || 'Chưa có mô tả chi tiết.',
             }))} /> : <Typography.Text>{snapshot?.exam.enableProctoring
-              ? 'Chưa ghi nhận tín hiệu cho lượt này.' : 'Ca thi này chưa bật ghi nhận tín hiệu.'}</Typography.Text>}
+              ? translateUI("Chưa ghi nhận tín hiệu cho lượt này.") : translateUI("Ca thi này chưa bật ghi nhận tín hiệu.")}</Typography.Text>}
             {selected.status === 'SUBMITTED' && <Button onClick={() => openPaper(selected.studentId)}>{translateUI("Xem bài đã chốt")}</Button>}
           </Space>
         </>}
         {!selected && <Alert type="warning" message={translateUI("Lượt thi không còn trong danh sách ca này.")} />}
       </RecordDrawer>
-      <Modal title={noteDraft?.id ? 'Sửa ghi chú ca thi' : 'Thêm ghi chú ca thi'} open={Boolean(noteDraft)}
+      <Modal title={noteDraft?.id ? translateUI("Sửa ghi chú ca thi") : translateUI("Thêm ghi chú ca thi")} open={Boolean(noteDraft)}
         onCancel={() => setNoteDraft(undefined)} onOk={() => void saveNote()} confirmLoading={noteBusy}
         okButtonProps={{ disabled: !noteDraft?.text.trim() }} okText={translateUI("Lưu")} cancelText={translateUI("Hủy")}>
         <Input.TextArea aria-label={translateUI("Nội dung ghi chú")} showCount maxLength={500} value={noteDraft?.text ?? ''}
           onChange={(event) => setNoteDraft((previous) => ({ ...previous, text: event.target.value }))} />
       </Modal>
-      <Modal title={target ? `Chốt hộ · ${target.studentName}` : translateUI("Chốt hộ")} open={Boolean(target)} forceRender
+      <Modal title={target ? translateUI("Chốt hộ · {name}", { name: target.studentName }) : translateUI("Chốt hộ")} open={Boolean(target)} forceRender
         onCancel={() => setTarget(undefined)} onOk={() => void finalize()} confirmLoading={saving} okText={translateUI("Chốt bài")} cancelText={translateUI("Hủy")}>
         <p>{translateUI('Lần lưu gần nhất {time}. Hệ thống sẽ chốt các câu trả lời đã nhận.', {
           time: formatTime(target?.acceptedAt),
@@ -298,6 +319,7 @@ function ExamMonitor({ id }: { id: string }) {
 }
 
 export const AssessmentMonitor = () => {
+  const { t } = useI18n();
   const { id } = useParams();
-  return id ? <ExamMonitor key={id} id={id} /> : <Alert type="error" message="Không tìm thấy mã ca thi." />;
+  return id ? <ExamMonitor key={id} id={id} /> : <Alert type="error" message={t('Không tìm thấy mã ca thi.')} />;
 };

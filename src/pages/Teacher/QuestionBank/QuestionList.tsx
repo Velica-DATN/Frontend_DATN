@@ -200,7 +200,7 @@ export const QuestionList = () => {
     try {
       await questionService.delete(id);
       if (detailId === id) setDetail();
-      message.success('Đã xóa câu hỏi.');
+      message.success(translateUI("Đã xóa câu hỏi."));
       await load();
     }
     catch (cause) { message.error(tError(cause, "Không thể xóa câu hỏi.")); }
@@ -234,7 +234,7 @@ export const QuestionList = () => {
           extendedHeader={classId ? undefined : ['content', 'optionA', 'optionB', 'answer', 'difficulty', 'lessonId', 'cloId']}
           preview={(rows) => questionService.previewImport(rows, classId ?? undefined)}
           confirm={(rows) => questionService.confirmImport(rows, classId ?? undefined)} onComplete={() => void load()}
-          renderTrigger={(show) => <ActionMenu label="Tệp CSV" items={[
+          renderTrigger={(show) => <ActionMenu label={translateUI('Tệp CSV')} items={[
             { key: 'import', label: translateUI("Nhập câu hỏi"), onClick: show },
             { key: 'export', label: translateUI("Xuất danh sách đang lọc"), disabled: !visible.length, onClick: () => downloadCsv('ngan-hang-cau-hoi.csv', [
               ['Mã', 'Nội dung', 'Loại', 'Bloom', 'CLO'], ...visible.map((item) => [item.id, item.content, labels[item.type], item.difficulty, displayClo(item)]),

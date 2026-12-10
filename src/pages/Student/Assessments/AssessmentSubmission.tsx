@@ -53,9 +53,9 @@ export const AssessmentSubmission = () => {
       />
       {submission && !error && (
         <Card size="small" title={translateUI("Tóm tắt giám sát")} className="mb-3">
-          {summary === null ? 'Tóm tắt sẽ có sau khi ca thi kết thúc.' : summary.length
+          {summary === null ? translateUI("Tóm tắt sẽ có sau khi ca thi kết thúc.") : summary.length
             ? summary.map((item) => <div key={item.id}>{new Date(item.observedAt).toLocaleString(uiLocale)} · {item.label}</div>)
-            : 'Không có quan sát được công bố cho lượt thi này.'}
+            : translateUI("Không có quan sát được công bố cho lượt thi này.")}
         </Card>
       )}
       {submission && !error && (

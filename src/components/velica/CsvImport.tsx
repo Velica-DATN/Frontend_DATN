@@ -89,7 +89,7 @@ export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onC
     setError('');
     try {
       const count = await confirm(rows.map((row) => row.fields));
-      message.success(`Đã nhập ${count} dòng.`);
+      message.success(translateUI("Đã nhập {count} dòng.", { count: count }));
       setOpen(false);
       onComplete();
     } catch (cause) {
@@ -105,8 +105,8 @@ export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onC
     <Modal width="min(900px, calc(100vw - 32px))" open={open} title={title} onCancel={() => { if (!busy) setOpen(false); }} onOk={() => void apply()}
       confirmLoading={busy} okText={translateUI("Xác nhận nhập")} cancelText={translateUI("Hủy")}
       okButtonProps={{ disabled: !rows.length || invalid.length > 0 }}>
-      <p>Tiêu đề file: <code>{header.join(',')}</code></p>
-      {extendedHeader && <p>Để gắn bài học và CLO: <code>{extendedHeader.join(',')}</code></p>}
+      <p>{translateUI("Tiêu đề file:")} <code>{header.join(',')}</code></p>
+      {extendedHeader && <p>{translateUI("Để gắn bài học và CLO:")} <code>{extendedHeader.join(',')}</code></p>}
       <Upload accept=".csv,text/csv" showUploadList={false} beforeUpload={(file) => { void read(file); return false; }}>
         <Button loading={busy}>{translateUI("Chọn CSV")}</Button>
       </Upload>

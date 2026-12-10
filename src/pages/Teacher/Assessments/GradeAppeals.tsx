@@ -88,7 +88,7 @@ export const GradeAppeals = () => {
     (filter === 'PENDING' ? entry.status === APPEAL_STATUS.PENDING : entry.status !== APPEAL_STATUS.PENDING));
 
   if (selected) return <section className="velica-workspace">
-    <DetailHeading title={'Phúc khảo · ' + selected.studentName}
+    <DetailHeading title={translateUI('Phúc khảo · {title}', { title: selected.studentName })}
       parent={{ to: id ? ROUTE_PATHS.TEACHER.ASSESSMENT_APPEALS.replace(':id', id) : ROUTE_PATHS.TEACHER.GRADE_APPEALS, label: 'Phúc khảo' }}
       ancestor={id ? { to: ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', id), label: 'Kết quả bài thi' } : undefined}
       currentLabel={translateUI("Chi tiết đơn")} onParentClick={(to) => { if (!busy) navigate(to); }} />
@@ -117,7 +117,7 @@ export const GradeAppeals = () => {
           {isPending ? <Form form={form} layout="vertical" disabled={!canDecide || busy}>
             <Form.Item name="score" label={translateUI("Điểm sau phúc khảo")} extra={`Thang điểm ${selected.maxPoints}. Điểm chỉ cập nhật khi chấp nhận đơn.`}
               rules={[{ required: true, message: translateUI("Nhập điểm sau phúc khảo.") },
-                { type: 'number', min: 0, max: selected.maxPoints, message: `Điểm phải từ 0 đến ${selected.maxPoints}.` }]}>
+                { type: 'number', min: 0, max: selected.maxPoints, message: translateUI("Điểm phải từ 0 đến {maximum}.", { maximum: selected.maxPoints }) }]}>
               <InputNumber className="w-100" min={0} max={selected.maxPoints} precision={2} />
             </Form.Item>
             <Form.Item name="response" label={translateUI("Lý do quyết định")} rules={[{ required: true, whitespace: true, message: translateUI("Hãy nhập lý do quyết định.") }]}>

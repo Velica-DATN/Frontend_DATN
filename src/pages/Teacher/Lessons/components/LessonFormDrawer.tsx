@@ -91,7 +91,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
 
   return (
     <Drawer
-      title={editingLesson ? 'Sửa chủ đề bài giảng' : 'Tạo chủ đề bài giảng'}
+      title={editingLesson ? translateUI("Sửa chủ đề bài giảng") : translateUI("Tạo chủ đề bài giảng")}
       open={open}
       forceRender
       onClose={() => { if (!saving) onClose(); }}
@@ -104,9 +104,9 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
             loading={saving}
             onClick={handleSubmit}
             className="velica-btn-primary"
-            aria-label={editingLesson ? 'Lưu thay đổi chủ đề' : 'Thêm chủ đề mới'}
+            aria-label={editingLesson ? translateUI("Lưu thay đổi chủ đề") : translateUI("Thêm chủ đề mới")}
           >
-            {editingLesson ? translateUI("Lưu thay đổi") : 'Thêm chủ đề'}
+            {editingLesson ? translateUI("Lưu thay đổi") : translateUI("Thêm chủ đề")}
           </Button>
         </Space>
       }
@@ -115,11 +115,11 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
       <Form form={form} layout="vertical" disabled={saving} onValuesChange={() => setSubmitError('')} className="velica-drawer-form">
         <Form.Item
           name="syllabusId"
-          label="Đề cương môn học (Syllabus)"
-          rules={[{ required: true, message: 'Vui lòng chọn đề cương môn học' }]}
+          label={translateUI("Đề cương môn học (Syllabus)")}
+          rules={[{ required: true, message: translateUI("Vui lòng chọn đề cương môn học") }]}
         >
           <Select
-            placeholder="Chọn đề cương môn học..."
+            placeholder={translateUI("Chọn đề cương môn học...")}
             disabled={Boolean(editingLesson)}
             onChange={(id: string) => form.setFieldsValue({ cloIds: [], orderIndex: nextOrderBySyllabus.get(id) ?? 1 })}
             showSearch
@@ -137,8 +137,8 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
         <div className="velica-form-row">
           <Form.Item
             name="orderIndex"
-            label="Thứ tự bài học"
-            rules={[{ required: true, message: 'Nhập thứ tự bài' }]}
+            label={translateUI("Thứ tự bài học")}
+            rules={[{ required: true, message: translateUI("Nhập thứ tự bài") }]}
             style={{ width: 140 }}
           >
             <InputNumber
@@ -146,18 +146,18 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
               precision={0}
               className="w-100"
               placeholder="VD: 1"
-              aria-label="Thứ tự bài học"
+              aria-label={translateUI("Thứ tự bài học")}
             />
           </Form.Item>
 
           <Form.Item
             name="title"
-            label="Tên chủ đề / Bài giảng"
-            rules={[{ required: true, message: 'Vui lòng nhập tên chủ đề' }]}
+            label={translateUI("Tên chủ đề / Bài giảng")}
+            rules={[{ required: true, message: translateUI("Vui lòng nhập tên chủ đề") }]}
             className="velica-form-col-flex"
           >
             <Input
-              placeholder="VD: Bài 1: Nguyên lý SOLID & Clean Architecture"
+              placeholder={translateUI("VD: Bài 1: Nguyên lý SOLID & Clean Architecture")}
               aria-label={translateUI("Tên chủ đề")}
             />
           </Form.Item>
@@ -165,26 +165,26 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
 
         <Form.Item
           name="cloIds"
-          label="Chuẩn đầu ra môn học ánh xạ (CLO Mapping)"
-          rules={[{ required: true, message: 'Vui lòng chọn ít nhất một chuẩn CLO' }]}
+          label={translateUI("Chuẩn đầu ra môn học ánh xạ (CLO Mapping)")}
+          rules={[{ required: true, message: translateUI("Vui lòng chọn ít nhất một chuẩn CLO") }]}
           tooltip="Mỗi chủ đề cần ánh xạ với ít nhất 1 Chuẩn đầu ra (CLO) trong đề cương để đo lường kết quả học tập"
         >
           <Select
             mode="multiple"
-            placeholder="Chọn các chuẩn CLO liên quan..."
+            placeholder={translateUI("Chọn các chuẩn CLO liên quan...")}
             options={cloOptions}
-            aria-label="Chọn chuẩn đầu ra CLO"
+            aria-label={translateUI('Chọn chuẩn đầu ra CLO')}
           />
         </Form.Item>
 
         <Form.Item
           name="description"
-          label="Mô tả phạm vi kiến thức & kỹ năng trọng tâm"
-          rules={[{ required: true, message: 'Vui lòng nhập mô tả nội dung chủ đề' }]}
+          label={translateUI("Mô tả phạm vi kiến thức & kỹ năng trọng tâm")}
+          rules={[{ required: true, message: translateUI("Vui lòng nhập mô tả nội dung chủ đề") }]}
         >
           <Input.TextArea
             rows={4}
-            placeholder="Mô tả chi tiết nội dung kiến thức, công nghệ tiếp cận và mục tiêu đánh giá sinh viên..."
+            placeholder={translateUI("Mô tả chi tiết nội dung kiến thức, công nghệ tiếp cận và mục tiêu đánh giá sinh viên...")}
             aria-label={translateUI("Mô tả chủ đề")}
           />
         </Form.Item>

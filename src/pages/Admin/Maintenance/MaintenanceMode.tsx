@@ -19,13 +19,13 @@ export const MaintenanceMode: React.FC = () => {
     setEnabled(checked);
     message.success(
       checked
-        ? 'Đã BẬT Chế độ Bảo trì thành công! Người dùng thông thường sẽ thấy màn hình thông báo.'
-        : 'Đã TẮT Chế độ Bảo trì. Hệ thống mở lại bình thường cho toàn bộ sinh viên và giảng viên.'
+        ? t("Đã BẬT Chế độ Bảo trì thành công! Người dùng thông thường sẽ thấy màn hình thông báo.")
+        : t("Đã TẮT Chế độ Bảo trì. Hệ thống mở lại bình thường cho toàn bộ sinh viên và giảng viên.")
     );
   };
 
   const handleSaveMessage = () => {
-    message.success('Đã lưu thông điệp bảo trì hệ thống!');
+    message.success(t("Đã lưu thông điệp bảo trì hệ thống!"));
   };
 
   return (
@@ -49,7 +49,7 @@ export const MaintenanceMode: React.FC = () => {
               {enabled ? (
                 <StatusBadge status="MAINTENANCE" />
               ) : (
-                <StatusBadge status="ACTIVE" label="Hệ thống đang hoạt động" />
+                <StatusBadge status="ACTIVE" label={t("Hệ thống đang hoạt động")} />
               )}
             </div>
             <Text type="secondary" className="velica-cell-desc">

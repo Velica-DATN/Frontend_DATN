@@ -153,12 +153,12 @@ export const AssessmentSubmissionReview: React.FC = () => {
             <div className="d-flex items-center justify-between flex-wrap gap-2">
               <span className="font-bold text-dark">
                 {submission.overrideType === 'APPEAL'
-                  ? 'Điểm bài thi đã được cập nhật sau Phúc khảo'
-                  : 'Điểm bài thi đã được Giảng viên điều chỉnh trực tiếp'}
+                  ? translateUI("Điểm bài thi đã được cập nhật sau Phúc khảo")
+                  : translateUI("Điểm bài thi đã được Giảng viên điều chỉnh trực tiếp")}
               </span>
               <div className="d-flex items-center gap-1.5 flex-wrap">
                 <Tag color={submission.overrideType === 'APPEAL' ? 'purple' : 'blue'} className="m-0 font-semibold text-xs">
-                  {submission.overrideType === 'APPEAL' ? 'Phúc khảo thành công' : translateUI("Sửa trực tiếp")}
+                  {submission.overrideType === 'APPEAL' ? translateUI("Phúc khảo thành công") : translateUI("Sửa trực tiếp")}
                 </Tag>
                 {submission.appealId && (
                   <Tag className="m-0 font-mono text-2xs">
@@ -171,13 +171,13 @@ export const AssessmentSubmissionReview: React.FC = () => {
           description={
             <div className="mt-1">
               <div className="d-flex items-center gap-2 flex-wrap mb-1">
-                <span>{translateUI("Điểm ban đầu:")} <del className="text-muted-color">{submission.originalScore !== null && submission.originalScore !== undefined ? `${submission.originalScore}đ` : '—'}</del></span>
+                <span>{translateUI("Điểm ban đầu:")} <del className="text-muted-color">{submission.originalScore !== null && submission.originalScore !== undefined ? translateUI("{score}đ", { score: submission.originalScore }) : '—'}</del></span>
 
-                <span>• Người thực hiện: <strong className="text-dark">{submission.overriddenBy ?? 'Chưa có thông tin'}</strong></span>
-                {submission.overriddenAt && <span>• Thời gian: {new Date(submission.overriddenAt).toLocaleString(uiLocale)}</span>}
+                <span>{translateUI("• Người thực hiện:")} <strong className="text-dark">{submission.overriddenBy ?? translateUI("Chưa có thông tin")}</strong></span>
+                {submission.overriddenAt && <span>{translateUI("• Thời gian:")} {new Date(submission.overriddenAt).toLocaleString(uiLocale)}</span>}
               </div>
               <div className="text-secondary-color">
-                {submission.overrideType === 'APPEAL' ? 'Kết luận & Nhận xét phúc khảo: ' : 'Căn cứ / Lý do điều chỉnh: '}
+                {submission.overrideType === 'APPEAL' ? translateUI("Kết luận & Nhận xét phúc khảo: ")+' ' : translateUI("Căn cứ / Lý do điều chỉnh: ")+' '}
                 <em>"{submission.overrideReason || (submission.overrideType === 'APPEAL' ? 'Cập nhật điểm theo kết quả giải quyết đơn phúc khảo bài thi' : 'Điều chỉnh điểm theo quyết định của giảng viên')}"</em>
               </div>
             </div>
@@ -196,7 +196,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
         onClose={() => setAppealModalOpen(false)}
         preselectedAssessmentId={submission.assessmentId}
         onSuccess={() => {
-          message.success('Đơn phúc khảo đã được ghi nhận. Bạn có thể theo dõi tại mục Đơn phúc khảo điểm.');
+          message.success(translateUI("Đơn phúc khảo đã được ghi nhận. Bạn có thể theo dõi tại mục Đơn phúc khảo điểm."));
         }}
       />
     </div>

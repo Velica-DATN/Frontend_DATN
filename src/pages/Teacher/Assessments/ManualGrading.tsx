@@ -57,7 +57,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
   }, [submissionId]);
 
   if (loading) return <LoadingState label={translateUI("Đang tải bài nộp")} variant="page" />;
-  if (!data) return <Alert type="error" message={error || 'Không tìm thấy bài nộp.'} />;
+  if (!data) return <Alert type="error" message={error || translateUI("Không tìm thấy bài nộp.")} />;
 
   const { paper, questions, rubrics } = data;
   const allowEdit = data.editable && !appealId && !embeddedSubmissionId && !resultReview;
@@ -93,7 +93,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
         rubricScores: grades[item.questionId]?.rubricScores ?? {},
         feedback: grades[item.questionId]?.feedback ?? '',
       })), { complete, overallFeedback: feedback });
-      message.success(complete ? 'Đã hoàn tất chấm bài.' : 'Đã lưu tạm phần chấm.');
+      message.success(complete ? translateUI("Đã hoàn tất chấm bài.") : translateUI("Đã lưu tạm phần chấm."));
       if (complete) navigate(target);
     } catch (cause) {
       message.error(tError(cause, "Không thể lưu điểm."));
@@ -103,7 +103,7 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
   };
 
   if (resultReview) return <section className="velica-workspace submitted-paper-page">
-    <DetailHeading title={'Bài làm của ' + paper.studentName} currentLabel="Bài làm"
+    <DetailHeading title={translateUI('Bài làm của {name}', { name: paper.studentName })} currentLabel="Bài làm"
       ancestor={{ to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' }}
       parent={{ to: ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', paper.assessmentId), label: 'Kết quả bài thi' }}
       metadata={<><Typography.Text type="secondary">{paper.assessmentTitle}</Typography.Text>
@@ -119,7 +119,9 @@ export const ManualGrading = ({ embeddedSubmissionId }: { embeddedSubmissionId?:
         ancestor={gradingSource !== ROUTE_PATHS.TEACHER.GRADING_QUEUE ? { to: ROUTE_PATHS.TEACHER.ASSESSMENTS, label: 'Đề thi' } : undefined}
         parent={{ to: target, label: appealId ? 'Đơn phúc khảo' : 'Hàng chờ chấm' }}
         metadata={<Typography.Text type="secondary">{paper.assessmentTitle}{paper.className && ` · ${paper.className}`}</Typography.Text>} />}
-      {!embeddedSubmissionId && !allowEdit && <Alert type="info" message={appealId ? 'Xem bài làm để xử lý đơn phúc khảo.' : data.readOnlyReason} />}
+      {!embeddedSubmissionId && <Alert type="info" message={allowEdit
+        ? translateUI('Điểm ở màn chấm là điểm tạm. Công bố điểm chính thức từ trang Kết quả.')
+        : appealId ? translateUI("Xem bài làm để xử lý đơn phúc khảo.") : translateUI(data.readOnlyReason ?? 'Bài làm chỉ được xem.')} />}
       <div className="velica-preview-toolbar">
         <Select value={answerIndex} aria-label={translateUI("Chọn câu")} style={{ minWidth: 'min(205px, 100%)' }} onChange={setAnswerIndex}
           options={paper.answers.map((item, index) => ({

@@ -262,7 +262,7 @@ Kiểm tra và xuất bản|Review and publish
 Kiểm tra đề|Review exam
 Chọn từ ngân hàng|Select from question bank
 Sinh theo ma trận|Generate by criteria
-Sinh câu theo ma trận|Generate questions by criteria
+Sinh câu theo ma trận|Generate questions from blueprint
 Thêm cách khác|More options
 Lưu nháp và nhập CSV|Save draft and import CSV
 Lưu nháp và mở ngân hàng|Save draft and open question bank
@@ -358,7 +358,7 @@ Chưa có thông báo.|No notifications yet.
 Thông báo của tôi|My notifications
 Đánh dấu đã đọc|Mark as read
 Đánh dấu tất cả đã đọc|Mark all as read
-Không thể tải thông báo.|Could not load notifications.
+Không thể tải thông báo.|Unable to load notifications.
 Xem chi tiết|View details
 Cấu hình|Configuration
 Thông tin lớp|Class information
@@ -1409,7 +1409,6 @@ Ký tự Hy Lạp \alpha, \beta, \theta, \pi|Greek letters \alpha, \beta, \theta
 Biệt thức Delta \Delta = b^2 - 4ac|Discriminant \Delta = b^2 - 4ac
 Công thức xác suất có điều kiện|Conditional probability formula
 Ảnh đính kèm câu hỏi|Image attached to the question
-Chưa nhập nội dung|No content entered
 Xem biên bản kiểm toán chi tiết|View audit details
 Lọc theo lớp học phần|Filter by class section
 Lọc theo giảng viên|Filter by instructor
@@ -1444,3 +1443,566 @@ Nhập điểm tối đa|Enter the maximum score.
 Nhập nhãn mức điểm|Enter a performance level name.
 Nhập điểm|Enter a score.
 Nhập mô tả mức điểm|Describe the performance level.
+Bản nộp chưa có dữ liệu câu hỏi.|This submission has no question data.
+không đối chiếu được với bản đề.|could not be matched to the assessment.
+Thêm vào|Append to
+câu hiện có|existing questions
+Thay toàn bộ câu|Replace all questions
+Chia đều lại điểm cho tất cả câu sau khi thêm|Redistribute points equally across all questions after adding
+bài chấm ·|graded submissions ·
+Nguồn câu hỏi hiện tại chưa có câu phù hợp với gợi ý.|The current question pool has no matches for the suggestion.
+Lớp chưa có kết quả chính thức để gợi ý mức Bloom.|This class has no published results to inform Bloom suggestions.
+câu phù hợp|matching questions
+Thiếu|Missing
+câu cho nhóm này|questions for this group
+câu trong phương án|questions in this draft
+Chỉnh tiêu chí hoặc giảm số câu ở nhóm thiếu trước khi áp dụng.|Adjust the criteria or reduce the number of questions in groups with a shortfall.
+Gửi liên kết đặt lại mật khẩu an toàn qua email đã xác minh trong hệ thống để bảo vệ danh tính học thuật và dữ liệu khảo thí.|Request a password reset link using your verified email address.
+Mật khẩu tài khoản của bạn đã được cập nhật thành công trên hệ thống Velica. Bạn có thể đăng nhập ngay với mật khẩu mới.|Your Velica password was updated. You can now sign in with your new password.
+Nhớ mật khẩu của bạn?|Remember your password?
+Đăng ký tài khoản sinh viên chính thức để truy cập phòng thi trực tuyến an toàn, theo dõi tiến độ chuẩn đầu ra CLO và nhận phản hồi Rubric minh bạch.|Create a student account to take assessments, track learning outcomes, and receive rubric feedback.
+Đã có tài khoản|Already have an account
+Chính sách cấp tài khoản Velica|Velica account policy
+Cổng này chỉ dành cho Sinh viên đăng ký và xác minh email. Tài khoản Giảng viên và Quản trị viên do Nhà trường / Quản trị viên trực tiếp khởi tạo.|Students can register and verify their email here. The institution or an administrator creates instructor and administrator accounts.
+Vui lòng điền thông tin học thuật chính xác để kích hoạt tài khoản:|Enter your academic details to activate your account:
+Họ và tên sinh viên|Student full name
+Vd: Lê Hoàng Nam|E.g. Lê Hoàng Nam
+Xác nhận mật khẩu|Confirm password
+Tôi cam kết thông tin cung cấp là chính xác và tuân thủ quy chế khảo thí của nhà trường.|I confirm that my information is accurate and that I will follow the institution's assessment rules.
+Hệ thống sẽ gửi mã bảo mật 6 số đến email trường của bạn|We will send a six-digit code to your school email
+Quay lại sửa thông tin|Go back and edit details
+Mã xác thực 6 chữ số đã được gửi tới email|A six-digit verification code was sent to
+. Vui lòng nhập mã để hoàn tất đăng ký:|. Enter the code to complete registration:
+Chưa nhận được mã?|Didn't receive a code?
+Đã kích hoạt|Activated
+của bạn đã được xác minh thành công. Bạn có thể đăng nhập bằng mật khẩu đã đăng ký.|has been verified. You can sign in using the password you set.
+Sinh viên:|Student:
+Quy trình:|Next step:
+Đăng nhập để tham gia lớp học bằng mã do giảng viên cung cấp.|Sign in to join a class using the code from your instructor.
+Đã có tài khoản sinh viên?|Already have a student account?
+Đăng nhập ngay|Sign in now
+CỔNG THÔNG TIN KHẢO THÍ & ĐÁNH GIÁ HỌC THUẬT VELICA|VELICA ACADEMIC ASSESSMENT PORTAL
+Hiệu năng cao|High performance
+Truy cập dữ liệu thời gian thực|Real-time data access
+Bảo mật tuyệt đối|Account and exam security
+Giám sát trực tuyến & chống gian lận|Online exam monitoring and academic integrity
+Chuẩn hóa CLO|Learning outcome alignment
+Ma trận đề thi theo thang Bloom|Assessment blueprints aligned with Bloom's taxonomy
+Tên đăng nhập (Username)|Username
+Email tài khoản hệ thống|Account email
+Nhập họ và tên đầy đủ...|Enter your full name...
+Số điện thoại di động|Mobile number
+Email cá nhân / dự phòng|Personal or backup email
+Giới thiệu bản thân / Tiểu sử|Bio
+Giới thiệu ngắn về sở thích, định hướng cá nhân và kỹ năng...|Briefly describe your interests, goals, and skills...
+Chính sách bảo mật: Mật khẩu tối thiểu 8 ký tự (gồm chữ hoa, chữ thường và chữ số). Yêu cầu xác thực OTP gửi về email trường để bảo vệ tài khoản khảo thí.|Use at least eight characters, including uppercase and lowercase letters and a number. A verification code is sent to your school email.
+Nhập mật khẩu cũ của bạn...|Enter your current password...
+Nhập mật khẩu mới (tối thiểu 8 ký tự)...|Enter at least eight characters...
+Nhập lại mật khẩu mới để xác nhận...|Re-enter your new password...
+Mã xác thực OTP qua Email trường|School email verification code
+Nhập 6 chữ số OTP từ email...|Enter the six-digit code from your email...
+• Người thực hiện:|• Updated by:
+• Thời gian:|• Time:
+Đơn phúc khảo đã được ghi nhận. Bạn có thể theo dõi tại mục Đơn phúc khảo điểm.|Your appeal was recorded. You can track it under Grade appeals.
+• Trọng số:|• Weight:
+Trọng số:|Weight:
+Chưa mở|Not open
+Không tìm thấy lớp trong danh sách của bạn.|This class was not found in your list.
+Bảng điểm môn học|Course gradebook
+Giảng viên phụ trách:|Instructor:
+• Tổng số:|• Total:
+thành viên|members
+Minh Bạch Lịch Sử Chỉnh Sửa Điểm Của Bạn|Grade adjustment history
+Mọi điều chỉnh điểm số thành phần của bạn đều được lưu vết minh bạch kèm lý do từ Giảng viên.|Review changes to your grades and the reasons provided by your instructor.
+Chưa có lần điều chỉnh điểm nào từ giảng viên cho môn học này.|Your instructor has not adjusted any grades for this course.
+thành|to
+Giảng viên:|Instructor:
+Đã tham gia lớp học.|You joined the class.
+Thời gian nộp đơn:|Submitted:
+Chi tiết Đơn đề nghị Phúc khảo|Grade appeal details
+Thời gian gửi đơn:|Appeal submitted:
+Điểm bài thi ban đầu:|Original assessment score:
+Điểm số sau chấm lại:|Score after review:
+Lý do đề nghị phúc khảo của Bạn:|Your reason for appealing:
+Kết quả chấm lại & Nhận xét từ Giảng viên:|Review outcome and instructor feedback:
+Giảng viên đang tiếp nhận đơn và sẽ xem lại bài thi của bạn để chấm lại điểm số nếu cần thiết.|Your instructor will review your assessment and adjust the score if needed.
+Đang trong chế độ chỉnh sửa thông tin|Editing profile
+Nhấn nút "Chỉnh sửa" phía trên để cập nhật|Select Edit above to update your profile
+Đang chỉnh sửa|Editing
+đ|pts
+Lớp học phần biến động|Classes with changes
+Được lưu vết toàn vẹn|Recorded in the audit log
+Đang hiển thị bản dữ liệu tải thành công gần nhất.|Showing the most recently loaded data.
+Thống kê độ khó câu hỏi phục vụ tự động hóa sinh đề thi|Question difficulty distribution for automatic assessment generation
+Số lượng:|Count:
+Tỷ trọng:|Share:
+ngân hàng|of the question bank
+Nhận biết (Easy):|Remember (easy):
+Thông hiểu (Medium):|Understand (medium):
+Vận dụng (Hard):|Apply (hard):
+Vận dụng cao (Very Hard):|Advanced application (very hard):
+Phân Bổ Theo Dạng Câu Hỏi|Question types
+Tỷ lệ các hình thức trắc nghiệm và tự luận|Distribution of selected-response and written-response questions
+Cơ Cấu Đề Thi Theo Hình Thức & Trạng Thái|Assessments by type and status
+Phân bổ bài thi định kỳ, giữa kỳ, cuối kỳ và bài tập lớn|Distribution of quizzes, midterms, finals, and major assignments
+Tổng cộng:|Total:
+bài|assessments
+● Đã công bố:|● Published:
+● Bản nháp:|● Draft:
+● Đã đóng:|● Closed:
+Đang mở thi:|Open:
+Đang soạn thảo:|Drafting:
+Hình thức phổ biến nhất:|Most common type:
+Kiểm tra giữa kỳ & Quizzes|Midterms and quizzes
+Tiến Độ Chấm Điểm & Nộp Bài|Submission and grading progress
+Đã lưu thông điệp bảo trì hệ thống!|Maintenance message saved.
+Vai trò cốt lõi của hệ thống không thể xóa!|Core system roles cannot be deleted.
+Vui lòng nhập tên vai trò!|Enter a role name.
+Vui lòng nhập mã vai trò!|Enter a role code.
+Cập nhật thông tin vai trò thành công!|Role updated.
+Vai trò hệ thống luôn duy trì trạng thái hoạt động|System roles are always active
+Vai trò hệ thống mặc định không thể xóa|Default system roles cannot be deleted
+Tổng số vai trò|Total roles
+Đang cấu hình trong hệ thống|Configured in the system
+Cốt lõi không thể xóa|Core roles cannot be deleted
+Mở rộng theo nhu cầu đào tạo|Custom roles for academic needs
+Tổng tài khoản phân bổ|Total assigned accounts
+Người dùng đang hoạt động|Active users
+Tìm kiếm theo tên vai trò, mã định danh hoặc mô tả...|Search by role name, code, or description...
+vai trò|roles
+Vd: Cố vấn học tập (Academic Advisor)|E.g. Academic Advisor
+Mã vai trò hệ thống mặc định được cố định để bảo toàn logic phần mềm.|Default system role codes are fixed.
+Mã vai trò nên viết HOA, không dấu (Vd: ADVISOR, AUDITOR).|Use unaccented uppercase letters for role codes, such as ADVISOR or AUDITOR.
+Mô tả chức năng & phạm vi nhiệm vụ|Role responsibilities
+Mô tả tóm tắt mục đích và nhiệm vụ của vai trò này trong nhà trường...|Summarize what this role does at the institution...
+Đang hoạt động (Active)|Active
+Tạm ngừng (Inactive)|Inactive
+Họ và tên người dùng không được để trống!|Enter the user's full name.
+Tên đăng nhập phải từ 3 đến 30 ký tự, chỉ chứa chữ cái, số, gạch dưới, gạch ngang hoặc dấu chấm!|Use 3–30 characters for the username. Letters, numbers, underscores, hyphens, and periods are allowed.
+Số điện thoại liên lạc không hợp lệ theo định dạng viễn thông Việt Nam!|Enter a valid Vietnamese phone number.
+Cập nhật tài khoản người dùng thành công!|Account updated.
+Tạo tài khoản mới thành công!|Account created.
+Vui lòng nhập lý do từ chối để sinh viên biết cách khắc phục!|Enter the reason for rejection so the student knows what to correct.
+Vui lòng nhập lý do tạm khóa tài khoản!|Enter the reason for suspending the account.
+Đã xóa tài khoản chưa từng kích hoạt.|The unactivated account was deleted.
+Được bảo vệ|Protected
+Bộ lọc phê duyệt:|Approval filter:
+Tìm kiếm theo họ tên hoặc email trường...|Search by name or school email...
+Cấp Tài khoản Giảng viên Mới|Create an instructor account
+Cấp tài khoản giảng viên theo email trường. Dịch vụ mô phỏng cấp mật khẩu riêng cho tài khoản.|Create an instructor account using a school email. The demo generates a password for the account.
+Vd: TS. Nguyễn Văn An|E.g. Dr. Nguyễn Văn An
+Email trường chính thức (@velica.edu.vn)|Official school email (@velica.edu.vn)
+Học vị / Học hàm|Academic degree or title
+Cử nhân|Bachelor's degree
+Thạc sĩ (ThS.)|Master's degree
+Đã xóa đề thi.|Assessment deleted.
+Đã khôi phục thành viên thành công!|Class membership restored.
+câu hỏi •|questions •
+Mã:|Code:
+sinh viên đã làm|students have attempted this assessment
+(Rất tốt)|(Very good)
+sinh viên|students
+Phân tích|Analytics
+Nhập danh sách CSV|Import CSV list
+Hồ sơ Học tập & Thống kê CLO Cá nhân|Student progress and learning outcomes
+Thêm thành viên vào lớp học|Add a class member
+Cấp quyền truy cập học phần và làm bài kiểm tra.|Grant access to the class and its assessments.
+Vd: Nguyễn Văn Minh|E.g. Nguyễn Văn Minh
+Chỉnh sửa thông tin lớp học|Edit class details
+Cập nhật mã lớp và đề cương liên kết.|Update the class code and linked syllabus.
+bài kiểm tra|assessments
+Không thể tạo báo cáo phân tích.|Unable to create the analytics report.
+Đạt từ|Threshold:
+. Số liệu trong biểu đồ theo nhóm điểm đang chọn.|. The chart reflects the selected score group.
+Mức đạt của nhóm ·|Group attainment ·
+sinh viên có dữ liệu đạt ngưỡng|students with recorded data met the threshold
+Chưa có CLO đo được dưới ngưỡng trong nhóm này.|No measured learning outcome falls below the threshold in this group.
+Có điểm chính thức|Have published grades
+Điểm trung bình nhóm|Group average
+File Excel XML gồm bốn sheet: Tổng quan, Phổ điểm, Chuẩn đầu ra và Cảnh báo.|The Excel XML workbook has four sheets for overview, scores, learning outcomes, and alerts.
+Báo cáo lấy toàn bộ sinh viên và chuẩn đầu ra thuộc nhóm điểm trên.|The report covers all students and learning outcomes in the selected score group.
+Vắng hoặc không nộp đã xác nhận|Confirmed absent or did not submit
+Điểm chính thức theo thứ tự công bố · thang 10|Published scores in release order · out of 10
+cao nghĩa là câu dễ hơn.|is higher for easier questions.
+âm là dấu hiệu nên rà soát câu. Một điểm có thể đại diện cho nhiều câu cùng chỉ số.|below zero flags questions for review. One point can represent multiple questions with the same values.
+D từ 0 trở lên|D at or above zero
+D âm · cần rà soát|Negative D · review needed
+Có chỉ số P và D|With P and D values
+Câu có độ phân biệt âm|Questions with negative discrimination
+Câu thiếu mẫu|Questions with insufficient data
+Các câu tại P|Questions at P
+Không chọn hoặc không xác định ·|Unanswered or unknown ·
+Không tìm thấy Rubric!|Rubric not found.
+Thang Rubric phải có ít nhất 1 tiêu chí đánh giá!|Add at least one rubric criterion.
+Cập nhật Rubric thành công!|Rubric updated.
+Tạo Rubric mới thành công!|Rubric created.
+Thiết lập Tiêu chí (Editor)|Criteria editor
+Ví dụ: Rubric Chấm Đồ Án Cuối Kỳ - Kiến Trúc Microservices|E.g. Final project rubric for microservices architecture
+Số lượng tiêu chí hiện có|Current criteria count
+tiêu chí đánh giá|criteria
+Mỗi tiêu chí có thể thiết lập nhiều mức điểm từ Xuất sắc đến Cần cố gắng kèm mô tả hành vi chi tiết.|Define performance levels and describe what students must demonstrate at each level.
+Tiêu chí #|Criterion #
+Ví dụ: Thiết kế cơ sở dữ liệu & Tối ưu hóa truy vấn|E.g. Database design and query optimization
+Các mức điểm đạt được (Levels):|Performance levels:
+Ví dụ: Xuất sắc (100%), Đạt (75%),...|E.g. Excellent (100%) or Meets expectations (75%)
+Mô tả hành vi, chuẩn sản phẩm hoặc biểu hiện của sinh viên để nhận mức điểm này...|Describe the work or behavior that earns this score...
+Xem trước Ma trận (Matrix Preview)|Preview rubric matrix
+Email "{email}" đã tồn tại trên hệ thống! Vui lòng chọn email khác.|The email "{email}" is already registered. Choose a different address.
+Đã cấp tài khoản cho {name}|Account created for {name}
+Tên đăng nhập "{username}" đã tồn tại! Vui lòng chọn tên khác.|The username "{username}" is already in use. Choose another username.
+Đã phê duyệt tài khoản sinh viên: {name}!|Student account approved for {name}.
+Đã từ chối duyệt tài khoản cho {name} với lý do cụ thể.|Account approval for {name} was declined and the reason was recorded.
+Đã tạm khóa tài khoản của {name}.|The account for {name} was suspended.
+Cấp lại mật khẩu cho {name}?|Reset the password for {name}?
+Xóa vĩnh viễn tài khoản {name}?|Permanently delete the account for {name}?
+Ngừng tư cách thành viên của "{name}"?|Revoke class membership for "{name}"?
+Đã thêm thành viên {name} vào lớp học.|{name} was added to the class.
+Đã ghi danh {count} sinh viên.|Students enrolled: {count}.
+[Hộp thư Sinh viên] Mã xác thực Velica của bạn: {code} (Hiệu lực: 10 phút)|[Student inbox] Your Velica verification code is {code} (valid for 10 minutes).
+[Hộp thư Sinh viên] Mã xác minh Velica mới: {code}|[Student inbox] Your new Velica verification code is {code}.
+[Hộp thư mô phỏng] Mã OTP đặt lại mật khẩu của bạn là: {code} (Hiệu lực: 5 phút)|[Demo inbox] Your password reset code is {code} (valid for 5 minutes).
+[Hộp thư mô phỏng] Mã xác thực mới của bạn là: {code}|[Demo inbox] Your new verification code is {code}.
+Khi áp dụng, {count} câu hiện tại sẽ được thay thế.|Applying this draft will replace the current questions ({count}).
+Đã nhập {count} dòng.|Rows imported: {count}.
+Tiêu đề file:|File header:
+Để gắn bài học và CLO:|To link lessons and learning outcomes:
+Hệ thống Khảo thí Học thuật|Academic assessment system
+Nền tảng tích hợp ma trận Bloom - CLO, giám sát trực tuyến an toàn và đánh giá năng lực học thuật chuẩn hóa tại Velica.|Velica brings together assessment blueprints, learning outcomes, and online exam monitoring.
+Mức đạt tính từ điểm từng câu đã công bố, theo trọng số gán cho CLO.|Attainment uses published question scores weighted by their learning outcome.
+Phổ điểm dùng điểm trung bình các bài đã công bố, quy về thang 10.|The distribution uses published assessment averages on a 10-point scale.
+Điểm tổng kết: {score} / {maximum}|Final grade: {score} / {maximum}
+Thanh Tra Sửa Điểm & Đơn Phúc Khảo ({count})|Grade adjustments and appeals audit ({count})
+Nhật Ký Hoạt Động Toàn Hệ Thống ({count})|System activity log ({count})
+Thành viên lớp ({count})|Class members ({count})
+Điểm tổng kết chưa công bố|Final grade not released
+Tỷ lệ hoàn tất chấm bài và tuân thủ thời hạn|Grading completion and on-time submissions
+Tỷ lệ bài thi đã chấm hoàn tất:|Fully graded:
+Tỷ lệ nộp bài đúng thời hạn:|Submitted on time:
+• Bài thi tự luận chờ chấm:|• Written submissions awaiting grading:
+• Số bài nộp muộn (sau hạn nộp):|• Late submissions:
+• Bài thi có ghi nhận cảnh báo vi phạm:|• Assessments with reported incidents:
+Giám Sát Sửa Điểm & Phúc Khảo Bài Thi|Grade adjustments and appeals
+Tiến sĩ (TS.)|Doctorate
+Phó Giáo sư (PGS.TS)|Associate professor
+Giáo sư (GS.TS)|Professor
+Cập nhật chủ đề theo đề cương thành công!|Syllabus topic updated.
+Tạo chủ đề mới cho đề cương thành công!|Syllabus topic created.
+Đã xóa chủ đề khỏi đề cương.|Topic removed from the syllabus.
+Bấm để xem chi tiết Đề cương học phần này|View this syllabus
+Đang hiển thị|Showing
+chủ đề bài giảng thuộc đề cương này •|topics in this syllabus •
+chuẩn đầu ra CLO • Thang điểm|learning outcomes • Grading scale
+Đề cương môn học (Syllabus)|Course syllabus
+Chọn đề cương môn học...|Select a syllabus...
+Thứ tự bài học|Lesson order
+Tên chủ đề / Bài giảng|Topic or lesson title
+VD: Bài 1: Nguyên lý SOLID & Clean Architecture|E.g. Lesson 1: SOLID principles and Clean Architecture
+Chuẩn đầu ra môn học ánh xạ (CLO Mapping)|Linked learning outcomes
+Chọn các chuẩn CLO liên quan...|Select the relevant learning outcomes...
+Cập nhật mức độ câu hỏi thành công!|Question level updated.
+Tạo mức độ câu hỏi mới thành công!|Question level created.
+Đã xóa mức độ câu hỏi thành công.|Question level deleted.
+Phân loại cấp độ Bloom và xác định hệ số trọng số tương ứng.|Manage Bloom levels and their weight multipliers.
+Tên mức độ hiển thị|Level name
+Vd: Vận dụng|E.g. Apply
+Mã phân loại|Level code
+Đề cương môn học liên kết|Linked course syllabus
+Điểm số đã từng được điều chỉnh bởi Giảng viên|This grade has been adjusted by an instructor
+Sổ điểm lớp đang khóa.|The class gradebook is locked.
+Còn|Remaining:
+bài chưa chấm.|submissions awaiting grading.
+· Điểm hiện tại|· Current score
+Vd: Phúc khảo tiêu chí 2 rubric tự luận, sinh viên giải trình bổ sung sơ đồ hợp lệ...|E.g. The student clarified their diagram during review, so criterion 2 was reassessed...
+Người thực hiện:|Updated by:
+Nguồn câu hỏi của|Question source for
+Phiên bản|Version
+bài học ·|lessons ·
+câu khả dụng|available questions
+Tín hiệu chuyển tab dùng để giảng viên đối chiếu và không tự trừ điểm.|Instructors can review tab-switching events. These events do not automatically deduct points.
+Xem thử đề hiện tại trước khi xuất bản.|Preview the current assessment before publishing.
+Nộp:|Submitted:
+Lọc theo Lớp học|Filter by class
+Lọc theo Đề thi / Môn học|Filter by assessment or course
+Nội dung đơn phúc khảo:|Reason for appeal:
+Đã duyệt ({count})|Approved ({count})
+Bị từ chối ({count})|Rejected ({count})
+Tạm khóa ({count})|Suspended ({count})
+Điểm sau phúc khảo đã được cập nhật vào bảng điểm học phần và lưu trong nhật ký kiểm toán.|The revised score has been added to the course gradebook and recorded in the audit log.
+Bạn đã sử dụng hết {count} lần gửi trong phiên này. Vui lòng thử lại sau 15 phút.|You used all {count} sends in this session. Try again in 15 minutes.
+Bạn đã nhập sai {count} lần liên tiếp. Vui lòng bấm "Gửi lại" để nhận mã mới.|You entered the wrong code {count} times. Select Resend for a new code.
+Gửi lại email ({count}/{limit})|Resend email ({count}/{limit})
+Tín hiệu giám sát ({count})|Monitoring signals ({count})
+Chưa tìm thấy dữ liệu đề cương chi tiết cho học phần này.|The detailed syllabus for this course is unavailable.
+Tổng số lần điều chỉnh điểm số:|Total grade adjustments:
+lượt|attempts
+Sửa trực tiếp (`MANUAL`):|Direct adjustments:
+Chấm lại phúc khảo (`APPEAL`):|Appeal reviews:
+• Tổng số đơn đề nghị phúc khảo:|• Total appeals:
+đơn|requests
+• Đơn đã chấp thuận và sửa điểm mới:|• Approved appeals with adjusted grades:
+• Đơn giữ nguyên điểm ban đầu:|• Appeals with unchanged grades:
+• Đơn đang chờ giảng viên thẩm định:|• Appeals awaiting instructor review:
+Mọi lần sửa điểm và phúc khảo đều được lưu vết minh bạch.|All grade adjustments and appeals are recorded in the audit log.
+Cơ Cấu Tài Khoản & Vai Trò|Accounts and roles
+Tài khoản đang kích hoạt:|Active accounts:
+Phân quyền vai trò nghiêm ngặt theo chuẩn bảo mật.|Access is controlled by role.
+Cấp tài khoản, quản lý trạng thái truy cập|Create accounts and manage access
+Nhật ký Hệ thống (Audit Trail)|System audit log
+Theo dõi kiểm toán an toàn dữ liệu khảo thí|Audit assessment data changes
+Nhật Ký Vận Hành Gần Nhất (System Audit Trail)|Recent system activity
+Khoa / Viện / Bộ môn trực thuộc|Faculty, school, or department
+Vd: Khoa Công Nghệ Phần Mềm • Bộ môn KTPM|E.g. School of Software Engineering • Software Engineering Department
+Từ chối Phê duyệt Tài khoản Sinh viên|Reject student account approval
+Vui lòng nhập lý do từ chối cụ thể. Lý do này sẽ được hiển thị cho sinh viên khi họ cố gắng đăng nhập, giúp họ nắm rõ nguyên nhân và cách liên hệ khắc phục:|Enter a reason for rejection. The student will see it when attempting to sign in.
+Nhập lý do từ chối chi tiết...|Enter the reason for rejection...
+Tạm khóa Tài khoản Người dùng|Suspend user account
+Nhập lý do tạm khóa để thông báo tới người dùng và lưu vào nhật ký kiểm toán hệ thống:|Enter a suspension reason to show the user and record in the audit log.
+Nhập lý do tạm khóa...|Enter the reason for suspension...
+Chi tiết Trạng thái Tài khoản|Account status details
+Họ và tên:|Full name:
+Trạng thái:|Status:
+Lý do từ chối / Tạm khóa đã thông báo:|Rejection or suspension reason shown to the user:
+Vd: Nguyễn Văn A|E.g. Nguyễn Văn A
+Khoa / Viện / Bộ môn|Faculty, school, or department
+Vd: Khoa Công Nghệ Phần Mềm|E.g. School of Software Engineering
+Ghi chú lý do (nếu từ chối hoặc tạm khóa)|Reason for rejection or suspension
+Lý do hiển thị cho người dùng...|Reason shown to the user...
+Lọc theo Lớp học phần|Filter by course section
+Mô tả mục tiêu và đối tượng của lớp học phần...|Describe the class's goals and intended students...
+Tôi đã kiểm tra và xác nhận khóa sổ nếu còn thời hạn phúc khảo.|I have reviewed the gradebook and confirm locking it even if appeals are still open.
+Đã gỡ câu hỏi khỏi bài giảng.|Question removed from the lesson.
+Tìm kiếm theo tiêu đề chủ đề hoặc mô tả...|Search by topic title or description...
+Lọc theo Đề cương môn học|Filter by syllabus
+Mô tả phạm vi kiến thức & kỹ năng trọng tâm|Knowledge and skills covered
+Mô tả chi tiết nội dung kiến thức, công nghệ tiếp cận và mục tiêu đánh giá sinh viên...|Describe the content, technologies, and assessment objectives...
+Mô tả tiêu chuẩn mức độ|Level criteria
+Mô tả đặc điểm câu hỏi thuộc mức độ này...|Describe questions at this level...
+Đã xóa câu hỏi.|Question deleted.
+Đã xóa rubric.|Rubric deleted.
+điểm tối đa|max points
+Đã xóa Rubric thành công.|Rubric deleted.
+Đã xóa đề cương.|Syllabus deleted.
+Tài khoản: {name}|Account: {name}
+Hướng dẫn cú pháp LaTeX|LaTeX syntax guide
+Đến câu {number}|Go to question {number}
+{scope} · {count} câu có thể lấy cho phương án này|{scope} · {count} questions available for this draft
+Nhóm {number}|Group {number}
+Số câu nhóm {number}|Number of questions in group {number}
+{count} Lớp|Classes: {count}
+{count} Đề cương môn học đã ban hành|Published syllabuses: {count}
+{count} Câu|Questions: {count}
+{count} Mức độ nhận thức chuẩn Bloom|Bloom levels: {count}
+{count} Đề|Assessments: {count}
+{published} Đã công bố • {draft} Bản nháp|{published} published • {draft} drafts
+Đã xóa vai trò "{name}" thành công!|Role "{name}" deleted.
+Đã chuyển trạng thái vai trò "{name}" sang {status}|Role "{name}" is now {status}.
+Tên vai trò "{name}" đã tồn tại trên hệ thống!|The role name "{name}" already exists.
+Mã vai trò "{code}" đã được sử dụng!|The role code "{code}" is already in use.
+Tạo mới vai trò "{name}" thành công!|Role "{name}" created.
+Vai trò "{name}" đang có {count} tài khoản áp dụng. Bạn có chắc chắn muốn xóa không?|Role "{name}" is assigned to {count} accounts. Delete it?
+Bạn có chắc chắn muốn xóa vai trò "{name}" khỏi hệ thống không?|Delete the "{name}" role?
+Mã vai trò chỉ gồm chữ in hoa, số và dấu gạch dưới (Vd: ADVISOR, AUDITOR)|Use only uppercase letters, numbers, and underscores for role codes, such as ADVISOR or AUDITOR.
+Kênh email mô phỏng: {email}.|Demo email: {email}.
+Nhập họ và tên|Enter the full name.
+Nhập username|Enter the username.
+Nhập email|Enter the email address.
+Nhập sai {current}/{maximum} lần|Incorrect attempts: {current}/{maximum}
+Còn {count} lần thử trước khi mã bị khóa bảo mật.|Attempts remaining before the code is locked: {count}.
+Vui lòng nhập số điện thoại|Enter your phone number.
+Số điện thoại Việt Nam không hợp lệ (ví dụ: 0912345678)|Enter a valid Vietnamese phone number, such as 0912345678.
+Địa chỉ email không hợp lệ|Enter a valid email address.
+Mã OTP xác thực bảo mật đã được gửi đến email {email}|A verification code was sent to {email}.
+[Email Bảo Mật] Mã xác thực đổi mật khẩu của bạn là: {code} (Hiệu lực: 5 phút)|[Security email] Your password change code is {code} (valid for 5 minutes).
+{score}đ|{score} pts
+{count} lượt câu có điểm chính thức|Graded responses with published scores: {count}
+{name} (Bấm để xem chi tiết cấu hình và câu hỏi đề thi)|{name} (view settings and questions)
+Bấm để mở Lớp {name}|Open class {name}
+Chốt hộ · {name}|Submit on behalf of {name}
+Có đơn phúc khảo: "{reason}"|Appeal on file: "{reason}"
+{count} lần ghi nhận rời tab thi hoặc thoát toàn màn hình (Proctoring Log)|Recorded tab switches or full-screen exits: {count}
+{count} bài|Assessments: {count}
+Điểm phải nằm trong khoảng từ 0 đến {maximum}đ|Enter a score between 0 and {maximum}.
+Thang điểm {maximum}. Điểm chỉ cập nhật khi chấp nhận đơn.|Maximum: {maximum}. The score changes only when the appeal is approved.
+Điểm phải từ 0 đến {maximum}.|Enter a score between 0 and {maximum}.
+{count} câu · {points} / {maximum} điểm|Questions: {count} · {points} / {maximum} points
+Đã phân {points}/{maximum} điểm|Allocated {points}/{maximum} points
+Điểm câu {number}|Points for question {number}
+Rubric câu {number}|Rubric for question {number}
+{count} câu · {points} / {maximum}|Questions: {count} · {points} / {maximum}
+Bạn có chắc chắn muốn xóa đề thi này không? Dữ liệu bài làm chưa hoàn tất có thể bị ảnh hưởng.|Delete this assessment? Incomplete submissions may be affected.
+Vui lòng nhập email|Enter an email address.
+Vui lòng nhập mã lớp|Enter the class code.
+Toàn lớp|Entire class
+{name} · Công bố ngày {date}{version}|{name} · Published {date}{version}
+ · Phiên bản đề {version}| · Assessment version {version}
+P và D dùng toàn bộ bài chấm đủ điều kiện của lớp cho đề đã chọn, tối thiểu {count} bài. P là tỷ lệ đúng cho câu chấm đúng/sai hoặc điểm chuẩn hóa trung bình cho câu chấm theo mức điểm.|P and D use all eligible graded submissions for the selected assessment, with a minimum of {count}. P is the proportion correct for binary-scored questions or the mean normalized score for questions with partial credit.
+Câu {number}|Question {number}
+Điểm / {maximum}|Score / {maximum}
+Xem chi tiết chủ đề: {name}|View topic: {name}
+Mở đề cương môn học {name}|Open syllabus {name}
+Xem chi tiết đề cương {name}|View syllabus details: {name}
+Vui lòng chọn đề cương môn học|Select a syllabus.
+Nhập thứ tự bài|Enter the lesson order.
+Vui lòng nhập tên chủ đề|Enter the topic name.
+Vui lòng chọn ít nhất một chuẩn CLO|Select at least one learning outcome.
+Vui lòng nhập mô tả nội dung chủ đề|Describe the topic.
+Mức độ "{name}" hiện đang được sử dụng trong {count} câu hỏi trong ngân hàng. Bạn cần điều chỉnh các câu hỏi này sang mức độ khác trước khi xóa.|Level "{name}" is used by {count} questions. Assign those questions a different level before deleting it.
+Nhập tên mức độ|Enter the level name.
+Đã tự động tính và điền 4 mức điểm chuẩn cho Tiêu chí #{number}!|Four score levels were generated for criterion #{number}.
+Tiêu chí #{number} ("{name}") phải có ít nhất 2 mức đánh giá!|Criterion #{number} ("{name}") needs at least two performance levels.
+Đang tự động quay lại đề thi và gắn Rubric vừa tạo...|Returning to the assessment and attaching the new rubric...
+Tiêu chí số {number}|Criterion {number}
+Mức #{number} - Nhãn|Level #{number} name
+Xóa đề cương {code}?|Delete syllabus {code}?
+Không tải được dữ liệu. Hãy mở lại ô tìm kiếm.|Unable to load search results. Reopen search to try again.
+Thử tên lớp, đề thi, câu hỏi hoặc rubric.|Try a class, assessment, question, or rubric name.
+Phân biệt chữ hoa và chữ thường|Case sensitive
+Bỏ qua chữ hoa và chữ thường|Case insensitive
+Một số phương án|Some options
+Phương án đã chọn|Selected option
+Bật chia đều lại điểm, giảm điểm các câu hiện có hoặc giảm số câu cần thêm.|Redistribute points equally, lower the points for existing questions, or add fewer questions.
+Giảm số câu để mỗi câu có điểm lớn hơn 0.|Reduce the number of questions so each question is worth more than zero.
+Lọc theo bài học, CLO, Bloom hoặc loại câu|Filter by lesson, learning outcome, Bloom level, or question type
+Chia lại điểm toàn đề|Redistribute all points
+Điểm dành cho các câu được lấy|Points for the selected questions
+Xác nhận thay câu trong đề|Confirm question replacement
+Biên bản ghi nhận cập nhật điểm số sau khi thẩm định đơn phúc khảo của sinh viên|Record of grade changes following a student appeal
+Biên bản ghi nhận điều chỉnh điểm trực tiếp (Grade Override) do giảng viên thực hiện|Record of a direct grade adjustment made by the instructor
+Lớp học phần chính quy|Regular course section
+Đã BẬT Chế độ Bảo trì thành công! Người dùng thông thường sẽ thấy màn hình thông báo.|Maintenance mode is on. Users will see the maintenance notice.
+Đã TẮT Chế độ Bảo trì. Hệ thống mở lại bình thường cho toàn bộ sinh viên và giảng viên.|Maintenance mode is off. Students and instructors can access the system again.
+Tạm ngừng vai trò|Deactivate role
+Kích hoạt vai trò|Activate role
+Chỉnh sửa thông tin vai trò|Edit role details
+Tạo mới vai trò người dùng|Create a user role
+Tạo vai trò|Create role
+Đã khôi phục tài khoản.|Account restored.
+Đã lưu trữ tài khoản.|Account archived.
+Đã xác minh email|Email verified
+Chưa xác minh|Unverified
+Chưa cập nhật lý do cụ thể.|No reason was recorded.
+Chỉnh sửa tài khoản người dùng|Edit user account
+Tạo tài khoản người dùng mới|Create a user account
+Tạo tài khoản|Create account
+Gửi lại mã xác minh|Resend verification code
+Đã cập nhật ảnh đại diện.|Profile photo updated.
+Đã gỡ ảnh đại diện.|Profile photo removed.
+Hồ sơ người dùng cá nhân trên hệ thống khảo thí Velica|Your Velica profile
+Gửi lại mã|Resend code
+Nhận mã OTP|Get verification code
+Tóm tắt sẽ có sau khi ca thi kết thúc.|The summary will be available after the exam session ends.
+Không có quan sát được công bố cho lượt thi này.|No monitoring observations were released for this attempt.
+Điểm bài thi đã được cập nhật sau Phúc khảo|The assessment grade was updated after the appeal
+Điểm bài thi đã được Giảng viên điều chỉnh trực tiếp|The instructor adjusted the assessment grade directly
+Phúc khảo thành công|Appeal approved
+Chưa có thông tin|No information available
+Kết luận & Nhận xét phúc khảo: |Appeal decision and feedback:
+Căn cứ / Lý do điều chỉnh: |Reason for adjustment:
+Xem lịch thi|View assessment schedule
+Mở bài thi|Open assessment
+Chi tiết lớp|Class details
+Đang chờ giảng viên xem lại bài thi và chấm điểm...|Waiting for your instructor to review and grade the assessment...
+Chờ giảng viên chấm lại...|Awaiting instructor review...
+Danh sách đang hiển thị dữ liệu từ lần tải thành công gần nhất.|Showing data from the last successful refresh.
+Chi tiết lượt thi|Attempt details
+Chưa ghi nhận tín hiệu cho lượt này.|No monitoring signals were recorded for this attempt.
+Ca thi này chưa bật ghi nhận tín hiệu.|Monitoring signals are disabled for this exam session.
+Sửa ghi chú ca thi|Edit session note
+Thêm ghi chú ca thi|Add session note
+Kết quả đề thi|Assessment results
+Không tìm thấy bài nộp.|Submission not found.
+Đã hoàn tất chấm bài.|Grading complete.
+Đã lưu tạm phần chấm.|Grading draft saved.
+Xem bài làm để xử lý đơn phúc khảo.|Review the submission to decide the appeal.
+Đổi câu|Replace question
+Sinh viên cần hỗ trợ|Students who need support
+Các câu trong phạm vi này chưa có đủ mẫu để vẽ P và D.|There are not enough scored responses to plot P and D for these questions.
+Không có câu hỏi khớp bộ lọc.|No questions match the filters.
+Bài này chưa có điểm chính thức hoặc nằm ngoài lớp.|This assessment has no published grades or belongs to another class.
+Chưa gắn CLO|No learning outcome linked
+Phương án nhiễu|Distractor
+Mở lại sổ|Reopen gradebook
+Khóa sổ|Lock gradebook
+Công khai|Published
+Riêng tư|Private
+Sửa chủ đề bài giảng|Edit lesson topic
+Tạo chủ đề bài giảng|Create lesson topic
+Lưu thay đổi chủ đề|Save topic changes
+Thêm chủ đề mới|Add a topic
+Thêm chủ đề|Add topic
+Chỉnh sửa mức độ câu hỏi|Edit question level
+Thêm mức độ câu hỏi mới|Add a question level
+Tạo mức độ|Create level
+Sửa rubric|Edit rubric
+Tạo rubric|Create rubric
+Tiêu đề Rubric chưa nhập|No rubric title entered
+Chưa có mô tả cho Rubric.|No rubric description entered.
+{value} điểm|{value} pts
+Từ {value} điểm|At least {value} pts
+Không thể tải {section}|Unable to load {section}
+Bài làm của {name}|Submission by {name}
+Phúc khảo · {title}|Appeal · {title}
+{count} lượt câu đã chấm · {earned}/{available} điểm quy đổi|Graded responses: {count} · {earned}/{available} weighted points
+Câu hỏi liên kết · {count}|Linked questions · {count}
+Từ ngày|Start date
+Đến ngày|End date
+Không thể đánh dấu đã đọc. Vui lòng thử lại.|Unable to mark notifications as read. Try again.
+thông tin lớp|class information
+đề cương|syllabus
+bài đánh giá|assessments
+bài nộp|submissions
+sổ điểm|gradebook
+Thêm thao tác|More actions
+Thông tin đề cương đang lọc|Selected syllabus information
+Lọc theo đề cương môn học|Filter by syllabus
+Chọn chuẩn đầu ra CLO|Select a learning outcome
+Tệp CSV|CSV file
+Sinh viên trong phạm vi|Students in scope
+Sinh viên có điểm chính thức|Students with published grades
+Sinh viên có cảnh báo|Students flagged for support
+Điểm trung bình nhóm / 10|Group average out of 10
+Phiên bản đề|Assessment version
+Điểm trung bình / 10|Average score out of 10
+Chưa công bố điểm bài đánh giá nào.|No assessment grades have been released.
+Phổ điểm|Score distribution
+Ngưỡng đạt|Attainment threshold
+Có minh chứng|With evidence
+Thiếu minh chứng|Missing evidence
+Lớp chưa có chuẩn đầu ra.|This class has no learning outcomes.
+Không có cảnh báo trong nhóm.|No support alerts for this group.
+Chưa có điểm chính thức để đánh giá cảnh báo.|Published grades are needed to assess support alerts.
+Tổng quan|Overview
+Nhóm|Group
+Bằng chứng|Evidence
+Cảnh báo|Support alerts
+Chưa xác định|Unknown
+Mức đạt|Attainment
+{minutes} phút {seconds} giây|{minutes} min {seconds} sec
+{seconds} giây/câu|{seconds} sec per answer
+Đã dùng {percent}% thời gian|{percent}% of time used
+Nhịp làm bài|Answer pace
+Tín hiệu giám sát|Monitoring signals
+{count} tín hiệu|Signals: {count}
+Cần kiểm tra|Needs review
+Hết giờ của lượt thi|Attempt deadline
+Nhịp làm bài là thời gian đã qua chia cho số câu đã trả lời. Tín hiệu giám sát chỉ dùng để đối chiếu, không tự trừ điểm hoặc chốt bài.|Answer pace divides elapsed time by answered questions. Monitoring signals are for review and do not deduct points or submit the exam automatically.
+Kết quả và quyền xem|Results and review access
+Sau khi ca thi đóng và chấm xong, giảng viên công bố điểm thủ công từ trang Kết quả.|After the session closes and grading is complete, the instructor releases grades from the Results page.
+Đáp án và lời giải chỉ mở khi kết quả đã công bố và các ca dùng chung phiên bản đề đã đóng.|Answers and solutions are available once grades are released and every session sharing this assessment version has closed.
+Đã công bố lúc {time}|Released at {time}
+Điểm tạm · Sinh viên chưa xem được|Provisional grades · Hidden from students
+Công bố điểm của đề thi không tự công khai cột điểm thành phần hoặc điểm tổng kết của lớp.|Releasing exam grades does not publish class grade components or final class grades.
+Đã ghi nhận {count} sinh viên không nộp bài.|Recorded non-submissions: {count}.
+{count} sinh viên chưa có bài nộp. Kết quả không nộp được ghi nhận khi công bố.|Students without a submission: {count}. Non-submissions are recorded at release.
+Mở sổ điểm lớp|Open class gradebook
+Không thể kiểm tra điều kiện công bố.|Unable to check release readiness.
+Không thể tải kết quả đề thi.|Unable to load assessment results.
+Xem {count} tín hiệu giám sát|View monitoring signals ({count})
+Điểm tạm|Provisional score
+Xử lý phúc khảo|Review appeal
+Điểm ở màn chấm là điểm tạm. Công bố điểm chính thức từ trang Kết quả.|Grading saves provisional scores. Release official grades from the Results page.
+Bài làm chỉ được xem.|This submission is read-only.
+Sổ điểm đang khóa.|The gradebook is locked.
+Điểm đã công bố.|Grades have been released.
+Gán bài đánh giá vào cột điểm thành phần tại sổ điểm.|Map assessments to grade components in the gradebook.
+Cột điểm lấy kết quả chính thức của các bài đã gán. Quyền xem cột điểm và điểm tổng kết được thiết lập riêng tại đây.|Components use official grades from mapped assessments. Set visibility for components and final grades separately in the gradebook.
