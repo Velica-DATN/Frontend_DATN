@@ -113,7 +113,7 @@ export const AdminDashboard: React.FC = () => {
     item.status === 'PUBLISHED' && item.startTime && item.endTime && loadedAt &&
     Date.parse(item.startTime) <= loadedAt.getTime() && Date.parse(item.endTime) > loadedAt.getTime()).length;
 
-  const isMaintenance = systemService.isMaintenanceMode();
+  const [isMaintenance, setIsMaintenance] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -129,6 +129,7 @@ export const AdminDashboard: React.FC = () => {
         applList,
         gAuditList,
         sysLogs,
+        maintenanceEnabled,
       ] = await Promise.all([
         userService.getAll(),
         classService.getAll(),
@@ -139,6 +140,7 @@ export const AdminDashboard: React.FC = () => {
         gradingService.getAppeals(),
         gradingService.getGradeAuditLogs(),
         systemService.getAuditLogs(),
+        systemService.isMaintenanceMode(),
       ]);
 
       setUsers(uList);
@@ -150,6 +152,7 @@ export const AdminDashboard: React.FC = () => {
       setAppeals(applList);
       setGradeAudits(gAuditList);
       setAuditLogs(sysLogs);
+      setIsMaintenance(maintenanceEnabled);
       setLoadedAt(new Date());
     } catch {
       setLoadError(true);
@@ -178,35 +181,35 @@ export const AdminDashboard: React.FC = () => {
     const total = questions.length || 1;
     return [
       {
-        level: 'Nhận biết',
+        level: translateUI('Nhận biết'),
         code: 'EASY',
         count: counts[QUESTION_DIFFICULTY.EASY],
         percentage: Math.round((counts[QUESTION_DIFFICULTY.EASY] / total) * 100),
         color: '#10B981',
       },
       {
-        level: 'Thông hiểu',
+        level: translateUI('Thông hiểu'),
         code: 'MEDIUM',
         count: counts[QUESTION_DIFFICULTY.MEDIUM],
         percentage: Math.round((counts[QUESTION_DIFFICULTY.MEDIUM] / total) * 100),
         color: '#3B82F6',
       },
       {
-        level: 'Vận dụng',
+        level: translateUI('Vận dụng'),
         code: 'HARD',
         count: counts[QUESTION_DIFFICULTY.HARD],
         percentage: Math.round((counts[QUESTION_DIFFICULTY.HARD] / total) * 100),
         color: '#F59E0B',
       },
       {
-        level: 'Vận dụng cao',
+        level: translateUI('Vận dụng cao'),
         code: 'VERY_HARD',
         count: counts[QUESTION_DIFFICULTY.VERY_HARD],
         percentage: Math.round((counts[QUESTION_DIFFICULTY.VERY_HARD] / total) * 100),
         color: '#EF4444',
       },
     ];
-  }, [questions]);
+  }, [questions, translateUI]);
 
   // 2. Question Types Breakdown (Real Question Bank Data)
   const questionTypeData = useMemo(() => {
@@ -233,11 +236,11 @@ export const AdminDashboard: React.FC = () => {
       [QUESTION_TYPE.FILL_BLANK]: '#8B5CF6',
     };
     const nameMap: Record<string, string> = {
-      [QUESTION_TYPE.MCQ]: 'Trắc nghiệm đơn',
-      [QUESTION_TYPE.MULTI_CHOICE]: 'Nhiều đáp án',
-      [QUESTION_TYPE.TRUE_FALSE]: 'Đúng / Sai',
-      [QUESTION_TYPE.ESSAY]: 'Tự luận chuyên sâu',
-      [QUESTION_TYPE.FILL_BLANK]: 'Điền khuyết',
+      [QUESTION_TYPE.MCQ]: translateUI('Trắc nghiệm đơn'),
+      [QUESTION_TYPE.MULTI_CHOICE]: translateUI('Nhiều đáp án'),
+      [QUESTION_TYPE.TRUE_FALSE]: translateUI('Đúng / Sai'),
+      [QUESTION_TYPE.ESSAY]: translateUI('Tự luận chuyên sâu'),
+      [QUESTION_TYPE.FILL_BLANK]: translateUI('Điền khuyết'),
     };
 
     return Object.keys(typeCounts)
@@ -249,7 +252,7 @@ export const AdminDashboard: React.FC = () => {
         color: colorMap[k] || '#64748B',
       }))
       .filter((item) => item.value > 0);
-  }, [questions]);
+  }, [questions, translateUI]);
 
   // 3. Assessment Breakdown by Type & Publication Status
   const assessmentTypeData = useMemo(() => {

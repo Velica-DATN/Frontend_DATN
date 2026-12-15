@@ -274,8 +274,8 @@ export const QuestionList = () => {
     <RecordTable<Question> key={[query, typeFilter, levelFilter, syllabusFilter, cloFilter, linkedLessonId].join('|')}
         dataSource={visible} rowKey="id" loading={loading} tableLayout="fixed" scroll={{ x: 565 }}
         pagination={{ defaultPageSize: 8, showSizeChanger: true, pageSizeOptions: [8, 15, 25],
-          showTotal: (total, range) => range[0] + '–' + range[1] + ' / ' + total + ' câu hỏi' }}
-        locale={{ emptyText: 'Không có câu hỏi phù hợp.' }} columns={[
+          showTotal: (total, range) => `${range[0]}–${range[1]} / ${total} ${translateUI("câu hỏi")}` }}
+        locale={{ emptyText: translateUI('Không có câu hỏi phù hợp.') }} columns={[
           { title: 'Câu hỏi', render: (_, item) => <div className="question-bank-cell">
             <SystemTooltip title={item.content}><Link className="velica-cell-title question-bank-title" to={questionLocation(item.id)}>
               <MathRenderer content={item.content} />
@@ -365,7 +365,7 @@ export const QuestionList = () => {
               </Form.Item> : <>
                 {type === QUESTION_TYPE.MULTI_CHOICE && <Typography.Paragraph type="secondary">{translateUI("Đánh dấu ít nhất hai phương án đúng.")}</Typography.Paragraph>}
                 {type === QUESTION_TYPE.FILL_BLANK && <Form.Item label={translateUI("So khớp đáp án")} name="fillBlankMatch" initialValue="IGNORE_CASE"
-                  extra="Hệ thống bỏ khoảng trắng ở đầu và cuối câu trả lời.">
+                  extra={translateUI("Hệ thống bỏ khoảng trắng ở đầu và cuối câu trả lời.")}>
                   <Select options={[{ value: 'IGNORE_CASE', label: translateUI("Bỏ qua hoa/thường") }, { value: 'EXACT', label: translateUI("Phân biệt hoa/thường") }]} />
                 </Form.Item>}
                 <Form.List name="options">{(fields, { add, remove: removeOption }) => <>

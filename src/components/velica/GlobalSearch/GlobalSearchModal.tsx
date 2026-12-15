@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-import { assessmentService, classService, questionService, userService } from '../../../api/services';
+import { assessmentService, classService, questionService } from '../../../api/services';
+import { useCurrentUser } from '../../../context/AuthContext';
 import { UserRole } from '../../../constants/roleConstants';
 
 export interface GlobalSearchModalProps {
@@ -47,6 +48,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   activeRole,
 }) => {
   const { t: translateUI } = useI18n();
+  const currentUser = useCurrentUser();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -80,7 +82,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       teacher ? questionService.getRubrics() : [],
     ]).then(([rooms, exams, questions, rubrics]) => {
       if (!active) return;
-      const owned = teacher ? rooms.filter((room) => !room.isDeleted && room.teacherId === userService.getCurrentUser().id) : rooms;
+      const owned = teacher ? rooms.filter((room) => !room.isDeleted && room.teacherId === currentUser.id) : rooms;
       const classNames = new Map(owned.map((room) => [room.id, room.name]));
       setRecords([
         ...owned.map((room): SearchItem => ({

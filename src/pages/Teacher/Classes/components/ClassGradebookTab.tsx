@@ -20,7 +20,8 @@ interface GradebookForm {
   acknowledge: boolean;
 }
 
-const showMark = (value?: number | null) => value != null ? Number(value.toFixed(2)).toLocaleString('vi-VN') : 'Chưa đủ điểm';
+const showMark = (value: number | null | undefined, uiLocale: string, emptyLabel: string) =>
+  value != null ? Number(value.toFixed(2)).toLocaleString(uiLocale) : emptyLabel;
 
 export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom }) => {
   const { t: translateUI, tError, locale: uiLocale } = useI18n();
@@ -100,8 +101,8 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
   if (!book) return error ? <Alert type="error" message={error} />
     : <LoadingState variant="table" label={translateUI("Đang tải sổ điểm")} />;
   const { gradeItems, rows, settings } = book;
-  const title = edit?.type === 'MARK' ? `Nhập điểm · ${edit.student.studentName}` :
-    edit?.type === 'MAP' ? 'Gán bài đánh giá' : edit?.type === 'LOCK' ? 'Khóa sổ điểm' : 'Mở lại sổ điểm';
+  const title = edit?.type === 'MARK' ? translateUI('Nhập điểm · {name}', { name: edit.student.studentName }) :
+    edit?.type === 'MAP' ? translateUI('Gán bài đánh giá') : edit?.type === 'LOCK' ? translateUI('Khóa sổ điểm') : translateUI('Mở lại sổ điểm');
 
   return (
     <Space direction="vertical" size="large" className="w-100">
@@ -119,7 +120,7 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
         <Button onClick={() => void openAudit()}>{translateUI("Lịch sử sổ điểm")}</Button>
       </Space>
       <RecordTable<ClassGradebookRow> embedded rowKey="studentId" dataSource={rows} scroll={{ x: 'max-content' }}
-        locale={{ emptyText: 'Chưa có sinh viên trong sổ điểm.' }}
+        locale={{ emptyText: translateUI('Chưa có sinh viên trong sổ điểm.') }}
         columns={[
           { title: 'Sinh viên', width: 220, dataIndex: 'studentName', fixed: 'left' },
           ...gradeItems.map((item) => ({
@@ -135,19 +136,19 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
               <ActionMenu compact label={translateUI("Thao tác hạng mục {name}", { name: item.category })} items={[
                 { key: 'map', label: translateUI("Gán bài đánh giá"), disabled: settings.locked || pending,
                   onClick: () => open({ type: 'MAP', item: item.no }) },
-                { key: 'visibility', label: settings.publicItems.includes(item.no) ? 'Chuyển sang riêng tư' : 'Công khai hạng mục',
+                { key: 'visibility', label: settings.publicItems.includes(item.no) ? translateUI('Chuyển sang riêng tư') : translateUI('Công khai hạng mục'),
                   disabled: pending, onClick: () => void commit({ type: 'VISIBILITY', item: item.no, visible: !settings.publicItems.includes(item.no) }) },
               ]} />
             </div>,
             render: (_: unknown, row: ClassGradebookRow) => settings.locked || settings.mappings[item.no]?.assessmentIds.length
-              ? showMark(row.marks[item.no])
-              : <Button type="link" onClick={() => open({ type: 'MARK', item: item.no, student: row })}>{showMark(row.marks[item.no])}</Button>,
+              ? showMark(row.marks[item.no], uiLocale, translateUI('Chưa đủ điểm'))
+              : <Button type="link" onClick={() => open({ type: 'MARK', item: item.no, student: row })}>{showMark(row.marks[item.no], uiLocale, translateUI('Chưa đủ điểm'))}</Button>,
           })),
-          { title: `Tổng kết / ${book.scale}`, width: 126, dataIndex: 'total', align: 'right', className: 'velica-table-group-end velica-table-number', render: showMark },
+          { title: translateUI('Tổng kết / {scale}', { scale: book.scale }), width: 126, dataIndex: 'total', align: 'right', className: 'velica-table-group-end velica-table-number', render: (value?: number | null) => showMark(value, uiLocale, translateUI('Chưa đủ điểm')) },
         ]} />
       <Modal title={translateUI("Lịch sử sổ điểm")} open={Boolean(audit)} footer={null} width={720} onCancel={() => setAudit(undefined)}>
         <RecordTable embedded primaryColumn="Thay đổi" size="small" rowKey="id" dataSource={audit ?? []} scroll={{ x: 620 }}
-          locale={{ emptyText: 'Chưa có thay đổi sổ điểm.' }} columns={[
+          locale={{ emptyText: translateUI('Chưa có thay đổi sổ điểm.') }} columns={[
             { title: 'Thời điểm', width: 156, dataIndex: 'timestamp', render: (time: string) => new Date(time).toLocaleString(uiLocale) },
             { title: 'Thao tác', width: 112, dataIndex: 'action' },
             { title: 'Người thực hiện', width: 144, dataIndex: 'userName' },

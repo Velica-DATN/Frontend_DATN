@@ -326,7 +326,7 @@ export const RoleManagement: React.FC = () => {
                   : translateUI("Bạn có chắc chắn muốn xóa vai trò \"{name}\" khỏi hệ thống không?", { name: record.name })
               }
               onConfirm={() => handleDeleteRole(record)}
-              okText="Xóa vai trò"
+              okText={translateUI("Xóa vai trò")}
               cancelText={translateUI("Hủy")}
               okButtonProps={{ danger: true }}
             >

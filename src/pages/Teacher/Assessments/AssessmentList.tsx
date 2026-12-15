@@ -112,7 +112,7 @@ export const AssessmentList: React.FC = () => {
 
   const handleDelete = (id: string) => Modal.confirm({
     icon: null,
-    title: translateUI("Xóa đề nháp?"), okText: 'Xóa đề nháp', cancelText: translateUI("Hủy"), okButtonProps: { danger: true },
+    title: translateUI("Xóa đề nháp?"), okText: translateUI("Xóa đề nháp"), cancelText: translateUI("Hủy"), okButtonProps: { danger: true },
     onOk: async () => {
       try {
         await assessmentService.delete(id);

@@ -15,14 +15,14 @@ import {
 } from 'antd';
 import { Lock, Mail, ShieldCheck, KeyRound } from 'lucide-react';
 import { userService } from '../../api/services';
-import { User } from '../../interfaces/velica.interfaces';
+import { useCurrentUser } from '../../context/AuthContext';
 
 const { Title, Text } = Typography;
 
 export const SecuritySettings: React.FC = () => {
   const { t: translateUI, tError } = useI18n();
   const [form] = Form.useForm();
-  const [currentUser] = useState<User>(() => userService.getCurrentUser());
+  const currentUser = useCurrentUser();
   const [loading, setLoading] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);

@@ -52,6 +52,7 @@ import {
 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { assessmentService, classService } from '../../../api/services';
+import { APP_CONFIG } from '../../../config/env';
 import {
   ClassMember,
   ClassRoom,
@@ -257,7 +258,7 @@ export const ClassDetail: React.FC = () => {
       icon: null,
       title: translateUI("Ngừng tư cách thành viên của \"{name}\"?", { name: member.fullName }),
       content: translateUI("Lịch sử học tập và các bài nộp sẽ được giữ lại."),
-      okText: 'Ngừng tư cách', cancelText: translateUI("Hủy"),
+      okText: translateUI("Ngừng tư cách"), cancelText: translateUI("Hủy"),
       onOk: async () => {
         try {
           await classService.removeMember(member.id);
@@ -799,13 +800,13 @@ export const ClassDetail: React.FC = () => {
 
           <Form.Item
             name="email"
-            label={translateUI("Email trường (@velica.edu.vn)")}
+            label={translateUI("Email trường (@{domain})", { domain: APP_CONFIG.schoolEmailDomain })}
             rules={[
               { required: true, message: translateUI("Vui lòng nhập email") },
               { type: 'email', message: translateUI("Email không đúng định dạng") },
             ]}
           >
-            <Input placeholder="Vd: minh.nv@velica.edu.vn" />
+            <Input placeholder={translateUI("Vd: minh.nv@{domain}", { domain: APP_CONFIG.schoolEmailDomain })} />
           </Form.Item>
         </Form>
       </Drawer>

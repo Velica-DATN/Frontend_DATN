@@ -61,71 +61,71 @@ export const RubricEditorPage: React.FC = () => {
         description: '',
         criteria: [
           {
-            id: `crit-${Date.now()}-1`,
-            title: 'Phân tích & Hiểu yêu cầu bài toán (Problem Analysis)',
+            id: crypto.randomUUID(),
+            title: translateUI('Phân tích & Hiểu yêu cầu bài toán (Problem Analysis)'),
             maxPoints: 4,
             levels: [
               {
-                id: 'lvl-1',
-                label: 'Xuất sắc (100%)',
+                id: crypto.randomUUID(),
+                label: translateUI('Xuất sắc (100%)'),
                 score: 4,
-                description: 'Phân tích toàn diện, chính xác và chuyên sâu mọi yêu cầu; giải pháp tối ưu và sáng tạo.',
+                description: translateUI('Phân tích toàn diện, chính xác và chuyên sâu mọi yêu cầu; giải pháp tối ưu và sáng tạo.'),
               },
               {
-                id: 'lvl-2',
-                label: 'Khá (75%)',
+                id: crypto.randomUUID(),
+                label: translateUI('Khá (75%)'),
                 score: 3,
-                description: 'Phân tích đúng các yêu cầu chính, lập luận logic, chỉ có thiếu sót nhỏ không đáng kể.',
+                description: translateUI('Phân tích đúng các yêu cầu chính, lập luận logic, chỉ có thiếu sót nhỏ không đáng kể.'),
               },
               {
-                id: 'lvl-3',
-                label: 'Trung bình (50%)',
+                id: crypto.randomUUID(),
+                label: translateUI('Trung bình (50%)'),
                 score: 2,
-                description: 'Hiểu vấn đề cơ bản nhưng giải pháp còn sơ sài hoặc còn nhầm lẫn.',
+                description: translateUI('Hiểu vấn đề cơ bản nhưng giải pháp còn sơ sài hoặc còn nhầm lẫn.'),
               },
               {
-                id: 'lvl-4',
-                label: 'Cần cố gắng (25%)',
+                id: crypto.randomUUID(),
+                label: translateUI('Cần cố gắng (25%)'),
                 score: 1,
-                description: 'Chưa đạt yêu cầu tối thiểu hoặc phân tích sai lệch hướng tiếp cận.',
+                description: translateUI('Chưa đạt yêu cầu tối thiểu hoặc phân tích sai lệch hướng tiếp cận.'),
               },
             ],
           },
           {
-            id: `crit-${Date.now()}-2`,
-            title: 'Chất lượng giải pháp & Kỹ thuật triển khai (Technical Quality)',
+            id: crypto.randomUUID(),
+            title: translateUI('Chất lượng giải pháp & Kỹ thuật triển khai (Technical Quality)'),
             maxPoints: 4,
             levels: [
               {
-                id: 'lvl-2-1',
-                label: 'Xuất sắc (100%)',
+                id: crypto.randomUUID(),
+                label: translateUI('Xuất sắc (100%)'),
                 score: 4,
-                description: 'Kiến trúc chuẩn chỉ, mã nguồn sạch sẽ, tuân thủ đúng Design Patterns và nguyên lý kỹ thuật.',
+                description: translateUI('Kiến trúc chuẩn chỉ, mã nguồn sạch sẽ, tuân thủ đúng Design Patterns và nguyên lý kỹ thuật.'),
               },
               {
-                id: 'lvl-2-2',
-                label: 'Khá (75%)',
+                id: crypto.randomUUID(),
+                label: translateUI('Khá (75%)'),
                 score: 3,
-                description: 'Triển khai tốt, đúng quy chuẩn chung, xử lý ngoại lệ ổn định.',
+                description: translateUI('Triển khai tốt, đúng quy chuẩn chung, xử lý ngoại lệ ổn định.'),
               },
               {
-                id: 'lvl-2-3',
-                label: 'Trung bình (50%)',
+                id: crypto.randomUUID(),
+                label: translateUI('Trung bình (50%)'),
                 score: 2,
-                description: 'Chạy được tính năng chính nhưng cấu trúc chưa tối ưu hoặc còn mã dư thừa.',
+                description: translateUI('Chạy được tính năng chính nhưng cấu trúc chưa tối ưu hoặc còn mã dư thừa.'),
               },
               {
-                id: 'lvl-2-4',
-                label: 'Cần cố gắng (25%)',
+                id: crypto.randomUUID(),
+                label: translateUI('Cần cố gắng (25%)'),
                 score: 1,
-                description: 'Mã nguồn lộn xộn, không tuân thủ quy ước hoặc xảy ra nhiều lỗi logic.',
+                description: translateUI('Mã nguồn lộn xộn, không tuân thủ quy ước hoặc xảy ra nhiều lỗi logic.'),
               },
             ],
           },
         ],
       });
     }
-  }, [id, isEditMode, form]);
+  }, [id, isEditMode, form, translateUI]);
 
   const loadRubric = async (rubricId: string) => {
     setLoading(true);
@@ -135,10 +135,10 @@ export const RubricEditorPage: React.FC = () => {
       const normalizedCriteria = (data.criteria || []).map((crit) => ({
         ...crit,
         levels: crit.levels && crit.levels.length > 0 ? crit.levels : [
-          { id: 'l1', label: 'Xuất sắc (100%)', score: crit.maxPoints, description: 'Đáp ứng toàn diện yêu cầu.' },
-          { id: 'l2', label: 'Khá (75%)', score: Number((crit.maxPoints * 0.75).toFixed(1)), description: 'Đáp ứng tốt các yêu cầu chính.' },
-          { id: 'l3', label: 'Trung bình (50%)', score: Number((crit.maxPoints * 0.5).toFixed(1)), description: 'Đáp ứng mức cơ bản.' },
-          { id: 'l4', label: 'Cần cố gắng (25%)', score: Number((crit.maxPoints * 0.25).toFixed(1)), description: 'Chưa đạt yêu cầu.' },
+          { id: crypto.randomUUID(), label: translateUI('Xuất sắc (100%)'), score: crit.maxPoints, description: translateUI('Đáp ứng toàn diện yêu cầu.') },
+          { id: crypto.randomUUID(), label: translateUI('Khá (75%)'), score: Number((crit.maxPoints * 0.75).toFixed(1)), description: translateUI('Đáp ứng tốt các yêu cầu chính.') },
+          { id: crypto.randomUUID(), label: translateUI('Trung bình (50%)'), score: Number((crit.maxPoints * 0.5).toFixed(1)), description: translateUI('Đáp ứng mức cơ bản.') },
+          { id: crypto.randomUUID(), label: translateUI('Cần cố gắng (25%)'), score: Number((crit.maxPoints * 0.25).toFixed(1)), description: translateUI('Chưa đạt yêu cầu.') },
         ],
       }));
 

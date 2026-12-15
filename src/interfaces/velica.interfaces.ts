@@ -23,7 +23,6 @@ export interface User {
   isActive: boolean;
   isArchived?: boolean;
   createdAt: string;
-  password?: string;
 
   // Account Approval & Verification Status
   approvalStatus?: AccountStatus;

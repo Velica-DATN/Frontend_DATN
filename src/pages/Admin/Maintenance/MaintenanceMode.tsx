@@ -1,5 +1,5 @@
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, Typography, Switch, Input, Button, Alert, message } from 'antd';
 import { ShieldAlert, CheckCircle2 } from 'lucide-react';
 import { systemService } from '../../../api/services';
@@ -9,7 +9,15 @@ const { Title, Text } = Typography;
 
 export const MaintenanceMode: React.FC = () => {
   const { t } = useI18n();
-  const [enabled, setEnabled] = useState(systemService.isMaintenanceMode());
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void systemService.isMaintenanceMode().then((value) => {
+      if (active) setEnabled(value);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [maintenanceMessage, setMaintenanceMessage] = useState(
     'Hệ thống khảo thí Velica đang được nâng cấp bảo trì định kỳ. Quý Thầy/Cô và các bạn Sinh viên vui lòng quay lại sau 30 phút.'
   );

@@ -428,7 +428,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           pagination={false}
           size="middle"
           locale={{
-            emptyText: 'Chưa có chủ đề bài giảng.',
+            emptyText: translateUI('Chưa có chủ đề bài giảng.'),
           }}
         />}
       </Card>

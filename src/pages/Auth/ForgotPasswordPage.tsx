@@ -17,6 +17,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
 import { AuthHeroPane } from './components/AuthHeroPane';
 import { userService } from '../../api/services';
+import { APP_CONFIG } from '../../config/env';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -243,7 +244,7 @@ export const ForgotPasswordPage: React.FC = () => {
             <div className="velica-auth-title-section">
               <Title level={2} className="velica-auth-main-heading">{translateUI("Quên mật khẩu?")}</Title>
               <Paragraph className="velica-auth-main-subheading">
-                {translateUI("Nhập email trường (@velica.edu.vn) đã được xác minh. Hệ thống sẽ gửi liên kết và mã xác thực bảo mật để đặt lại mật khẩu của bạn.")}
+                {translateUI("Nhập email trường (@{domain}) đã được xác minh. Hệ thống sẽ gửi liên kết và mã xác thực bảo mật để đặt lại mật khẩu của bạn.", { domain: APP_CONFIG.schoolEmailDomain })}
               </Paragraph>
             </div>
 

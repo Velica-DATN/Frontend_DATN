@@ -9,3 +9,5 @@ export { classService } from './classService';
 export { gradingService } from './gradingService';
 export { userService } from './userService';
 export { systemService } from './systemService';
+export { mediaService } from './mediaService';
+export { demoService } from './demoService';

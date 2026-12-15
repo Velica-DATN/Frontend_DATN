@@ -67,6 +67,8 @@ export function RecordTable<Row extends object>({
   const visible = new Set(primary ? [primary] : []);
   if (narrow && columns) {
     const priority = (column: RecordColumn<Row>) => {
+      const key = String(column.key ?? ('dataIndex' in column ? column.dataIndex : '') ?? '').toLowerCase();
+      if (['action', 'actions', 'status', 'score', 'row', 'line'].includes(key)) return 0;
       if (/Thao tác|Dòng$|Trạng thái|Tình trạng|Điểm/.test(columnName(column))) return 0;
       return column.width === undefined ? 1 : 2;
     };

@@ -1,4 +1,5 @@
 import { useI18n, useLocalizedError } from "../../../i18n/I18n";
+import { getErrorTemplate } from "../../../i18n/errorMessages";
 import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { ManualGrading } from './ManualGrading';
@@ -17,7 +18,7 @@ type Filter = 'ALL' | 'PENDING' | 'RESOLVED';
 type Decision = typeof APPEAL_STATUS.APPROVED | typeof APPEAL_STATUS.REJECTED;
 
 export const GradeAppeals = () => {
-  const { t: translateUI, locale: uiLocale } = useI18n();
+  const { t: translateUI, locale: uiLocale, language } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -105,17 +106,17 @@ export const GradeAppeals = () => {
             <LoadingState variant="inline" label={translateUI("Đang kiểm tra điều kiện điều chỉnh điểm")} />}
           {decisionCheckError && <Alert type="error" message={decisionCheckError}
             action={<Button size="small" onClick={() => setDecisionRetry((value) => value + 1)}>{translateUI("Thử lại")}</Button>} />}
-          {decisionState?.status === 'LOCKED' && <Alert type="warning" message={decisionState.reason}
+          {decisionState?.status === 'LOCKED' && <Alert type="warning" message={getErrorTemplate(decisionState.reasonCode, language) ?? translateUI('Sổ điểm đang khóa.')}
             action={<Button size="small" onClick={() => navigate(
               ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', encodeURIComponent(decisionState.classId)) + '?tab=gradebook',
             )}>{translateUI("Mở sổ điểm")}</Button>} />}
-          {decisionState?.status === 'UNPUBLISHED' && <Alert type="info" message={decisionState.reason}
+          {decisionState?.status === 'UNPUBLISHED' && <Alert type="info" message={getErrorTemplate(decisionState.reasonCode, language) ?? translateUI('Kết quả bài thi chưa được công bố.')}
             action={<Button size="small" onClick={() => navigate(
               ROUTE_PATHS.TEACHER.ASSESSMENT_RESULTS.replace(':id', encodeURIComponent(selected.assessmentId)),
             )}>{translateUI("Xem kết quả")}</Button>} />}
           {decisionError && <Alert type="error" message={decisionError} />}
           {isPending ? <Form form={form} layout="vertical" disabled={!canDecide || busy}>
-            <Form.Item name="score" label={translateUI("Điểm sau phúc khảo")} extra={`Thang điểm ${selected.maxPoints}. Điểm chỉ cập nhật khi chấp nhận đơn.`}
+            <Form.Item name="score" label={translateUI("Điểm sau phúc khảo")} extra={translateUI("Thang điểm {points}. Điểm chỉ cập nhật khi chấp nhận đơn.", { points: selected.maxPoints })}
               rules={[{ required: true, message: translateUI("Nhập điểm sau phúc khảo.") },
                 { type: 'number', min: 0, max: selected.maxPoints, message: translateUI("Điểm phải từ 0 đến {maximum}.", { maximum: selected.maxPoints }) }]}>
               <InputNumber className="w-100" min={0} max={selected.maxPoints} precision={2} />

@@ -15,6 +15,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
 import { AuthHeroPane } from './components/AuthHeroPane';
 import { userService } from '../../api/services';
+import { APP_CONFIG } from '../../config/env';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -214,7 +215,7 @@ export const SignUpPage: React.FC = () => {
 
                 <Form.Item
                   name="email"
-                  label={<span className="velica-form-label">{translateUI("Email trường (@velica.edu.vn)")}</span>}
+                  label={<span className="velica-form-label">{translateUI("Email trường (@{domain})", { domain: APP_CONFIG.schoolEmailDomain })}</span>}
                   rules={[
                     { required: true, message: translateUI("Vui lòng nhập email trường") },
                     { type: 'email', message: translateUI("Email không đúng định dạng") },
@@ -223,7 +224,7 @@ export const SignUpPage: React.FC = () => {
                   <Input
                     size="large"
                     prefix={<Mail size={17} className="text-slate-400 me-2" />}
-                    placeholder="Vd: nam.lh@velica.edu.vn"
+                    placeholder={translateUI("Vd: nam.lh@{domain}", { domain: APP_CONFIG.schoolEmailDomain })}
                     className="velica-auth-input"
                   />
                 </Form.Item>

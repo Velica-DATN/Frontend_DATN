@@ -296,7 +296,7 @@ export const GradingQueue: React.FC = () => {
 
       {loadError && <Alert className="mb-3" type="error" message={loadError} action={<Button onClick={() => void loadData()}>{translateUI("Thử lại")}</Button>} />}
         <RecordTable
-          locale={{ emptyText: 'Chưa có bài nộp phù hợp với bộ lọc.' }}
+          locale={{ emptyText: translateUI('Chưa có bài nộp phù hợp với bộ lọc.') }}
           dataSource={filteredSubmissions}
           columns={columns}
           rowKey="id"

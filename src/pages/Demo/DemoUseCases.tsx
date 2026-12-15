@@ -1,7 +1,7 @@
-import { demoService } from '../../api/services/demoService';
-import viVN from 'antd/locale/vi_VN';
+import { useAuth } from '../../context/AuthContext';
+import { LanguageSwitcher, useI18n, useLocalizedError } from '../../i18n/I18n';
 import { useState } from 'react';
-import { Alert, Button, Card, Col, ConfigProvider, Empty, Input, List, Row, Select, Space, Steps, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Col, Empty, Input, List, Row, Select, Space, Steps, Tag, Typography } from 'antd';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { assessmentService, classService, gradingService } from '../../api/services';
 import { ROLE, ROLE_LABELS, UserRole } from '../../constants/roleConstants';
@@ -98,6 +98,7 @@ async function workArea(entry: UseCase, role: UserRole) {
 }
 
 function CasePreview({ entry }: { entry: UseCase }) {
+  const { t: translateUI } = useI18n();
   const [kind, setKind] = useState<CaseKind>('normal');
   const [step, setStep] = useState(0);
   const [caseIndex, setCaseIndex] = useState(0);
@@ -108,11 +109,11 @@ function CasePreview({ entry }: { entry: UseCase }) {
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <Select<CaseKind> value={kind} aria-label="Loại kịch bản" style={{ width: '100%', maxWidth: 340 }}
+      <Select<CaseKind> value={kind} aria-label={translateUI("Loại kịch bản")} style={{ width: '100%', maxWidth: 340 }}
         onChange={(next) => { setKind(next); setStep(0); setCaseIndex(0); setPlayed(false); }} options={[
-          { value: 'normal', label: "Luồng chính" },
-          { value: 'alternative', label: `Luồng thay thế (${entry.alternative.length})`, disabled: !entry.alternative.length },
-          { value: 'exceptions', label: `Ngoại lệ (${entry.exceptions.length})`, disabled: !entry.exceptions.length },
+          { value: 'normal', label: translateUI("Luồng chính") },
+          { value: 'alternative', label: translateUI("Luồng thay thế ({count})", { count: entry.alternative.length }), disabled: !entry.alternative.length },
+          { value: 'exceptions', label: translateUI("Ngoại lệ ({count})", { count: entry.exceptions.length }), disabled: !entry.exceptions.length },
         ]} />
       {kind === 'normal' ? (
         <>
@@ -121,22 +122,22 @@ function CasePreview({ entry }: { entry: UseCase }) {
               title: description,
               status: index < step ? 'finish' : index === step ? 'process' : 'wait',
             }))} />
-          {complete && <Alert type="success" message="Kết quả theo đặc tả"
+          {complete && <Alert type="success" message={translateUI("Kết quả theo đặc tả")}
             description={entry.after.map((item) => <div key={item}>{item}</div>)} />}
           <Space wrap>
-            <Button disabled={step === 0} onClick={() => setStep((value) => value - 1)}>Bước trước</Button>
+            <Button disabled={step === 0} onClick={() => setStep((value) => value - 1)}>{translateUI("Bước trước")}</Button>
             <Button type="primary" disabled={complete} onClick={() => setStep((value) => value + 1)}>
-              {step === steps.length - 1 ? "Xem kết quả" : "Thực hiện bước"}
+              {step === steps.length - 1 ? translateUI("Xem kết quả") : translateUI("Thực hiện bước")}
             </Button>
           </Space>
         </>
       ) : (
         <>
-          <Select<number> aria-label="Chọn tình huống" value={caseIndex} style={{ width: '100%' }}
+          <Select<number> aria-label={translateUI("Chọn tình huống")} value={caseIndex} style={{ width: '100%' }}
             onChange={(next) => { setCaseIndex(next); setPlayed(false); }}
             options={scenarios.map((description, value) => ({ value, label: description }))} />
-          <Button type="primary" onClick={() => setPlayed(true)} disabled={played}>Xem phản hồi mô phỏng</Button>
-          {played && <Alert type={kind === 'exceptions' ? 'error' : 'info'} message="Phản hồi theo đặc tả"
+          <Button type="primary" onClick={() => setPlayed(true)} disabled={played}>{translateUI("Xem phản hồi mô phỏng")}</Button>
+          {played && <Alert type={kind === 'exceptions' ? 'error' : 'info'} message={translateUI("Phản hồi theo đặc tả")}
             description={scenarios[caseIndex]} />}
         </>
       )}
@@ -145,53 +146,56 @@ function CasePreview({ entry }: { entry: UseCase }) {
 }
 
 export const DemoUseCases = () => {
+  const { t: translateUI, locale: uiLocale } = useI18n();
+  const { enterDemoRole } = useAuth();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [feature, setFeature] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useLocalizedError();
   const selected = useCases.find((entry) => entry.id === params.get('uc')) ?? useCases[0];
-  const needle = query.trim().toLocaleLowerCase('vi-VN');
+  const needle = query.trim().toLocaleLowerCase(uiLocale);
   const visible = useCases.filter((entry) => (!feature || entry.feature === feature) &&
-    [entry.id, entry.title, entry.summary, entry.actor].some((value) => value.toLocaleLowerCase('vi-VN').includes(needle)));
+    [entry.id, entry.title, entry.summary, entry.actor].some((value) => value.toLocaleLowerCase(uiLocale).includes(needle)));
   const guest = guestRoutes[selected.id];
 
   const open = async (role: UserRole) => {
     setBusy(true);
     setError('');
     try {
-      demoService.enterRole(role);
+      await enterDemoRole(role);
       navigate(await workArea(selected, role));
-    } catch {
-      setError("Không mở được khu vực demo.");
+    } catch (cause) {
+      setError(cause, "Không mở được khu vực demo.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <ConfigProvider locale={viVN}><main lang="vi" className="container py-4">
+    <main className="container py-4">
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-        <Typography.Title level={2} className="m-0">Demo use case Velica</Typography.Title>
+        <Typography.Title level={2} className="m-0">{translateUI("Demo use case Velica")}</Typography.Title>
         <Space wrap>
-          <Button onClick={() => navigate(ROUTE_PATHS.HOME)}>Về ứng dụng</Button>
+          <LanguageSwitcher />
+          <Button onClick={() => navigate(ROUTE_PATHS.HOME)}>{translateUI("Về ứng dụng")}</Button>
         </Space>
       </div>
       <Typography.Paragraph type="secondary">
-        {`${useCases.length} use case từ Report 3. Chọn tình huống để xem phản hồi theo đặc tả hoặc mở màn nghiệp vụ với tài khoản mẫu.`}
+        {translateUI("{count} use case từ Report 3. Chọn tình huống để xem phản hồi theo đặc tả hoặc mở màn nghiệp vụ với tài khoản mẫu.", { count: useCases.length })}
       </Typography.Paragraph>
       <Row gutter={[18, 18]}>
         <Col xs={24} lg={8}>
           <Card styles={{ body: { padding: 14 } }}>
             <Space direction="vertical" className="w-100">
-              <Input.Search placeholder="Tìm mã, chức năng hoặc vai trò" aria-label="Tìm use case"
+              <Input.Search placeholder={translateUI("Tìm mã, chức năng hoặc vai trò")} aria-label={translateUI("Tìm use case")}
                 allowClear value={query} onChange={(event) => setQuery(event.target.value)} />
-              <Select aria-label="Nhóm chức năng" placeholder="Tất cả chức năng" allowClear
+              <Select aria-label={translateUI("Nhóm chức năng")} placeholder={translateUI("Tất cả chức năng")} allowClear
                 style={{ width: '100%' }} value={feature} onChange={setFeature}
                 options={features.map((name) => ({ value: name, label: name }))} />
               <div style={{ maxHeight: '65vh', overflow: 'auto' }}>
-                <List size="small" dataSource={visible} locale={{ emptyText: <Empty description="Không tìm thấy use case" /> }}
+                <List size="small" dataSource={visible} locale={{ emptyText: <Empty description={translateUI("Không tìm thấy use case")} /> }}
                   renderItem={(entry) => (
                     <List.Item style={{ paddingInline: 0 }}>
                       <Button type={selected.id === entry.id ? 'primary' : 'text'} block
@@ -214,23 +218,23 @@ export const DemoUseCases = () => {
               <Typography.Paragraph>{selected.summary}</Typography.Paragraph>
               {selected.guide && <Typography.Paragraph type="secondary">{selected.guide}</Typography.Paragraph>}
               <Space wrap>
-                {guest ? <Button onClick={() => navigate(guest)}>Mở màn nghiệp vụ</Button> :
+                {guest ? <Button onClick={() => navigate(guest)}>{translateUI("Mở màn nghiệp vụ")}</Button> :
                   rolesFor(selected).map((role) => <Button key={role} loading={busy} onClick={() => void open(role)}>
-                    {"Mở với vai trò"} {ROLE_LABELS[role]}
+                    {translateUI("Mở với vai trò {role}", { role: translateUI(ROLE_LABELS[role]) })}
                   </Button>)}
               </Space>
               {error && <Alert className="mt-2" type="error" message={error} />}
               <details className="mt-3">
-                <summary>Điều kiện và quy tắc</summary>
+                <summary>{translateUI("Điều kiện và quy tắc")}</summary>
                 {[...selected.trigger, ...selected.before, ...selected.rules].map((item) => <div key={item}>{item}</div>)}
               </details>
             </Card>
-            <Card title="Mô phỏng kịch bản theo đặc tả">
+            <Card title={translateUI("Mô phỏng kịch bản theo đặc tả")}>
               <CasePreview key={selected.id} entry={selected} />
             </Card>
           </Space>
         </Col>
       </Row>
-    </main></ConfigProvider>
+    </main>
   );
 };

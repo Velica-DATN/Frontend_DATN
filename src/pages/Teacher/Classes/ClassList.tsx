@@ -22,7 +22,8 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { classService, userService } from '../../../api/services';
+import { classService } from '../../../api/services';
+import { useCurrentUser } from '../../../context/AuthContext';
 import { ClassRoom, Syllabus } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
@@ -32,6 +33,7 @@ const { Text } = Typography;
 
 export const ClassList: React.FC = () => {
   const { t: translateUI, tError } = useI18n();
+  const currentUser = useCurrentUser();
   const navigate = useNavigate();
   const [classes, setClasses] = useState<ClassRoom[]>([]);
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
@@ -80,7 +82,6 @@ export const ClassList: React.FC = () => {
   const handleFormSubmit = async () => {
     try {
       const values = await form.validateFields();
-      const currentUser = userService.getCurrentUser();
       const syl = syllabi.find((s) => s.id === values.syllabusId);
 
       if (editingClass) {

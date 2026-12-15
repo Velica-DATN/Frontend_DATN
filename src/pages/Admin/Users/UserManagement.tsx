@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { CsvImport } from '../../../components/velica/CsvImport';
 import { userService } from '../../../api/services';
+import { APP_CONFIG } from '../../../config/env';
 import { User, AccountStatus } from '../../../interfaces/velica.interfaces';
 import { ROLE, UserRole, ROLE_LABELS } from '../../../constants/roleConstants';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
@@ -131,7 +132,7 @@ export const UserManagement: React.FC = () => {
       const values = await teacherForm.validateFields();
       const trimmedEmail = values.email?.trim().toLowerCase();
 
-      if (userService.checkEmailExists(trimmedEmail)) {
+      if (await userService.checkEmailExists(trimmedEmail)) {
         message.error(translateUI("Email \"{email}\" đã tồn tại trên hệ thống! Vui lòng chọn email khác.", { email: trimmedEmail }));
         return;
       }
@@ -189,7 +190,7 @@ export const UserManagement: React.FC = () => {
       const trimmedEmail = values.email?.trim().toLowerCase();
 
       // Check email uniqueness
-      if (userService.checkEmailExists(trimmedEmail, editingUser?.id)) {
+      if (await userService.checkEmailExists(trimmedEmail, editingUser?.id)) {
         message.error(translateUI("Email \"{email}\" đã tồn tại trên hệ thống! Vui lòng chọn email khác.", { email: trimmedEmail }));
         return;
       }
@@ -612,13 +613,13 @@ export const UserManagement: React.FC = () => {
 
           <Form.Item
             name="email"
-            label={translateUI("Email trường chính thức (@velica.edu.vn)")}
+            label={translateUI("Email trường chính thức (@{domain})", { domain: APP_CONFIG.schoolEmailDomain })}
             rules={[
               { required: true, message: translateUI("Vui lòng nhập email trường") },
               { type: 'email', message: translateUI("Email không hợp lệ") },
             ]}
           >
-            <Input placeholder="Vd: an.nguyen@velica.edu.vn" className="velica-form-input" />
+            <Input placeholder={translateUI("Vd: an.nguyen@{domain}", { domain: APP_CONFIG.schoolEmailDomain })} className="velica-form-input" />
           </Form.Item>
 
           <div className="row g-2">
@@ -874,7 +875,7 @@ export const UserManagement: React.FC = () => {
               { type: 'email', message: translateUI("Email không hợp lệ") },
             ]}
           >
-            <Input placeholder="Vd: an.nguyen@velica.edu.vn" className="velica-form-input" />
+            <Input placeholder={translateUI("Vd: an.nguyen@{domain}", { domain: APP_CONFIG.schoolEmailDomain })} className="velica-form-input" />
           </Form.Item>
 
           <Form.Item

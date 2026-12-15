@@ -25,7 +25,7 @@ const riskEvidence = (learner: Learner) => [
 export function ClassAnalyticsPanel({ classId, classCode, itemView, outcomeView }: {
   classId: string; classCode: string; itemView: boolean; outcomeView: boolean;
 }) {
-  const { t: translateUI } = useI18n();
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const [report, setReport] = useState<ClassAnalyticsReport>();
   const [error, setError] = useLocalizedError();
   const [reload, setReload] = useState(0);
@@ -55,7 +55,7 @@ function DistributionChart({ data, selected, onSelect }: {
   selected?: AnalyticsTier;
   onSelect: (tier: AnalyticsTier) => void;
 }) {
-  const { t: translateUI } = useI18n();
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const total = data.reduce((sum, item) => sum + item.count, 0);
   const axisMax = Math.max(1, ...data.map((entry) => entry.count));
   return <figure className="class-analytics-figure" aria-label={translateUI("Phổ điểm trung bình của sinh viên")}>
@@ -80,7 +80,7 @@ type ExamSummary = Exam & { count: number; cohortAverage: number | null };
 function ExamScoreChart({ exams, cohortSize, onReview }: {
   exams: ExamSummary[]; cohortSize: number; onReview: (id: string) => void;
 }) {
-  const { t: translateUI } = useI18n();
+  const { t: translateUI, locale: uiLocale } = useI18n();
   if (!exams.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translateUI("Chưa có bài đánh giá được công bố điểm.")} />;
   return <figure className="class-analytics-figure" aria-label={translateUI("Điểm trung bình theo từng bài đánh giá")}>
     <List className="class-analytics-exam-bars" dataSource={exams}
@@ -102,7 +102,7 @@ function ExamScoreChart({ exams, cohortSize, onReview }: {
 }
 
 function OutcomeChart({ outcomes, size }: { outcomes: { code: string; mastered: number; below: number; missing: number }[]; size: number }) {
-  const { t: translateUI } = useI18n();
+  const { t: translateUI, locale: uiLocale } = useI18n();
   return <figure className="class-analytics-figure" aria-label={translateUI("Số sinh viên đạt, chưa đạt hoặc chưa có dữ liệu theo từng chuẩn")}>
     <ResponsiveContainer width="100%" height={Math.max(160, outcomes.length * 34 + 46)}>
       <BarChart data={outcomes} layout="vertical" margin={{ top: 6, right: 12, bottom: 4, left: 0 }}>
@@ -124,7 +124,7 @@ function OutcomeChart({ outcomes, size }: { outcomes: { code: string; mastered: 
 
 
 function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAnalyticsReport; classCode: string; outcomeView: boolean }) {
-  const { t: translateUI } = useI18n();
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [riskOnly, setRiskOnly] = useState(false);
@@ -160,9 +160,9 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
     const marks = cohort.flatMap((student) => student.history.filter((entry) => entry.id === exam.id).map((entry) => entry.score));
     return { ...exam, count: marks.length, cohortAverage: marks.length ? marks.reduce((sum, mark) => sum + mark, 0) / marks.length : null };
   });
-  const needle = query.trim().toLocaleLowerCase('vi-VN');
+  const needle = query.trim().toLocaleLowerCase(uiLocale);
   const visible = cohort.filter((entry) => (!riskOnly || hasRisk(entry)) &&
-    (entry.name + ' ' + entry.email).toLocaleLowerCase('vi-VN').includes(needle));
+    (entry.name + ' ' + entry.email).toLocaleLowerCase(uiLocale).includes(needle));
   const scopeLabel = report.policy.tiers.find((entry) => entry.id === tier)?.label ?? 'Toàn lớp';
   const listView = JSON.stringify([outcomeView, tier, selectedClo?.code, riskOnly, query]);
   const measured = cohort.filter((student) => student.average !== null);
@@ -254,7 +254,7 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
         </Card>
       </div>
       <RecordTable embedded size="small" rowKey="code" dataSource={selectedOutcome ? [selectedOutcome] : outcomes}
-        pagination={false} scroll={{ x: 520 }} locale={{ emptyText: 'Chưa có chuẩn đầu ra.' }} columns={[
+        pagination={false} scroll={{ x: 520 }} locale={{ emptyText: translateUI('Chưa có chuẩn đầu ra.') }} columns={[
           { title: 'Chuẩn đầu ra', render: (_, row) => <Button size="small" onClick={() => update('clo', row.code)}>{row.code}</Button> },
           { title: 'Mức đạt của nhóm', width: 138, render: (_, row) => percent(row.attainment) },
           { title: 'Số sinh viên đạt', width: 136, render: (_, row) => row.measured
@@ -291,7 +291,7 @@ function LearningAnalysis({ report, classCode, outcomeView }: { report: ClassAna
       <RecordTable<Learner> embedded rowKey="id" dataSource={visible} size="small" scroll={{ x: 565 }}
         pagination={{ current: pagination.view === listView ? pagination.page : 1, pageSize: pagination.size,
           onChange: (page, size) => setPagination({ view: listView, page: size === pagination.size ? page : 1, size }) }}
-        locale={{ emptyText: 'Không có sinh viên khớp bộ lọc.' }} columns={[
+        locale={{ emptyText: translateUI('Không có sinh viên khớp bộ lọc.') }} columns={[
           { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="velica-inline-nav p-0" onClick={() => setLearner(entry)}>{entry.name}</Button> },
           { title: 'Điểm trung bình', width: 114, align: 'right', className: 'velica-table-number', render: (_, entry) => score(entry.average) },
           outcomeView ? { title: selectedClo?.code ?? 'Tiến độ CLO', render: (_, entry) => {
@@ -344,13 +344,13 @@ export function LearnerProgress({ learner, threshold, initialTab = 'history' }: 
     { key: 'history', label: translateUI("Điểm đã công bố"), children: <>
       {learner.history.length > 1 && <LearnerScoreChart history={learner.history} />}
       <List dataSource={learner.history}
-      locale={{ emptyText: 'Sinh viên chưa có điểm chính thức trong lớp.' }} renderItem={(exam) => <List.Item>
+      locale={{ emptyText: translateUI('Sinh viên chưa có điểm chính thức trong lớp.') }} renderItem={(exam) => <List.Item>
         <List.Item.Meta title={exam.title} description={<>
           {new Date(exam.publishedAt).toLocaleDateString(uiLocale)}{exam.absent && <div>{translateUI("Vắng hoặc không nộp đã xác nhận")}</div>}
           {exam.feedback && <div>{exam.feedback}</div>}</>} />
         <Typography.Text strong>{exam.rawScore} / {exam.maxScore}</Typography.Text>
       </List.Item>} /></> },
-    { key: 'clo', label: translateUI("Tiến độ CLO"), children: <List dataSource={learner.clo} locale={{ emptyText: 'Chưa có chuẩn đầu ra.' }}
+    { key: 'clo', label: translateUI("Tiến độ CLO"), children: <List dataSource={learner.clo} locale={{ emptyText: translateUI('Chưa có chuẩn đầu ra.') }}
       renderItem={(clo) => <List.Item>
         <List.Item.Meta title={clo.code} description={clo.count ? translateUI('{count} lượt câu đã chấm · {earned}/{available} điểm quy đổi', {
           count: clo.count, earned: clo.earned.toFixed(2), available: clo.available.toFixed(2),
@@ -362,7 +362,7 @@ export function LearnerProgress({ learner, threshold, initialTab = 'history' }: 
 }
 
 function LearnerScoreChart({ history }: { history: Learner['history'] }) {
-  const { t: translateUI } = useI18n();
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const chronological = [...history].reverse();
   const data = chronological.map((exam, index) => ({ ...exam, order: index + 1 }));
   return <figure className="class-analytics-figure" aria-label={translateUI('Biểu đồ tiến độ điểm của sinh viên')}>
@@ -385,7 +385,7 @@ type AnalyzedItem = Exam['items'][number];
 type ItemPoint = { p: number; d: number; count: number; items: AnalyzedItem[] };
 
 function ItemQualityChart({ items, onSelect }: { items: AnalyzedItem[]; onSelect: (point: ItemPoint) => void }) {
-  const { t: translateUI } = useI18n();
+  const { t: translateUI, locale: uiLocale } = useI18n();
   const groups = new Map<string, ItemPoint>();
   for (const item of items) {
     const { difficulty, discrimination } = item;
@@ -486,7 +486,7 @@ function ItemAnalysis({ report, classCode }: { report: ClassAnalyticsReport; cla
         </Space>
       </div>}
       <RecordTable embedded key={selected.id} rowKey="id" size="small" dataSource={items} pagination={{ defaultPageSize: 8 }} scroll={{ x: 660 }}
-        locale={{ emptyText: 'Không có câu hỏi khớp bộ lọc.' }} columns={[
+        locale={{ emptyText: translateUI('Không có câu hỏi khớp bộ lọc.') }} columns={[
           { title: 'Câu hỏi', render: (_, row) => <div className="class-analytics-item-cell">
             <Button type="link" size="small" className="velica-inline-nav d-block p-0" onClick={() => setItem(row)}>{translateUI("Câu") + " "}{row.number}</Button>
             <div className="class-analytics-item-preview"><MathRenderer content={row.content} /></div>
@@ -501,7 +501,7 @@ function ItemAnalysis({ report, classCode }: { report: ClassAnalyticsReport; cla
     <Drawer open={Boolean(item)} onClose={() => setItem(undefined)} width="min(650px, 100vw)" title={translateUI("Câu {number}", { number: item?.number ?? '' })}>
       {item && <Space direction="vertical" className="w-100">
         <MathRenderer content={item.content} />
-        {item.imageUrl && <img src={item.imageUrl} alt="Ảnh minh họa câu hỏi" style={{ maxWidth: '100%', maxHeight: 360, objectFit: 'contain' }} />}
+        {item.imageUrl && <img src={item.imageUrl} alt={translateUI('Ảnh minh họa câu hỏi')} style={{ maxWidth: '100%', maxHeight: 360, objectFit: 'contain' }} />}
         <Space wrap>
           <Tag>{item.sampleSize} {translateUI("bài đủ điều kiện")}</Tag>
           <Tag>{item.cloCodes.join(', ') || translateUI("Chưa gắn CLO")}</Tag>

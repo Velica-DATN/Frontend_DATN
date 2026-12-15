@@ -73,7 +73,7 @@ export const LessonDetail = () => {
           </Card>}
           <Card size="small" title={translateUI('Câu hỏi liên kết · {count}', { count: questions.length })}>
             <RecordTable<Question> rowKey="id" dataSource={questions} loading={loading} scroll={{ x: 560 }} pagination={{ defaultPageSize: 8 }}
-                locale={{ emptyText: 'Bài giảng chưa có câu hỏi liên kết.' }} columns={[
+                locale={{ emptyText: translateUI('Bài giảng chưa có câu hỏi liên kết.') }} columns={[
                   { title: 'Câu hỏi', render: (_, question) => <Button type="link" className="p-0 text-start"
                     style={{ height: 'auto', whiteSpace: 'normal' }} onClick={() => navigate(bankLink + '&questionId=' + encodeURIComponent(question.id))}>
                     <MathRenderer content={question.content} />
@@ -81,7 +81,7 @@ export const LessonDetail = () => {
                   { title: 'Loại câu', width: 112, render: (_, question) => translateUI(QUESTION_TYPE_LABELS[question.type]) },
                   { title: 'Bloom', width: 108, render: (_, question) => levels.find((level) => level.levelKey === question.difficulty)?.name ?? question.difficulty },
                   { title: 'Thao tác', width: 92, align: 'right', render: (_, question) => <Popconfirm icon={null} title={translateUI("Gỡ liên kết với bài giảng?")}
-                    description={translateUI("Câu hỏi vẫn nằm trong ngân hàng.")} onConfirm={() => unlink(question.id)} okText="Gỡ" cancelText={translateUI("Hủy")}>
+                    description={translateUI("Câu hỏi vẫn nằm trong ngân hàng.")} onConfirm={() => unlink(question.id)} okText={translateUI("Gỡ")} cancelText={translateUI("Hủy")}>
                     <Button type="text" danger aria-label={translateUI("Gỡ liên kết")} icon={<Trash2 size={15} />} />
                   </Popconfirm> },
                 ]} />

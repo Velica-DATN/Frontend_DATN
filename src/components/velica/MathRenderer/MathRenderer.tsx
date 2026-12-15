@@ -58,7 +58,7 @@ export function safeRenderToString(
  */
 export function cleanMathDelimiters(raw: string): string {
   if (!raw) return '';
-  let str = raw.trim();
+  const str = raw.trim();
   if (str.startsWith('$$') && str.endsWith('$$') && str.length >= 4) {
     return str.slice(2, -2).trim();
   }
@@ -93,7 +93,7 @@ export function isLikelyPureLatex(str: string): boolean {
  */
 export function hasMathFormula(text: string): boolean {
   if (!text) return false;
-  return /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$([^\$]+?)\$|\\\([\s\S]+?\\\))/.test(text) || isLikelyPureLatex(text);
+  return /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$([^$]+?)\$|\\\([\s\S]+?\\\))/.test(text) || isLikelyPureLatex(text);
 }
 
 /**
@@ -111,7 +111,7 @@ export function parseMathTokens(text: string): ParsedToken[] {
   // 3. Block math: \[ ... \]
   // 4. Inline math: \( ... \)
   // 5. Inline math: $ ... $ (opening not followed by space, closing not preceded by space, or multiline)
-  const mathRegex = /(\\\$|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)(?:\\\$|[^\$])+?(?<!\s)\$|\$[^\$]+?\$)/g;
+  const mathRegex = /(\\\$|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)(?:\\\$|[^$])+?(?<!\s)\$|\$[^$]+?\$)/g;
 
   let lastIndex = 0;
   let match: RegExpExecArray | null;

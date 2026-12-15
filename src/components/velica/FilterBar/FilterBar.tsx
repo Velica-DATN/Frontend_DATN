@@ -13,7 +13,7 @@ interface FilterBarProps {
 }
 
 export const FilterBar: React.FC<FilterBarProps> = ({
-  placeholder = 'Tìm kiếm...',
+  placeholder,
   initialSearch = '',
   onSearchChange,
   children,
@@ -21,6 +21,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   hasActiveFilters = false,
 }) => {
   const { t: translateUI } = useI18n();
+  const resolvedPlaceholder = translateUI(placeholder ?? 'Tìm kiếm...');
   const [searchTerm, setSearchTerm] = useState(initialSearch);
   const lastSearch = useRef(initialSearch);
   const notifySearch = useRef(onSearchChange);
@@ -50,8 +51,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       <div className="velica-filterbar-left">
         <div className="velica-filterbar-search-wrap">
           <Input
-            placeholder={translateUI(placeholder)}
-            aria-label={translateUI(placeholder)}
+            placeholder={resolvedPlaceholder}
+            aria-label={resolvedPlaceholder}
             prefix={<Search size={16} aria-hidden />}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}

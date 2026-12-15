@@ -162,12 +162,12 @@ function ExamMonitor({ id }: { id: string }) {
     }
   };
 
-  const needle = query.trim().toLocaleLowerCase('vi-VN');
+  const needle = query.trim().toLocaleLowerCase(locale);
   const visible = participants.filter((entry) =>
     (!queue || (queue === 'attention' ? needsAttention(entry) : entry.status === queue)) &&
-    entry.studentName.toLocaleLowerCase('vi-VN').includes(needle))
+    entry.studentName.toLocaleLowerCase(locale).includes(needle))
     .sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)) ||
-      Number(b.status === 'IN_PROGRESS') - Number(a.status === 'IN_PROGRESS') || a.studentName.localeCompare(b.studentName, 'vi'));
+      Number(b.status === 'IN_PROGRESS') - Number(a.status === 'IN_PROGRESS') || a.studentName.localeCompare(b.studentName, locale));
   const readable = snapshot && !error;
   const queues = (Object.entries(statuses) as [ExamOperationParticipant['status'], { label: string }][]).map(([key, entry]) =>
     ({ key, label: entry.label, count: participants.filter((row) => row.status === key).length }));
@@ -228,7 +228,7 @@ function ExamMonitor({ id }: { id: string }) {
             </Space>
             <RecordTable<ExamOperationParticipant> rowKey="studentId"
               dataSource={visible} scroll={{ x: 745 }}
-              locale={{ emptyText: participants.length ? 'Không có lượt thi khớp bộ lọc.' : 'Chưa có sinh viên trong ca thi.' }}
+              locale={{ emptyText: participants.length ? translateUI('Không có lượt thi khớp bộ lọc.') : translateUI('Chưa có sinh viên trong ca thi.') }}
               columns={[
                 { title: 'Sinh viên', render: (_, entry) => <Button type="link" className="velica-inline-nav p-0" onClick={() => openParticipant(entry.studentId)}>{entry.studentName}</Button> },
                 { title: 'Trạng thái', width: 130, render: (_, entry) => <StatusBadge status={entry.status} label={statuses[entry.status].label} /> },
@@ -259,7 +259,7 @@ function ExamMonitor({ id }: { id: string }) {
           </> },
           { key: 'notes', label: translateUI("Ghi chú ({count})", { count: snapshot?.notes.length ?? 0 }), children: <>
             <Button type="primary" className="mb-3" disabled={!snapshot || Boolean(error)} onClick={() => setNoteDraft({ text: '' })}>{translateUI("Thêm ghi chú")}</Button>
-            <List dataSource={snapshot?.notes ?? []} locale={{ emptyText: 'Chưa có ghi chú cho ca thi này.' }}
+            <List dataSource={snapshot?.notes ?? []} locale={{ emptyText: translateUI('Chưa có ghi chú cho ca thi này.') }}
               renderItem={(note) => <List.Item actions={[
                 <Button key="edit" type="text" size="small" disabled={!readable} onClick={() => setNoteDraft({ id: note.id, text: note.text })}>{translateUI("Sửa")}</Button>,
                 <Popconfirm icon={null} key="remove" title={translateUI("Xóa ghi chú này?")} okText={translateUI("Xóa")} cancelText={translateUI("Hủy")} onConfirm={async () => {

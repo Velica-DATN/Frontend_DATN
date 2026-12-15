@@ -5,7 +5,8 @@ import { RecordTable } from '../../../../components/velica/RecordTable';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, InputNumber, Modal, Segmented, Select, Space, Steps, Tag, Typography, message } from 'antd';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { assessmentService, classService, questionService, userService } from '../../../../api/services';
+import { assessmentService, classService, questionService } from '../../../../api/services';
+import { useCurrentUser } from '../../../../context/AuthContext';
 import { ASSESSMENT_STATUS, ASSESSMENT_TYPE, QUESTION_TYPE } from '../../../../constants/assessmentConstants';
 import { allocateQuestionPoints } from '../../../../domain/assessmentRules';
 import type { Assessment, DraftQuestionImportPreview, Question } from '../../../../interfaces/velica.interfaces';
@@ -40,6 +41,7 @@ const toIso = (value?: string) => value && Number.isFinite(Date.parse(value)) ? 
 
 export const AssessmentBuilder = () => {
   const { t: translateUI, locale } = useI18n();
+  const currentUser = useCurrentUser();
   const formatSchedule = (value?: string) => value && Number.isFinite(Date.parse(value))
     ? new Date(value).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })
     : translateUI('Chưa đặt');
@@ -118,7 +120,7 @@ export const AssessmentBuilder = () => {
       if (id && !exam) { setLoadError('Đề thi không khả dụng.'); return; }
       draftRevision.current = exam?.revision ?? 0;
       const ownRooms = rooms.filter((room) => room.id === exam?.classId ||
-        (!room.isDeleted && room.teacherId === userService.getCurrentUser().id));
+        (!room.isDeleted && room.teacherId === currentUser.id));
       setClasses(ownRooms);
       setRubrics(scales);
       setQuestions(items);
@@ -168,7 +170,7 @@ export const AssessmentBuilder = () => {
       allowBackNavigation: values.allowBackNavigation ?? true, enableProctoring: values.enableProctoring ?? true,
       allowReview: values.resultAccess !== 'score', showCorrectAnswers: values.resultAccess === 'solutions',
       examPin: values.requirePin ? values.examPin?.trim() : undefined,
-      reviewTiming: values.resultAccess === 'score' ? 'NEVER' : 'AFTER_DEADLINE', createdBy: userService.getCurrentUser().id,
+      reviewTiming: values.resultAccess === 'score' ? 'NEVER' : 'AFTER_DEADLINE', createdBy: currentUser.id,
     };
     const saved = draftId.current ? await assessmentService.update(draftId.current, payload, draftRevision.current) : await assessmentService.create(payload);
     if (!saved) throw new Error('Đề nháp không còn khả dụng.');
@@ -373,7 +375,7 @@ export const AssessmentBuilder = () => {
                 </Form.Item></div>
               </div>
               <Form.Item name="instructions" label={translateUI("Hướng dẫn cho sinh viên")}
-                extra="Sinh viên đọc hướng dẫn trước khi bắt đầu. Ca thi kết thúc ở mốc đến trước giữa hết thời lượng và giờ đóng đề.">
+                extra={translateUI("Sinh viên đọc hướng dẫn trước khi bắt đầu. Ca thi kết thúc ở mốc đến trước giữa hết thời lượng và giờ đóng đề.")}>
                 <Input.TextArea rows={3} />
               </Form.Item>
             </section>
@@ -382,7 +384,7 @@ export const AssessmentBuilder = () => {
               <Form.Item name="requirePin" valuePropName="checked">
                 <Checkbox>{translateUI("Yêu cầu PIN khi bắt đầu lượt thi")}</Checkbox>
               </Form.Item>
-              {requirePin && <Form.Item name="examPin" label={translateUI("Mã PIN")} extra="Nhập đúng 6 chữ số và cung cấp mã cho sinh viên dự thi.">
+              {requirePin && <Form.Item name="examPin" label={translateUI("Mã PIN")} extra={translateUI("Nhập đúng 6 chữ số và cung cấp mã cho sinh viên dự thi.")}>
                 <Input.Password maxLength={6} inputMode="numeric" autoComplete="off" />
               </Form.Item>}
             </section>

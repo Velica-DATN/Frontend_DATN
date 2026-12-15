@@ -8,7 +8,8 @@ import { Result } from 'antd';
 import { ROUTE_PATHS } from './constants/routePaths';
 import { MainLayout } from '../components/layouts/MainLayout/MainLayout';
 import { AssessmentLayout } from '../components/layouts/AssessmentLayout/AssessmentLayout';
-import { assessmentService, userService } from '../api/services';
+import { assessmentService } from '../api/services';
+import { useAuth } from '../context/AuthContext';
 import { ROLE } from '../constants/roleConstants';
 
 // Academic Loading Fallback for Suspense Code-Splitting
@@ -130,7 +131,8 @@ const AssessmentAuditRedirect: React.FC = () => {
 
 const Workspace = ({ exam = false }: { exam?: boolean }) => {
   const location = useLocation();
-  const user = userService.getSessionUser();
+  const { user, status } = useAuth();
+  if (status === 'loading') return <PageFallback />;
   if (!user) return <Navigate to={ROUTE_PATHS.AUTH.LOGIN} replace />;
   const prefix = location.pathname.split('/')[1];
   if (['admin', 'teacher', 'student'].includes(prefix) && user.role.toLowerCase() !== prefix) {
@@ -141,8 +143,10 @@ const Workspace = ({ exam = false }: { exam?: boolean }) => {
 
 export const AppRouter: React.FC = () => {
   const { t: translateUI } = useI18n();
+  const { user, status } = useAuth();
   const getDefaultRedirect = () => {
-    const role = userService.getSessionUser()?.role;
+    if (status === 'loading') return ROUTE_PATHS.HOME;
+    const role = user?.role;
     if (!role) return ROUTE_PATHS.AUTH.LOGIN;
     if (role === ROLE.ADMIN) return ROUTE_PATHS.ADMIN.DASHBOARD;
     if (role === ROLE.STUDENT) return ROUTE_PATHS.STUDENT.CLASSES;
@@ -234,7 +238,7 @@ export const AppRouter: React.FC = () => {
 
           {/* Fallback */}
           <Route path="*" element={<Result status="404" icon={<FileQuestion size={46} className="text-muted-color" aria-hidden />} title={translateUI("Không tìm thấy trang")}
-            subTitle="Đường dẫn có thể đã thay đổi hoặc không còn khả dụng." extra={<Link to="/">{translateUI("Về trang chính")}</Link>} />} />
+            subTitle={translateUI("Đường dẫn có thể đã thay đổi hoặc không còn khả dụng.")} extra={<Link to="/">{translateUI("Về trang chính")}</Link>} />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

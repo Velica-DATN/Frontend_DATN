@@ -1,10 +1,12 @@
+import { ApiError } from '../api/apiError';
+
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
 export const IMAGE_FILE_HINT = 'PNG, JPG, WebP hoặc GIF · tối đa 5 MB';
 
 export function validateImageFile(file: Blob) {
-  if (!IMAGE_ACCEPT.split(',').includes(file.type)) throw new Error('Chọn tệp PNG, JPG, WebP hoặc GIF.');
-  if (file.size === 0 || file.size > IMAGE_MAX_BYTES) throw new Error('Tệp ảnh phải có dữ liệu và không vượt quá 5 MB.');
+  if (!IMAGE_ACCEPT.split(',').includes(file.type)) throw new ApiError('IMAGE_INVALID_TYPE');
+  if (file.size === 0 || file.size > IMAGE_MAX_BYTES) throw new ApiError('IMAGE_INVALID_SIZE');
 }
 
 export async function checkImageSignature(file: Blob) {
@@ -15,5 +17,5 @@ export async function checkImageSignature(file: Blob) {
     file.type === 'image/jpeg' ? starts([255, 216, 255]) :
       file.type === 'image/webp' ? starts([82, 73, 70, 70]) && starts([87, 69, 66, 80], 8) :
         starts([71, 73, 70, 56, 55, 97]) || starts([71, 73, 70, 56, 57, 97]);
-  if (!supported) throw new Error('Nội dung tệp không khớp định dạng ảnh.');
+  if (!supported) throw new ApiError('IMAGE_SIGNATURE_MISMATCH');
 }

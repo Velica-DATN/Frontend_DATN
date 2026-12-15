@@ -4,6 +4,8 @@
  * Uses native BroadcastChannel in browser for multi-tab live sync, with seamless fallback/upgrade to native WebSocket.
  */
 
+import { APP_CONFIG } from '../../config/env';
+
 export type ProctoringEventType =
   | 'STUDENT_JOIN'
   | 'STUDENT_LEAVE'
@@ -30,12 +32,19 @@ export interface ProctoringEvent {
 
 type EventHandler = (event: ProctoringEvent) => void;
 
+const MAX_RECONNECT_ATTEMPTS = 5;
+const BASE_RECONNECT_DELAY_MS = 1_000;
+
 class ProctoringSocketService {
   private channel: BroadcastChannel | null = null;
   private ws: WebSocket | null = null;
   private handlers: Map<string, Set<EventHandler>> = new Map();
-  private isConnectedState: boolean = true;
+  private isConnectedState: boolean = APP_CONFIG.apiMode === 'mock';
   private channelName = 'velica_exam_websocket_channel';
+  private lastUrl: string | null = null;
+  private reconnectAttempts = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private manualDisconnect = false;
 
   constructor() {
     this.initChannel();
@@ -57,12 +66,33 @@ class ProctoringSocketService {
     }
   }
 
+  public connectFromConfig(token?: string) {
+    if (!APP_CONFIG.wsUrl) return;
+    const separator = APP_CONFIG.wsUrl.includes('?') ? '&' : '?';
+    const url = token ? `${APP_CONFIG.wsUrl}${separator}token=${encodeURIComponent(token)}` : APP_CONFIG.wsUrl;
+    this.connectWebSocket(url);
+  }
+
   // Connect to real WebSocket server if WS URL is provided
   public connectWebSocket(url: string) {
+    if (!url) return;
+    this.manualDisconnect = false;
+    this.lastUrl = url;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.ws) {
+      this.ws.onclose = null;
+      this.ws.close();
+      this.ws = null;
+    }
+
     try {
       this.ws = new WebSocket(url);
       this.ws.onopen = () => {
         this.isConnectedState = true;
+        this.reconnectAttempts = 0;
         this.dispatch({
           type: 'HEARTBEAT',
           assessmentId: '',
@@ -75,15 +105,44 @@ class ProctoringSocketService {
       this.ws.onmessage = (msg) => {
         try {
           const event = JSON.parse(msg.data) as ProctoringEvent;
-          this.dispatch(event);
-        } catch {}
+          if (event && event.type) {
+            this.dispatch(event);
+          }
+        } catch (err) {
+          console.warn('Ignored malformed proctoring WS frame:', err);
+        }
       };
       this.ws.onclose = () => {
-        this.isConnectedState = false;
+        this.isConnectedState = APP_CONFIG.apiMode === 'mock';
+        if (!this.manualDisconnect && this.lastUrl && this.reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+          const delay = BASE_RECONNECT_DELAY_MS * Math.pow(2, this.reconnectAttempts);
+          this.reconnectAttempts += 1;
+          this.reconnectTimer = setTimeout(() => {
+            if (this.lastUrl && !this.manualDisconnect) {
+              this.connectWebSocket(this.lastUrl);
+            }
+          }, delay);
+        }
       };
     } catch {
-      this.isConnectedState = false;
+      this.isConnectedState = APP_CONFIG.apiMode === 'mock';
     }
+  }
+
+  public disconnect() {
+    this.manualDisconnect = true;
+    this.lastUrl = null;
+    this.reconnectAttempts = 0;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.ws) {
+      this.ws.onclose = null;
+      this.ws.close();
+      this.ws = null;
+    }
+    this.isConnectedState = APP_CONFIG.apiMode === 'mock';
   }
 
   // Emit event to monitoring network

@@ -18,6 +18,8 @@ import {
 } from 'antd';
 import { Camera, UploadCloud } from 'lucide-react';
 import { userService } from '../../api/services';
+import { APP_CONFIG } from '../../config/env';
+import { useAuth, useCurrentUser } from '../../context/AuthContext';
 import { IMAGE_ACCEPT, IMAGE_FILE_HINT } from '../../domain/imageFiles';
 import { ROLE } from '../../constants/roleConstants';
 import { User } from '../../interfaces/velica.interfaces';
@@ -28,8 +30,10 @@ const { Option } = Select;
 
 export const ProfileInfo: React.FC = () => {
   const { t: translateUI, tError } = useI18n();
+  const { refreshSession } = useAuth();
+  const sessionUser = useCurrentUser();
   const [form] = Form.useForm();
-  const [currentUser, setCurrentUser] = useState<User>(() => userService.getCurrentUser());
+  const [currentUser, setCurrentUser] = useState<User>(() => sessionUser);
   const [loading, setLoading] = useState(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -37,26 +41,25 @@ export const ProfileInfo: React.FC = () => {
 
   // Sync form values with current user
   useEffect(() => {
-    const user = userService.getCurrentUser();
-    setCurrentUser(user);
+    setCurrentUser(sessionUser);
     form.setFieldsValue({
-      fullName: user.fullName,
-      username: user.username,
-      email: user.email,
-      personalEmail: user.personalEmail || '',
-      phoneNumber: user.phoneNumber || '',
-      gender: user.gender || 'Nam',
-      dob: user.dob || '',
-      faculty: user.faculty || 'Khoa Công Nghệ Phần Mềm',
-      department: user.department || '',
-      major: user.major || '',
-      academicTitle: user.academicTitle || '',
-      position: user.position || '',
-      status: user.status || 'Hoạt động',
-      bio: user.bio || '',
-      lastLogin: user.lastLogin || '',
+      fullName: sessionUser.fullName,
+      username: sessionUser.username,
+      email: sessionUser.email,
+      personalEmail: sessionUser.personalEmail || '',
+      phoneNumber: sessionUser.phoneNumber || '',
+      gender: sessionUser.gender || 'Nam',
+      dob: sessionUser.dob || '',
+      faculty: sessionUser.faculty || APP_CONFIG.defaultFaculty,
+      department: sessionUser.department || '',
+      major: sessionUser.major || '',
+      academicTitle: sessionUser.academicTitle || '',
+      position: sessionUser.position || '',
+      status: sessionUser.status || 'Hoạt động',
+      bio: sessionUser.bio || '',
+      lastLogin: sessionUser.lastLogin || '',
     });
-  }, [form]);
+  }, [form, sessionUser]);
 
   // Handle save changes
   const handleSave = async () => {
@@ -81,6 +84,7 @@ export const ProfileInfo: React.FC = () => {
 
       if (updated) {
         setCurrentUser(updated);
+        await refreshSession();
       }
 
       setLoading(false);
@@ -109,6 +113,7 @@ export const ProfileInfo: React.FC = () => {
     setAvatarLoading(true);
     try {
       setCurrentUser(await userService.updateAvatar(currentUser.id, file));
+      await refreshSession();
       message.success(file ? translateUI("Đã cập nhật ảnh đại diện.") : translateUI("Đã gỡ ảnh đại diện."));
     } catch (cause) {
       message.error(tError(cause, "Không thể cập nhật ảnh đại diện."));

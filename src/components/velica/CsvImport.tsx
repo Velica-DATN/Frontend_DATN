@@ -117,7 +117,7 @@ export const CsvImport = ({ title, header, extendedHeader, preview, confirm, onC
         </Checkbox>}
       </div>}
       <RecordTable<CsvPreviewRow> embedded primaryColumn="Nội dung" className="mt-3" rowKey="line" size="small" key={String(onlyErrors)} dataSource={onlyErrors ? invalid : rows} scroll={{ x: 540 }} pagination={{ defaultPageSize: 8 }}
-        locale={{ emptyText: 'Chọn CSV để xem trước.' }} columns={[
+        locale={{ emptyText: translateUI('Chọn CSV để xem trước.') }} columns={[
           { title: 'Dòng', dataIndex: 'line', align: 'center', width: 64 },
           { title: 'Nội dung', dataIndex: 'label' },
           { title: 'Kiểm tra', width: 190, dataIndex: 'errors', render: (errors: string[]) => <TableValidationCell errors={errors} /> },

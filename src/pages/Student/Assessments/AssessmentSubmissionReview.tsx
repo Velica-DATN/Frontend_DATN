@@ -1,4 +1,5 @@
 import { useI18n } from "../../../i18n/I18n";
+import { getErrorTemplate } from "../../../i18n/errorMessages";
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
@@ -41,7 +42,7 @@ import { GradeAppealModal } from '../../../components/velica/GradeAppealModal/Gr
 const { Title, Text, Paragraph } = Typography;
 
 export const AssessmentSubmissionReview: React.FC = () => {
-  const { t: translateUI, locale: uiLocale } = useI18n();
+  const { t: translateUI, locale: uiLocale, language } = useI18n();
   const navigate = useNavigate();
   const fromReceipt = (useLocation().state as { fromReceipt?: boolean } | null)?.fromReceipt;
   const { id } = useParams<{ id: string }>();
@@ -135,7 +136,7 @@ export const AssessmentSubmissionReview: React.FC = () => {
           </>}
           actions={appealState?.existingId
             ? <Button onClick={() => navigate(ROUTE_PATHS.STUDENT.GRADE_REVIEWS)}>{translateUI("Theo dõi đơn")}</Button>
-            : !appealState?.reason && appealState
+            : !appealState?.reasonCode && appealState
               ? <Button type="primary" onClick={() => setAppealModalOpen(true)}>{translateUI("Gửi phúc khảo")}</Button>
               : undefined} />
       </div>
@@ -149,7 +150,9 @@ export const AssessmentSubmissionReview: React.FC = () => {
       {submission.overallFeedback?.trim() && <Card size="small" className="mb-3" title={translateUI("Phản hồi của giảng viên")}>
         <Typography.Paragraph className="mb-0">{submission.overallFeedback}</Typography.Paragraph>
       </Card>}
-      {appealState?.reason && !appealState.existingId ? <Alert className="mb-3" type="info" message={appealState.reason} />
+      {appealState?.reasonCode && !appealState.existingId ? (
+        <Alert className="mb-3" type="info" message={getErrorTemplate(appealState.reasonCode, language) ?? translateUI('Không thể gửi đơn phúc khảo.')} />
+      )
         : appealState?.deadline && !appealState.existingId && <Typography.Paragraph type="secondary">
           {translateUI("Hạn gửi phúc khảo:")} {new Date(appealState.deadline).toLocaleString(uiLocale)}
         </Typography.Paragraph>}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from 'antd';
 import { Inbox } from 'lucide-react';
+import { useI18n } from '../../../i18n/I18n';
 
 interface EmptyStateProps {
   title?: string;
@@ -11,22 +12,26 @@ interface EmptyStateProps {
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  title = 'Không có dữ liệu',
-  description = 'Hiện chưa có mục nào trong danh sách này.',
+  title,
+  description,
   actionText,
   onAction,
   icon,
 }) => {
+  const { t } = useI18n();
+  const resolvedTitle = title ?? t('Không có dữ liệu');
+  const resolvedDescription = description ?? t('Hiện chưa có mục nào trong danh sách này.');
+
   return (
     <div className="velica-emptystate-container">
       <div className="velica-emptystate-icon-wrap">
         {icon || <Inbox size={28} />}
       </div>
       <h3 className="velica-emptystate-title">
-        {title}
+        {resolvedTitle}
       </h3>
       <p className={`velica-emptystate-desc ${actionText ? 'velica-emptystate-desc-with-action' : ''}`}>
-        {description}
+        {resolvedDescription}
       </p>
       {actionText && onAction && (
         <Button

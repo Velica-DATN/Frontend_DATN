@@ -5,7 +5,8 @@ import { Bookmark, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Col, Input, Modal, Progress, Radio, Result, Row, Space, Typography } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
-import { assessmentService, gradingService, userService } from '../../../api/services';
+import { assessmentService, gradingService } from '../../../api/services';
+import { useAuth } from '../../../context/AuthContext';
 import { Assessment, ExamAttempt, Question } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { TimerDisplay } from '../../../components/velica/TimerDisplay/TimerDisplay';
@@ -19,6 +20,7 @@ type AnswerRevision = Pick<ExamAttempt, 'answers' | 'revision'>;
 
 export const AssessmentTaking = () => {
   const { t: translateUI, locale } = useI18n();
+  const { user: sessionUser } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   const [assessment, setAssessment] = useState<Assessment | null>(null);
@@ -273,7 +275,7 @@ export const AssessmentTaking = () => {
     label: <QuestionOptionLabel type={question.type} index={index} text={option.text} />, value: option.id,
   })) ?? [];
 
-  const candidate = userService.getSessionUser()?.fullName;
+  const candidate = sessionUser?.fullName;
   const examType = translateUI(studentAssessmentTypeLabel(assessment.type));
 
   return (

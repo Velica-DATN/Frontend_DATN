@@ -44,6 +44,7 @@ import {
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { ROLE, UserRole, ROLE_LABELS } from '../../../constants/roleConstants';
 import { userService } from '../../../api/services';
+import { useAuth, useCurrentUser } from '../../../context/AuthContext';
 import { GlobalSearchModal } from '../../velica/GlobalSearch/GlobalSearchModal';
 import { ErrorBoundary } from '../../ErrorBoundary';
 import logoImg from '../../../assets/logo.png';
@@ -159,7 +160,9 @@ export const MainLayout: React.FC = () => {
   const toggleSidebarCollapse = () => setCollapsed((value) => !value);
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const activeRole = userService.getCurrentRole();
+  const { logout } = useAuth();
+  const currentUser = useCurrentUser();
+  const activeRole = currentUser.role;
   const [notificationsOpen, setNotificationsOpen] = useState(
     () => new URLSearchParams(location.search).get('showNotifications') === '1',
   );
@@ -214,8 +217,7 @@ export const MainLayout: React.FC = () => {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
 
-  const currentUser = userService.getCurrentUser();
-  const listViewState = useMemo(() => new Map<string, unknown>(), [currentUser?.id, activeRole]);
+  const listViewState = useMemo(() => new Map<string, unknown>(), [currentUser.id, activeRole]);
   useEffect(() => { void loadNotifications(); }, [loadNotifications, currentUser.id]);
 
   // Close mobile drawer on route change
@@ -226,7 +228,7 @@ export const MainLayout: React.FC = () => {
   // Route Authorization & Anti-Privilege Escalation Guard
   useEffect(() => {
     const p = location.pathname;
-    const role = userService.getCurrentRole();
+    const role = activeRole;
 
     // Prevent privilege escalation across route prefixes
     if (p.startsWith('/admin') && role !== ROLE.ADMIN) {
@@ -355,13 +357,12 @@ const getOpenKeysForPath = (p: string): string[] => {
           key: 'logout',
           label: <span className="text-danger-color">{translateUI("Đăng xuất")}</span>,
           onClick: () => {
-            userService.logout();
-            navigate(ROUTE_PATHS.AUTH.LOGIN);
+            void logout().then(() => navigate(ROUTE_PATHS.AUTH.LOGIN));
           },
         },
       ],
     }),
-    [currentUser.fullName, currentUser.email, navigate, translateUI]
+    [currentUser.fullName, currentUser.email, logout, navigate, translateUI]
   );
 
   const sidebarContent = (

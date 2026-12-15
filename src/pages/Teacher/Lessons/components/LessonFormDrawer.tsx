@@ -167,7 +167,7 @@ export const LessonFormDrawer: React.FC<LessonFormDrawerProps> = ({
           name="cloIds"
           label={translateUI("Chuẩn đầu ra môn học ánh xạ (CLO Mapping)")}
           rules={[{ required: true, message: translateUI("Vui lòng chọn ít nhất một chuẩn CLO") }]}
-          tooltip="Mỗi chủ đề cần ánh xạ với ít nhất 1 Chuẩn đầu ra (CLO) trong đề cương để đo lường kết quả học tập"
+          tooltip={translateUI("Mỗi chủ đề cần ánh xạ với ít nhất 1 Chuẩn đầu ra (CLO) trong đề cương để đo lường kết quả học tập")}
         >
           <Select
             mode="multiple"

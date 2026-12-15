@@ -18,31 +18,32 @@ interface MathSnippet {
   preview: string;
 }
 
-const COMMON_SNIPPETS: MathSnippet[] = [
-  { label: 'Phân số', tooltip: 'Phân số \\frac{a}{b}', latex: '$\\frac{a}{b}$', preview: '\\frac{a}{b}' },
-  { label: 'Căn bậc 2', tooltip: 'Căn bậc hai \\sqrt{x}', latex: '$\\sqrt{x}$', preview: '\\sqrt{x}' },
-  { label: 'Căn bậc n', tooltip: 'Căn bậc n \\sqrt[n]{x}', latex: '$\\sqrt[n]{x}$', preview: '\\sqrt[n]{x}' },
-  { label: 'Số mũ', tooltip: 'Số mũ x^{2}', latex: '$x^{2}$', preview: 'x^{2}' },
-  { label: 'Chỉ số dưới', tooltip: 'Chỉ số dưới x_{i}', latex: '$x_{i}$', preview: 'x_{i}' },
-  { label: 'Tổng ∑', tooltip: 'Tổng Sigma \\sum_{i=1}^{n}', latex: '$\\sum_{i=1}^{n} x_i$', preview: '\\sum_{i=1}^{n} x_i' },
-  { label: 'Tích phân ∫', tooltip: 'Tích phân xác định \\int_{a}^{b}', latex: '$\\int_{a}^{b} f(x)dx$', preview: '\\int_{a}^{b} f(x)dx' },
-  { label: 'Giới hạn lim', tooltip: 'Giới hạn \\lim_{x \\to 0}', latex: '$\\lim_{x \\to 0} f(x)$', preview: '\\lim_{x \\to 0} f(x)' },
-  { label: 'Ma trận', tooltip: 'Ma trận 2x2', latex: '$$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$', preview: '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}' },
-  { label: 'Hệ PT', tooltip: 'Hệ phương trình nhiều dòng', latex: '$$\\begin{cases} 2x + y = 5 \\\\ x - 3y = -1 \\end{cases}$$', preview: '\\begin{cases} 2x + y = 5 \\\\ x - 3y = -1 \\end{cases}' },
-  { label: 'Vector', tooltip: 'Vector \\vec{v}', latex: '$\\vec{v}$', preview: '\\vec{v}' },
-  { label: '±', tooltip: 'Cộng trừ \\pm', latex: '$\\pm$', preview: '\\pm' },
-  { label: '≤ / ≥', tooltip: 'Bé hơn hoặc bằng / Lớn hơn hoặc bằng', latex: '$x \\le y \\quad a \\ge b$', preview: 'x \\le y, a \\ge b' },
-  { label: '≠', tooltip: 'Khác nhau \\neq', latex: '$a \\neq b$', preview: 'a \\neq b' },
-  { label: '∞', tooltip: 'Vô cực \\infty', latex: '$\\infty$', preview: '\\infty' },
-  { label: 'α, β, θ', tooltip: 'Ký tự Hy Lạp \\alpha, \\beta, \\theta, \\pi', latex: '$\\alpha, \\beta, \\theta, \\pi$', preview: '\\alpha, \\beta, \\theta, \\pi' },
-  { label: 'Δ (Delta)', tooltip: 'Biệt thức Delta \\Delta = b^2 - 4ac', latex: '$\\Delta = b^2 - 4ac$', preview: '\\Delta = b^2 - 4ac' },
-  { label: 'Xác suất P(A)', tooltip: 'Công thức xác suất có điều kiện', latex: '$P(A|B) = \\frac{P(A \\cap B)}{P(B)}$', preview: 'P(A|B) = \\frac{P(A \\cap B)}{P(B)}' },
+const getCommonSnippets = (translateUI: (text: string) => string): MathSnippet[] => [
+  { label: translateUI('Phân số'), tooltip: translateUI('Phân số \\frac{a}{b}'), latex: '$\\frac{a}{b}$', preview: '\\frac{a}{b}' },
+  { label: translateUI('Căn bậc 2'), tooltip: translateUI('Căn bậc hai \\sqrt{x}'), latex: '$\\sqrt{x}$', preview: '\\sqrt{x}' },
+  { label: translateUI('Căn bậc n'), tooltip: translateUI('Căn bậc n \\sqrt[n]{x}'), latex: '$\\sqrt[n]{x}$', preview: '\\sqrt[n]{x}' },
+  { label: translateUI('Số mũ'), tooltip: translateUI('Số mũ x^{2}'), latex: '$x^{2}$', preview: 'x^{2}' },
+  { label: translateUI('Chỉ số dưới'), tooltip: translateUI('Chỉ số dưới x_{i}'), latex: '$x_{i}$', preview: 'x_{i}' },
+  { label: translateUI('Tổng ∑'), tooltip: translateUI('Tổng Sigma \\sum_{i=1}^{n}'), latex: '$\\sum_{i=1}^{n} x_i$', preview: '\\sum_{i=1}^{n} x_i' },
+  { label: translateUI('Tích phân ∫'), tooltip: translateUI('Tích phân xác định \\int_{a}^{b}'), latex: '$\\int_{a}^{b} f(x)dx$', preview: '\\int_{a}^{b} f(x)dx' },
+  { label: translateUI('Giới hạn lim'), tooltip: translateUI('Giới hạn \\lim_{x \\to 0}'), latex: '$\\lim_{x \\to 0} f(x)$', preview: '\\lim_{x \\to 0} f(x)' },
+  { label: translateUI('Ma trận'), tooltip: translateUI('Ma trận 2x2'), latex: '$$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$', preview: '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}' },
+  { label: translateUI('Hệ PT'), tooltip: translateUI('Hệ phương trình nhiều dòng'), latex: '$$\\begin{cases} 2x + y = 5 \\\\ x - 3y = -1 \\end{cases}$$', preview: '\\begin{cases} 2x + y = 5 \\\\ x - 3y = -1 \\end{cases}' },
+  { label: 'Vector', tooltip: translateUI('Vector \\vec{v}'), latex: '$\\vec{v}$', preview: '\\vec{v}' },
+  { label: '±', tooltip: translateUI('Cộng trừ \\pm'), latex: '$\\pm$', preview: '\\pm' },
+  { label: '≤ / ≥', tooltip: translateUI('Bé hơn hoặc bằng / Lớn hơn hoặc bằng'), latex: '$x \\le y \\quad a \\ge b$', preview: 'x \\le y, a \\ge b' },
+  { label: '≠', tooltip: translateUI('Khác nhau \\neq'), latex: '$a \\neq b$', preview: 'a \\neq b' },
+  { label: '∞', tooltip: translateUI('Vô cực \\infty'), latex: '$\\infty$', preview: '\\infty' },
+  { label: 'α, β, θ', tooltip: translateUI('Ký tự Hy Lạp \\alpha, \\beta, \\theta, \\pi'), latex: '$\\alpha, \\beta, \\theta, \\pi$', preview: '\\alpha, \\beta, \\theta, \\pi' },
+  { label: translateUI('Δ (Delta)'), tooltip: translateUI('Biệt thức Delta \\Delta = b^2 - 4ac'), latex: '$\\Delta = b^2 - 4ac$', preview: '\\Delta = b^2 - 4ac' },
+  { label: translateUI('Xác suất P(A)'), tooltip: translateUI('Công thức xác suất có điều kiện'), latex: '$P(A|B) = \\frac{P(A \\cap B)}{P(B)}$', preview: 'P(A|B) = \\frac{P(A \\cap B)}{P(B)}' },
 ];
 
 export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert }) => {
   const { t: translateUI } = useI18n();
   const [isExpanded, setIsExpanded] = useState(false);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const commonSnippets = getCommonSnippets(translateUI);
 
   return (
     <div className="velica-math-toolbar bg-light p-2 rounded-2 border mb-2">
@@ -72,12 +73,12 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
       {isExpanded && (
         <div className="mt-2 pt-2 border-top">
           <div className="d-flex flex-wrap gap-1">
-            {COMMON_SNIPPETS.map((snippet, idx) => (
+            {commonSnippets.map((snippet, idx) => (
               <SystemTooltip
                 key={idx}
                 title={
                   <div className="text-center p-1">
-                    <div className="mb-1">{translateUI(snippet.tooltip)}</div>
+                    <div className="mb-1">{snippet.tooltip}</div>
                     <div className="bg-white text-dark p-1 rounded-1">
                       <MathRenderer math={snippet.preview} displayMode={false} />
                     </div>
@@ -90,7 +91,7 @@ export const MathFormulaToolbar: React.FC<MathFormulaToolbarProps> = ({ onInsert
                   style={{ minHeight: '26px' }}
                   onClick={() => onInsert(snippet.latex)}
                 >
-                  {translateUI(snippet.label)}
+                  {snippet.label}
                 </Button>
               </SystemTooltip>
             ))}

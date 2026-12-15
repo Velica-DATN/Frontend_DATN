@@ -268,14 +268,14 @@ export const StudentClassDetail: React.FC = () => {
             children: (
               <Card title={book?.total != null ? translateUI("Điểm tổng kết: {score} / {maximum}", { score: book.total.toFixed(2), maximum: book.scale }) : translateUI('Điểm tổng kết chưa công bố')}>
                 <RecordTable embedded rowKey="no" scroll={{ x: 365 }} dataSource={book?.marks ?? []} pagination={false}
-                  locale={{ emptyText: 'Chưa có cột điểm công khai.' }}
+                  locale={{ emptyText: translateUI('Chưa có cột điểm công khai.') }}
                   columns={[
                     { title: 'Hạng mục', dataIndex: 'category' },
                     { title: 'Trọng số', width: 88, align: 'right', className: 'velica-table-number', dataIndex: 'weight', render: (value: number) => `${value}%` },
-                    { title: 'Điểm', width: 122, align: 'right', className: 'velica-table-number', dataIndex: 'score', render: (value: number | null) => value?.toFixed(2) ?? 'Chưa có điểm' },
+                    { title: 'Điểm', width: 122, align: 'right', className: 'velica-table-number', dataIndex: 'score', render: (value: number | null) => value?.toFixed(2) ?? translateUI('Chưa có điểm') },
                   ]} />
                 <Typography.Title level={5} className="mt-4">{translateUI("Tiến độ chuẩn đầu ra")}</Typography.Title>
-                <List dataSource={book?.clo ?? []} locale={{ emptyText: 'Chưa có chuẩn đầu ra để theo dõi.' }}
+                <List dataSource={book?.clo ?? []} locale={{ emptyText: translateUI('Chưa có chuẩn đầu ra để theo dõi.') }}
                   renderItem={(clo) => <List.Item>
                     <List.Item.Meta title={clo.code} description={clo.count ? translateUI("{count} lượt câu có điểm chính thức", { count: clo.count }) : undefined} />
                     <Tag color={clo.attainment === null ? 'default' : clo.attainment >= CLO_MASTERY_THRESHOLD ? 'success' : 'warning'}>

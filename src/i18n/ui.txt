@@ -2049,3 +2049,167 @@ Loại bài thi|Assessment type
 Ca thi này không bật giám sát.|Monitoring was disabled for this exam.
 Không thể tải tóm tắt giám sát.|Unable to load the monitoring summary.
 Tín hiệu giám sát đã công bố|Disclosed monitoring signals
+Bài giảng chưa có câu hỏi liên kết.|This lesson has no linked questions yet.
+Chuyển sang riêng tư|Make private
+Chưa có bài nộp phù hợp với bộ lọc.|No submissions match the selected filters.
+Chưa có chuẩn đầu ra để theo dõi.|No learning outcomes available to track.
+Chưa có chuẩn đầu ra.|No learning outcomes configured yet.
+Chưa có chủ đề bài giảng.|No lesson topics yet.
+Chưa có cột điểm công khai.|No published grade items yet.
+Chưa có ghi chú cho ca thi này.|No notes recorded for this exam session.
+Chưa có sinh viên trong ca thi.|No students in this exam session yet.
+Chưa có sinh viên trong sổ điểm.|No students in the gradebook yet.
+Chưa có thay đổi sổ điểm.|No gradebook changes recorded yet.
+Chưa đạt yêu cầu tối thiểu hoặc phân tích sai lệch hướng tiếp cận.|Does not meet minimum requirements or follows an incorrect analytical approach.
+Chưa đạt yêu cầu.|Does not meet requirements.
+Chưa đủ điểm|Incomplete
+Chạy được tính năng chính nhưng cấu trúc chưa tối ưu hoặc còn mã dư thừa.|Core functionality works, but structure is suboptimal or contains redundant code.
+Chọn CSV để xem trước.|Select a CSV file to preview.
+Công khai hạng mục|Publish grade item
+Demo use case Velica|Velica Use Case Demo
+Email trường (@{domain})|School email (@{domain})
+Email trường chính thức (@{domain})|Official school email (@{domain})
+Gỡ|Remove
+Hiểu vấn đề cơ bản nhưng giải pháp còn sơ sài hoặc còn nhầm lẫn.|Understands basic concepts, but the solution is incomplete or contains misconceptions.
+Hiện chưa có mục nào trong danh sách này.|There are currently no items in this list.
+Hệ thống bỏ khoảng trắng ở đầu và cuối câu trả lời.|Leading and trailing whitespace is trimmed from student answers.
+Khóa sổ điểm|Lock gradebook
+Không có dữ liệu|No data
+Không có lượt thi khớp bộ lọc.|No exam attempts match the filters.
+Không có sinh viên khớp bộ lọc.|No students match the filters.
+Không thể gửi đơn phúc khảo.|Unable to submit a grade appeal.
+Kiến trúc chuẩn chỉ, mã nguồn sạch sẽ, tuân thủ đúng Design Patterns và nguyên lý kỹ thuật.|Clean architecture and code following Design Patterns and engineering principles.
+Kết quả|Results
+Kết quả bài thi chưa được công bố.|Exam results have not been published yet.
+Mã nguồn lộn xộn, không tuân thủ quy ước hoặc xảy ra nhiều lỗi logic.|Disorganized code violating conventions or containing multiple logic errors.
+Mỗi chủ đề cần ánh xạ với ít nhất 1 Chuẩn đầu ra (CLO) trong đề cương để đo lường kết quả học tập|Each topic must map to at least one Course Learning Outcome (CLO) in the syllabus to measure learning attainment.
+Mở lại sổ điểm|Reopen gradebook
+Mở với vai trò {role}|Open as {role}
+Ngừng tư cách|Remove member
+Nhóm chức năng|Feature group
+Nhập email trường (@{domain}) đã được xác minh. Hệ thống sẽ gửi liên kết và mã xác thực bảo mật để đặt lại mật khẩu của bạn.|Enter your verified school email (@{domain}). We will send a secure link and verification code to reset your password.
+Nhập điểm · {name}|Enter grade · {name}
+Nhập đúng 6 chữ số và cung cấp mã cho sinh viên dự thi.|Enter exactly 6 digits and share this PIN with examinees.
+Phân tích toàn diện, chính xác và chuyên sâu mọi yêu cầu; giải pháp tối ưu và sáng tạo.|Comprehensive, accurate, and insightful analysis of all requirements with an optimal solution.
+Phân tích đúng các yêu cầu chính, lập luận logic, chỉ có thiếu sót nhỏ không đáng kể.|Accurately analyzes key requirements with logical reasoning and minor omissions.
+Phản hồi theo đặc tả|Specification response
+Sinh viên chưa có điểm chính thức trong lớp.|This student has no official grades in this class yet.
+Sinh viên đọc hướng dẫn trước khi bắt đầu. Ca thi kết thúc ở mốc đến trước giữa hết thời lượng và giờ đóng đề.|Students read instructions before starting. The attempt ends at whichever comes first: time limit or closing time.
+Thang điểm {points}. Điểm chỉ cập nhật khi chấp nhận đơn.|Max scale: {points}. Score updates only when the appeal is approved.
+Triển khai tốt, đúng quy chuẩn chung, xử lý ngoại lệ ổn định.|Solid implementation following standards with reliable error handling.
+Trắc nghiệm đơn|Single-choice MCQ
+Tìm mã, chức năng hoặc vai trò|Search code, feature, or role
+Tìm use case|Search use cases
+Tất cả chức năng|All features
+Tổng kết / {scale}|Total / {scale}
+Tự luận chuyên sâu|In-depth essay
+Vd: an.nguyen@{domain}|e.g. an.nguyen@{domain}
+Vd: minh.nv@{domain}|e.g. minh.nv@{domain}
+Vd: nam.lh@{domain}|e.g. nam.lh@{domain}
+Xóa vai trò|Delete role
+Xóa đề nháp|Delete draft
+Đáp ứng mức cơ bản.|Meets basic requirements.
+Đáp ứng toàn diện yêu cầu.|Fully meets all requirements.
+Đáp ứng tốt các yêu cầu chính.|Meets key requirements well.
+Đường dẫn có thể đã thay đổi hoặc không còn khả dụng.|The requested page may have moved or is no longer available.
+Ảnh minh họa câu hỏi|Question illustration
+Bài học hoặc CLO đã thay đổi. Hãy tải lại phạm vi câu hỏi.|Lessons or CLOs have changed. Reload the question scope.
+Bài thi đã được nộp.|The exam has already been submitted.
+Bạn chỉ có thể cập nhật ảnh đại diện của mình.|You can only update your own profile avatar.
+Bạn không có quyền cập nhật tài khoản này.|You do not have permission to update this account.
+Bạn không có quyền làm bài thi này.|You do not have permission to take this exam.
+Bạn không có quyền truy cập ngân hàng câu hỏi.|You do not have permission to access the question bank.
+Bạn không có quyền xem đáp án trong ngân hàng.|You do not have permission to view answers in the question bank.
+Bạn không phụ trách ca thi này.|You are not assigned to manage this exam session.
+Bạn không phụ trách lớp học này.|You are not assigned to this class.
+Bạn không phụ trách đề thi này.|You are not assigned to this assessment.
+Bạn đã gửi đơn cho bài thi này.|You have already submitted an appeal for this assessment.
+Ca thi chưa mở hoặc đã kết thúc.|The exam session is not open or has already ended.
+Chuẩn đầu ra phải thuộc đề cương đã chọn.|Learning outcomes must belong to the selected syllabus.
+Chỉ admin được nhập tài khoản giảng viên.|Only administrators can import instructor accounts.
+Chỉ có thể thao tác trên đề nháp thuộc lớp được phân công.|You can only modify draft assessments in your assigned classes.
+Chỉ có thể đổi đề cương trước khi lớp có bài đánh giá.|The syllabus can only be changed before the class has any assessments.
+Chỉ công bố điểm sau khi ca thi kết thúc.|Grades can only be published after the exam session has ended.
+Chỉ cấp tài khoản sinh viên hoặc giảng viên.|Only student or instructor accounts can be provisioned.
+Chỉ giảng viên có thể chỉnh sửa câu hỏi.|Only instructors can edit questions.
+Chỉ giảng viên có thể tạo lớp.|Only instructors can create classes.
+Chỉ giảng viên được nhập ngân hàng.|Only instructors can import questions into the bank.
+Chỉ gán bài cùng lớp đã có kết quả chính thức và chưa được gán vào hạng mục khác.|Only published assessments in the same class not yet mapped to another item can be linked.
+Chỉ xem được bài đã nộp hoặc đã chốt.|Only submitted or finalized attempts can be viewed.
+Chỉ xóa tài khoản đã lưu trữ, chưa kích hoạt và chưa có dữ liệu nghiệp vụ.|Only archived, unactivated accounts with no academic records can be deleted.
+Chỉ điều chỉnh kết quả chính thức của lớp được phân công.|You can only adjust official grades for your assigned classes.
+Chủ đề không còn khả dụng.|This lesson topic is no longer available.
+Còn thời hạn phúc khảo. Hãy xác nhận trước khi khóa sổ.|The appeal window is still open. Confirm acknowledgement before locking.
+Có câu hỏi nằm ngoài phạm vi đề cương của lớp.|Some questions fall outside the class syllabus scope.
+Cần chấm xong các bài nộp trước khi công bố điểm.|All submissions must be graded before publishing results.
+Cần chọn lớp đang hoạt động và sinh viên đã có tài khoản.|Select an active class and an existing student account.
+Cần ghi lý do mở lại sổ.|A reason is required to reopen the gradebook.
+Cần khóa sổ trước khi công khai tổng kết.|Lock the gradebook before publishing the final totals.
+Cần lượt thi hợp lệ và lý do chốt hộ.|A valid exam attempt and reason are required to force-finalize.
+Cần sửa các dòng lỗi trước khi xác nhận.|Fix all invalid rows before confirming.
+Cần thiết lập giờ mở và giờ đóng ca thi hợp lệ.|Specify valid opening and closing times for the exam session.
+Cần đơn đang chờ và lý do xử lý. Hãy tải lại nếu đơn vừa thay đổi.|A pending appeal and decision rationale are required. Reload if the appeal changed.
+Cần đủ điểm, kết thúc các ca thi, công bố kết quả và xử lý hết phúc khảo đang chờ.|Ensure all grades are complete, sessions ended, results published, and pending appeals resolved.
+Danh sách có lỗi. Hãy xem trước và kiểm tra lại.|The import list contains errors. Preview and review before confirming.
+Danh sách đã thay đổi hoặc còn dòng lỗi.|The list has changed or still contains invalid rows.
+Dữ liệu đã thay đổi hoặc còn dòng lỗi. Hãy chọn lại CSV.|Data has changed or still contains errors. Re-select the CSV file.
+Ghi chú phải có từ 1 đến 500 ký tự.|Notes must be between 1 and 500 characters.
+Ghi chú đã bị xóa.|This note has already been deleted.
+Ghi chú đã thay đổi hoặc bị xóa.|This note has changed or been deleted.
+Giám sát chỉ khả dụng khi đề đã xuất bản.|Live monitoring is only available for published exams.
+Hãy chọn một phiên bản đề cương có sẵn.|Select an existing syllabus version.
+Hãy chọn đầy đủ mức của rubric cho từng câu tự luận trước khi hoàn tất.|Select a rubric level for every essay question before finalizing.
+Hãy khôi phục lớp trước khi ghi danh.|Restore the class before enrolling students.
+Hãy mô tả nội dung ảnh.|Provide alt text describing the image.
+Hãy nhập tên chủ đề.|Enter a lesson topic title.
+Hãy tải tệp ảnh minh họa lên.|Upload an illustration image file.
+Hạng mục đang dùng điểm nhập tay.|This grade item uses manual score entry.
+Không có quyền thay đổi trạng thái lưu trữ của tài khoản.|You do not have permission to change this account's archive status.
+Không thể chuyển chủ đề sang đề cương khác khi chỉnh sửa.|Cannot move a topic to another syllabus while editing.
+Không thể cấp tài khoản với email này.|Cannot provision an account with this email address.
+Không thể gỡ sinh viên trong thời gian ca thi đang mở.|Cannot remove a student while an exam session is active.
+Không thể khôi phục lớp khi còn ca thi đang mở.|Cannot restore the class while an exam session is active.
+Không thể lưu trữ lớp khi còn ca thi đang mở.|Cannot archive the class while an exam session is active.
+Không thể mở đơn phúc khảo.|Unable to open this grade appeal.
+Không tìm thấy bài nộp được phân công.|Assigned submission not found.
+Không tìm thấy hạng mục điểm.|Grade item not found.
+Không tìm thấy lượt thi của bạn.|Your exam attempt was not found.
+Không tìm thấy người dùng|User not found
+Không tìm thấy người dùng.|User not found.
+Không tìm thấy sinh viên đang thuộc lớp.|Active student enrollment not found in this class.
+Không tìm thấy thành viên.|Class member not found.
+Không tìm thấy đơn trong phạm vi quản lý.|Appeal not found within your managed classes.
+Không tìm thấy đề thi.|Assessment not found.
+Không tìm thấy đề trong lớp được phân công.|Assessment not found in your assigned classes.
+Kết quả không đủ điều kiện phúc khảo hoặc đã quá thời hạn 72 giờ.|Results are ineligible for appeal or the 72-hour window has expired.
+Lượt thi không còn nhận sửa đổi.|This exam attempt is no longer accepting updates.
+Ma trận cần từ 1 đến 200 câu.|Exam blueprint must specify between 1 and 200 questions.
+Mã PIN không chính xác.|Incorrect exam PIN.
+Mã PIN phải có đúng 6 chữ số.|Exam PIN must be exactly 6 digits.
+Mã học phần đã có đề cương. Hãy tạo phiên bản từ đề cương hiện có.|This course code already has a syllabus. Create a new version from the existing syllabus.
+Mã học phần đã được sử dụng.|This course code is already in use.
+Mã tham gia không hợp lệ.|Invalid class enrollment code.
+Mức Bloom không còn khả dụng.|This Bloom level is no longer available.
+Phiên đăng nhập đã kết thúc.|Your session has expired.
+Rubric còn được sử dụng trong câu hỏi hoặc đề nháp.|This rubric is still referenced by questions or draft assessments.
+Sinh viên đã có hồ sơ thành viên trong lớp.|This student is already enrolled in the class.
+Thời lượng phải từ 5 đến 180 phút. Thang điểm phải là 10 hoặc 100.|Duration must be 5 to 180 minutes. Max score must be 10 or 100.
+Thứ tự này đã được sử dụng trong đề cương.|This order number is already used in the syllabus.
+Thứ tự phải là số nguyên dương.|Order number must be a positive integer.
+Tài khoản chưa đủ điều kiện khôi phục.|This account is not eligible for password reset.
+Tài khoản mẫu của vai trò này không khả dụng.|The sample account for this role is unavailable.
+Tổng điểm câu hỏi phải bằng điểm tối đa của đề.|Total question points must equal the assessment's maximum score.
+Điểm hoặc hạng mục nhập tay không hợp lệ.|Invalid manual grade or grade item.
+Điểm hoặc lý do không hợp lệ, hoặc bài nộp đang chờ phúc khảo.|Invalid score or reason, or the submission has a pending appeal.
+Điểm đã công bố. Hãy dùng luồng điều chỉnh điểm hoặc phúc khảo.|Grades are published. Use grade override or the appeal workflow.
+Đề cương của lớp đã thay đổi. Hãy tải lại phạm vi câu hỏi.|The class syllabus has changed. Reload the question scope.
+Đề cương đang được lớp, bài giảng hoặc phiên bản khác sử dụng.|This syllabus is still used by classes, lessons, or newer versions.
+Đề nháp đã thay đổi sau khi rà soát.|The draft changed after review. Reload before publishing.
+Đề nháp đã thay đổi. Hãy mở lại phiên bản mới trước khi lưu.|The draft has changed. Reload the latest version before saving.
+Đề nháp đã thay đổi. Hãy tải lại và xem trước lần nữa.|The draft has changed. Reload and preview again.
+Đề thi có câu hỏi trùng.|The assessment contains duplicate questions.
+Đề thi cần có đủ câu hỏi hợp lệ.|The assessment requires valid questions.
+Ảnh đại diện cần được cập nhật bằng tệp tải lên.|Profile avatar must be updated via file upload.
+Không có câu hỏi phù hợp.|No matching questions found.
+Tìm kiếm...|Search...
+Vector \vec{v}|Vector \vec{v}

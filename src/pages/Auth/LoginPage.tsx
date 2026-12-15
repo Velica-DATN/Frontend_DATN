@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Form, Input, Modal, Select, Space, Typography, message } from 'antd';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { userService } from '../../api/services';
+import { useAuth } from '../../context/AuthContext';
 import { demoService, type DemoGoogleScenario } from '../../api/services/demoService';
 import { ROLE, ROLE_LABELS } from '../../constants/roleConstants';
 import { ROUTE_PATHS } from '../../router/constants/routePaths';
@@ -15,16 +15,17 @@ interface SignInFields {
 
 export const LoginPage = () => {
   const { t: translateUI, tError } = useI18n();
+  const { login, signInWithGoogleDemo } = useAuth();
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [googleOpen, setGoogleOpen] = useState(demoService.enabled && params.get('provider') === 'google');
   const [googleChoice, setGoogleChoice] = useState<DemoGoogleScenario>(demoService.defaultGoogleScenario);
   const [googleError, setGoogleError] = useLocalizedError();
-  const continueGoogle = () => {
+  const continueGoogle = async () => {
     setGoogleError('');
     try {
-      const outcome = demoService.signInWithGoogle(googleChoice);
+      const outcome = await signInWithGoogleDemo(googleChoice);
       navigate(outcome === 'REGISTER' ? ROUTE_PATHS.AUTH.REGISTER : ROUTE_PATHS.HOME, { replace: outcome === 'SUCCESS' });
     } catch (cause) {
       setGoogleError(cause, "Không thể đăng nhập demo.");
@@ -34,7 +35,7 @@ export const LoginPage = () => {
   const signIn = async (fields: SignInFields) => {
     setLoading(true);
     try {
-      const result = await userService.login(fields);
+      const result = await login(fields);
       if (result.status !== 'SUCCESS') {
         message.error(result.status === 'PENDING' ? translateUI("Tài khoản chưa được kích hoạt.") :
           result.reason || translateUI("Tài khoản hiện không thể đăng nhập."));
@@ -69,7 +70,7 @@ export const LoginPage = () => {
           </Form>
           {demoService.enabled && <>
           <Button block className="mt-3" onClick={() => { setGoogleError(''); setGoogleOpen(true); }}>{translateUI("Đăng nhập bằng Google (mô phỏng)")}</Button>
-          <Modal title={translateUI("Đăng nhập Google · Mô phỏng")} open={googleOpen} onOk={continueGoogle}
+          <Modal title={translateUI("Đăng nhập Google · Mô phỏng")} open={googleOpen} onOk={() => void continueGoogle()}
             onCancel={() => setGoogleOpen(false)} okText={translateUI("Tiếp tục")} cancelText={translateUI("Hủy")}>
             <Space direction="vertical" className="w-100">
               <Select aria-label={translateUI("Tình huống đăng nhập Google")} style={{ width: '100%' }} value={googleChoice}

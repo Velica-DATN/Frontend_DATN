@@ -1,3 +1,6 @@
+import dayjs from 'dayjs';
+import 'dayjs/locale/vi';
+import 'dayjs/locale/en';
 import { SystemTooltip } from "../components/velica/SystemTooltip";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Segmented } from 'antd';
@@ -52,8 +55,9 @@ export function translateError(language: Language, cause: unknown, fallback = un
     }
   } else if (cause instanceof Error && english.has(cause.message)) {
     return translate(language, cause.message);
-  } else if (cause instanceof DemoServiceError && language === 'vi') {
-    return cause.message;
+  } else if (cause instanceof DemoServiceError) {
+    if (english.has(cause.message)) return translate(language, cause.message);
+    if (language === 'vi') return cause.message;
   }
   return translate(language, fallback);
 }
@@ -70,7 +74,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, []);
   const t = useCallback((text: string, values?: MessageValues) => translate(language, text, values), [language]);
   const locale = language === 'en' ? 'en-US' : 'vi-VN';
-  useEffect(() => { document.documentElement.lang = language; }, [language]);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    dayjs.locale(language);
+  }, [language]);
   const value = useMemo(() => ({ language, setLanguage, locale, t }), [language, setLanguage, locale, t]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

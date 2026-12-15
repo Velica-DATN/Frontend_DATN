@@ -12,7 +12,8 @@ import {
   Divider,
 } from 'antd';
 import { ShieldAlert, FileCheck2, HelpCircle, FileText, CheckCircle2 } from 'lucide-react';
-import { gradingService, userService } from '../../../api/services';
+import { gradingService } from '../../../api/services';
+import { useCurrentUser } from '../../../context/AuthContext';
 import { Submission, GradeAppeal } from '../../../interfaces/velica.interfaces';
 
 const { Text, Paragraph } = Typography;
@@ -33,6 +34,7 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
   onSuccess,
 }) => {
   const { t: translateUI, locale: uiLocale } = useI18n();
+  const currentUser = useCurrentUser();
   const [form] = Form.useForm();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [selectedSubId, setSelectedSubId] = useState<string | undefined>(preselectedAssessmentId);
@@ -44,7 +46,6 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
       const loadSubmissions = async () => {
         setLoading(true);
         const allSubs = await gradingService.getSubmissions();
-        const currentUser = userService.getCurrentUser();
         const studentSubs = allSubs.filter(
           (s) => s.studentId === currentUser.id || s.studentName === currentUser.fullName || true
         );
@@ -96,8 +97,6 @@ export const GradeAppealModal: React.FC<GradeAppealModalProps> = ({
         setSubmitting(false);
         return;
       }
-
-      const currentUser = userService.getCurrentUser();
 
       const newAppeal = await gradingService.createAppeal({
         submissionId: activeSubmission.id,
