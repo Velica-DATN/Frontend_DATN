@@ -101,8 +101,9 @@ export const ClassList: React.FC = () => {
       }
       setIsModalOpen(false);
       loadData();
-    } catch {
-      // validation error
+    } catch (cause) {
+      if (cause && typeof cause === 'object' && 'errorFields' in cause) return;
+      message.error(tError(cause, editingClass ? "Không thể cập nhật lớp học." : "Không thể tạo lớp học."));
     }
   };
 
@@ -160,8 +161,8 @@ export const ClassList: React.FC = () => {
       ellipsis: true,
       render: (name: string, record: ClassRoom) => (
         <div className="overflow-hidden min-w-0">
-          {record.isDeleted ? <Text strong>{name}</Text> : <SystemTooltip title={name}><Button type="link" className="velica-cell-title p-0"
-            onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id))}>{name}</Button></SystemTooltip>}
+          <SystemTooltip title={name}><Button type="link" className="velica-cell-title p-0"
+            onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id))}>{name}</Button></SystemTooltip>
           {record.description && (
             <SystemTooltip title={record.description}><Text type="secondary" className="velica-cell-desc text-truncate d-block">{record.description}</Text></SystemTooltip>
           )}
@@ -319,8 +320,14 @@ export const ClassList: React.FC = () => {
             name="syllabusId"
             label={translateUI("Đề cương môn học phụ trách")}
             rules={[{ required: true, message: translateUI("Vui lòng chọn đề cương") }]}
+            extra={editingClass && editingClass.assessmentCount > 0
+              ? translateUI("Không thể đổi đề cương khi lớp đã có bài đánh giá.")
+              : undefined}
           >
-            <Select placeholder={translateUI("Chọn đề cương môn học")}>
+            <Select
+              placeholder={translateUI("Chọn đề cương môn học")}
+              disabled={Boolean(editingClass && editingClass.assessmentCount > 0)}
+            >
               {syllabi.map((s) => (
                 <Select.Option key={s.id} value={s.id}>
                   {s.code} - {s.name}

@@ -19,6 +19,10 @@ export const classService = {
     if (isHttp()) return httpClient.patch(`/classes/${encodeURIComponent(args[0])}`, args[1]);
     return mockService.updateClass(...args);
   },
+  async regenerateJoinCode(...args: Parameters<typeof mockService.regenerateJoinCode>): ReturnType<typeof mockService.regenerateJoinCode> {
+    if (isHttp()) return httpClient.post<ClassRoom>(`/classes/${encodeURIComponent(args[0])}/join-code/regenerate`);
+    return mockService.regenerateJoinCode(...args);
+  },
   async deleteClass(...args: Parameters<typeof mockService.deleteClass>): ReturnType<typeof mockService.deleteClass> {
     if (isHttp()) return httpClient.delete<boolean>(`/classes/${encodeURIComponent(args[0])}`);
     return mockService.deleteClass(...args);

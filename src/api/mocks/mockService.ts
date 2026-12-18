@@ -1133,6 +1133,7 @@ export const mockService = {
   updateClass: async (id: string, updates: Partial<ClassRoom>) => {
     await mockDelay();
     const classroom = teacherClass(id);
+    if (classroom.isDeleted) throw new DemoServiceError('Không thể chỉnh sửa lớp đã lưu trữ.');
     if (updates.syllabusId && !syllabiStore.some((entry) => entry.id === updates.syllabusId)) throw new ApiError('SYLLABUS_UNAVAILABLE');
     if (updates.syllabusId && updates.syllabusId !== classroom.syllabusId &&
         assessmentsStore.some((entry) => entry.classId === id)) {
@@ -1140,6 +1141,25 @@ export const mockService = {
     }
     classesStore = classesStore.map((c) => (c.id === id ? { ...c, ...updates } : c));
     return classesStore.find((c) => c.id === id) || null;
+  },
+  regenerateJoinCode: async (id: string): Promise<ClassRoom> => {
+    await mockDelay();
+    const classroom = teacherClass(id);
+    if (classroom.isDeleted) throw new DemoServiceError('Chỉ có thể đổi mã tham gia cho lớp đang hoạt động.');
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let nextCode: string;
+    do {
+      nextCode = Array.from(crypto.getRandomValues(new Uint8Array(7)), (value) => alphabet[value % alphabet.length]).join('');
+    } while (nextCode === classroom.joinCode || classesStore.some((entry) => entry.joinCode === nextCode));
+    const updated: ClassRoom = { ...classroom, joinCode: nextCode };
+    classesStore = classesStore.map((c) => (c.id === id ? updated : c));
+    mockService.addAuditLog({
+      action: 'CLASS_JOIN_CODE_REGENERATED',
+      entityType: 'CLASSROOM',
+      entityId: id,
+      details: JSON.stringify({ classCode: classroom.code, previousJoinCode: classroom.joinCode, joinCode: nextCode }),
+    });
+    return updated;
   },
   deleteClass: async (id: string) => {
     await mockDelay();

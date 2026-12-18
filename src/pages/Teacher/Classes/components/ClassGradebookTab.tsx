@@ -101,6 +101,7 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
   if (!book) return error ? <Alert type="error" message={error} />
     : <LoadingState variant="table" label={translateUI("Đang tải sổ điểm")} />;
   const { gradeItems, rows, settings } = book;
+  const archived = Boolean(currentClass.isDeleted);
   const title = edit?.type === 'MARK' ? translateUI('Nhập điểm · {name}', { name: edit.student.studentName }) :
     edit?.type === 'MAP' ? translateUI('Gán bài đánh giá') : edit?.type === 'LOCK' ? translateUI('Khóa sổ điểm') : translateUI('Mở lại sổ điểm');
 
@@ -110,10 +111,10 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
         description={translateUI('Cột điểm lấy kết quả chính thức của các bài đã gán. Quyền xem cột điểm và điểm tổng kết được thiết lập riêng tại đây.')} />
       <Space wrap>
         <StatusBadge status={settings.locked ? 'LOCKED' : 'OPEN'} />
-        <Button onClick={() => open({ type: settings.locked ? 'REOPEN' : 'LOCK' })}>
+        <Button disabled={archived || pending} onClick={() => open({ type: settings.locked ? 'REOPEN' : 'LOCK' })}>
           {settings.locked ? translateUI("Mở lại sổ") : translateUI("Khóa sổ")}
         </Button>
-        <Switch checked={settings.publicTotal} disabled={!settings.locked || pending}
+        <Switch checked={settings.publicTotal} disabled={archived || !settings.locked || pending}
           aria-label={translateUI("Công khai tổng kết")} onChange={(visible) => void commit({ type: 'VISIBILITY', visible })} />
         <span>{translateUI("Công khai tổng kết")}</span>
         <Button onClick={exportCsv}>{translateUI("Xuất sổ điểm")}</Button>
@@ -123,27 +124,33 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
         locale={{ emptyText: translateUI('Chưa có sinh viên trong sổ điểm.') }}
         columns={[
           { title: 'Sinh viên', width: 220, dataIndex: 'studentName', fixed: 'left' },
-          ...gradeItems.map((item) => ({
+          ...gradeItems.map((item) => {
+            const mapping = settings.mappings[item.no];
+            const mappedCount = mapping?.assessmentIds.length ?? 0;
+            const sourceLabel = mappedCount > 0
+              ? translateUI('{count} bài · {method}', { count: mappedCount, method: mapping.method })
+              : translateUI('Nhập tay');
+            return {
             key: item.no,
-            width: 164,
+            width: 176,
             align: 'right' as const,
             className: 'velica-table-number',
             title: <div className="velica-grade-column-head">
               <div>
                 <span>{item.category}</span>
-                <span className="velica-table-metadata">{item.weight}% · {settings.publicItems.includes(item.no) ? translateUI("Công khai") : translateUI("Riêng tư")}</span>
+                <span className="velica-table-metadata">{item.weight}% · {settings.publicItems.includes(item.no) ? translateUI("Công khai") : translateUI("Riêng tư")} · {sourceLabel}</span>
               </div>
               <ActionMenu compact label={translateUI("Thao tác hạng mục {name}", { name: item.category })} items={[
-                { key: 'map', label: translateUI("Gán bài đánh giá"), disabled: settings.locked || pending,
+                { key: 'map', label: translateUI("Gán bài đánh giá"), disabled: archived || settings.locked || pending,
                   onClick: () => open({ type: 'MAP', item: item.no }) },
                 { key: 'visibility', label: settings.publicItems.includes(item.no) ? translateUI('Chuyển sang riêng tư') : translateUI('Công khai hạng mục'),
-                  disabled: pending, onClick: () => void commit({ type: 'VISIBILITY', item: item.no, visible: !settings.publicItems.includes(item.no) }) },
+                  disabled: archived || pending, onClick: () => void commit({ type: 'VISIBILITY', item: item.no, visible: !settings.publicItems.includes(item.no) }) },
               ]} />
             </div>,
-            render: (_: unknown, row: ClassGradebookRow) => settings.locked || settings.mappings[item.no]?.assessmentIds.length
+            render: (_: unknown, row: ClassGradebookRow) => archived || settings.locked || mappedCount > 0
               ? showMark(row.marks[item.no], uiLocale, translateUI('Chưa đủ điểm'))
               : <Button type="link" onClick={() => open({ type: 'MARK', item: item.no, student: row })}>{showMark(row.marks[item.no], uiLocale, translateUI('Chưa đủ điểm'))}</Button>,
-          })),
+          };}),
           { title: translateUI('Tổng kết / {scale}', { scale: book.scale }), width: 126, dataIndex: 'total', align: 'right', className: 'velica-table-group-end velica-table-number', render: (value?: number | null) => showMark(value, uiLocale, translateUI('Chưa đủ điểm')) },
         ]} />
       <Modal title={translateUI("Lịch sử sổ điểm")} open={Boolean(audit)} footer={null} width={720} onCancel={() => setAudit(undefined)}>
@@ -162,7 +169,16 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
             <InputNumber min={0} max={book.scale} precision={2} />
           </Form.Item>}
           {edit?.type === 'MAP' && <>
-            <Form.Item name="assessmentIds" label={translateUI("Bài đã công bố kết quả")}>
+            <Form.Item name="assessmentIds" label={translateUI("Bài đã công bố kết quả")}
+              dependencies={['method']}
+              rules={[({ getFieldValue }) => ({
+                validator(_, value?: string[]) {
+                  if (getFieldValue('method') === 'SINGLE' && (value?.length ?? 0) > 1) {
+                    return Promise.reject(new Error(translateUI("Chế độ Một bài chỉ cho phép chọn tối đa 1 bài đánh giá.")));
+                  }
+                  return Promise.resolve();
+                },
+              })]}>
               <Select mode="multiple" options={book.exams.map((exam) => ({ value: exam.id, label: exam.title }))} />
             </Form.Item>
             <Form.Item name="method" label={translateUI("Cách tính")} rules={[{ required: true }]}>
@@ -174,10 +190,14 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
           {edit?.type === 'LOCK' && <Form.Item name="acknowledge" valuePropName="checked">
             <Checkbox>{translateUI("Tôi đã kiểm tra và xác nhận khóa sổ nếu còn thời hạn phúc khảo.")}</Checkbox>
           </Form.Item>}
-          {edit?.type === 'REOPEN' && <Form.Item name="reason" label={translateUI("Lý do mở lại sổ")}
-            rules={[{ required: true, whitespace: true }]}>
-            <Input.TextArea />
-          </Form.Item>}
+          {edit?.type === 'REOPEN' && <>
+            <Alert type="warning" showIcon className="mb-3"
+              message={translateUI("Mở lại sổ điểm sẽ tự động chuyển điểm tổng kết về trạng thái Riêng tư.")} />
+            <Form.Item name="reason" label={translateUI("Lý do mở lại sổ")}
+              rules={[{ required: true, whitespace: true, message: translateUI("Vui lòng nhập lý do mở lại sổ điểm.") }]}>
+              <Input.TextArea rows={3} />
+            </Form.Item>
+          </>}
         </Form>
       </Modal>
     </Space>

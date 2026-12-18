@@ -4,6 +4,7 @@ import { LoadingState } from '../../../components/velica/LoadingState';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { RecordTable } from '../../../components/velica/RecordTable';
+import { StatusBadge } from '../../../components/velica/StatusBadge/StatusBadge';
 import React, { useState, useEffect } from 'react';
 import {
   Alert,
@@ -218,7 +219,11 @@ export const StudentClassDetail: React.FC = () => {
       {/* 1. Back button row */}
       <DetailHeading title={currentClass?.name ?? translateUI("Chi tiết lớp")}
         parent={{ to: ROUTE_PATHS.STUDENT.CLASSES, label: 'Lớp học' }}
-        metadata={currentClass && <><Tag>{currentClass.code}</Tag><Text type="secondary">{currentClass.teacherName}</Text></>} />
+        metadata={currentClass && <>
+          <Tag>{currentClass.code}</Tag>
+          <Text type="secondary">{currentClass.teacherName}</Text>
+          {currentClass.isDeleted && <StatusBadge status="ARCHIVED" size="sm" />}
+        </>} />
       {loadErrors.length > 0 && <Alert type="error" className="mb-3"
         message={translateUI('Không thể tải {section}', { section: loadErrors.map((item) => translateUI(item)).join(', ') })}
         action={<Button size="small" onClick={() => setLoadAttempt((value) => value + 1)}>{translateUI("Thử lại")}</Button>} />}
@@ -276,12 +281,20 @@ export const StudentClassDetail: React.FC = () => {
                   ]} />
                 <Typography.Title level={5} className="mt-4">{translateUI("Tiến độ chuẩn đầu ra")}</Typography.Title>
                 <List dataSource={book?.clo ?? []} locale={{ emptyText: translateUI('Chưa có chuẩn đầu ra để theo dõi.') }}
-                  renderItem={(clo) => <List.Item>
-                    <List.Item.Meta title={clo.code} description={clo.count ? translateUI("{count} lượt câu có điểm chính thức", { count: clo.count }) : undefined} />
-                    <Tag color={clo.attainment === null ? 'default' : clo.attainment >= CLO_MASTERY_THRESHOLD ? 'success' : 'warning'}>
-                      {clo.attainment === null ? translateUI("Chưa có dữ liệu") : `${(clo.attainment * 100).toFixed(1)}%`}
-                    </Tag>
-                  </List.Item>} />
+                  renderItem={(clo) => {
+                    const pct = clo.attainment === null ? null : Math.round(clo.attainment * 100);
+                    const met = clo.attainment !== null && clo.attainment >= CLO_MASTERY_THRESHOLD;
+                    return <List.Item>
+                      <List.Item.Meta title={clo.code} description={clo.count ? translateUI("{count} lượt câu có điểm chính thức", { count: clo.count }) : translateUI("Chưa đủ minh chứng đánh giá")} />
+                      <div className="d-flex items-center gap-2" style={{ minWidth: 180, justifyContent: 'flex-end' }}>
+                        {pct !== null && <Progress percent={pct} size="small" showInfo={false}
+                          strokeColor={met ? '#16A34A' : '#D97706'} style={{ width: 92, marginBottom: 0 }} />}
+                        <Tag color={clo.attainment === null ? 'default' : met ? 'success' : 'warning'}>
+                          {clo.attainment === null ? translateUI("Chưa có dữ liệu") : `${(clo.attainment * 100).toFixed(1)}%`}
+                        </Tag>
+                      </div>
+                    </List.Item>;
+                  }} />
               </Card>
             ),
           },

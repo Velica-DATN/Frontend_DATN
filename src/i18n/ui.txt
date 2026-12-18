@@ -2213,3 +2213,28 @@ Tổng điểm câu hỏi phải bằng điểm tối đa của đề.|Total que
 Không có câu hỏi phù hợp.|No matching questions found.
 Tìm kiếm...|Search...
 Vector \vec{v}|Vector \vec{v}
+Chưa đọc|Unread
+Không có thông báo chưa đọc.|No unread notifications.
+Mới|New
+Chưa đủ minh chứng đánh giá|Insufficient assessment evidence
+Đổi mã tham gia|Regenerate join code
+Đổi mã tham gia lớp?|Regenerate classroom join code?
+Mã tham gia cũ sẽ ngừng hiệu lực ngay sau khi tạo mã mới. Sinh viên đã ghi danh không bị ảnh hưởng.|The previous join code will be invalidated immediately. Enrolled students will not be affected.
+Tạo mã mới|Generate new code
+Đã tạo mã tham gia mới.|Generated a new join code.
+Không thể đổi mã tham gia.|Unable to regenerate join code.
+Không thể cập nhật lớp học.|Unable to update classroom.
+Không thể tạo lớp học.|Unable to create classroom.
+Không thể thêm thành viên vào lớp.|Unable to add member to classroom.
+Không thể chỉnh sửa lớp đã lưu trữ.|Archived classrooms cannot be modified.
+Chỉ có thể đổi mã tham gia cho lớp đang hoạt động.|Join code regeneration is available only for active classrooms.
+Xem tiến độ sinh viên|View student progress
+Ngừng tư cách thành viên|Remove membership
+Lớp đang ở trạng thái lưu trữ (chỉ xem).|This classroom is archived (read-only).
+Khôi phục lớp để chỉnh sửa thông tin, quản lý thành viên hoặc cập nhật sổ điểm.|Restore the classroom to edit details, manage members, or update the gradebook.
+Không thể đổi đề cương khi lớp đã có bài đánh giá.|Syllabus cannot be changed after assessments exist in this class.
+{count} bài · {method}|{count} exam(s) · {method}
+Nhập tay|Manual
+Chế độ Một bài chỉ cho phép chọn tối đa 1 bài đánh giá.|Single mode allows selecting at most one assessment.
+Mở lại sổ điểm sẽ tự động chuyển điểm tổng kết về trạng thái Riêng tư.|Reopening the gradebook automatically resets final total visibility to Private.
+Vui lòng nhập lý do mở lại sổ điểm.|Please enter a reason for reopening the gradebook.

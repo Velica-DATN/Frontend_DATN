@@ -75,15 +75,16 @@ export const StudentClasses = () => {
       { title: 'Thao tác', key: 'actions', width: 96, align: 'right', render: (_, item) =>
         <ActionMenu compact label={translateUI("Thao tác lớp {name}", { name: item.code })} items={[
           { key: 'assessments', label: translateUI("Bài kiểm tra"), onClick: () => navigate(classPath(item.id) + '?tab=assessments') },
+          { key: 'gradebook', label: translateUI("Bảng điểm môn học"), onClick: () => navigate(classPath(item.id) + '?tab=gradebook') },
         ]} /> },
     ]} />
     <Modal title={translateUI("Tham gia lớp bằng mã")} open={joinOpen} forceRender onCancel={() => { if (!joining) setJoinOpen(false); }}
-      onOk={() => form.submit()} confirmLoading={joining} okText="Tham gia" cancelText={translateUI("Hủy")}>
+      onOk={() => form.submit()} confirmLoading={joining} okText={translateUI("Tham gia")} cancelText={translateUI("Hủy")}>
       <Form form={form} layout="vertical" onFinish={join} disabled={joining} onValuesChange={() => setJoinError('')}>
         <Form.Item name="code" label={translateUI("Mã lớp do giảng viên cung cấp")}
           rules={[{ required: true, whitespace: true, message: translateUI("Nhập mã lớp.") }]}
           validateStatus={joinError ? 'error' : undefined} help={joinError || undefined}>
-          <Input autoComplete="off" />
+          <Input autoComplete="off" maxLength={7} placeholder="Vd: AB12CD3" style={{ textTransform: 'uppercase' }} />
         </Form.Item>
       </Form>
     </Modal>

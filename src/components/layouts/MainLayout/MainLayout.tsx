@@ -169,6 +169,7 @@ export const MainLayout: React.FC = () => {
   const [notifications, setNotifications] = useState<Awaited<ReturnType<typeof userService.getMyNotifications>>>([]);
   const [notificationError, setNotificationError] = useState('');
   const [notificationLoading, setNotificationLoading] = useState(true);
+  const [notificationFilter, setNotificationFilter] = useState<'all' | 'unread'>('all');
   const [marking, setMarking] = useState(false);
   const notificationDesktop = Grid.useBreakpoint().md;
   const loadNotifications = useCallback(async () => {
@@ -435,23 +436,41 @@ const getOpenKeysForPath = (p: string): string[] => {
 
 
 
-  const unread = notifications.filter((entry) => !entry.read).length;
+  const sortedNotifications = useMemo(
+    () => [...notifications].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+    [notifications],
+  );
+  const unread = sortedNotifications.filter((entry) => !entry.read).length;
+  const visibleNotifications = notificationFilter === 'unread'
+    ? sortedNotifications.filter((entry) => !entry.read)
+    : sortedNotifications;
   const notificationButton = <Button type="text" aria-label={translateUI("Thông báo") + (unread ? ', chưa đọc ' + unread : '')}
     aria-expanded={notificationsOpen} onClick={notificationDesktop ? undefined : () => changeNotificationsOpen(true)}
     icon={<Badge count={unread} size="small"><Bell size={18} /></Badge>} />;
   const notificationList = <div className="velica-notification-list">
+    <div className="d-flex items-center justify-between gap-2 mb-2 flex-wrap">
+      <Segmented size="small" value={notificationFilter}
+        onChange={(value) => setNotificationFilter(value as 'all' | 'unread')}
+        options={[
+          { label: translateUI('Tất cả'), value: 'all' },
+          { label: unread ? `${translateUI('Chưa đọc')} (${unread})` : translateUI('Chưa đọc'), value: 'unread' },
+        ]} />
+      {unread > 0 && <Button size="small" disabled={marking || notificationLoading}
+        onClick={() => void readNotifications()}>{translateUI("Đánh dấu tất cả đã đọc")}</Button>}
+    </div>
     {notificationError && <Alert type="error" message={translateUI(notificationError)}
       action={<Button size="small" onClick={() => void loadNotifications()}>{translateUI("Tải lại")}</Button>} />}
-    {unread > 0 && <Button size="small" disabled={marking || notificationLoading}
-      onClick={() => void readNotifications()}>{translateUI("Đánh dấu tất cả đã đọc")}</Button>}
-    {notificationLoading && !notifications.length ? <LoadingState label={translateUI("Đang tải thông báo")} variant="inline" /> :
-      !notificationError && !notifications.length && <p className="mb-0">{translateUI("Chưa có thông báo.")}</p>}
-    {notifications.length > 0 && <ul className="velica-notification-items">
-      {notifications.map((entry) => <li key={entry.id}>
-        {(!entry.read || (entry.assessmentId && activeRole === ROLE.STUDENT))
-          ? <Button className="velica-notification-title" type="link" disabled={marking}
-            onClick={() => void readNotifications(entry)}>{entry.read ? entry.title : <strong>{entry.title}</strong>}</Button>
-          : <div>{entry.title}</div>}
+    {notificationLoading && !sortedNotifications.length ? <LoadingState label={translateUI("Đang tải thông báo")} variant="inline" /> :
+      !notificationError && !visibleNotifications.length && <p className="mb-0">{notificationFilter === 'unread' ? translateUI("Không có thông báo chưa đọc.") : translateUI("Chưa có thông báo.")}</p>}
+    {visibleNotifications.length > 0 && <ul className="velica-notification-items">
+      {visibleNotifications.map((entry) => <li key={entry.id}>
+        <div className="d-flex items-center justify-between gap-2">
+          {(!entry.read || (entry.assessmentId && activeRole === ROLE.STUDENT))
+            ? <Button className="velica-notification-title" type="link" disabled={marking}
+              onClick={() => void readNotifications(entry)}>{entry.read ? entry.title : <strong>{entry.title}</strong>}</Button>
+            : <div>{entry.title}</div>}
+          {!entry.read && <Tag color="processing" className="m-0">{translateUI("Mới")}</Tag>}
+        </div>
         <div>{entry.message}</div>
         <small>{new Date(entry.createdAt).toLocaleString(uiLocale)}</small>
       </li>)}

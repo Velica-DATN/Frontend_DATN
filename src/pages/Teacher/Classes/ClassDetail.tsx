@@ -190,9 +190,31 @@ export const ClassDetail: React.FC = () => {
       message.success(translateUI("Cập nhật thông tin lớp học thành công!"));
       setIsEditClassOpen(false);
       loadData();
-    } catch {
-      // validation error
+    } catch (cause) {
+      if (cause && typeof cause === 'object' && 'errorFields' in cause) return;
+      message.error(tError(cause, "Không thể cập nhật lớp học."));
     }
+  };
+
+  const handleRegenerateJoinCode = () => {
+    if (!currentClass || currentClass.isDeleted) return;
+    Modal.confirm({
+      icon: null,
+      title: translateUI("Đổi mã tham gia lớp?"),
+      content: translateUI("Mã tham gia cũ sẽ ngừng hiệu lực ngay sau khi tạo mã mới. Sinh viên đã ghi danh không bị ảnh hưởng."),
+      okText: translateUI("Tạo mã mới"),
+      cancelText: translateUI("Hủy"),
+      onOk: async () => {
+        try {
+          const updated = await classService.regenerateJoinCode(currentClass.id);
+          setCurrentClass(updated);
+          message.success(translateUI("Đã tạo mã tham gia mới."));
+        } catch (cause) {
+          message.error(tError(cause, "Không thể đổi mã tham gia."));
+          throw cause;
+        }
+      },
+    });
   };
 
   // =========================================================================
@@ -247,8 +269,9 @@ export const ClassDetail: React.FC = () => {
       setIsAddMemberOpen(false);
       memberForm.resetFields();
       loadData();
-    } catch {
-      // validation error
+    } catch (cause) {
+      if (cause && typeof cause === 'object' && 'errorFields' in cause) return;
+      message.error(tError(cause, "Không thể thêm thành viên vào lớp."));
     }
   };
 
@@ -381,25 +404,37 @@ export const ClassDetail: React.FC = () => {
       fixed: 'right' as const,
       align: 'right' as const,
       render: (_: unknown, record: ClassMember) => {
+        const readOnly = Boolean(currentClass?.isDeleted);
         return (
           <Space size="small">
             {!record.isDeleted ? (
               <>
-
-
-                {/* Delete Member (#14 Soft delete if has test data) */}
-                <Button
-                  type="text"
-                  danger
-                  size="small"
-                  icon={<Trash2 size={14} />}
-                  onClick={() => handleDeleteMember(record)}
-                />
+                <SystemTooltip title={translateUI("Xem tiến độ sinh viên")}>
+                  <Button
+                    type="text"
+                    size="small"
+                    aria-label={translateUI("Xem tiến độ sinh viên")}
+                    icon={<BarChart3 size={14} />}
+                    onClick={() => void handleOpenStudentStats(record)}
+                  />
+                </SystemTooltip>
+                <SystemTooltip title={translateUI("Ngừng tư cách thành viên")}>
+                  <Button
+                    type="text"
+                    danger
+                    size="small"
+                    disabled={readOnly}
+                    aria-label={translateUI("Ngừng tư cách thành viên")}
+                    icon={<Trash2 size={14} />}
+                    onClick={() => handleDeleteMember(record)}
+                  />
+                </SystemTooltip>
               </>
             ) : (
               <Button
                 type="link"
                 size="small"
+                disabled={readOnly}
                 onClick={() => handleRestoreMember(record.id)}
               >{translateUI("Khôi phục")}</Button>
             )}
@@ -578,14 +613,24 @@ export const ClassDetail: React.FC = () => {
         metadata={<>
           <Tag color="blue">{currentClass.code}</Tag>
           <Text type="secondary">{activeMembersCount} {translateUI("sinh viên")}</Text>
-          {currentClass.joinCode && <Text type="secondary">{translateUI("Mã tham gia") + " "}<Text copyable code>{currentClass.joinCode}</Text></Text>}
+          {currentClass.joinCode && <Space size={4}>
+            <Text type="secondary">{translateUI("Mã tham gia") + " "}<Text copyable code>{currentClass.joinCode}</Text></Text>
+            {!currentClass.isDeleted && <SystemTooltip title={translateUI("Đổi mã tham gia")}>
+              <Button type="text" size="small" aria-label={translateUI("Đổi mã tham gia")}
+                icon={<RotateCcw size={13} />} onClick={handleRegenerateJoinCode} />
+            </SystemTooltip>}
+          </Space>}
           {currentClass.isDeleted && <StatusBadge status="ARCHIVED" />}
         </>}
         actions={currentClass.isDeleted ? <Button type="primary" onClick={handleRestoreClass}>{translateUI("Khôi phục lớp")}</Button>
           : <ActionMenu label={translateUI("Quản lý lớp")} items={[
             { key: 'edit', label: translateUI("Sửa lớp"), onClick: handleOpenEditClass },
+            { key: 'regenerate', label: translateUI("Đổi mã tham gia"), onClick: handleRegenerateJoinCode },
             { key: 'archive', label: translateUI("Lưu trữ lớp"), danger: true, onClick: handleDeleteClass },
           ]} />} />
+      {currentClass.isDeleted && <Alert type="warning" showIcon className="mb-3"
+        message={translateUI("Lớp đang ở trạng thái lưu trữ (chỉ xem).")}
+        description={translateUI("Khôi phục lớp để chỉnh sửa thông tin, quản lý thành viên hoặc cập nhật sổ điểm.")} />}
       {/* Tabs navigation for Class Management */}
       <Tabs
         activeKey={activeTabKey}
@@ -689,7 +734,7 @@ export const ClassDetail: React.FC = () => {
 
                 {/* Members Table */}
                 <div className="velica-table-container">
-                  <label className="btn btn-outline-secondary mb-3">
+                  {!currentClass.isDeleted && <label className="btn btn-outline-secondary mb-3">
                     {translateUI("Nhập danh sách CSV")}
                     <input type="file" accept=".csv,text/csv" aria-label={translateUI("Nhập danh sách sinh viên CSV")}
                       className="visually-hidden" disabled={rosterBusy} onChange={(event) => {
@@ -697,7 +742,7 @@ export const ClassDetail: React.FC = () => {
                         event.target.value = '';
                         if (file) void readRosterFile(file);
                       }} />
-                  </label>
+                  </label>}
                   <RecordTable embedded
                     dataSource={filteredMembers}
                     columns={memberColumns}
@@ -726,7 +771,7 @@ export const ClassDetail: React.FC = () => {
             <SyllabusView
               syllabus={syllabi.find((s) => s.id === currentClass?.syllabusId) ?? null}
               classData={currentClass}
-              editable={true}
+              editable={!currentClass.isDeleted}
               onSyllabusUpdated={() => loadData()}
               onChangeSyllabus={() => {
                 classForm.setFieldsValue(currentClass);
@@ -865,8 +910,11 @@ export const ClassDetail: React.FC = () => {
             name="syllabusId"
             label={translateUI("Đề cương môn học liên kết")}
             rules={[{ required: true, message: translateUI("Vui lòng chọn đề cương") }]}
+            extra={classAssessments.length > 0
+              ? translateUI("Không thể đổi đề cương khi lớp đã có bài đánh giá.")
+              : undefined}
           >
-            <Select placeholder={translateUI("Chọn đề cương môn học")}>
+            <Select placeholder={translateUI("Chọn đề cương môn học")} disabled={classAssessments.length > 0}>
               {syllabi.map((syl) => (
                 <Select.Option key={syl.id} value={syl.id}>
                   {syl.name} ({syl.code})
