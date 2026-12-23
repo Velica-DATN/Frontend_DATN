@@ -20,8 +20,6 @@ export const SyllabusList: React.FC = () => {
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useListViewState('search', '');
-  const [page, setPage] = useListViewState('page', 1);
-  const [pageSize, setPageSize] = useListViewState('pageSize', 8);
   const [loadError, setLoadError] = useState(false);
 
   const loadData = async () => {
@@ -79,10 +77,7 @@ export const SyllabusList: React.FC = () => {
       <FilterBar
         initialSearch={search}
         placeholder={translateUI("Tìm theo mã hoặc tên đề cương")}
-        onSearchChange={(val) => {
-          setSearch(val);
-          setPage(1);
-        }}
+        onSearchChange={setSearch}
       />
       {loadError && <Alert className="mb-3" type="error" message={translateUI("Không thể tải đề cương.")}
         action={<Button size="small" onClick={() => void loadData()}>{translateUI("Thử lại")}</Button>} />}
@@ -91,17 +86,9 @@ export const SyllabusList: React.FC = () => {
         dataSource={filteredSyllabi}
         scroll={{ x: 610 }}
         pagination={{
-          current: page,
-          pageSize,
-          showSizeChanger: true,
           hideOnSinglePage: false,
-          pageSizeOptions: ['8', '15', '25', '50'],
           showTotal: (total, [first, last]) =>
             translateUI("Hiển thị {first}–{last} / {total} đề cương", { first, last, total }),
-          onChange: (p, ps) => {
-            setPage(p);
-            setPageSize(ps);
-          },
         }}
         columns={[
           { title: 'Đề cương', key: 'name', render: (_, item) => <>

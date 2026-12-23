@@ -72,7 +72,7 @@ export const LessonDetail = () => {
             <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><MathRenderer content={lesson.content} /></div>
           </Card>}
           <Card size="small" title={translateUI('Câu hỏi liên kết · {count}', { count: questions.length })}>
-            <RecordTable<Question> rowKey="id" dataSource={questions} loading={loading} scroll={{ x: 560 }} pagination={{ defaultPageSize: 8 }}
+            <RecordTable<Question> rowKey="id" dataSource={questions} loading={loading} scroll={{ x: 560 }} pagination={{ hideOnSinglePage: false }}
                 locale={{ emptyText: translateUI('Bài giảng chưa có câu hỏi liên kết.') }} columns={[
                   { title: 'Câu hỏi', render: (_, question) => <Button type="link" className="p-0 text-start"
                     style={{ height: 'auto', whiteSpace: 'normal' }} onClick={() => navigate(bankLink + '&questionId=' + encodeURIComponent(question.id))}>

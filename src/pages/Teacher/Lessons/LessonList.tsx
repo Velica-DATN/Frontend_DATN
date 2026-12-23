@@ -6,7 +6,6 @@ import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Alert, Button, message, Modal, Tag, Select } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { BookOpen, ExternalLink, Layers } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { classService } from '../../../api/services';
 import { Lesson, Syllabus } from '../../../interfaces/velica.interfaces';
@@ -126,7 +125,7 @@ export const LessonList: React.FC = () => {
   const columns: ColumnsType<Lesson> = useMemo(
     () => [
       {
-        title: 'Tên Chủ đề & Phạm vi Kiến thức',
+        title: 'Chủ đề',
         dataIndex: 'title',
         key: 'title',
         ellipsis: true,
@@ -150,34 +149,33 @@ export const LessonList: React.FC = () => {
         ),
       },
       {
-        title: 'Thuộc Đề cương Môn học',
+        title: 'Đề cương',
         dataIndex: 'syllabusName',
         key: 'syllabusName',
-        width: 190,
+        width: 250,
         render: (name: string, record: Lesson) => (
-          <button
-            type="button"
-            className="cursor-pointer d-inline-flex items-center gap-1.5 text-brand-color font-semibold hover:underline max-w-full bg-transparent border-0 p-0 text-left min-w-0"
-            onClick={() =>
-              navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', record.syllabusId))
-            }
-            title={translateUI("Bấm để xem chi tiết Đề cương học phần này")}
-            aria-label={translateUI("Mở đề cương môn học {name}", { name: name || 'liên kết' })}
-          >
-            <BookOpen size={14} className="flex-shrink-0" aria-hidden="true" />
-            <span className="truncate">{name || translateUI("Xem đề cương")}</span>
-            <ExternalLink size={12} className="flex-shrink-0 text-muted-color" aria-hidden="true" />
-          </button>
+          <SystemTooltip title={name || translateUI("Xem đề cương")}>
+            <button
+              type="button"
+              className="cursor-pointer text-brand-color font-semibold hover:underline max-w-full bg-transparent border-0 p-0 text-left d-block truncate"
+              onClick={() =>
+                navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', record.syllabusId))
+              }
+              aria-label={translateUI("Mở đề cương môn học {name}", { name: name || 'liên kết' })}
+            >
+              {name || translateUI("Xem đề cương")}
+            </button>
+          </SystemTooltip>
         ),
       },
       {
         title: 'Chuẩn CLO',
         dataIndex: 'cloIds',
         key: 'cloIds',
-        width: 118,
+        width: 150,
         render: (cloIds: string[] | undefined) => {
           const list = cloIds ?? [];
-          return (
+          return list.length ? (
             <div className="d-flex gap-1 flex-wrap">
               {list.map((clo) => (
                 <Tag key={clo} color="blue" className="text-xs font-semibold m-0">
@@ -185,14 +183,14 @@ export const LessonList: React.FC = () => {
                 </Tag>
               ))}
             </div>
-          );
+          ) : '—';
         },
       },
       {
-        title: 'Ngân hàng câu hỏi',
+        title: 'Câu hỏi',
         dataIndex: 'questionCount',
         key: 'questionCount',
-        width: 110,
+        width: 115,
         align: 'center',
         render: (count: number) => (
           <Tag color="purple" className="text-xs font-medium m-0 px-2 py-0.5">
@@ -247,26 +245,17 @@ export const LessonList: React.FC = () => {
           aria-label={translateUI('Thông tin đề cương đang lọc')}
           className="velica-card mb-3 p-3 bg-white border rounded-3 shadow-xs d-flex justify-between items-center flex-wrap gap-3"
         >
-          <div className="d-flex items-center gap-3">
-            <div
-              className="p-2 bg-indigo-50 text-brand-color rounded-2 d-flex items-center justify-center"
-              style={{ width: 42, height: 42 }}
-              aria-hidden="true"
-            >
-              <Layers size={22} />
+          <div>
+            <div className="d-flex items-center gap-2 flex-wrap">
+              <Tag color="geekblue" className="font-bold text-xs m-0">
+                {activeSyllabus.code}
+              </Tag>
+              <span className="font-bold text-primary-color fs-15">{activeSyllabus.name}</span>
             </div>
-            <div>
-              <div className="d-flex items-center gap-2 flex-wrap">
-                <Tag color="geekblue" className="font-bold text-xs m-0">
-                  {activeSyllabus.code}
-                </Tag>
-                <span className="font-bold text-primary-color fs-15">{activeSyllabus.name}</span>
-              </div>
-              <div className="text-xs text-secondary-color mt-0.5">
-                {translateUI("Đang hiển thị")} {filteredLessons.length} {translateUI("chủ đề bài giảng thuộc đề cương này •")}{' '}
-                {activeSyllabus.learningObjectives?.length || 0} {translateUI("chuẩn đầu ra CLO • Thang điểm")}{' '}
-                {activeSyllabus.scoringScale || 10}
-              </div>
+            <div className="text-xs text-secondary-color mt-0.5">
+              {translateUI("Đang hiển thị")} {filteredLessons.length} {translateUI("chủ đề bài giảng thuộc đề cương này •")}{' '}
+              {activeSyllabus.learningObjectives?.length || 0} {translateUI("chuẩn đầu ra CLO • Thang điểm")}{' '}
+              {activeSyllabus.scoringScale || 10}
             </div>
           </div>
           <div className="d-flex items-center gap-2">
@@ -277,7 +266,7 @@ export const LessonList: React.FC = () => {
               className="velica-btn-action text-xs"
               aria-label={translateUI("Xem chi tiết đề cương {name}", { name: activeSyllabus.name })}
             >
-              {translateUI("Xem chi tiết Đề cương này ↗")}
+              {translateUI("Xem đề cương")}
             </Button>
           </div>
         </section>
@@ -292,8 +281,8 @@ export const LessonList: React.FC = () => {
       >
         <Select
           allowClear
-          placeholder={translateUI("Lọc theo Đề cương môn học")}
-          className="velica-form-col-fixed-lg"
+          placeholder={translateUI("Lọc theo đề cương")}
+          style={{ minWidth: 220 }}
           value={selectedSyllabus}
           onChange={handleSyllabusFilterChange}
           aria-label={translateUI('Lọc theo đề cương môn học')}
@@ -314,7 +303,8 @@ export const LessonList: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
-          scroll={{ x: 720 }}
+          scroll={{ x: 860 }}
+          pagination={{ hideOnSinglePage: false }}
         />
 
       {/* Create / Edit Lesson Drawer Component */}

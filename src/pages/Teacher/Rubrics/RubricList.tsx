@@ -6,22 +6,15 @@ import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
   Button,
-  Typography,
   Tag,
   Modal,
   message,
-
 } from 'antd';
-import {
-  Award,
-} from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { questionService } from '../../../api/services';
 import { Rubric } from '../../../interfaces/velica.interfaces';
 import { FilterBar } from '../../../components/velica/FilterBar/FilterBar';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
-
-const { Title, Text } = Typography;
 
 export const RubricList: React.FC = () => {
   const { t: translateUI } = useI18n();
@@ -55,7 +48,7 @@ export const RubricList: React.FC = () => {
 
   const columns = [
     {
-      title: 'Tên thang tiêu chí Rubric',
+      title: 'Tên Rubric',
       dataIndex: 'title',
       key: 'title',
       ellipsis: true,
@@ -74,7 +67,7 @@ export const RubricList: React.FC = () => {
       ),
     },
     {
-      title: 'Số tiêu chí đánh giá',
+      title: 'Số tiêu chí',
       dataIndex: 'criteria',
       key: 'criteria',
       width: 116,
@@ -85,7 +78,7 @@ export const RubricList: React.FC = () => {
       align: 'right' as const,
       className: 'velica-table-number',
       key: 'maxPoints',
-      width: 100,
+      width: 110,
       render: (_: unknown, record: Rubric) => {
         const total = record.criteria?.reduce((acc, c) => acc + (c.maxPoints || 0), 0) || 0;
         return <Tag color="geekblue" className="font-semibold">{total}{" " + translateUI("điểm")}</Tag>;
@@ -145,9 +138,7 @@ export const RubricList: React.FC = () => {
           rowKey="id"
           loading={loading}
           pagination={{
-            defaultPageSize: 8,
-            showSizeChanger: true,
-            pageSizeOptions: ['8', '15', '25'],
+            hideOnSinglePage: false,
             showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} rubric", { first, last, total }),
           }}
           scroll={{ x: 690 }}

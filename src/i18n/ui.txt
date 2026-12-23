@@ -2213,3 +2213,21 @@ Tổng điểm câu hỏi phải bằng điểm tối đa của đề.|Total que
 Không có câu hỏi phù hợp.|No matching questions found.
 Tìm kiếm...|Search...
 Vector \vec{v}|Vector \vec{v}
+Hiển thị {first}–{last} / {total} đề cương|Showing {first}–{last} of {total} syllabi
+Tên đề cương môn học|Course syllabus title
+Tên môn học tiếng Anh|English course name
+Số tín chỉ|Credits
+Mô tả mục tiêu môn học|Course description
+2. Chuẩn đầu ra môn học|2. Course Learning Objectives
+Thêm Chuẩn đầu ra mới|Add new learning objective
+3. Cấu trúc & Điểm thành phần Đánh giá|3. Assessment Scheme
+Chuẩn CLO liên kết|Linked CLOs
+Chọn tất cả|Select all
+Chọn chuẩn CLO...|Select CLOs...
+Điểm trung bình tối thiểu để Đạt|Minimum average mark to pass
+Không thể lưu đề cương. Vui lòng thử lại.|Unable to save syllabus. Please try again.
+Lọc theo đề cương|Filter by syllabus
+Số tiêu chí|Criteria
+Tên Rubric|Rubric name
+Hiển thị {first}–{last} / {total} câu hỏi|Showing {first}–{last} of {total} questions
+Hiển thị {first}–{last} / {total} mức độ|Showing {first}–{last} of {total} levels

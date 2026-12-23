@@ -17,7 +17,6 @@ import {
   Popconfirm,
   Tag,
 } from 'antd';
-import { AlertCircle } from 'lucide-react';
 import { questionService } from '../../../api/services';
 import { QuestionLevel } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -85,7 +84,7 @@ export const QuestionLevels: React.FC = () => {
     if (lvl.inUseCount > 0) {
       Modal.error({
         title: translateUI("Không thể xóa mức độ câu hỏi!"),
-        icon: <AlertCircle size={22} className="text-danger-color" aria-hidden />,
+        icon: null,
         content: translateUI("Mức độ \"{name}\" hiện đang được sử dụng trong {count} câu hỏi trong ngân hàng. Bạn cần điều chỉnh các câu hỏi này sang mức độ khác trước khi xóa.", { name: lvl.name, count: lvl.inUseCount }),
         okText: translateUI("Đã hiểu"),
       });
@@ -115,21 +114,21 @@ export const QuestionLevels: React.FC = () => {
     },
     {
       title: 'Mã định danh',
-      width: 112,
+      width: 124,
       dataIndex: 'levelKey',
       key: 'levelKey',
       render: (key: string) => <Tag color="blue">{key}</Tag>,
     },
     {
-      title: 'Hệ số trọng số',
+      title: 'Trọng số',
       width: 100,
       dataIndex: 'weight',
       key: 'weight',
       render: (weight: number) => <span className="velica-cell-weight">x{weight}</span>,
     },
     {
-      title: 'Số câu hỏi đang dùng',
-      width: 124,
+      title: 'Câu hỏi',
+      width: 120,
       align: 'right' as const,
       className: 'velica-table-number',
       dataIndex: 'inUseCount',
@@ -158,20 +157,21 @@ export const QuestionLevels: React.FC = () => {
         parent={{ to: ROUTE_PATHS.TEACHER.QUESTION_BANK, label: 'Ngân hàng câu hỏi' }}
         actions={<Button type="primary" onClick={handleOpenCreate}>{translateUI("Thêm mức độ")}</Button>} />
 
-      <RecordTable dataSource={levels} columns={columns} loading={loading} scroll={{ x: 665 }} />
+      <RecordTable
+        dataSource={levels}
+        columns={columns}
+        loading={loading}
+        scroll={{ x: 665 }}
+        pagination={{
+          hideOnSinglePage: false,
+          showTotal: (total, [first, last]) =>
+            translateUI("Hiển thị {first}–{last} / {total} mức độ", { first, last, total }),
+        }}
+      />
 
       {/* Create / Edit Drawer */}
       <Drawer
-        title={
-          <div>
-            <div className="velica-drawer-title">
-              {editingLevel ? translateUI("Chỉnh sửa mức độ câu hỏi") : translateUI("Thêm mức độ câu hỏi mới")}
-            </div>
-            <div className="velica-drawer-subtitle">
-              {translateUI("Phân loại cấp độ Bloom và xác định hệ số trọng số tương ứng.")}
-            </div>
-          </div>
-        }
+        title={editingLevel ? translateUI("Chỉnh sửa mức độ câu hỏi") : translateUI("Thêm mức độ câu hỏi mới")}
         open={isModalOpen}
         forceRender
         onClose={() => setIsModalOpen(false)}

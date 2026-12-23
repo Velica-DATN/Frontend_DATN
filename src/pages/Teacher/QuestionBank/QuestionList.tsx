@@ -7,7 +7,7 @@ import { RecordTable } from '../../../components/velica/RecordTable';
 import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Col, Collapse, Descriptions, Form, Grid, Input, Modal, Radio, Row, Segmented, Select, Space, Tag, Typography, message } from 'antd';
-import { Eye, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { classService, questionService } from '../../../api/services';
 import { QUESTION_TYPE, QuestionType } from '../../../constants/assessmentConstants';
@@ -272,9 +272,11 @@ export const QuestionList = () => {
       </Space>
     </div>
     <RecordTable<Question> key={[query, typeFilter, levelFilter, syllabusFilter, cloFilter, linkedLessonId].join('|')}
-        dataSource={visible} rowKey="id" loading={loading} tableLayout="fixed" scroll={{ x: 565 }}
-        pagination={{ defaultPageSize: 8, showSizeChanger: true, pageSizeOptions: [8, 15, 25],
-          showTotal: (total, range) => `${range[0]}–${range[1]} / ${total} ${translateUI("câu hỏi")}` }}
+        dataSource={visible} rowKey="id" loading={loading} tableLayout="fixed" scroll={{ x: 620 }}
+        pagination={{
+          hideOnSinglePage: false,
+          showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} câu hỏi", { first, last, total }),
+        }}
         locale={{ emptyText: translateUI('Không có câu hỏi phù hợp.') }} columns={[
           { title: 'Câu hỏi', render: (_, item) => <div className="question-bank-cell">
             <SystemTooltip title={item.content}><Link className="velica-cell-title question-bank-title" to={questionLocation(item.id)}>
@@ -282,8 +284,8 @@ export const QuestionList = () => {
             </Link></SystemTooltip>
             {item.imageUrl && <div className="velica-cell-desc question-bank-cell-meta">{translateUI("Có ảnh")}</div>}
           </div> },
-          { title: 'Loại câu', width: 112, render: (_, item) => translateUI(labels[item.type]) },
-          { title: 'Bloom / CLO', width: 132, render: (_, item) => <>
+          { title: 'Loại câu', width: 140, render: (_, item) => translateUI(labels[item.type]) },
+          { title: 'Bloom / CLO', width: 150, render: (_, item) => <>
             {levels.find((level) => level.levelKey === item.difficulty)?.name ?? item.difficulty}
             {displayClo(item) && <span className="velica-table-metadata">{displayClo(item)}</span>}
           </> },
@@ -313,7 +315,7 @@ export const QuestionList = () => {
             <QuestionView question={preview} showAnswers rubricName={rubricName(preview.gradingConfig?.rubricId ?? preview.rubricId)} />
           </div>
           <Descriptions size="small" column={1} items={[{
-            key: 'lesson', label: translateUI("Bài giảng"), children: lessons.find((lesson) => lesson.id === preview.lessonId)?.title ?? 'Chưa gắn',
+            key: 'lesson', label: translateUI("Bài giảng"), children: lessons.find((lesson) => lesson.id === preview.lessonId)?.title ?? translateUI('Chưa gắn'),
           }]} />
           <details className="question-bank-reference">
             <summary>{translateUI("Mã tham chiếu")}</summary>
