@@ -4,7 +4,7 @@ import { LoadingState } from '../../../components/velica/LoadingState';
 import { TableValidationCell } from '../../../components/velica/TableValidationCell';
 import { AssessmentScheduleCell } from '../../../components/velica/AssessmentScheduleCell';
 import { RecordTable } from '../../../components/velica/RecordTable';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Button,
   Space,
@@ -85,6 +85,7 @@ export const ClassDetail: React.FC = () => {
   const [members, setMembers] = useState<ClassMember[]>([]);
   const [rosterPreview, setRosterPreview] = useState<Awaited<ReturnType<typeof classService.previewRoster>>>();
   const [rosterBusy, setRosterBusy] = useState(false);
+  const rosterInputRef = useRef<HTMLInputElement>(null);
   const [classAssessments, setClassAssessments] = useState<Assessment[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -200,8 +201,18 @@ export const ClassDetail: React.FC = () => {
     if (!currentClass || currentClass.isDeleted) return;
     Modal.confirm({
       icon: null,
+      centered: true,
       title: translateUI("Đổi mã tham gia lớp?"),
-      content: translateUI("Mã tham gia cũ sẽ ngừng hiệu lực ngay sau khi tạo mã mới. Sinh viên đã ghi danh không bị ảnh hưởng."),
+      content: (
+        <div className="mt-2">
+          <div className="mb-1">
+            <Text strong>{currentClass.name}</Text> <Tag color="blue" className="ms-1">{currentClass.code}</Tag>
+          </div>
+          <Text type="secondary">
+            {translateUI("Mã tham gia cũ sẽ ngừng hiệu lực ngay sau khi tạo mã mới. Sinh viên đã ghi danh không bị ảnh hưởng.")}
+          </Text>
+        </div>
+      ),
       okText: translateUI("Tạo mã mới"),
       cancelText: translateUI("Hủy"),
       onOk: async () => {
@@ -224,9 +235,21 @@ export const ClassDetail: React.FC = () => {
     if (!currentClass) return;
     Modal.confirm({
       icon: null,
-      title: translateUI("Lưu trữ lớp \"{name}\"?", { name: currentClass.name }),
-      content: translateUI("Lớp sẽ giữ lịch sử học tập và có thể được khôi phục."),
-      okText: translateUI("Lưu trữ"), cancelText: translateUI("Hủy"),
+      centered: true,
+      title: translateUI("Lưu trữ lớp học phần?"),
+      content: (
+        <div className="mt-2">
+          <div className="mb-1">
+            <Text strong>{currentClass.name}</Text> <Tag color="blue" className="ms-1">{currentClass.code}</Tag>
+          </div>
+          <Text type="secondary">
+            {translateUI("Lớp sẽ chuyển sang danh sách lưu trữ (chỉ xem) và vẫn giữ toàn bộ lịch sử học tập.")}
+          </Text>
+        </div>
+      ),
+      okText: translateUI("Lưu trữ"),
+      okButtonProps: { danger: true },
+      cancelText: translateUI("Hủy"),
       onOk: async () => {
         try {
           await classService.deleteClass(currentClass.id);
@@ -253,11 +276,11 @@ export const ClassDetail: React.FC = () => {
     try {
       const values = await memberForm.validateFields();
       if (!id) return;
-      await classService.addMember({
+      const created = await classService.addMember({
         classId: id,
         userId: '',
-        fullName: values.fullName,
-        email: values.email,
+        fullName: '',
+        email: String(values.email).trim(),
         role: 'STUDENT',
         isBanned: false,
         isGlobalBanned: false,
@@ -265,7 +288,7 @@ export const ClassDetail: React.FC = () => {
         submissionCount: 0,
         averageScore: undefined,
       });
-      message.success(translateUI("Đã thêm thành viên {name} vào lớp học.", { name: values.fullName }));
+      message.success(translateUI("Đã thêm thành viên {name} vào lớp học.", { name: created.fullName }));
       setIsAddMemberOpen(false);
       memberForm.resetFields();
       loadData();
@@ -279,9 +302,22 @@ export const ClassDetail: React.FC = () => {
   const handleDeleteMember = (member: ClassMember) => {
     Modal.confirm({
       icon: null,
-      title: translateUI("Ngừng tư cách thành viên của \"{name}\"?", { name: member.fullName }),
-      content: translateUI("Lịch sử học tập và các bài nộp sẽ được giữ lại."),
-      okText: translateUI("Ngừng tư cách"), cancelText: translateUI("Hủy"),
+      centered: true,
+      title: translateUI("Ngừng tư cách thành viên?"),
+      content: (
+        <div className="mt-2">
+          <div className="mb-1">
+            <Text strong>{member.fullName}</Text>{' '}
+            <Text type="secondary">({member.email})</Text>
+          </div>
+          <Text type="secondary">
+            {translateUI("Lịch sử học tập và các bài nộp sẽ được giữ lại.")}
+          </Text>
+        </div>
+      ),
+      okText: translateUI("Ngừng tư cách"),
+      okButtonProps: { danger: true },
+      cancelText: translateUI("Hủy"),
       onOk: async () => {
         try {
           await classService.removeMember(member.id);
@@ -595,7 +631,7 @@ export const ClassDetail: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
-      <Modal title={translateUI("Xem trước danh sách ghi danh")} open={Boolean(rosterPreview)} onCancel={() => setRosterPreview(undefined)}
+      <Modal title={translateUI("Xem trước danh sách ghi danh")} width="min(760px, 95vw)" open={Boolean(rosterPreview)} onCancel={() => setRosterPreview(undefined)}
         onOk={() => void confirmRoster()} okText={translateUI("Ghi danh")} cancelText={translateUI("Hủy")} confirmLoading={rosterBusy}
         okButtonProps={{ disabled: !rosterPreview?.length || rosterPreview.some((row) => Boolean(row.error)) }}>
         <RecordTable embedded primaryColumn="Sinh viên" rowKey="line" size="small" scroll={{ x: 580 }} dataSource={rosterPreview ?? []} columns={[
@@ -695,7 +731,11 @@ export const ClassDetail: React.FC = () => {
           },
           {
             key: 'gradebook',
-            label: translateUI("Sổ điểm"),
+            label: (
+              <span className="d-inline-flex items-center gap-1 font-semibold">
+                <FileSpreadsheet size={15} />{" " + translateUI("Sổ điểm")}
+              </span>
+            ),
             children: <ClassGradebookTab currentClass={currentClass} />,
           },
           {
@@ -728,21 +768,30 @@ export const ClassDetail: React.FC = () => {
                       ]}
                     />
 
-<Button type="primary" disabled={currentClass.isDeleted} onClick={() => setIsAddMemberOpen(true)}>{translateUI("Thêm sinh viên")}</Button>
+                    {!currentClass.isDeleted && <>
+                      <input
+                        ref={rosterInputRef}
+                        type="file"
+                        accept=".csv,text/csv"
+                        aria-label={translateUI("Nhập danh sách sinh viên CSV")}
+                        className="visually-hidden"
+                        disabled={rosterBusy}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = '';
+                          if (file) void readRosterFile(file);
+                        }}
+                      />
+                      <Button loading={rosterBusy} onClick={() => rosterInputRef.current?.click()}>
+                        {translateUI("Nhập danh sách CSV")}
+                      </Button>
+                    </>}
+                    <Button type="primary" disabled={currentClass.isDeleted} onClick={() => setIsAddMemberOpen(true)}>{translateUI("Thêm sinh viên")}</Button>
                   </div>
                 </div>
 
                 {/* Members Table */}
                 <div className="velica-table-container">
-                  {!currentClass.isDeleted && <label className="btn btn-outline-secondary mb-3">
-                    {translateUI("Nhập danh sách CSV")}
-                    <input type="file" accept=".csv,text/csv" aria-label={translateUI("Nhập danh sách sinh viên CSV")}
-                      className="visually-hidden" disabled={rosterBusy} onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        event.target.value = '';
-                        if (file) void readRosterFile(file);
-                      }} />
-                  </label>}
                   <RecordTable embedded
                     dataSource={filteredMembers}
                     columns={memberColumns}
@@ -772,6 +821,7 @@ export const ClassDetail: React.FC = () => {
               syllabus={syllabi.find((s) => s.id === currentClass?.syllabusId) ?? null}
               classData={currentClass}
               editable={!currentClass.isDeleted}
+              canChangeSyllabus={classAssessments.length === 0}
               onSyllabusUpdated={() => loadData()}
               onChangeSyllabus={() => {
                 classForm.setFieldsValue(currentClass);
@@ -800,7 +850,7 @@ export const ClassDetail: React.FC = () => {
         }
         open={isStudentStatsDrawerOpen}
         onClose={() => setIsStudentStatsDrawerOpen(false)}
-        width={560}
+        width="min(560px, 100vw)"
       >
         {selectedStudentStats && <LearnerProgress learner={selectedStudentStats.progress} threshold={selectedStudentStats.cloThreshold} />}
       </Drawer>
@@ -813,13 +863,13 @@ export const ClassDetail: React.FC = () => {
           <div>
             <div className="velica-drawer-title">{translateUI("Thêm thành viên vào lớp học")}</div>
             <div className="velica-drawer-subtitle">
-              {translateUI("Cấp quyền truy cập học phần và làm bài kiểm tra.")}
+              {translateUI("Nhập email tài khoản sinh viên đã có sẵn để ghi danh vào lớp.")}
             </div>
           </div>
         }
         open={isAddMemberOpen} forceRender
         onClose={() => setIsAddMemberOpen(false)}
-        width={460}
+        width="min(460px, 100vw)"
         extra={
           <Space>
             <Button onClick={() => setIsAddMemberOpen(false)}>{translateUI("Hủy")}</Button>
@@ -829,6 +879,12 @@ export const ClassDetail: React.FC = () => {
           </Space>
         }
       >
+        <Alert
+          type="info"
+          showIcon
+          className="mb-3"
+          message={translateUI("Hệ thống tự động tra cứu họ tên từ tài khoản sinh viên đã đăng ký và không tự tạo tài khoản mới.")}
+        />
         <Form
           form={memberForm}
           layout="vertical"
@@ -836,16 +892,8 @@ export const ClassDetail: React.FC = () => {
           className="velica-drawer-form"
         >
           <Form.Item
-            name="fullName"
-            label={translateUI("Họ và tên")}
-            rules={[{ required: true, message: translateUI("Vui lòng nhập họ và tên") }]}
-          >
-            <Input placeholder={translateUI("Vd: Nguyễn Văn Minh")} />
-          </Form.Item>
-
-          <Form.Item
             name="email"
-            label={translateUI("Email trường (@{domain})", { domain: APP_CONFIG.schoolEmailDomain })}
+            label={translateUI("Email tài khoản sinh viên (@{domain})", { domain: APP_CONFIG.schoolEmailDomain })}
             rules={[
               { required: true, message: translateUI("Vui lòng nhập email") },
               { type: 'email', message: translateUI("Email không đúng định dạng") },
@@ -870,7 +918,7 @@ export const ClassDetail: React.FC = () => {
         }
         open={isEditClassOpen} forceRender
         onClose={() => setIsEditClassOpen(false)}
-        width={460}
+        width="min(460px, 100vw)"
         extra={
           <Space>
             <Button onClick={() => setIsEditClassOpen(false)}>{translateUI("Hủy")}</Button>
@@ -878,16 +926,20 @@ export const ClassDetail: React.FC = () => {
           </Space>
         }
       >
-        <div className="p-3 bg-amber-50 border border-amber-200 rounded-3 mb-3 text-xs text-amber-900 leading-relaxed">
-          <div className="font-bold d-flex items-center gap-1.5 mb-1 text-amber-950">
-            <AlertTriangle size={14} className="text-amber-600" />
-            {translateUI("Lưu ý nghiệp vụ khảo thí khi điều chỉnh lớp học:")}
-          </div>
-          {translateUI('Lớp có {students} sinh viên và {assessments} bài kiểm tra.', {
-            students: members.length, assessments: classAssessments.length,
-          })}{' '}
-          {translateUI('Việc đổi Mã lớp hoặc Đề cương môn học (Syllabus) sẽ tác động trực tiếp đến phân quyền làm bài của sinh viên và ma trận chuẩn đầu ra CLO.')}
-        </div>
+        <Alert
+          type="warning"
+          showIcon
+          className="mb-3"
+          message={translateUI("Lưu ý nghiệp vụ khảo thí khi điều chỉnh lớp học:")}
+          description={
+            <>
+              {translateUI('Lớp có {students} sinh viên và {assessments} bài kiểm tra.', {
+                students: members.length, assessments: classAssessments.length,
+              })}{' '}
+              {translateUI('Việc đổi Mã lớp hoặc Đề cương môn học (Syllabus) sẽ tác động trực tiếp đến phân quyền làm bài của sinh viên và ma trận chuẩn đầu ra CLO.')}
+            </>
+          }
+        />
 
         <Form form={classForm} layout="vertical" className="velica-drawer-form">
           <Form.Item
@@ -895,7 +947,7 @@ export const ClassDetail: React.FC = () => {
             label={translateUI("Mã lớp học phần")}
             rules={[{ required: true, message: translateUI("Vui lòng nhập mã lớp") }]}
           >
-            <Input placeholder="Vd: SE301.P01" />
+            <Input placeholder="Vd: SE301.P01" maxLength={24} />
           </Form.Item>
 
           <Form.Item

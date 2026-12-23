@@ -40,6 +40,7 @@ import {
   Menu as MenuIcon,
   Search,
   AlertTriangle,
+  Clock,
 } from 'lucide-react';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { ROLE, UserRole, ROLE_LABELS } from '../../../constants/roleConstants';
@@ -464,15 +465,18 @@ const getOpenKeysForPath = (p: string): string[] => {
       !notificationError && !visibleNotifications.length && <p className="mb-0">{notificationFilter === 'unread' ? translateUI("Không có thông báo chưa đọc.") : translateUI("Chưa có thông báo.")}</p>}
     {visibleNotifications.length > 0 && <ul className="velica-notification-items">
       {visibleNotifications.map((entry) => <li key={entry.id}>
-        <div className="d-flex items-center justify-between gap-2">
+        <div className="d-flex items-start justify-between gap-2">
           {(!entry.read || (entry.assessmentId && activeRole === ROLE.STUDENT))
             ? <Button className="velica-notification-title" type="link" disabled={marking}
               onClick={() => void readNotifications(entry)}>{entry.read ? entry.title : <strong>{entry.title}</strong>}</Button>
-            : <div>{entry.title}</div>}
+            : <div className="velica-notification-heading">{entry.title}</div>}
           {!entry.read && <Tag color="processing" className="m-0">{translateUI("Mới")}</Tag>}
         </div>
-        <div>{entry.message}</div>
-        <small>{new Date(entry.createdAt).toLocaleString(uiLocale)}</small>
+        <div className="velica-notification-body">{entry.message}</div>
+        <div className="velica-notification-time">
+          <Clock size={11} aria-hidden />
+          <span>{new Date(entry.createdAt).toLocaleString(uiLocale, { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+        </div>
       </li>)}
     </ul>}
   </div>;

@@ -2238,3 +2238,18 @@ Nhập tay|Manual
 Chế độ Một bài chỉ cho phép chọn tối đa 1 bài đánh giá.|Single mode allows selecting at most one assessment.
 Mở lại sổ điểm sẽ tự động chuyển điểm tổng kết về trạng thái Riêng tư.|Reopening the gradebook automatically resets final total visibility to Private.
 Vui lòng nhập lý do mở lại sổ điểm.|Please enter a reason for reopening the gradebook.
+Lưu trữ lớp học phần?|Archive classroom?
+Lớp sẽ chuyển sang danh sách lưu trữ (chỉ xem) và vẫn giữ toàn bộ lịch sử học tập.|The classroom will move to the archived list (read-only) while retaining all academic history.
+Ngừng tư cách thành viên?|Remove classroom membership?
+Lần|Exam
+Tỷ lệ chọn|Selection rate
+Tỷ lệ chọn phương án|Option selection rates
+CLO cần theo dõi thêm|CLO to monitor closely
+Đạt ngưỡng nhóm|Group threshold met
+{below}/{measured} sinh viên có dữ liệu chưa đạt ngưỡng|{below}/{measured} students with data below threshold
+Nhập email tài khoản sinh viên đã có sẵn để ghi danh vào lớp.|Enter an existing student account email to enroll them in this class.
+Hệ thống tự động tra cứu họ tên từ tài khoản sinh viên đã đăng ký và không tự tạo tài khoản mới.|The system resolves the student's display name from their existing account and does not create a new user.
+Email tài khoản sinh viên (@{domain})|Student account email (@{domain})
+Không tìm thấy tài khoản sinh viên cho email này.|No Student account was found for this email.
+Tài khoản này không phải sinh viên đủ điều kiện ghi danh.|This account is not an eligible Student account for enrollment.
+Sinh viên đã bị xóa mềm khỏi lớp. Hãy dùng thao tác Khôi phục trong danh sách thành viên.|This student was previously removed from the class. Use Restore in the member list instead.

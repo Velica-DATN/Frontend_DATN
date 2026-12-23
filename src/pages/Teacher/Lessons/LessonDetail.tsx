@@ -12,6 +12,15 @@ import { QUESTION_TYPE_LABELS } from '../../../components/velica/QuestionView/Qu
 import type { Lesson, Question, QuestionLevel } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 
+const normalizeRichText = (raw: string): string =>
+  raw
+    .replace(/<\s*br\s*\/?>/gi, '\n')
+    .replace(/<\/\s*(p|div|li|h[1-6])\s*>/gi, '\n')
+    .replace(/<\s*li\b[^>]*>/gi, '- ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
 export const LessonDetail = () => {
   const { t: translateUI, tError } = useI18n();
   const navigate = useNavigate();
@@ -68,8 +77,8 @@ export const LessonDetail = () => {
           {lesson.description && <Card size="small" title={translateUI("Mô tả bài giảng")}>
             <Typography.Paragraph className="mb-0">{lesson.description}</Typography.Paragraph>
           </Card>}
-          {lesson.content && lesson.content !== lesson.description && <Card size="small" title={translateUI("Nội dung bài giảng")}>
-            <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><MathRenderer content={lesson.content} /></div>
+          {lesson.content && normalizeRichText(lesson.content) !== lesson.description && <Card size="small" title={translateUI("Nội dung bài giảng")}>
+            <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><MathRenderer content={normalizeRichText(lesson.content)} /></div>
           </Card>}
           <Card size="small" title={translateUI('Câu hỏi liên kết · {count}', { count: questions.length })}>
             <RecordTable<Question> rowKey="id" dataSource={questions} loading={loading} scroll={{ x: 560 }} pagination={{ defaultPageSize: 8 }}

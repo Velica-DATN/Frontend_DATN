@@ -85,6 +85,7 @@
   gap: 4px;
   height: auto;
   justify-items: start;
+  justify-content: flex-start;
   padding: 12px 14px;
   white-space: normal;
   text-align: left;

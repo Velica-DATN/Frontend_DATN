@@ -5,6 +5,7 @@ import { useListViewState } from '../../../router/useListViewState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
+  Alert,
   Button,
   Space,
   Typography,
@@ -112,9 +113,21 @@ export const ClassList: React.FC = () => {
   const handleDelete = async (cls: ClassRoom) => {
     Modal.confirm({
       icon: null,
-      title: translateUI('Lưu trữ lớp "{name}"?', { name: cls.name }),
-      content: translateUI("Lớp sẽ chuyển sang danh sách lưu trữ và vẫn giữ lịch sử học tập."),
-      okText: translateUI("Lưu trữ"), cancelText: translateUI("Hủy"),
+      centered: true,
+      title: translateUI("Lưu trữ lớp học phần?"),
+      content: (
+        <div className="mt-2">
+          <div className="mb-1">
+            <Text strong>{cls.name}</Text> <Tag color="geekblue" className="ms-1">{cls.code}</Tag>
+          </div>
+          <Text type="secondary">
+            {translateUI("Lớp sẽ chuyển sang danh sách lưu trữ (chỉ xem) và vẫn giữ toàn bộ lịch sử học tập.")}
+          </Text>
+        </div>
+      ),
+      okText: translateUI("Lưu trữ"),
+      okButtonProps: { danger: true },
+      cancelText: translateUI("Hủy"),
       onOk: async () => {
         try {
           await classService.deleteClass(cls.id);
@@ -146,12 +159,17 @@ export const ClassList: React.FC = () => {
       title: 'Mã lớp',
       dataIndex: 'code',
       key: 'code',
-      width: 104,
-      render: (code: string, record: ClassRoom) => (
-        <Space>
-          <Tag color="geekblue" className="font-semibold">{code}</Tag>
-          {record.isDeleted && <StatusBadge status="ARCHIVED" size="sm" />}
-        </Space>
+      width: 152,
+      render: (code: string) => (
+        <SystemTooltip title={code}>
+          <Tag
+            color="geekblue"
+            className="font-semibold m-0"
+            style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'middle' }}
+          >
+            {code}
+          </Tag>
+        </SystemTooltip>
       ),
     },
     {
@@ -161,8 +179,12 @@ export const ClassList: React.FC = () => {
       ellipsis: true,
       render: (name: string, record: ClassRoom) => (
         <div className="overflow-hidden min-w-0">
-          <SystemTooltip title={name}><Button type="link" className="velica-cell-title p-0"
-            onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id))}>{name}</Button></SystemTooltip>
+          <div className="d-flex items-center gap-2 min-w-0">
+            <SystemTooltip title={name}><Button type="link" className="velica-cell-title p-0 text-truncate"
+              style={{ maxWidth: '100%' }}
+              onClick={() => navigate(ROUTE_PATHS.TEACHER.CLASS_DETAIL.replace(':id', record.id))}>{name}</Button></SystemTooltip>
+            {record.isDeleted && <span style={{ flexShrink: 0 }}><StatusBadge status="ARCHIVED" size="sm" /></span>}
+          </div>
           {record.description && (
             <SystemTooltip title={record.description}><Text type="secondary" className="velica-cell-desc text-truncate d-block">{record.description}</Text></SystemTooltip>
           )}
@@ -254,7 +276,7 @@ export const ClassList: React.FC = () => {
                 setPageSize(ps);
               },
             }}
-            primaryColumn="name" tableLayout="fixed" scroll={{ x: 680 }}
+            primaryColumn="name" scroll={{ x: 760 }}
           />
 
       {/* Drawer Create/Edit Class */}
@@ -272,7 +294,7 @@ export const ClassList: React.FC = () => {
         open={isModalOpen}
         forceRender
         onClose={() => setIsModalOpen(false)}
-        width={560}
+        width="min(560px, 100vw)"
         extra={
           <Space>
             <Button onClick={() => setIsModalOpen(false)}>{translateUI("Hủy")}</Button>
@@ -287,16 +309,20 @@ export const ClassList: React.FC = () => {
         }
       >
         {editingClass && (editingClass.memberCount > 0 || editingClass.assessmentCount > 0) && (
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-3 mb-3 text-xs text-amber-900 leading-relaxed">
-            <div className="font-bold d-flex items-center gap-1.5 mb-1 text-amber-950">
-              <AlertTriangle size={14} className="text-amber-600" />
-              {translateUI("Lưu ý nghiệp vụ khảo thí khi điều chỉnh lớp học:")}
-            </div>
-            {translateUI('Lớp có {students} sinh viên và {assessments} bài kiểm tra.', {
-              students: editingClass.memberCount, assessments: editingClass.assessmentCount,
-            })}{' '}
-            {translateUI("Việc đổi Mã lớp hoặc Đề cương môn học (Syllabus) sẽ tác động trực tiếp đến phân quyền làm bài của sinh viên và ma trận chuẩn đầu ra CLO.")}
-          </div>
+          <Alert
+            type="warning"
+            showIcon
+            className="mb-3"
+            message={translateUI("Lưu ý nghiệp vụ khảo thí khi điều chỉnh lớp học:")}
+            description={
+              <>
+                {translateUI('Lớp có {students} sinh viên và {assessments} bài kiểm tra.', {
+                  students: editingClass.memberCount, assessments: editingClass.assessmentCount,
+                })}{' '}
+                {translateUI("Việc đổi Mã lớp hoặc Đề cương môn học (Syllabus) sẽ tác động trực tiếp đến phân quyền làm bài của sinh viên và ma trận chuẩn đầu ra CLO.")}
+              </>
+            }
+          />
         )}
 
         <Form form={form} layout="vertical" className="velica-drawer-form">
@@ -305,7 +331,7 @@ export const ClassList: React.FC = () => {
             label={translateUI("Mã lớp học phần")}
             rules={[{ required: true, message: translateUI("Vui lòng nhập mã lớp (vd: SE301.P01)") }]}
           >
-            <Input placeholder="Vd: SE301.P01" />
+            <Input placeholder="Vd: SE301.P01" maxLength={24} />
           </Form.Item>
 
           <Form.Item

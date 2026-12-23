@@ -8,7 +8,6 @@ import {
   Tag,
   Button,
   Alert,
-  Descriptions,
   Empty,
 } from 'antd';
 import {
@@ -29,6 +28,7 @@ interface SyllabusViewProps {
   syllabus: Syllabus | null;
   classData?: ClassRoom | null;
   editable?: boolean;
+  canChangeSyllabus?: boolean;
   embedded?: boolean;
   backTo?: string;
   onSyllabusUpdated?: (updated: Syllabus) => void;
@@ -39,6 +39,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   syllabus,
   classData,
   editable = false,
+  canChangeSyllabus = true,
   embedded = false,
   backTo,
   onChangeSyllabus,
@@ -114,7 +115,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   const assessmentColumns = [
     {
       title: 'Hạng mục đánh giá',
-      width: 184,
+      width: 220,
       dataIndex: 'category',
       key: 'category',
       ellipsis: true,
@@ -128,7 +129,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       title: 'Phân loại',
       dataIndex: 'type',
       key: 'type',
-      width: 100,
+      width: 108,
       render: (type: string) => (
         <Tag
           color={type === 'Final exam' ? 'volcano' : 'blue'}
@@ -142,7 +143,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       title: 'Trọng số',
       dataIndex: 'weight',
       key: 'weight',
-      width: 84,
+      width: 88,
       align: 'right' as const,
       className: 'velica-table-number',
       render: (w: number) => (
@@ -155,7 +156,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       title: 'Chuẩn CLO',
       dataIndex: 'clo',
       key: 'clo',
-      width: 114,
+      width: 176,
       render: (clo: string | string[]) => {
         const cloList = Array.isArray(clo)
           ? clo
@@ -182,7 +183,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       title: 'Hình thức đánh giá',
       dataIndex: 'questionType',
       key: 'questionType',
-      width: 126,
+      width: 196,
       ellipsis: true,
       render: (qType?: string) => (
         <SystemTooltip title={qType || translateUI('Tự luận / Đồ án')}><span className="velica-table-cell-text">
@@ -267,7 +268,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       title: 'Chuẩn CLO',
       dataIndex: 'cloIds',
       key: 'cloIds',
-      width: 114,
+      width: 164,
       render: (cloIds?: string[]) => {
         const list = cloIds ?? [];
         if (!list.length) return <Text type="secondary">{translateUI("Chưa gắn")}</Text>;
@@ -286,7 +287,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       title: 'Ngân hàng câu hỏi',
       dataIndex: 'questionCount',
       key: 'questionCount',
-      width: 116,
+      width: 148,
       align: 'center' as const,
       render: (count: number) => (
         <Tag color="purple" className="text-xs font-medium m-0 px-2 py-0.5">
@@ -321,7 +322,13 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           {classData && <Tag>{classData.code || classData.name}</Tag>}
         </>}
         actions={editable && <>
-          {onChangeSyllabus && <Button onClick={onChangeSyllabus}>{translateUI("Đổi đề cương")}</Button>}
+          {onChangeSyllabus && (
+            <SystemTooltip title={!canChangeSyllabus ? translateUI("Không thể đổi đề cương khi lớp đã có bài đánh giá.") : undefined}>
+              <span>
+                <Button disabled={!canChangeSyllabus} onClick={onChangeSyllabus}>{translateUI("Đổi đề cương")}</Button>
+              </span>
+            </SystemTooltip>
+          )}
           <Button type="primary"
             onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_EDIT.replace(':id', currentSyllabus.id))}>{translateUI("Chỉnh sửa")}</Button>
         </>} />}
@@ -329,62 +336,61 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
         {currentSyllabus.courseNameEnglish && <Text type="secondary" className="d-block mb-2">{currentSyllabus.courseNameEnglish}</Text>}
         {currentSyllabus.description && <Typography.Paragraph className="mb-0">{currentSyllabus.description}</Typography.Paragraph>}
       </Card>}
-      <Card size="small" className="velica-reading-panel" title={<h2>{translateUI("Thông tin học phần")}</h2>}
-      >
-        <Descriptions
-          layout="vertical"
-          size="small"
-          column={{ xs: 1, sm: 2, md: 2, lg: 3 }}
-          className="velica-flm-descriptions"
-        >
-          <Descriptions.Item label={translateUI("Mã học phần (Course Code)")}>
-            <span className="font-mono font-bold text-primary-color">
-              {currentSyllabus.code}
-            </span>
-          </Descriptions.Item>
+      <Card size="small" className="velica-reading-panel" title={<h2>{translateUI("Thông tin học phần")}</h2>}>
+        <div className="velica-syllabus-meta-grid">
+          <div className="velica-syllabus-meta-item">
+            <span className="velica-syllabus-meta-label">{translateUI("Mã học phần (Course Code)")}</span>
+            <span className="velica-syllabus-meta-value font-mono">{currentSyllabus.code}</span>
+          </div>
 
-          <Descriptions.Item label={translateUI("Trình độ đào tạo (Degree Level)")}>
-            <span className="font-medium">
+          <div className="velica-syllabus-meta-item">
+            <span className="velica-syllabus-meta-label">{translateUI("Trình độ đào tạo (Degree Level)")}</span>
+            <span className="velica-syllabus-meta-value">
               {currentSyllabus.degreeLevel || translateUI("Chưa cập nhật")}
             </span>
-          </Descriptions.Item>
+          </div>
 
-
-
-          <Descriptions.Item label={translateUI("Thang điểm đánh giá")}>
-            <span>{currentSyllabus.scoringScale == null ? translateUI("Chưa cập nhật") : translateUI('{value} điểm', { value: currentSyllabus.scoringScale })}</span>
-          </Descriptions.Item>
-
-          <Descriptions.Item label={translateUI("Chuẩn điểm đạt tối thiểu (Min Pass Mark)")}>
-            <span className="font-semibold text-success-color">
-              {currentSyllabus.minAvgMarkToPass == null ? translateUI("Chưa cập nhật") : translateUI('Từ {value} điểm', { value: currentSyllabus.minAvgMarkToPass })}
+          <div className="velica-syllabus-meta-item">
+            <span className="velica-syllabus-meta-label">{translateUI("Thang điểm đánh giá")}</span>
+            <span className="velica-syllabus-meta-value">
+              {currentSyllabus.scoringScale == null
+                ? translateUI("Chưa cập nhật")
+                : translateUI('{value} điểm', { value: currentSyllabus.scoringScale })}
             </span>
-          </Descriptions.Item>
+          </div>
 
-          <Descriptions.Item label={translateUI("Học phần tiên quyết (Prerequisite)")}>
-            {currentSyllabus.preRequisite ? (
-              <span>{currentSyllabus.preRequisite}</span>
-            ) : (
-              <span className="text-secondary-color">{translateUI('Không yêu cầu')}</span>
-            )}
-          </Descriptions.Item>
+          <div className="velica-syllabus-meta-item">
+            <span className="velica-syllabus-meta-label">{translateUI("Chuẩn điểm đạt tối thiểu (Min Pass Mark)")}</span>
+            <span className="velica-syllabus-meta-value text-success-color">
+              {currentSyllabus.minAvgMarkToPass == null
+                ? translateUI("Chưa cập nhật")
+                : translateUI('Từ {value} điểm', { value: currentSyllabus.minAvgMarkToPass })}
+            </span>
+          </div>
 
-          <Descriptions.Item label={translateUI("Phân bổ thời gian (Time Allocation)")}>
-            <span>
+          <div className="velica-syllabus-meta-item">
+            <span className="velica-syllabus-meta-label">{translateUI("Học phần tiên quyết (Prerequisite)")}</span>
+            <span className="velica-syllabus-meta-value">
+              {currentSyllabus.preRequisite || (
+                <span className="text-secondary-color font-normal">{translateUI('Không yêu cầu')}</span>
+              )}
+            </span>
+          </div>
+
+          <div className="velica-syllabus-meta-item velica-syllabus-meta-item--wide">
+            <span className="velica-syllabus-meta-label">{translateUI("Phân bổ thời gian (Time Allocation)")}</span>
+            <span className="velica-syllabus-meta-value font-medium">
               {currentSyllabus.timeAllocation || translateUI("Chưa cập nhật")}
             </span>
-          </Descriptions.Item>
+          </div>
 
-          <Descriptions.Item
-            label={translateUI("Phương pháp giảng dạy & học tập")}
-            span="filled"
-          >
-            <span>
+          <div className="velica-syllabus-meta-item">
+            <span className="velica-syllabus-meta-label">{translateUI("Phương pháp giảng dạy & học tập")}</span>
+            <span className="velica-syllabus-meta-value font-medium">
               {currentSyllabus.learningTeachingMethod || translateUI("Chưa cập nhật")}
             </span>
-          </Descriptions.Item>
-
-        </Descriptions>
+          </div>
+        </div>
       </Card>
 
       <Card size="small" className="velica-reading-panel" title={<h2>{translateUI("Chuẩn đầu ra")}</h2>}
@@ -411,7 +417,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           rowKey="no"
           pagination={false}
           size="middle"
-          scroll={{ x: 960 }}
+          scroll={{ x: 1080 }}
         />
       </Card>
 

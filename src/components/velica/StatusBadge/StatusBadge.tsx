@@ -5,7 +5,7 @@ type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'error';
 type StatusConfig = { label: string; tone: Tone };
 
 const statuses: Record<string, StatusConfig> = {
-  ARCHIVED: { label: 'Đã lưu trữ', tone: 'neutral' },
+  ARCHIVED: { label: 'Đã lưu trữ', tone: 'error' },
   CLOSED: { label: 'Đã đóng', tone: 'neutral' },
   DRAFT: { label: 'Bản nháp', tone: 'neutral' },
   INACTIVE: { label: 'Không hoạt động', tone: 'neutral' },

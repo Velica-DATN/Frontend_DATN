@@ -3,8 +3,9 @@ import { LoadingState } from '../../../../components/velica/LoadingState';
 import { StatusBadge } from '../../../../components/velica/StatusBadge/StatusBadge';
 import { RecordTable } from '../../../../components/velica/RecordTable';
 import { ActionMenu } from '../../../../components/velica/ActionMenu';
+import { SystemTooltip } from '../../../../components/velica/SystemTooltip';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Switch, message } from 'antd';
+import { Alert, Button, Checkbox, Form, Grid, Input, InputNumber, Modal, Select, Space, Switch, message } from 'antd';
 import { classService } from '../../../../api/services';
 import { ClassGradebookChange, ClassGradebookRow, ClassRoom } from '../../../../interfaces/velica.interfaces';
 
@@ -25,6 +26,7 @@ const showMark = (value: number | null | undefined, uiLocale: string, emptyLabel
 
 export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom }) => {
   const { t: translateUI, tError, locale: uiLocale } = useI18n();
+  const isDesktop = Boolean(Grid.useBreakpoint().md);
   const [book, setBook] = useState<Gradebook>();
   const [error, setError] = useLocalizedError();
   const [pending, setPending] = useState(false);
@@ -109,21 +111,27 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
     <Space direction="vertical" size="large" className="w-100">
       <Alert type="info" message={translateUI('Gán bài đánh giá vào cột điểm thành phần tại sổ điểm.')}
         description={translateUI('Cột điểm lấy kết quả chính thức của các bài đã gán. Quyền xem cột điểm và điểm tổng kết được thiết lập riêng tại đây.')} />
-      <Space wrap>
-        <StatusBadge status={settings.locked ? 'LOCKED' : 'OPEN'} />
-        <Button disabled={archived || pending} onClick={() => open({ type: settings.locked ? 'REOPEN' : 'LOCK' })}>
-          {settings.locked ? translateUI("Mở lại sổ") : translateUI("Khóa sổ")}
-        </Button>
-        <Switch checked={settings.publicTotal} disabled={archived || !settings.locked || pending}
-          aria-label={translateUI("Công khai tổng kết")} onChange={(visible) => void commit({ type: 'VISIBILITY', visible })} />
-        <span>{translateUI("Công khai tổng kết")}</span>
-        <Button onClick={exportCsv}>{translateUI("Xuất sổ điểm")}</Button>
-        <Button onClick={() => void openAudit()}>{translateUI("Lịch sử sổ điểm")}</Button>
-      </Space>
+      <div className="velica-gradebook-toolbar">
+        <div className="velica-gradebook-toolbar-group">
+          <StatusBadge status={settings.locked ? 'LOCKED' : 'OPEN'} />
+          <Button disabled={archived || pending} onClick={() => open({ type: settings.locked ? 'REOPEN' : 'LOCK' })}>
+            {settings.locked ? translateUI("Mở lại sổ") : translateUI("Khóa sổ")}
+          </Button>
+          <span className="d-inline-flex items-center gap-2">
+            <Switch checked={settings.publicTotal} disabled={archived || !settings.locked || pending}
+              aria-label={translateUI("Công khai tổng kết")} onChange={(visible) => void commit({ type: 'VISIBILITY', visible })} />
+            <span>{translateUI("Công khai tổng kết")}</span>
+          </span>
+        </div>
+        <div className="velica-gradebook-toolbar-group">
+          <Button onClick={exportCsv}>{translateUI("Xuất sổ điểm")}</Button>
+          <Button onClick={() => void openAudit()}>{translateUI("Lịch sử sổ điểm")}</Button>
+        </div>
+      </div>
       <RecordTable<ClassGradebookRow> embedded rowKey="studentId" dataSource={rows} scroll={{ x: 'max-content' }}
         locale={{ emptyText: translateUI('Chưa có sinh viên trong sổ điểm.') }}
         columns={[
-          { title: 'Sinh viên', width: 220, dataIndex: 'studentName', fixed: 'left' },
+          { title: 'Sinh viên', width: isDesktop ? 190 : 150, dataIndex: 'studentName', fixed: isDesktop ? 'left' : undefined },
           ...gradeItems.map((item) => {
             const mapping = settings.mappings[item.no];
             const mappedCount = mapping?.assessmentIds.length ?? 0;
@@ -132,13 +140,15 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
               : translateUI('Nhập tay');
             return {
             key: item.no,
-            width: 176,
+            width: 210,
             align: 'right' as const,
             className: 'velica-table-number',
             title: <div className="velica-grade-column-head">
-              <div>
-                <span>{item.category}</span>
-                <span className="velica-table-metadata">{item.weight}% · {settings.publicItems.includes(item.no) ? translateUI("Công khai") : translateUI("Riêng tư")} · {sourceLabel}</span>
+              <div className="velica-grade-column-info">
+                <SystemTooltip title={item.category}>
+                  <span className="velica-grade-column-title">{item.category}</span>
+                </SystemTooltip>
+                <span className="velica-grade-column-meta">{item.weight}% · {settings.publicItems.includes(item.no) ? translateUI("Công khai") : translateUI("Riêng tư")} · {sourceLabel}</span>
               </div>
               <ActionMenu compact label={translateUI("Thao tác hạng mục {name}", { name: item.category })} items={[
                 { key: 'map', label: translateUI("Gán bài đánh giá"), disabled: archived || settings.locked || pending,
@@ -151,9 +161,9 @@ export const ClassGradebookTab = ({ currentClass }: { currentClass: ClassRoom })
               ? showMark(row.marks[item.no], uiLocale, translateUI('Chưa đủ điểm'))
               : <Button type="link" onClick={() => open({ type: 'MARK', item: item.no, student: row })}>{showMark(row.marks[item.no], uiLocale, translateUI('Chưa đủ điểm'))}</Button>,
           };}),
-          { title: translateUI('Tổng kết / {scale}', { scale: book.scale }), width: 126, dataIndex: 'total', align: 'right', className: 'velica-table-group-end velica-table-number', render: (value?: number | null) => showMark(value, uiLocale, translateUI('Chưa đủ điểm')) },
+          { title: translateUI('Tổng kết / {scale}', { scale: book.scale }), width: 136, dataIndex: 'total', align: 'right', className: 'velica-table-group-end velica-table-number', render: (value?: number | null) => showMark(value, uiLocale, translateUI('Chưa đủ điểm')) },
         ]} />
-      <Modal title={translateUI("Lịch sử sổ điểm")} open={Boolean(audit)} footer={null} width={720} onCancel={() => setAudit(undefined)}>
+      <Modal title={translateUI("Lịch sử sổ điểm")} open={Boolean(audit)} footer={null} width="min(720px, 95vw)" onCancel={() => setAudit(undefined)}>
         <RecordTable embedded primaryColumn="Thay đổi" size="small" rowKey="id" dataSource={audit ?? []} scroll={{ x: 620 }}
           locale={{ emptyText: translateUI('Chưa có thay đổi sổ điểm.') }} columns={[
             { title: 'Thời điểm', width: 156, dataIndex: 'timestamp', render: (time: string) => new Date(time).toLocaleString(uiLocale) },

@@ -1218,17 +1218,29 @@ export const mockService = {
   },
   addClassMember: async (member: Omit<ClassMember, 'id' | 'joinedAt'>) => {
     await mockDelay();
-    requireEditableGradebook(member.classId);
-    const student = usersStore.find((entry) => entry.role === ROLE.STUDENT &&
-      entry.email.toLowerCase() === member.email.trim().toLowerCase());
-    if (!student || !classesStore.some((entry) => entry.id === member.classId && !entry.isDeleted)) {
-      throw new DemoServiceError('Cần chọn lớp đang hoạt động và sinh viên đã có tài khoản.');
+    const classroom = teacherClass(member.classId);
+    if (classroom.isDeleted) {
+      throw new DemoServiceError('Không thể chỉnh sửa lớp đã lưu trữ.');
     }
-    if (membersStore.some((entry) => entry.classId === member.classId && entry.userId === student.id)) {
-      throw new DemoServiceError('Sinh viên đã có hồ sơ thành viên trong lớp.');
+    requireEditableGradebook(member.classId);
+    const normalizedEmail = member.email.trim().toLowerCase();
+    const account = usersStore.find((entry) => entry.email.toLowerCase() === normalizedEmail);
+    if (!account) {
+      throw new DemoServiceError('Không tìm thấy tài khoản sinh viên cho email này.');
+    }
+    if (account.role !== ROLE.STUDENT || !account.isActive || account.isArchived) {
+      throw new DemoServiceError('Tài khoản này không phải sinh viên đủ điều kiện ghi danh.');
+    }
+    const existing = membersStore.find((entry) => entry.classId === member.classId && entry.userId === account.id);
+    if (existing) {
+      throw new DemoServiceError(
+        existing.isDeleted
+          ? 'Sinh viên đã bị xóa mềm khỏi lớp. Hãy dùng thao tác Khôi phục trong danh sách thành viên.'
+          : 'Sinh viên đã có hồ sơ thành viên trong lớp.'
+      );
     }
     const newMember: ClassMember = {
-      ...member, userId: student.id, fullName: student.fullName, email: student.email,
+      ...member, userId: account.id, fullName: account.fullName, email: account.email,
       id: `mem-${Date.now()}`,
       joinedAt: new Date().toISOString().split('T')[0],
       isBanned: false,

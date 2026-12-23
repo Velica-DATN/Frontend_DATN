@@ -315,7 +315,7 @@ export const StudentClassDetail: React.FC = () => {
                       placeholder={translateUI("Tìm bạn cùng lớp theo tên hoặc email...")}
                       value={memberSearch}
                       onChange={(e) => setMemberSearch(e.target.value)}
-                      style={{ width: 340 }}
+                      style={{ width: 'min(340px, 100%)' }}
                       allowClear
                     />
                   </div>
@@ -352,7 +352,7 @@ export const StudentClassDetail: React.FC = () => {
         }
         open={isAuditModalOpen}
         onClose={() => setIsAuditModalOpen(false)}
-        width={720}
+        width="min(720px, 100vw)"
       >
         {gradeAudits.length === 0 ? (
           <div className="py-5 text-center text-muted-color">
