@@ -22,21 +22,7 @@ import {
   Alert,
   Popconfirm,
 } from 'antd';
-import {
-  Trash2,
-  BookOpen,
-  Award,
-  Target,
-  CheckCircle2,
-  AlertTriangle,
-  Layers,
-  Wand2,
-  FileText,
-  Clock,
-  ExternalLink,
-  Check,
-  Plus,
-} from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { questionService, classService } from '../../../api/services';
 import {
@@ -59,6 +45,7 @@ export const SyllabusEditorPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [originalSyllabus, setOriginalSyllabus] = useState<Syllabus | null>(null);
   const [rubrics, setRubrics] = useState<Rubric[]>([]);
 
@@ -202,56 +189,102 @@ export const SyllabusEditorPage: React.FC = () => {
     form.setFieldsValue({ assessments: currentAssessments });
   };
 
+  const scrollToSection = (elementId: string) => {
+    const el = document.getElementById(elementId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
   // Submit Handler
   const handleSubmit = async () => {
+    setSubmitError(null);
+    let values: any;
     try {
-      const values = await form.validateFields();
+      values = await form.validateFields();
+    } catch (validationError: any) {
+      const errorFields = validationError?.errorFields;
+      if (Array.isArray(errorFields) && errorFields.length > 0) {
+        form.scrollToField(errorFields[0].name, { behavior: 'smooth', block: 'center' });
+        const firstMsg = errorFields[0]?.errors?.[0] || translateUI("Vui lòng kiểm tra các trường bắt buộc.");
+        setSubmitError(firstMsg);
+        message.error(firstMsg);
+      } else {
+        const fallbackMsg = translateUI("Vui lòng kiểm tra các trường bắt buộc.");
+        setSubmitError(fallbackMsg);
+        message.error(fallbackMsg);
+      }
+      return;
+    }
 
+    try {
       // Academic Rule 1: Validate learning objectives (CLO)
       if (!values.learningObjectives || values.learningObjectives.length === 0) {
-        message.error(translateUI("Đề cương môn học phải có ít nhất 1 Chuẩn đầu ra (CLO) theo quy định kiểm định!"));
+        const msg = translateUI("Đề cương môn học phải có ít nhất 1 Chuẩn đầu ra (CLO) theo quy định kiểm định!");
+        setSubmitError(msg);
+        message.error(msg);
+        scrollToSection('syllabus-clo-section');
         return;
       }
 
-      const invalidClo = values.learningObjectives.find(
+      const invalidCloIndex = values.learningObjectives.findIndex(
         (clo: { code?: string; description?: string }) => !clo?.code?.trim() || !clo?.description?.trim()
       );
-      if (invalidClo) {
-        message.error(translateUI("Vui lòng điền đầy đủ mã và mô tả cho tất cả các chuẩn CLO!"));
+      if (invalidCloIndex !== -1) {
+        const msg = translateUI("Vui lòng điền đầy đủ mã và mô tả cho tất cả các chuẩn CLO!");
+        setSubmitError(msg);
+        message.error(msg);
+        form.scrollToField(['learningObjectives', invalidCloIndex, 'code'], { behavior: 'smooth', block: 'center' });
         return;
       }
 
       // Academic Rule 2: Validate credits
       const creditsNum = Number(values.credits);
       if (isNaN(creditsNum) || creditsNum < 1 || creditsNum > 15) {
-        message.error(translateUI("Số tín chỉ học phần phải là số nguyên hợp lệ trong khoảng từ 1 đến 15 tín chỉ!"));
+        const msg = translateUI("Số tín chỉ học phần phải là số nguyên hợp lệ trong khoảng từ 1 đến 15 tín chỉ!");
+        setSubmitError(msg);
+        message.error(msg);
+        form.scrollToField('credits', { behavior: 'smooth', block: 'center' });
         return;
       }
 
       // Academic Rule 3: Validate assessments
       if (!values.assessments || values.assessments.length === 0) {
-        message.error(translateUI("Vui lòng khai báo ít nhất một thành phần đánh giá học phần!"));
+        const msg = translateUI("Vui lòng khai báo ít nhất một thành phần đánh giá học phần!");
+        setSubmitError(msg);
+        message.error(msg);
+        scrollToSection('syllabus-assessment-section');
         return;
       }
 
       for (let i = 0; i < values.assessments.length; i++) {
         const asm = values.assessments[i];
         if (!asm?.category || !asm.category.trim()) {
-          message.error(translateUI('Thành phần đánh giá #{number} chưa có tên danh mục!', { number: i + 1 }));
+          const msg = translateUI('Thành phần đánh giá #{number} chưa có tên danh mục!', { number: i + 1 });
+          setSubmitError(msg);
+          message.error(msg);
+          form.scrollToField(['assessments', i, 'category'], { behavior: 'smooth', block: 'center' });
           return;
         }
         const weightVal = Number(asm.weight);
         if (isNaN(weightVal) || weightVal <= 0) {
-          message.error(translateUI('Trọng số của thành phần "{name}" phải lớn hơn 0%!', { name: asm.category }));
+          const msg = translateUI('Trọng số của thành phần "{name}" phải lớn hơn 0%!', { name: asm.category });
+          setSubmitError(msg);
+          message.error(msg);
+          form.scrollToField(['assessments', i, 'weight'], { behavior: 'smooth', block: 'center' });
           return;
         }
       }
 
       // Academic Rule 4: Total weight must equal exactly 100%
       if (Math.abs(totalWeight - 100) > 0.01) {
-        message.error(
-          translateUI('Tổng trọng số các thành phần đánh giá là {weight}%. Quy chế đào tạo theo hệ thống tín chỉ yêu cầu tổng trọng số phải bằng đúng 100%!', { weight: totalWeight })
+        const msg = translateUI(
+          'Tổng trọng số các thành phần đánh giá là {weight}%. Quy chế đào tạo theo hệ thống tín chỉ yêu cầu tổng trọng số phải bằng đúng 100%!',
+          { weight: totalWeight }
         );
+        setSubmitError(msg);
+        message.error(msg);
+        scrollToSection('syllabus-assessment-section');
         return;
       }
 
@@ -259,7 +292,10 @@ export const SyllabusEditorPage: React.FC = () => {
       if (values.minAvgMarkToPass !== undefined && values.minAvgMarkToPass !== null) {
         const passMark = Number(values.minAvgMarkToPass);
         if (passMark < 0 || passMark > 10) {
-          message.error(translateUI("Điểm trung bình tối thiểu để Đạt phải nằm trong thang điểm từ 0.0 đến 10.0!"));
+          const msg = translateUI("Điểm trung bình tối thiểu để Đạt phải nằm trong thang điểm từ 0.0 đến 10.0!");
+          setSubmitError(msg);
+          message.error(msg);
+          form.scrollToField('minAvgMarkToPass', { behavior: 'smooth', block: 'center' });
           return;
         }
       }
@@ -303,7 +339,9 @@ export const SyllabusEditorPage: React.FC = () => {
         navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', created.id));
       }
     } catch (cause) {
-      message.error(tError(cause, "Vui lòng kiểm tra các trường bắt buộc."));
+      const errorMsg = tError(cause, "Không thể lưu đề cương. Vui lòng thử lại.");
+      setSubmitError(errorMsg);
+      message.error(errorMsg);
     } finally {
       setSaving(false);
     }
@@ -325,24 +363,25 @@ export const SyllabusEditorPage: React.FC = () => {
             });
             else exit();
           }}
-          metadata={isEditMode && originalSyllabus?.name}
-          actions={<>
-            <Button type="primary" loading={saving} onClick={handleSubmit}>{translateUI("Lưu đề cương")}</Button>
-          </>} />
+          metadata={isEditMode && originalSyllabus?.name} />
       </div>
 
-      <Form form={form} layout="vertical" onValuesChange={() => setDirty(true)} onFinish={handleSubmit}>
+      <Form
+        form={form}
+        layout="vertical"
+        scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
+        onValuesChange={() => {
+          setDirty(true);
+          if (submitError) setSubmitError(null);
+        }}
+        onFinish={handleSubmit}
+      >
         <Row gutter={[20, 20]}>
           {/* Main Content (Left 16 cols) */}
           <Col xs={24} lg={16}>
             {/* Card 1: Thông tin Chung Học phần */}
             <Card
-              title={
-                <div className="d-flex items-center gap-2">
-                  <BookOpen size={18} className="text-brand-color" />
-                  <span className="font-bold text-sm">{translateUI("1. Thông tin Chung Học phần")}</span>
-                </div>
-              }
+              title={<span className="font-bold text-sm">{translateUI("1. Thông tin Chung Học phần")}</span>}
               className="velica-card mb-4"
             >
               <Row gutter={16}>
@@ -358,7 +397,7 @@ export const SyllabusEditorPage: React.FC = () => {
                 <Col xs={24} sm={16}>
                   <Form.Item
                     name="name"
-                    label={translateUI("Tên đề cương môn học (Tiếng Việt)")}
+                    label={translateUI("Tên đề cương môn học")}
                     rules={[{ required: true, message: translateUI("Nhập tên đề cương") }]}
                   >
                     <Input placeholder={translateUI("Vd: Kiến Trúc & Thiết Kế Phần Mềm")} />
@@ -370,7 +409,7 @@ export const SyllabusEditorPage: React.FC = () => {
                 <Col xs={24} sm={12}>
                   <Form.Item
                     name="courseNameEnglish"
-                    label={translateUI("Tên môn học tiếng Anh (Course Name in English)")}
+                    label={translateUI("Tên môn học tiếng Anh")}
                   >
                     <Input placeholder={translateUI('Vd: Software Architecture and Design')} />
                   </Form.Item>
@@ -378,7 +417,7 @@ export const SyllabusEditorPage: React.FC = () => {
                 <Col xs={24} sm={6}>
                   <Form.Item
                     name="credits"
-                    label={translateUI("Số tín chỉ (Credits)")}
+                    label={translateUI("Số tín chỉ")}
                     rules={[
                       { required: true, message: translateUI("Nhập số tín chỉ") },
                       { type: 'number', min: 1, max: 15, message: translateUI("Số tín chỉ từ 1 đến 15") },
@@ -401,7 +440,7 @@ export const SyllabusEditorPage: React.FC = () => {
 
               <Form.Item
                 name="description"
-                label={translateUI("Mô tả mục tiêu môn học (Course Description)")}
+                label={translateUI("Mô tả mục tiêu môn học")}
                 rules={[{ required: true, message: translateUI("Nhập mô tả đề cương") }]}
               >
                 <Input.TextArea
@@ -426,26 +465,19 @@ export const SyllabusEditorPage: React.FC = () => {
 
             {/* Card 2: Chuẩn đầu ra môn học (CLO) */}
             <Card
+              id="syllabus-clo-section"
               title={
                 <div className="d-flex items-center justify-between">
-                  <div className="d-flex items-center gap-2">
-                    <Target size={18} className="text-brand-color" />
-                    <span className="font-bold text-sm">
-                      {translateUI("2. Chuẩn đầu ra môn học (Course Learning Objectives - CLO)")}
-                    </span>
-                  </div>
+                  <span className="font-bold text-sm">
+                    {translateUI("2. Chuẩn đầu ra môn học")}
+                  </span>
                   <Tag color="blue" className="font-semibold text-xs m-0">
-                    {availableCLOs.length} {translateUI("chuẩn CLO đã định nghĩa")}
+                    {availableCLOs.length} CLO
                   </Tag>
                 </div>
               }
               className="velica-card mb-4"
             >
-              <Alert
-                message={translateUI("Định nghĩa danh mục chuẩn đầu ra (CLO) tại đây. Mục 'Cấu trúc & Điểm thành phần' bên dưới sẽ tự động lấy danh sách CLO này để bạn bấm chọn nhanh mà không cần gõ phím.")}
-                type="info"
-                className="mb-3 text-xs"
-              />
 
               <Form.List name="learningObjectives">
                 {(fields, { add, remove }) => (
@@ -512,46 +544,32 @@ export const SyllabusEditorPage: React.FC = () => {
                       }
                       className="mt-2"
                     >
-                      {translateUI("Thêm Chuẩn đầu ra (CLO) mới")}
+                      {translateUI("Thêm Chuẩn đầu ra mới")}
                     </Button>
                   </div>
                 )}
               </Form.List>
             </Card>
 
-            {/* Card 3: Cấu trúc & Điểm thành phần đánh giá (Assessment Scheme) with QUICK CLO PICKER */}
+            {/* Card 3: Cấu trúc & Điểm thành phần đánh giá */}
             <Card
+              id="syllabus-assessment-section"
               title={
                 <div className="d-flex items-center justify-between flex-wrap gap-2">
-                  <div className="d-flex items-center gap-2">
-                    <Award size={18} className="text-brand-color" />
-                    <span className="font-bold text-sm">
-                      {translateUI("3. Cấu trúc & Điểm thành phần Đánh giá (Assessment Scheme)")}
-                    </span>
-                  </div>
+                  <span className="font-bold text-sm">
+                    {translateUI("3. Cấu trúc & Điểm thành phần Đánh giá")}
+                  </span>
 
-                  <div className="d-flex items-center gap-2">
-                    <span className="text-xs text-secondary-color font-semibold">
-                      {translateUI("Tổng trọng số:")}
-                    </span>
-                    <Tag
-                      color={totalWeight === 100 ? 'success' : 'warning'}
-                      className="fs-13 font-bold px-2 py-0.5 m-0"
-                    >
-                      {totalWeight}% {totalWeight === 100 ? translateUI("· Đạt yêu cầu") : translateUI("· Tổng trọng số phải bằng 100%")}
-                    </Tag>
-                  </div>
+                  <Tag
+                    color={totalWeight === 100 ? 'success' : 'warning'}
+                    className="fs-13 font-bold px-2 py-0.5 m-0"
+                  >
+                    {totalWeight}%
+                  </Tag>
                 </div>
               }
               className="velica-card mb-4"
             >
-              {totalWeight !== 100 && (
-                <Alert
-                  message={translateUI('Tổng trọng số hiện tại là {weight}%. Quy chế đào tạo yêu cầu tổng các điểm thành phần phải bằng đúng 100%.', { weight: totalWeight })}
-                  type="warning"
-                  className="mb-3 text-xs"
-                />
-              )}
 
               <Form.List name="assessments">
                 {(fields, { add, remove }) => (
@@ -627,8 +645,8 @@ export const SyllabusEditorPage: React.FC = () => {
                               >
                                 <Select
                                   options={[
-                                    { label: translateUI("Quá trình (on-going)"), value: 'on-going' },
-                                    { label: translateUI("Cuối kỳ (Final exam)"), value: 'Final exam' },
+                                    { label: translateUI("Quá trình"), value: 'on-going' },
+                                    { label: translateUI("Cuối kỳ"), value: 'Final exam' },
                                   ]}
                                 />
                               </Form.Item>
@@ -663,38 +681,35 @@ export const SyllabusEditorPage: React.FC = () => {
                             </Col>
                           </Row>
 
-                          {/* ========================================================
-                              KEY FEATURE: QUICK CLO SELECTION FROM DEFINED CLOS ABOVE
-                              ======================================================== */}
-                          <div className="p-2.5 bg-white rounded border border-light mt-1 mb-2">
-                            <div className="d-flex items-center justify-between flex-wrap gap-1 mb-2">
-                              <div className="d-flex items-center gap-1.5">
-                                <Wand2 size={14} className="text-brand-color" />
-                                <span className="font-semibold text-xs text-primary-color">
-                                  {translateUI("Chuẩn CLO liên kết (Ghi nhận nhanh từ Mục 2):")}
-                                </span>
-                              </div>
+                          {/* CLO Selection */}
+                          <div className="mt-1 mb-2">
+                            <div className="d-flex items-center justify-between flex-wrap gap-1 mb-1">
+                              <span className="font-semibold text-xs text-primary-color">
+                                {translateUI("Chuẩn CLO liên kết")}
+                              </span>
 
-                              <div className="d-flex items-center gap-2">
-                                <Button
-                                  type="link"
-                                  size="small"
-                                  className="p-0 text-xs font-semibold text-brand-color"
-                                  onClick={() => handleSelectAllCLOs(name)}
-                                >
-                                  {translateUI("Chọn tất cả CLO")}
-                                </Button>
-                                <span className="text-muted-color">|</span>
-                                <Button
-                                  type="link"
-                                  size="small"
-                                  danger
-                                  className="p-0 text-xs"
-                                  onClick={() => handleClearCLOs(name)}
-                                >
-                                  {translateUI("Bỏ chọn")}
-                                </Button>
-                              </div>
+                              {availableCLOs.length > 0 && (
+                                <div className="d-flex items-center gap-2">
+                                  <Button
+                                    type="link"
+                                    size="small"
+                                    className="p-0 text-xs font-semibold text-brand-color"
+                                    onClick={() => handleSelectAllCLOs(name)}
+                                  >
+                                    {translateUI("Chọn tất cả")}
+                                  </Button>
+                                  <span className="text-muted-color">|</span>
+                                  <Button
+                                    type="link"
+                                    size="small"
+                                    danger
+                                    className="p-0 text-xs"
+                                    onClick={() => handleClearCLOs(name)}
+                                  >
+                                    {translateUI("Bỏ chọn")}
+                                  </Button>
+                                </div>
+                              )}
                             </div>
 
                             {/* Dropdown Multi-Select */}
@@ -702,11 +717,11 @@ export const SyllabusEditorPage: React.FC = () => {
                               {...restField}
                               name={[name, 'clo']}
                               rules={[{ required: true, message: translateUI("Chọn ít nhất 1 chuẩn CLO") }]}
-                              className="mb-2"
+                              className="mb-0"
                             >
                               <Select
                                 mode="multiple"
-                                placeholder={translateUI("Chọn hoặc bấm vào các nút CLO bên dưới...")}
+                                placeholder={translateUI("Chọn chuẩn CLO...")}
                                 options={availableCLOs.map((c) => ({
                                   value: c.code,
                                   label: `${c.code}: ${c.description || translateUI('Chuẩn đầu ra')}`,
@@ -730,35 +745,6 @@ export const SyllabusEditorPage: React.FC = () => {
                                 className="w-100"
                               />
                             </Form.Item>
-
-                            {/* Interactive Quick-Pick Chips */}
-                            <div className="d-flex items-center gap-1.5 flex-wrap pt-1">
-                              <span className="text-xs text-muted-color mr-1">{translateUI("Bấm chọn nhanh:")}</span>
-                              {availableCLOs.map((clo) => {
-                                const isSelected = currentSelectedCLOs.includes(clo.code);
-                                return (
-                                  <SystemTooltip
-                                    key={clo.code}
-                                    title={clo.description || translateUI("Chưa có mô tả")}
-                                  >
-                                    <Tag
-                                      color={isSelected ? 'blue' : 'default'}
-                                      className={`cursor-pointer px-2 py-0.5 m-0 font-bold text-xs select-none transition-all ${
-                                        isSelected
-                                          ? 'border-brand-color'
-                                          : 'border-dashed text-secondary-color hover-tag'
-                                      }`}
-                                      onClick={() => handleToggleCLO(name, clo.code)}
-                                    >
-                                      <span className="d-inline-flex align-items-center gap-1">
-                                        {isSelected ? <Check size={12} aria-hidden /> : <Plus size={12} aria-hidden />}
-                                        {clo.code}
-                                      </span>
-                                    </Tag>
-                                  </SystemTooltip>
-                                );
-                              })}
-                            </div>
                           </div>
 
                           <Row gutter={12}>
@@ -791,16 +777,7 @@ export const SyllabusEditorPage: React.FC = () => {
                               <Form.Item
                                 {...restField}
                                 name={[name, 'gradingGuide']}
-                                label={
-                                  <div className="d-flex items-center justify-between w-100">
-                                    <span className="text-xs font-semibold">{translateUI("Hướng dẫn chấm điểm")}</span>
-                                    {rubrics.length > 0 && (
-                                      <span className="text-2xs text-brand-color font-semibold">
-                                        {translateUI("(Chọn từ Rubrics)")}
-                                      </span>
-                                    )}
-                                  </div>
-                                }
+                                label={<span className="text-xs font-semibold">{translateUI("Hướng dẫn chấm điểm")}</span>}
                                 className="mb-0"
                               >
                                 <Select
@@ -854,32 +831,56 @@ export const SyllabusEditorPage: React.FC = () => {
 
           {/* Sidebar Settings (Right 8 cols) */}
           <Col xs={24} lg={8}>
-            <Alert className="mb-3" type={totalWeight === 100 ? 'success' : 'warning'}
-              message={translateUI('Tổng trọng số đánh giá: {weight}%', { weight: totalWeight })}
-              description={totalWeight === 100 ? undefined : translateUI("Điều chỉnh các hạng mục để tổng bằng 100%.")} />
+            <div className="velica-sticky-sidebar">
+              <Alert className="mb-3" type={totalWeight === 100 ? 'success' : 'warning'}
+                message={translateUI('Tổng trọng số đánh giá: {weight}%', { weight: totalWeight })}
+                description={totalWeight === 100 ? undefined : translateUI("Điều chỉnh các hạng mục để tổng bằng 100%.")} />
 
-            {/* Teaching Method & Requirements */}
-            <Card
-              title={<span className="font-bold text-sm">{translateUI("Phương pháp & Đào tạo")}</span>}
-              className="velica-card mb-4"
-            >
-              <Form.Item
-                name="learningTeachingMethod"
-                label={translateUI("Phương pháp giảng dạy")}
+              {/* Teaching Method & Requirements */}
+              <Card
+                title={<span className="font-bold text-sm">{translateUI("Phương pháp & Đào tạo")}</span>}
+                className="velica-card mb-3"
               >
-                <Input.TextArea
-                  rows={3}
-                  placeholder={translateUI("Vd: Dạy học kiến tạo, thuyết giảng, thảo luận nhóm, thực hành phòng Lab...")}
+                <Form.Item
+                  name="learningTeachingMethod"
+                  label={translateUI("Phương pháp giảng dạy")}
+                >
+                  <Input.TextArea
+                    rows={3}
+                    placeholder={translateUI("Vd: Dạy học kiến tạo, thuyết giảng, thảo luận nhóm, thực hành phòng Lab...")}
+                  />
+                </Form.Item>
+
+                <Form.Item
+                  name="minAvgMarkToPass"
+                  label={translateUI("Điểm trung bình tối thiểu để Đạt")}
+                  className="mb-0"
+                >
+                  <InputNumber min={0} max={10} step={0.5} className="w-100" />
+                </Form.Item>
+              </Card>
+
+              {submitError && (
+                <Alert
+                  className="mb-3"
+                  type="error"
+                  showIcon
+                  closable
+                  onClose={() => setSubmitError(null)}
+                  message={submitError}
                 />
-              </Form.Item>
+              )}
 
-              <Form.Item
-                name="minAvgMarkToPass"
-                label={translateUI("Điểm trung bình tối thiểu để Đạt (Pass)")}
+              <Button
+                type="primary"
+                size="large"
+                block
+                loading={saving}
+                onClick={handleSubmit}
               >
-                <InputNumber min={0} max={10} step={0.5} className="w-100" />
-              </Form.Item>
-            </Card>
+                {translateUI("Lưu đề cương")}
+              </Button>
+            </div>
           </Col>
         </Row>
       </Form>

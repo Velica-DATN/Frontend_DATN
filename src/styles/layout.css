@@ -31,6 +31,11 @@
   .velica-layout-content {
     padding: 24px 32px !important;
   }
+
+  .velica-sticky-sidebar {
+    position: sticky;
+    top: 76px;
+  }
 }
 
 /* ==========================================================================
