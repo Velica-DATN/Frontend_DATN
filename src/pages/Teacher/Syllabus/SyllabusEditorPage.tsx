@@ -810,13 +810,13 @@ export const SyllabusEditorPage: React.FC = () => {
                       block
                       onClick={() =>
                         add({
-                          category: 'Bài kiểm tra mới',
+                          category: translateUI('Bài kiểm tra mới'),
                           type: 'on-going',
                           weight: 10,
                           completionCriteria: '> 0',
                           clo: [],
                           questionType: 'Trắc nghiệm máy chấm',
-                          duration: '45 phút',
+                          duration: translateUI('45 phút'),
                         })
                       }
                       className="mt-2"

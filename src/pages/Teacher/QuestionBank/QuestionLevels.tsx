@@ -5,24 +5,18 @@ import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect } from 'react';
 import {
   Button,
-  Space,
-  Typography,
-  Drawer,
   Modal,
   Form,
   Input,
   InputNumber,
   Select,
   message,
-  Popconfirm,
   Tag,
 } from 'antd';
 import { questionService } from '../../../api/services';
 import { QuestionLevel } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 import { QUESTION_DIFFICULTY } from '../../../constants/assessmentConstants';
-
-const { Title, Text } = Typography;
 
 export const QuestionLevels: React.FC = () => {
   const { t: translateUI } = useI18n();
@@ -91,13 +85,23 @@ export const QuestionLevels: React.FC = () => {
       return;
     }
 
-    try {
-      await questionService.deleteQuestionLevel(lvl.id);
-      message.success(translateUI("Đã xóa mức độ câu hỏi thành công."));
-      loadData();
-    } catch (err: unknown) {
-      message.error((err as Error).message);
-    }
+    Modal.confirm({
+      icon: null,
+      title: translateUI('Xóa mức độ {name}?', { name: lvl.name }),
+      content: translateUI('Mức độ này sẽ bị xóa khỏi danh sách.'),
+      okText: translateUI('Xóa'),
+      cancelText: translateUI('Hủy'),
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await questionService.deleteQuestionLevel(lvl.id);
+          message.success(translateUI("Đã xóa mức độ câu hỏi thành công."));
+          loadData();
+        } catch (err: unknown) {
+          message.error((err as Error).message);
+        }
+      },
+    });
   };
 
   const columns = [
@@ -169,27 +173,18 @@ export const QuestionLevels: React.FC = () => {
         }}
       />
 
-      {/* Create / Edit Drawer */}
-      <Drawer
+      {/* Create / Edit Modal */}
+      <Modal
         title={editingLevel ? translateUI("Chỉnh sửa mức độ câu hỏi") : translateUI("Thêm mức độ câu hỏi mới")}
         open={isModalOpen}
         forceRender
-        onClose={() => setIsModalOpen(false)}
-        width="min(480px, 100vw)"
-        extra={
-          <Space wrap>
-            <Button onClick={() => setIsModalOpen(false)}>{translateUI("Hủy")}</Button>
-            <Button
-              type="primary"
-              onClick={handleFormSubmit}
-              className="velica-btn-primary"
-            >
-              {editingLevel ? translateUI("Lưu thay đổi") : translateUI("Tạo mức độ")}
-            </Button>
-          </Space>
-        }
+        onCancel={() => setIsModalOpen(false)}
+        onOk={handleFormSubmit}
+        okText={editingLevel ? translateUI("Lưu thay đổi") : translateUI("Tạo mức độ")}
+        cancelText={translateUI("Hủy")}
+        width={520}
       >
-        <Form form={form} layout="vertical" className="velica-drawer-form">
+        <Form form={form} layout="vertical" className="velica-drawer-form mt-3">
           <Form.Item
             name="name"
             label={translateUI("Tên mức độ hiển thị")}
@@ -223,11 +218,11 @@ export const QuestionLevels: React.FC = () => {
             </Form.Item>
           </div>
 
-          <Form.Item name="description" label={translateUI("Mô tả tiêu chuẩn mức độ")}>
+          <Form.Item name="description" label={translateUI("Mô tả tiêu chuẩn mức độ")} className="mb-0">
             <Input.TextArea rows={3} placeholder={translateUI("Mô tả đặc điểm câu hỏi thuộc mức độ này...")} />
           </Form.Item>
         </Form>
-      </Drawer>
+      </Modal>
     </div>
   );
 };

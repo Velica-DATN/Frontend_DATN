@@ -88,7 +88,7 @@ export const LessonList: React.FC = () => {
       setIsModalOpen(false);
       loadData();
     },
-    [editingLesson, loadData]
+    [editingLesson, loadData, translateUI]
   );
 
   const handleDelete = useCallback(
@@ -97,7 +97,7 @@ export const LessonList: React.FC = () => {
       message.success(translateUI("Đã xóa chủ đề khỏi đề cương."));
       loadData();
     },
-    [loadData]
+    [loadData, translateUI]
   );
 
   // Filter lessons with useMemo to avoid re-calculating on unrelated renders
@@ -152,7 +152,7 @@ export const LessonList: React.FC = () => {
         title: 'Đề cương',
         dataIndex: 'syllabusName',
         key: 'syllabusName',
-        width: 250,
+        width: 210,
         render: (name: string, record: Lesson) => (
           <SystemTooltip title={name || translateUI("Xem đề cương")}>
             <button
@@ -161,7 +161,7 @@ export const LessonList: React.FC = () => {
               onClick={() =>
                 navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', record.syllabusId))
               }
-              aria-label={translateUI("Mở đề cương môn học {name}", { name: name || 'liên kết' })}
+              aria-label={translateUI("Mở đề cương môn học {name}", { name: name || translateUI('liên kết') })}
             >
               {name || translateUI("Xem đề cương")}
             </button>
@@ -172,7 +172,7 @@ export const LessonList: React.FC = () => {
         title: 'Chuẩn CLO',
         dataIndex: 'cloIds',
         key: 'cloIds',
-        width: 150,
+        width: 135,
         render: (cloIds: string[] | undefined) => {
           const list = cloIds ?? [];
           return list.length ? (
@@ -190,7 +190,7 @@ export const LessonList: React.FC = () => {
         title: 'Câu hỏi',
         dataIndex: 'questionCount',
         key: 'questionCount',
-        width: 115,
+        width: 105,
         align: 'center',
         render: (count: number) => (
           <Tag color="purple" className="text-xs font-medium m-0 px-2 py-0.5">
@@ -209,14 +209,14 @@ export const LessonList: React.FC = () => {
             { key: 'edit', label: translateUI("Chỉnh sửa"), onClick: () => handleOpenEdit(record) },
             { key: 'delete', label: translateUI("Xóa chủ đề"), danger: true, onClick: () => Modal.confirm({
               icon: null,
-              title: 'Xóa chủ đề ' + record.title + '?', content: translateUI("Chủ đề sẽ bị xóa khỏi đề cương."),
+              title: translateUI('Xóa chủ đề {name}?', { name: record.title }), content: translateUI("Chủ đề sẽ bị xóa khỏi đề cương."),
               okText: translateUI("Xóa"), cancelText: translateUI("Hủy"), okButtonProps: { danger: true }, onOk: () => handleDelete(record.id),
             }) },
           ]} />
         ),
       },
     ],
-    [navigate, handleOpenEdit, handleDelete]
+    [navigate, handleOpenEdit, handleDelete, translateUI, selectedSyllabus]
   );
 
   return (
@@ -303,7 +303,6 @@ export const LessonList: React.FC = () => {
           columns={columns}
           rowKey="id"
           loading={loading}
-          scroll={{ x: 860 }}
           pagination={{ hideOnSinglePage: false }}
         />
 

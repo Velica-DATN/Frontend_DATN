@@ -114,14 +114,12 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   const assessmentColumns = [
     {
       title: 'Hạng mục đánh giá',
-      width: 184,
       dataIndex: 'category',
       key: 'category',
-      ellipsis: true,
       render: (cat: string) => (
-        <SystemTooltip title={cat}><Text strong className="text-primary-color">
+        <Text strong className="text-primary-color" style={{ whiteSpace: 'normal' }}>
           {cat}
-        </Text></SystemTooltip>
+        </Text>
       ),
     },
     {
@@ -155,7 +153,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       title: 'Chuẩn CLO',
       dataIndex: 'clo',
       key: 'clo',
-      width: 114,
+      width: 120,
       render: (clo: string | string[]) => {
         const cloList = Array.isArray(clo)
           ? clo
@@ -179,51 +177,49 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       },
     },
     {
-      title: 'Hình thức đánh giá',
+      title: 'Hình thức',
       dataIndex: 'questionType',
       key: 'questionType',
-      width: 126,
-      ellipsis: true,
       render: (qType?: string) => (
-        <SystemTooltip title={qType || translateUI('Tự luận / Đồ án')}><span className="velica-table-cell-text">
+        <span className="text-xs text-primary-color" style={{ whiteSpace: 'normal' }}>
           {qType || translateUI('Tự luận / Đồ án')}
-        </span></SystemTooltip>
+        </span>
       ),
     },
     {
       title: 'Thời lượng',
       dataIndex: 'duration',
       key: 'duration',
-      width: 96,
+      width: 90,
       render: (dur?: string) => (
-        <span className="text-xs text-secondary-color font-medium">{dur || '—'}</span>
+        <span className="text-xs text-secondary-color font-medium" style={{ whiteSpace: 'normal' }}>{dur || '—'}</span>
       ),
     },
     {
       title: 'Điều kiện đạt',
       dataIndex: 'completionCriteria',
       key: 'completionCriteria',
-      width: 112,
+      width: 100,
       align: 'center' as const,
       render: (crit?: string) => (
-        <SystemTooltip title={crit || '> 0'}><span className="velica-table-cell-text">{crit || '> 0'}</span></SystemTooltip>
+        <span className="text-xs text-primary-color" style={{ whiteSpace: 'normal' }}>{crit || '> 0'}</span>
       ),
     },
     {
-      title: 'Hướng dẫn chấm / Rubric',
+      title: 'Hướng dẫn chấm',
       dataIndex: 'gradingGuide',
       key: 'gradingGuide',
-      ellipsis: true,
       render: (guide?: string) => (
-        <SystemTooltip title={guide || translateUI('Theo quy chế khảo thí')}><span
+        <span
           className={`text-xs ${
             guide?.startsWith('Theo Rubric')
               ? 'text-brand-color font-semibold'
               : 'text-secondary-color'
           }`}
+          style={{ whiteSpace: 'normal' }}
         >
           {guide || translateUI('Theo quy chế khảo thí')}
-        </span></SystemTooltip>
+        </span>
       ),
     },
   ];
@@ -242,13 +238,14 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       ),
     },
     {
-      title: 'Tên Chủ đề & Nội dung Trọng tâm',
+      title: 'Chủ đề',
       dataIndex: 'title',
       key: 'title',
       render: (title: string, record: Lesson) => (
-        <div style={{ maxWidth: 460 }}>
+        <div>
           <div
             className="font-semibold text-primary-color fs-14 cursor-pointer hover:text-brand-color transition-colors"
+            style={{ whiteSpace: 'normal' }}
             onClick={() =>
               navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id))
             }
@@ -256,7 +253,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
             {title}
           </div>
           {record.description && (
-            <div className="text-xs text-secondary-color mt-1 leading-relaxed">
+            <div className="text-xs text-secondary-color mt-1 leading-relaxed" style={{ whiteSpace: 'normal' }}>
               {record.description}
             </div>
           )}
@@ -267,7 +264,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       title: 'Chuẩn CLO',
       dataIndex: 'cloIds',
       key: 'cloIds',
-      width: 114,
+      width: 140,
       render: (cloIds?: string[]) => {
         const list = cloIds ?? [];
         if (!list.length) return <Text type="secondary">{translateUI("Chưa gắn")}</Text>;
@@ -283,10 +280,10 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       },
     },
     {
-      title: 'Ngân hàng câu hỏi',
+      title: 'Câu hỏi',
       dataIndex: 'questionCount',
       key: 'questionCount',
-      width: 116,
+      width: 110,
       align: 'center' as const,
       render: (count: number) => (
         <Tag color="purple" className="text-xs font-medium m-0 px-2 py-0.5">
@@ -297,7 +294,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
     {
       title: 'Thao tác',
       key: 'action',
-      width: 126,
+      width: 115,
       align: 'right' as const,
       render: (_: unknown, record: Lesson) => (
         <Button
@@ -332,36 +329,35 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       <Card size="small" className="velica-reading-panel" title={<h2>{translateUI("Thông tin học phần")}</h2>}
       >
         <Descriptions
-          layout="vertical"
+          bordered
+          layout="horizontal"
           size="small"
-          column={{ xs: 1, sm: 2, md: 2, lg: 3 }}
+          column={{ xs: 1, sm: 1, md: 2, lg: 2 }}
           className="velica-flm-descriptions"
         >
-          <Descriptions.Item label={translateUI("Mã học phần (Course Code)")}>
+          <Descriptions.Item label={translateUI("Mã học phần")}>
             <span className="font-mono font-bold text-primary-color">
               {currentSyllabus.code}
             </span>
           </Descriptions.Item>
 
-          <Descriptions.Item label={translateUI("Trình độ đào tạo (Degree Level)")}>
+          <Descriptions.Item label={translateUI("Trình độ đào tạo")}>
             <span className="font-medium">
               {currentSyllabus.degreeLevel || translateUI("Chưa cập nhật")}
             </span>
           </Descriptions.Item>
 
-
-
           <Descriptions.Item label={translateUI("Thang điểm đánh giá")}>
             <span>{currentSyllabus.scoringScale == null ? translateUI("Chưa cập nhật") : translateUI('{value} điểm', { value: currentSyllabus.scoringScale })}</span>
           </Descriptions.Item>
 
-          <Descriptions.Item label={translateUI("Chuẩn điểm đạt tối thiểu (Min Pass Mark)")}>
+          <Descriptions.Item label={translateUI("Điểm đạt tối thiểu")}>
             <span className="font-semibold text-success-color">
               {currentSyllabus.minAvgMarkToPass == null ? translateUI("Chưa cập nhật") : translateUI('Từ {value} điểm', { value: currentSyllabus.minAvgMarkToPass })}
             </span>
           </Descriptions.Item>
 
-          <Descriptions.Item label={translateUI("Học phần tiên quyết (Prerequisite)")}>
+          <Descriptions.Item label={translateUI("Học phần tiên quyết")}>
             {currentSyllabus.preRequisite ? (
               <span>{currentSyllabus.preRequisite}</span>
             ) : (
@@ -369,14 +365,14 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
             )}
           </Descriptions.Item>
 
-          <Descriptions.Item label={translateUI("Phân bổ thời gian (Time Allocation)")}>
+          <Descriptions.Item label={translateUI("Phân bổ thời gian")}>
             <span>
               {currentSyllabus.timeAllocation || translateUI("Chưa cập nhật")}
             </span>
           </Descriptions.Item>
 
           <Descriptions.Item
-            label={translateUI("Phương pháp giảng dạy & học tập")}
+            label={translateUI("Phương pháp giảng dạy")}
             span="filled"
           >
             <span>
@@ -411,7 +407,6 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           rowKey="no"
           pagination={false}
           size="middle"
-          scroll={{ x: 960 }}
         />
       </Card>
 
@@ -421,8 +416,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
         {lessonError ? <Alert type="error" message={translateUI("Không thể tải chủ đề bài giảng.")}
           action={<Button size="small" onClick={() => setLessonRetry((value) => value + 1)}>{translateUI("Thử lại")}</Button>} /> : <RecordTable embedded
           dataSource={lessons}
-          scroll={{ x: 625 }}
-          primaryColumn="Tên Chủ đề & Nội dung Trọng tâm" columns={lessonColumns}
+          columns={lessonColumns}
           rowKey="id"
           loading={loadingLessons}
           pagination={false}

@@ -727,9 +727,8 @@ a:hover {
   color: #334155 !important;
   font-weight: 600 !important;
   font-size: 13px !important;
-  width: 175px !important;
-  min-width: 140px !important;
-  max-width: 210px !important;
+  width: 185px !important;
+  white-space: nowrap !important;
   vertical-align: middle;
   word-break: normal !important;
 }

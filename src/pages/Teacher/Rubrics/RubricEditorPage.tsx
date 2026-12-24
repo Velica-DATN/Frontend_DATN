@@ -276,7 +276,7 @@ export const RubricEditorPage: React.FC = () => {
             });
             else exit();
           }}
-          metadata={'Điểm tối đa: ' + totalMaxPoints}
+          metadata={translateUI('Điểm tối đa: {score}', { score: totalMaxPoints })}
           actions={<>
             <Button type="primary" loading={saving} onClick={handleSave}>{translateUI("Lưu rubric")}</Button>
           </>} />
@@ -501,7 +501,7 @@ export const RubricEditorPage: React.FC = () => {
                                   onClick={() =>
                                     addLevel({
                                       id: `lvl-${Date.now()}`,
-                                      label: 'Mức mới',
+                                      label: translateUI('Mức mới'),
                                       score: 0,
                                       description: '',
                                     })
@@ -522,10 +522,10 @@ export const RubricEditorPage: React.FC = () => {
                             title: '',
                             maxPoints: 4,
                             levels: [
-                              { id: 'l1', label: 'Xuất sắc (100%)', score: 4, description: '' },
-                              { id: 'l2', label: 'Khá (75%)', score: 3, description: '' },
-                              { id: 'l3', label: 'Trung bình (50%)', score: 2, description: '' },
-                              { id: 'l4', label: 'Cần cố gắng (25%)', score: 1, description: '' },
+                              { id: 'l1', label: translateUI('Xuất sắc (100%)'), score: 4, description: '' },
+                              { id: 'l2', label: translateUI('Khá (75%)'), score: 3, description: '' },
+                              { id: 'l3', label: translateUI('Trung bình (50%)'), score: 2, description: '' },
+                              { id: 'l4', label: translateUI('Cần cố gắng (25%)'), score: 1, description: '' },
                             ],
                           })
                         }

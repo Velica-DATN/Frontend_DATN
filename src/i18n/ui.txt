@@ -2231,3 +2231,16 @@ Số tiêu chí|Criteria
 Tên Rubric|Rubric name
 Hiển thị {first}–{last} / {total} câu hỏi|Showing {first}–{last} of {total} questions
 Hiển thị {first}–{last} / {total} mức độ|Showing {first}–{last} of {total} levels
+Trình độ đào tạo|Degree level
+Điểm đạt tối thiểu|Minimum pass mark
+Phân bổ thời gian|Time allocation
+Hướng dẫn chấm|Grading guide
+Bài kiểm tra mới|New assessment
+45 phút|45 minutes
+liên kết|linked
+Xóa chủ đề {name}?|Delete topic {name}?
+Mức độ câu hỏi|Question levels
+Mã|Code
+Điểm tối đa: {score}|Max score: {score}
+Xóa mức độ {name}?|Delete level {name}?
+Mức độ này sẽ bị xóa khỏi danh sách.|This level will be removed from the list.
