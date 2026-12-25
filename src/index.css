@@ -979,3 +979,115 @@ a:hover {
 .velica-table-group-end {
   border-inline-start: 1px solid var(--velica-border);
 }
+
+/* Global Notification Bar (Toast) */
+@keyframes velicaToastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.ant-message {
+  top: 16px !important;
+  right: 20px !important;
+  left: auto !important;
+  transform: none !important;
+  width: auto !important;
+  max-width: min(420px, calc(100vw - 32px));
+  z-index: 1080 !important;
+}
+
+.ant-message .ant-message-notice {
+  text-align: right;
+  padding: 0 0 10px !important;
+}
+
+.ant-message .ant-message-notice-wrapper .ant-message-notice-content {
+  display: inline-flex;
+  align-items: center;
+  min-width: 280px;
+  max-width: 100%;
+  padding: 12px 16px !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.98) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid #E2E8F0;
+  border-left: 4px solid #176B87;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.08) !important;
+  color: #0F172A;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+  animation: velicaToastSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ant-message .ant-message-custom-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.ant-message .ant-message-custom-content > .anticon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  margin-inline-end: 0 !important;
+  font-size: 15px !important;
+}
+
+.ant-message .ant-message-notice-content:has(.ant-message-success) {
+  background: #F6FEF9 !important;
+  border-color: #A6F4C5;
+  border-left-color: #12B76A;
+}
+
+.ant-message .ant-message-success > .anticon {
+  background: #D1FADF;
+  color: #039855 !important;
+}
+
+.ant-message .ant-message-notice-content:has(.ant-message-error) {
+  background: #FFFBFA !important;
+  border-color: #FECDCA;
+  border-left-color: #F04438;
+}
+
+.ant-message .ant-message-error > .anticon {
+  background: #FEE4E2;
+  color: #D92D20 !important;
+}
+
+.ant-message .ant-message-notice-content:has(.ant-message-warning) {
+  background: #FFFCF5 !important;
+  border-color: #FEDF89;
+  border-left-color: #F79009;
+}
+
+.ant-message .ant-message-warning > .anticon {
+  background: #FEF0C7;
+  color: #DC6803 !important;
+}
+
+.ant-message .ant-message-notice-content:has(.ant-message-info),
+.ant-message .ant-message-notice-content:has(.ant-message-loading) {
+  background: #F5FAFC !important;
+  border-color: #B9E2EE;
+  border-left-color: #176B87;
+}
+
+.ant-message .ant-message-info > .anticon,
+.ant-message .ant-message-loading > .anticon {
+  background: #E0F2FE;
+  color: #176B87 !important;
+}

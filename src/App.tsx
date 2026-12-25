@@ -1,9 +1,15 @@
 import React from 'react';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, message } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import enUS from 'antd/locale/en_US';
 import { useI18n } from './i18n/I18n';
 import { AppRouter } from './router/AppRouter';
+
+message.config({
+  top: 16,
+  duration: 3,
+  maxCount: 3,
+});
 
 export const App: React.FC = () => {
   const { language } = useI18n();
