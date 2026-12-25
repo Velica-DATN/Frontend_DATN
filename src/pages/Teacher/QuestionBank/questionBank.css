@@ -94,7 +94,7 @@
 
 .question-editor-preview {
   position: sticky;
-  top: 0;
+  top: 76px;
 }
 
 .question-editor-option {

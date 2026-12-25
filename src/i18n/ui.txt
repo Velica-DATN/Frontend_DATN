@@ -2244,3 +2244,23 @@ Mã|Code
 Điểm tối đa: {score}|Max score: {score}
 Xóa mức độ {name}?|Delete level {name}?
 Mức độ này sẽ bị xóa khỏi danh sách.|This level will be removed from the list.
+Thu gọn|Collapse
+Mở rộng|Expand
+Thu gọn tất cả|Collapse all
+Mở rộng tất cả|Expand all
+mức|levels
+Xác nhận cập nhật rubric?|Confirm rubric update?
+Xác nhận lưu rubric mới?|Confirm saving new rubric?
+Thay đổi sẽ được lưu vào hệ thống.|Changes will be saved to the system.
+Tải file mẫu|Download sample CSV
+Chọn tệp (CSV / Excel / Word)|Choose file (CSV / Excel / Word)
+Tải mẫu CSV|Download CSV template
+Tải mẫu Excel|Download Excel template
+Chọn tệp CSV, Excel hoặc Word để xem trước.|Choose a CSV, Excel, or Word file to preview.
+Không thể đọc tệp.|Unable to read file.
+Không thể xác nhận nhập dữ liệu.|Unable to confirm import.
+Nhập câu hỏi từ tệp|Import questions from file
+Chọn đề cương (tùy chọn)|Select syllabus (optional)
+Chọn bài giảng (tùy chọn)|Select lesson (optional)
+Chọn CLO (tùy chọn)|Select CLO (optional)
+Tải mẫu Word|Download Word template

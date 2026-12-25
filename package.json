@@ -16,13 +16,15 @@
     "antd": "^5.24.4",
     "bootstrap": "^5.3.8",
     "dayjs": "^1.11.13",
+    "jszip": "^3.10.2",
     "katex": "^0.19.0",
     "lucide-react": "^0.477.0",
     "react": "^18.3.1",
     "react-bootstrap": "^2.10.10",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.29.0",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",

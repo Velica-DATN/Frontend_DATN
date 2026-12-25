@@ -70,32 +70,33 @@ export const RubricList: React.FC = () => {
       title: 'Số tiêu chí',
       dataIndex: 'criteria',
       key: 'criteria',
-      width: 116,
+      width: 120,
+      align: 'center' as const,
       render: (crit: Rubric['criteria']) => <span>{crit?.length || 0} {translateUI("tiêu chí")}</span>,
     },
     {
       title: 'Điểm tối đa',
-      align: 'right' as const,
+      align: 'center' as const,
       className: 'velica-table-number',
       key: 'maxPoints',
-      width: 110,
+      width: 136,
       render: (_: unknown, record: Rubric) => {
         const total = record.criteria?.reduce((acc, c) => acc + (c.maxPoints || 0), 0) || 0;
-        return <Tag color="geekblue" className="font-semibold">{total}{" " + translateUI("điểm")}</Tag>;
+        return <Tag color="geekblue" className="font-semibold m-0">{total}{" " + translateUI("điểm")}</Tag>;
       },
     },
     {
       title: 'Ngày tạo',
       dataIndex: 'createdAt',
       key: 'createdAt',
-      width: 112,
+      width: 124,
+      align: 'center' as const,
       render: (date: string) => <span className="text-xs text-muted-color font-mono">{date.split('T')[0]}</span>,
     },
     {
       title: 'Thao tác',
       key: 'action',
-      width: 84,
-      fixed: 'right' as const,
+      width: 90,
       align: 'right' as const,
       render: (_: unknown, record: Rubric) => (
         <ActionMenu compact label={translateUI("Thao tác rubric {name}", { name: record.title })} items={[
@@ -141,7 +142,6 @@ export const RubricList: React.FC = () => {
             hideOnSinglePage: false,
             showTotal: (total, [first, last]) => translateUI("Hiển thị {first}–{last} / {total} rubric", { first, last, total }),
           }}
-          scroll={{ x: 690 }}
         />
     </div>
   );

@@ -60,6 +60,9 @@ export const QuestionList = () => {
   const [showPreviewAnswers, setShowPreviewAnswers] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [importSyllabusId, setImportSyllabusId] = useState<string | undefined>();
+  const [importLessonId, setImportLessonId] = useState<string | undefined>();
+  const [importCloId, setImportCloId] = useState<string | undefined>();
   const [error, setError] = useLocalizedError();
   const [form] = Form.useForm<QuestionFields>();
   const type = Form.useWatch('type', form) ?? QUESTION_TYPE.MCQ;
@@ -228,15 +231,67 @@ export const QuestionList = () => {
     })));
   };
 
+  const enrichImportRows = (rows: string[][]) => {
+    if (!importLessonId && !importCloId) return rows;
+    return rows.map((row) => [
+      row[0] ?? '',
+      row[1] ?? '',
+      row[2] ?? '',
+      row[3] ?? '',
+      row[4] ?? '',
+      row[5]?.trim() || importLessonId || '',
+      row[6]?.trim() || importCloId || '',
+    ]);
+  };
+
+  const importLessons = lessons.filter((item) => !importSyllabusId || item.syllabusId === importSyllabusId);
+  const importCloOptions = [...new Set(
+    syllabi
+      .filter((item) => !importSyllabusId || item.id === importSyllabusId)
+      .flatMap((item) => item.learningObjectives.map((clo) => clo.code))
+  )].map((code) => ({ label: code, value: code }));
+
   return <div className="animate-fade-in question-bank">
     <div hidden={Boolean(editor || detailId)}>
       <DetailHeading title={translateUI("Ngân hàng câu hỏi")} returnTo={returnTo} actions={<Space wrap>
-        <CsvImport title={translateUI("Nhập CSV")} header={classId
+        <CsvImport title={translateUI("Nhập câu hỏi từ tệp")} header={classId
           ? ['content', 'optionA', 'optionB', 'answer', 'difficulty', 'lessonId', 'cloId']
           : ['content', 'optionA', 'optionB', 'answer', 'difficulty']}
           extendedHeader={classId ? undefined : ['content', 'optionA', 'optionB', 'answer', 'difficulty', 'lessonId', 'cloId']}
-          preview={(rows) => questionService.previewImport(rows, classId ?? undefined)}
-          confirm={(rows) => questionService.confirmImport(rows, classId ?? undefined)} onComplete={() => void load()}
+          extraControls={!classId ? (
+            <Space wrap>
+              <Select
+                allowClear
+                placeholder={translateUI("Chọn đề cương (tùy chọn)")}
+                style={{ minWidth: 190 }}
+                value={importSyllabusId}
+                options={syllabi.map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` }))}
+                onChange={(val) => {
+                  setImportSyllabusId(val);
+                  setImportLessonId(undefined);
+                  setImportCloId(undefined);
+                }}
+              />
+              <Select
+                allowClear
+                placeholder={translateUI("Chọn bài giảng (tùy chọn)")}
+                style={{ minWidth: 190 }}
+                value={importLessonId}
+                options={importLessons.map((l) => ({ value: l.id, label: l.title }))}
+                onChange={setImportLessonId}
+              />
+              <Select
+                allowClear
+                placeholder={translateUI("Chọn CLO (tùy chọn)")}
+                style={{ minWidth: 130 }}
+                value={importCloId}
+                options={importCloOptions}
+                onChange={setImportCloId}
+              />
+            </Space>
+          ) : undefined}
+          preview={(rows) => questionService.previewImport(enrichImportRows(rows), classId ?? undefined)}
+          confirm={(rows) => questionService.confirmImport(enrichImportRows(rows), classId ?? undefined)} onComplete={() => void load()}
           renderTrigger={(show) => <ActionMenu label={translateUI('Tệp CSV')} items={[
             { key: 'import', label: translateUI("Nhập câu hỏi"), onClick: show },
             {

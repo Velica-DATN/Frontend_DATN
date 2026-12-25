@@ -27,6 +27,10 @@ import {
   CheckCircle2,
   HelpCircle,
   Plus,
+  ChevronDown,
+  ChevronRight,
+  ChevronsUp,
+  ChevronsDown,
 } from 'lucide-react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { questionService } from '../../../api/services';
@@ -46,6 +50,7 @@ export const RubricEditorPage: React.FC = () => {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'editor' | 'preview'>('editor');
+  const [collapsedCriteria, setCollapsedCriteria] = useState<Record<number, boolean>>({});
   const [rubricData, setRubricData] = useState<Rubric | null>(null);
 
   // Watch form values for live matrix preview
@@ -205,53 +210,67 @@ export const RubricEditorPage: React.FC = () => {
   };
 
   const handleSave = async () => {
+    let values: any;
     try {
-      const values = await form.validateFields();
-
-      if (!values.criteria || values.criteria.length === 0) {
-        message.error(translateUI("Thang Rubric phải có ít nhất 1 tiêu chí đánh giá!"));
-        return;
-      }
-
-      for (let i = 0; i < values.criteria.length; i++) {
-        const crit = values.criteria[i];
-        if (!crit.levels || crit.levels.length < 2) {
-          message.error(translateUI("Tiêu chí #{number} (\"{name}\") phải có ít nhất 2 mức đánh giá!", { number: i + 1, name: crit.name || crit.title || translateUI("Tiêu chí") }));
-          return;
-        }
-      }
-
-      setSaving(true);
-
-      if (isEditMode && id) {
-        await questionService.updateRubric(id, values);
-        message.success(translateUI("Cập nhật Rubric thành công!"));
-        if (returnUrl) {
-          const sep = returnUrl.includes('?') ? '&' : '?';
-          navigate(`${returnUrl}${sep}appliedRubricId=${id}`, { replace: true });
-        } else {
-          navigate(`/teacher/rubrics/${id}`);
-        }
-      } else {
-        const created = await questionService.createRubric(values);
-        message.success(translateUI("Tạo Rubric mới thành công!"));
-        if (returnUrl) {
-          message.loading({
-            content: translateUI("Đang tự động quay lại đề thi và gắn Rubric vừa tạo..."),
-            key: 'rubric_return',
-            duration: 1.5,
-          });
-          const sep = returnUrl.includes('?') ? '&' : '?';
-          navigate(`${returnUrl}${sep}appliedRubricId=${created.id}`, { replace: true });
-        } else {
-          navigate(`/teacher/rubrics/${created.id}`);
-        }
-      }
+      values = await form.validateFields();
     } catch (cause) {
       message.error(tError(cause, "Hãy kiểm tra các trường bắt buộc."));
-    } finally {
-      setSaving(false);
+      return;
     }
+
+    if (!values.criteria || values.criteria.length === 0) {
+      message.error(translateUI("Thang Rubric phải có ít nhất 1 tiêu chí đánh giá!"));
+      return;
+    }
+
+    for (let i = 0; i < values.criteria.length; i++) {
+      const crit = values.criteria[i];
+      if (!crit.levels || crit.levels.length < 2) {
+        message.error(translateUI("Tiêu chí #{number} (\"{name}\") phải có ít nhất 2 mức đánh giá!", { number: i + 1, name: crit.name || crit.title || translateUI("Tiêu chí") }));
+        return;
+      }
+    }
+
+    Modal.confirm({
+      icon: null,
+      title: isEditMode ? translateUI("Xác nhận cập nhật rubric?") : translateUI("Xác nhận lưu rubric mới?"),
+      content: translateUI("Thay đổi sẽ được lưu vào hệ thống."),
+      okText: translateUI("Lưu rubric"),
+      cancelText: translateUI("Hủy"),
+      onOk: async () => {
+        setSaving(true);
+        try {
+          if (isEditMode && id) {
+            await questionService.updateRubric(id, values);
+            message.success(translateUI("Cập nhật Rubric thành công!"));
+            if (returnUrl) {
+              const sep = returnUrl.includes('?') ? '&' : '?';
+              navigate(`${returnUrl}${sep}appliedRubricId=${id}`, { replace: true });
+            } else {
+              navigate(`/teacher/rubrics/${id}`);
+            }
+          } else {
+            const created = await questionService.createRubric(values);
+            message.success(translateUI("Tạo Rubric mới thành công!"));
+            if (returnUrl) {
+              message.loading({
+                content: translateUI("Đang tự động quay lại đề thi và gắn Rubric vừa tạo..."),
+                key: 'rubric_return',
+                duration: 1.5,
+              });
+              const sep = returnUrl.includes('?') ? '&' : '?';
+              navigate(`${returnUrl}${sep}appliedRubricId=${created.id}`, { replace: true });
+            } else {
+              navigate(`/teacher/rubrics/${created.id}`);
+            }
+          }
+        } catch (cause) {
+          message.error(tError(cause, "Hãy kiểm tra các trường bắt buộc."));
+        } finally {
+          setSaving(false);
+        }
+      },
+    });
   };
 
   // Calculate live total points from criteria
@@ -357,28 +376,73 @@ export const RubricEditorPage: React.FC = () => {
                 <Form.List name="criteria">
                   {(criteriaFields, { add: addCriterion, remove: removeCriterion }) => (
                     <div className="d-flex flex-col gap-4">
-                      {criteriaFields.map(({ key: cKey, name: cName, ...restCField }, cIdx) => (
+                      {criteriaFields.length > 1 && (
+                        <div className="d-flex justify-end gap-2">
+                          <SystemTooltip title={translateUI("Thu gọn tất cả")}>
+                            <Button
+                              size="small"
+                              icon={<ChevronsUp size={15} />}
+                              aria-label={translateUI("Thu gọn tất cả")}
+                              style={{ color: '#475569', background: '#F1F5F9', borderColor: '#CBD5E1' }}
+                              onClick={() => {
+                                const next: Record<number, boolean> = {};
+                                criteriaFields.forEach((f) => { next[f.key] = true; });
+                                setCollapsedCriteria(next);
+                              }}
+                            />
+                          </SystemTooltip>
+                          <SystemTooltip title={translateUI("Mở rộng tất cả")}>
+                            <Button
+                              size="small"
+                              icon={<ChevronsDown size={15} />}
+                              aria-label={translateUI("Mở rộng tất cả")}
+                              style={{ color: '#0F766E', background: '#F0FDFA', borderColor: '#99F6E4' }}
+                              onClick={() => setCollapsedCriteria({})}
+                            />
+                          </SystemTooltip>
+                        </div>
+                      )}
+                      {criteriaFields.map(({ key: cKey, name: cName, ...restCField }, cIdx) => {
+                        const isCollapsed = Boolean(collapsedCriteria[cKey]);
+                        const criterionMax = form.getFieldValue(['criteria', cName, 'maxPoints']);
+                        const levelCount = (form.getFieldValue(['criteria', cName, 'levels']) || []).length;
+                        return (
                         <Card
                           key={cKey}
                           className="velica-card-spec shadow-sm rubric-criterion-card"
+                          styles={{ body: isCollapsed ? { display: 'none' } : undefined }}
                           title={
                             <div className="d-flex items-center justify-between flex-wrap gap-2 py-1">
-                              <Space size="middle">
+                              <Space size="small" className="cursor-pointer" onClick={() => setCollapsedCriteria((prev) => ({ ...prev, [cKey]: !prev[cKey] }))}>
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  icon={isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+                                  aria-label={isCollapsed ? translateUI("Mở rộng") : translateUI("Thu gọn")}
+                                  aria-expanded={!isCollapsed}
+                                />
                                 <span className="badge bg-primary text-white text-xs">
                                   {translateUI("Tiêu chí #")}{cIdx + 1}
                                 </span>
                                 <span className="font-bold text-sm text-primary-color">
                                   {form.getFieldValue(['criteria', cName, 'title']) || translateUI("Tiêu chí số {number}", { number: cIdx + 1 })}
                                 </span>
+                                {isCollapsed && (
+                                  <Tag className="m-0 text-xs">
+                                    {criterionMax ?? 0} {translateUI("điểm")} · {levelCount} {translateUI("mức")}
+                                  </Tag>
+                                )}
                               </Space>
 
                               <Space size={[8, 6]} wrap>
-                                <SystemTooltip title={translateUI("Tự động tính và điền 4 mức điểm 100%, 75%, 50%, 25% dựa trên điểm tối đa")}>
-                                  <Button
-                                    size="small"
-                                    onClick={() => handleQuickFillStandardLevels(cName)}
-                                  >{translateUI("Điền 4 mức chuẩn")}</Button>
-                                </SystemTooltip>
+                                {!isCollapsed && (
+                                  <SystemTooltip title={translateUI("Tự động tính và điền 4 mức điểm 100%, 75%, 50%, 25% dựa trên điểm tối đa")}>
+                                    <Button
+                                      size="small"
+                                      onClick={() => handleQuickFillStandardLevels(cName)}
+                                    >{translateUI("Điền 4 mức chuẩn")}</Button>
+                                  </SystemTooltip>
+                                )}
                                 {criteriaFields.length > 1 && (
                                   <Popconfirm
                                     icon={null}
@@ -512,7 +576,8 @@ export const RubricEditorPage: React.FC = () => {
                             )}
                           </Form.List>
                         </Card>
-                      ))}
+                        );
+                      })}
 
                       <Button
                         icon={<Plus size={16} aria-hidden />}
