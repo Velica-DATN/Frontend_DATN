@@ -321,6 +321,7 @@ export const AssessmentBuilder = () => {
             options={questions.map((_, index) => ({ label: 'Câu ' + (index + 1), value: index }))} />
           <Button disabled={previewIndex === 0} onClick={() => setPreviewIndex((index) => index - 1)}>{translateUI("Câu trước")}</Button>
           <Button disabled={previewIndex >= questions.length - 1} onClick={() => setPreviewIndex((index) => index + 1)}>{translateUI("Câu sau")}</Button>
+          <Button type="primary" onClick={() => setPreview(false)}>{translateUI("Quay lại trình soạn đề")}</Button>
         </div>
         {previewQuestion ? <>
           <Typography.Title level={4}>{translateUI("Câu") + " "}{previewIndex + 1} / {questions.length} · {points[previewQuestion.id] ?? 0}{" " + translateUI("điểm")}</Typography.Title>

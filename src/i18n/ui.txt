@@ -189,6 +189,7 @@ Vào thi|Enter exam
 Đã đóng ca|Session closed
 Xem thử bài thi|Preview exam
 Trình soạn đề|Exam builder
+Quay lại trình soạn đề|Back to exam builder
 Câu sau|Next question
 Soạn câu hỏi|Add questions
 Tên đề|Exam title
