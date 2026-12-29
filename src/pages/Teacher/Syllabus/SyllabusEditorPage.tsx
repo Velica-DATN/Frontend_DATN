@@ -22,7 +22,7 @@ import {
   Alert,
   Popconfirm,
 } from 'antd';
-import { Trash2 } from 'lucide-react';
+import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { questionService, classService } from '../../../api/services';
 import {
@@ -363,7 +363,16 @@ export const SyllabusEditorPage: React.FC = () => {
             });
             else exit();
           }}
-          metadata={isEditMode && originalSyllabus?.name} />
+          metadata={isEditMode && originalSyllabus?.name}
+          actions={<Button icon={<ArrowLeft size={15} aria-hidden />} onClick={() => {
+            if (saving) return;
+            const target = isEditMode && id ? ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', id) : ROUTE_PATHS.TEACHER.SYLLABUS;
+            if (dirty) Modal.confirm({
+              icon: null,
+              title: translateUI("Hủy các thay đổi chưa lưu?"), okText: translateUI("Hủy thay đổi"), cancelText: translateUI("Tiếp tục sửa"), onOk: () => navigate(target),
+            });
+            else navigate(target);
+          }}>{translateUI("Quay lại")}</Button>} />
       </div>
 
       <Form

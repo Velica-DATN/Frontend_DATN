@@ -10,9 +10,12 @@ import {
   Input,
   InputNumber,
   Select,
+  Space,
   message,
   Tag,
 } from 'antd';
+import { ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { questionService } from '../../../api/services';
 import { QuestionLevel } from '../../../interfaces/velica.interfaces';
 import { ROUTE_PATHS } from '../../../router/constants/routePaths';
@@ -20,6 +23,7 @@ import { QUESTION_DIFFICULTY } from '../../../constants/assessmentConstants';
 
 export const QuestionLevels: React.FC = () => {
   const { t: translateUI } = useI18n();
+  const navigate = useNavigate();
   const [levels, setLevels] = useState<QuestionLevel[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -159,7 +163,10 @@ export const QuestionLevels: React.FC = () => {
     <div className="animate-fade-in">
       <DetailHeading title={translateUI("Quản lý mức độ câu hỏi")} currentLabel="Mức độ câu hỏi"
         parent={{ to: ROUTE_PATHS.TEACHER.QUESTION_BANK, label: 'Ngân hàng câu hỏi' }}
-        actions={<Button type="primary" onClick={handleOpenCreate}>{translateUI("Thêm mức độ")}</Button>} />
+        actions={<Space>
+          <Button icon={<ArrowLeft size={15} aria-hidden />} onClick={() => navigate(ROUTE_PATHS.TEACHER.QUESTION_BANK)}>{translateUI("Quay lại")}</Button>
+          <Button type="primary" onClick={handleOpenCreate}>{translateUI("Thêm mức độ")}</Button>
+        </Space>} />
 
       <RecordTable
         dataSource={levels}

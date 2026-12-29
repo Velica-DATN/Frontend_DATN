@@ -3,7 +3,7 @@ import { LoadingState } from '../../../components/velica/LoadingState';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Empty, Popconfirm, Space, Tag, Typography, message } from 'antd';
-import { Trash2 } from 'lucide-react';
+import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { classService, questionService } from '../../../api/services';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -15,7 +15,9 @@ import { ROUTE_PATHS } from '../../../router/constants/routePaths';
 export const LessonDetail = () => {
   const { t: translateUI, tError } = useI18n();
   const navigate = useNavigate();
-  const syllabusId = (useLocation().state as { syllabusId?: string } | null)?.syllabusId;
+  const locationState = useLocation().state as { syllabusId?: string; fromSyllabusId?: string } | null;
+  const syllabusId = locationState?.syllabusId;
+  const fromSyllabusId = locationState?.fromSyllabusId;
   const { id } = useParams();
   const [lesson, setLesson] = useState<Lesson | null>();
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -50,18 +52,26 @@ export const LessonDetail = () => {
   };
   const bankLink = ROUTE_PATHS.TEACHER.QUESTION_BANK + '?lessonId=' + encodeURIComponent(id ?? '');
 
+  const backTarget = fromSyllabusId
+    ? ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', fromSyllabusId)
+    : ROUTE_PATHS.TEACHER.LESSONS + (syllabusId ? '?syllabusId=' + encodeURIComponent(syllabusId) : '');
+
   return <div className="animate-fade-in">
     <DetailHeading title={lesson?.title ?? translateUI("Chi tiết bài giảng")}
       parent={{ to: ROUTE_PATHS.TEACHER.LESSONS + (syllabusId ? '?syllabusId=' + encodeURIComponent(syllabusId) : ''), label: 'Bài giảng' }}
+      returnTo={fromSyllabusId ? { to: backTarget, label: 'Quay lại chi tiết đề cương' } : undefined}
       metadata={lesson && <>
         <Tag>{translateUI("Bài") + " "}{lesson.orderIndex}</Tag>
         {lesson.syllabusName && <Typography.Text type="secondary">{lesson.syllabusName}</Typography.Text>}
         {lesson.cloIds?.map((clo) => <Tag key={clo} color="blue">{clo}</Tag>)}
       </>}
-      actions={lesson && <>
-        <Button onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', lesson.syllabusId))}>{translateUI("Xem đề cương")}</Button>
-        <Button type="primary" onClick={() => navigate(bankLink)}>{translateUI("Mở ngân hàng câu hỏi")}</Button>
-      </>} />
+      actions={<Space wrap>
+        <Button icon={<ArrowLeft size={15} aria-hidden />} onClick={() => navigate(backTarget)}>{translateUI("Quay lại")}</Button>
+        {lesson && <>
+          <Button onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', lesson.syllabusId))}>{translateUI("Xem đề cương")}</Button>
+          <Button type="primary" onClick={() => navigate(bankLink)}>{translateUI("Mở ngân hàng câu hỏi")}</Button>
+        </>}
+      </Space>} />
     {error ? <Alert type="error" message={error} action={<Button size="small" onClick={() => void load()}>{translateUI("Thử lại")}</Button>} />
       : loading && !lesson ? <LoadingState label={translateUI("Đang tải bài giảng")} />
         : !lesson ? <Empty description={translateUI("Không tìm thấy bài giảng.")} /> : <Space direction="vertical" size="middle" className="w-100">

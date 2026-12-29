@@ -3,6 +3,7 @@ import { RubricMatrix } from '../../../components/velica/RubricMatrix';
 import { LoadingState } from '../../../components/velica/LoadingState';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Empty, Popconfirm, Space, Tag, Typography, message } from 'antd';
+import { ArrowLeft } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { questionService } from '../../../api/services';
 import { DetailHeading } from '../../../components/velica/DetailHeading';
@@ -46,12 +47,15 @@ export const RubricDetailPage = () => {
           {rubric.totalMaxScore ?? criteria.reduce((sum, entry) => sum + entry.maxPoints, 0)} {translateUI("điểm tối đa")}
         </Typography.Text>
       </>}
-      actions={rubric && <>
-        <Button type="primary" onClick={() => navigate(ROUTE_PATHS.TEACHER.RUBRICS_EDIT.replace(':id', rubric.id))}>{translateUI("Chỉnh sửa")}</Button>
-        <Popconfirm icon={null} title={translateUI("Xóa rubric này?")} onConfirm={remove} okText={translateUI("Xóa")} cancelText={translateUI("Hủy")} okButtonProps={{ danger: true }}>
-          <Button danger>{translateUI("Xóa")}</Button>
-        </Popconfirm>
-      </>} />
+      actions={<Space wrap>
+        <Button icon={<ArrowLeft size={15} aria-hidden />} onClick={() => navigate(backTo)}>{translateUI("Quay lại")}</Button>
+        {rubric && <>
+          <Button type="primary" onClick={() => navigate(ROUTE_PATHS.TEACHER.RUBRICS_EDIT.replace(':id', rubric.id))}>{translateUI("Chỉnh sửa")}</Button>
+          <Popconfirm icon={null} title={translateUI("Xóa rubric này?")} onConfirm={remove} okText={translateUI("Xóa")} cancelText={translateUI("Hủy")} okButtonProps={{ danger: true }}>
+            <Button danger>{translateUI("Xóa")}</Button>
+          </Popconfirm>
+        </>}
+      </Space>} />
     {error ? <Alert type="error" message={error} action={<Button size="small" onClick={() => setRetry((key) => key + 1)}>{translateUI("Thử lại")}</Button>} />
       : rubric === undefined ? <LoadingState label={translateUI("Đang tải rubric")} />
         : rubric === null ? <Empty description={translateUI("Không tìm thấy rubric.")} /> :

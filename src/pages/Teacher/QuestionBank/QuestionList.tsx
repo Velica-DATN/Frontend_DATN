@@ -7,8 +7,8 @@ import { RecordTable } from '../../../components/velica/RecordTable';
 import { MathRenderer } from '../../../components/velica/MathRenderer/MathRenderer';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Col, Collapse, Descriptions, Form, Grid, Input, Modal, Radio, Row, Segmented, Select, Space, Tag, Typography, message } from 'antd';
-import { Trash2 } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Trash2 } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { classService, questionService } from '../../../api/services';
 import { QUESTION_TYPE, QuestionType } from '../../../constants/assessmentConstants';
 import { CsvImport } from '../../../components/velica/CsvImport';
@@ -35,6 +35,7 @@ function initialOptions(type: QuestionType) {
 
 export const QuestionList = () => {
   const { t: translateUI, tError } = useI18n();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const returnDraft = params.get('returnDraft');
   const classId = params.get('classId');
@@ -382,6 +383,7 @@ export const QuestionList = () => {
           <Tag>{levels.find((level) => level.levelKey === preview.difficulty)?.name ?? translateUI('Chưa xác định Bloom')}</Tag>
           {displayClo(preview) && <Tag color="blue">{displayClo(preview)}</Tag>}</>}
         actions={preview && <Space>
+          <Button icon={<ArrowLeft size={15} aria-hidden />} onClick={() => navigate(returnTo?.to ?? bankParent.to)}>{translateUI("Quay lại")}</Button>
           <Button danger onClick={() => Modal.confirm({
             icon: null,
             title: translateUI("Xóa câu hỏi?"),
@@ -442,7 +444,10 @@ export const QuestionList = () => {
         ancestor={detailId ? bankParent : undefined}
         parent={detailId ? { to: questionLocation(detailId), label: 'Chi tiết câu hỏi' } : bankParent}
         onParentClick={closeEditor}
-        actions={<Button type="primary" loading={saving} onClick={() => void save()}>{translateUI("Lưu câu hỏi")}</Button>} />}
+        actions={<Space>
+          <Button icon={<ArrowLeft size={15} aria-hidden />} onClick={() => closeEditor(detailId ? questionLocation(detailId) : bankParent.to)}>{translateUI("Quay lại")}</Button>
+          <Button type="primary" loading={saving} onClick={() => void save()}>{translateUI("Lưu câu hỏi")}</Button>
+        </Space>} />}
       {error && <Alert className="mb-3" type="error" message={error} />}
       {!wide && <Segmented className="mb-3" value={editorPane} onChange={setEditorPane}
         options={[{ label: translateUI("Chỉnh sửa"), value: 'edit' }, { label: translateUI("Xem trước"), value: 'preview' }]} />}

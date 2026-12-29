@@ -10,7 +10,9 @@ import {
   Alert,
   Descriptions,
   Empty,
+  Space,
 } from 'antd';
+import { ArrowLeft } from 'lucide-react';
 import {
   Syllabus,
   ClassRoom,
@@ -247,7 +249,9 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
             className="font-semibold text-primary-color fs-14 cursor-pointer hover:text-brand-color transition-colors"
             style={{ whiteSpace: 'normal' }}
             onClick={() =>
-              navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id))
+              navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id), {
+                state: { fromSyllabusId: currentSyllabus.id },
+              })
             }
           >
             {title}
@@ -301,7 +305,9 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           type="link"
           size="small"
           onClick={() =>
-            navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id))
+            navigate(ROUTE_PATHS.TEACHER.LESSONS_DETAIL.replace(':id', record.id), {
+              state: { fromSyllabusId: currentSyllabus.id },
+            })
           }
           className="text-xs font-semibold p-0"
         >{translateUI("Xem câu hỏi")}</Button>
@@ -317,11 +323,14 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
           <Tag color="blue">{currentSyllabus.code}</Tag>
           {classData && <Tag>{classData.code || classData.name}</Tag>}
         </>}
-        actions={editable && <>
-          {onChangeSyllabus && <Button onClick={onChangeSyllabus}>{translateUI("Đổi đề cương")}</Button>}
-          <Button type="primary"
-            onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_EDIT.replace(':id', currentSyllabus.id))}>{translateUI("Chỉnh sửa")}</Button>
-        </>} />}
+        actions={<Space wrap>
+          {backTo && <Button icon={<ArrowLeft size={15} aria-hidden />} onClick={() => navigate(backTo)}>{translateUI("Quay lại")}</Button>}
+          {editable && <>
+            {onChangeSyllabus && <Button onClick={onChangeSyllabus}>{translateUI("Đổi đề cương")}</Button>}
+            <Button type="primary"
+              onClick={() => navigate(ROUTE_PATHS.TEACHER.SYLLABUS_EDIT.replace(':id', currentSyllabus.id))}>{translateUI("Chỉnh sửa")}</Button>
+          </>}
+        </Space>} />}
       {(currentSyllabus.courseNameEnglish || currentSyllabus.description) && <Card size="small" title={<h2>{translateUI("Mô tả")}</h2>} className="velica-reading-panel">
         {currentSyllabus.courseNameEnglish && <Text type="secondary" className="d-block mb-2">{currentSyllabus.courseNameEnglish}</Text>}
         {currentSyllabus.description && <Typography.Paragraph className="mb-0">{currentSyllabus.description}</Typography.Paragraph>}

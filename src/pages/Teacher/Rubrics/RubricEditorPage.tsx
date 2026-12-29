@@ -31,6 +31,7 @@ import {
   ChevronRight,
   ChevronsUp,
   ChevronsDown,
+  ArrowLeft,
 } from 'lucide-react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { questionService } from '../../../api/services';
@@ -296,9 +297,19 @@ export const RubricEditorPage: React.FC = () => {
             else exit();
           }}
           metadata={translateUI('Điểm tối đa: {score}', { score: totalMaxPoints })}
-          actions={<>
+          actions={<Space wrap>
+            <Button icon={<ArrowLeft size={15} aria-hidden />} onClick={() => {
+              if (saving) return;
+              const target = returnUrl ?? (isEditMode && id ? ROUTE_PATHS.TEACHER.RUBRICS_DETAIL.replace(':id', id) : ROUTE_PATHS.TEACHER.RUBRICS);
+              const exit = returnUrl ? handleCancelBack : () => navigate(target);
+              if (dirty) Modal.confirm({
+                icon: null,
+                title: translateUI("Hủy các thay đổi chưa lưu?"), okText: translateUI("Hủy thay đổi"), cancelText: translateUI("Tiếp tục sửa"), onOk: exit,
+              });
+              else exit();
+            }}>{translateUI("Quay lại")}</Button>
             <Button type="primary" loading={saving} onClick={handleSave}>{translateUI("Lưu rubric")}</Button>
-          </>} />
+          </Space>} />
       </div>
 
       {isFromAssessment && <Alert type="info" className="mb-3"

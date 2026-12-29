@@ -2,6 +2,7 @@ import { SystemTooltip } from "../../../components/velica/SystemTooltip";
 import { useI18n } from "../../../i18n/I18n";
 import { useListViewState } from '../../../router/useListViewState';
 import { ActionMenu } from '../../../components/velica/ActionMenu';
+import { DetailHeading } from '../../../components/velica/DetailHeading';
 import { RecordTable } from '../../../components/velica/RecordTable';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Alert, Button, message, Modal, Tag, Select } from 'antd';
@@ -221,13 +222,13 @@ export const LessonList: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
-      {/* Modern Header */}
-      <header className="velica-page-header">
-        <div className="velica-page-header-start">
-          <h1 className="velica-page-title">{translateUI("Chủ đề bài giảng")}</h1>
-        </div>
-
-        <div className="velica-page-header-end">
+      <DetailHeading
+        title={translateUI("Chủ đề bài giảng")}
+        returnTo={selectedSyllabus ? {
+          to: ROUTE_PATHS.TEACHER.SYLLABUS_DETAIL.replace(':id', selectedSyllabus),
+          label: 'Quay lại chi tiết đề cương',
+        } : undefined}
+        actions={
           <Button
             type="primary"
             onClick={handleOpenCreate}
@@ -236,8 +237,8 @@ export const LessonList: React.FC = () => {
           >
             {translateUI("Tạo chủ đề mới")}
           </Button>
-        </div>
-      </header>
+        }
+      />
 
       {/* Prominent Syllabus Context Banner if selected */}
       {activeSyllabus && (

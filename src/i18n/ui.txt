@@ -2264,3 +2264,4 @@ Chọn đề cương (tùy chọn)|Select syllabus (optional)
 Chọn bài giảng (tùy chọn)|Select lesson (optional)
 Chọn CLO (tùy chọn)|Select CLO (optional)
 Tải mẫu Word|Download Word template
+Quay lại chi tiết đề cương|Back to syllabus details
